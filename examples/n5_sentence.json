@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "sentence_type": "fixed",
+  "sentence": "私は学生です。",
+  "translation": "ฉันเป็นนักเรียน",
+  "level": "N5",
+  "grammar_points": [
+    "NはNです"
+  ],
+  "chunks": [
+    {
+      "text": "私は",
+      "punctuation": "",
+      "start": 0,
+      "end": 2
+    },
+    {
+      "text": "学生です",
+      "punctuation": "。",
+      "start": 2,
+      "end": 7
+    }
+  ],
+  "chunk_strategy": "ginza",
+  "source": "curated_example",
+  "metadata": {
+    "topic": "introductions",
+    "reviewed": true
+  }
+}

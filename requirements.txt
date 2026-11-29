@@ -1,0 +1,6 @@
+streamlit
+pandas
+sudachipy
+sudachidict_core
+ginza
+ja_ginza
