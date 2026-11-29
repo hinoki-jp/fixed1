@@ -32,16 +32,21 @@ class EvidenceContractTests(unittest.TestCase):
             provenance=self.provenance(),
             record_version="1",
             evidence_status=EvidenceStatus.VERIFIED,
+            dimension_outcomes=(("grammar", "good"),),
         )
         values.update(changes)
         return EvidenceRecord(**values)
 
     def complete_decisions(self, status=DecisionStatus.UNVERIFIED, reason=DecisionReasonCode.NO_APPLICABLE_EVIDENCE, evidence_ids=(), feedback_ids=()):
-        return {
-            name: DimensionDecision(name, status, evidence_ids if name == "grammar" else (),
-                                    reason, feedback_ids=feedback_ids if name == "grammar" else ())
-            for name in DIMENSION_ORDER
-        }
+        decisions = {}
+        for name in DIMENSION_ORDER:
+            selected_status = status if name == "grammar" else DecisionStatus.UNVERIFIED
+            selected_reason = reason if name == "grammar" else DecisionReasonCode.NO_APPLICABLE_EVIDENCE
+            decisions[name] = DimensionDecision(
+                name, selected_status, evidence_ids if name == "grammar" else (),
+                selected_reason, feedback_ids=feedback_ids if name == "grammar" else ()
+            )
+        return decisions
 
     def test_evidence_record_is_immutable_and_scope_is_canonical(self):
         record = self.record(dimension_scope=("meaning", "grammar"))
@@ -63,6 +68,7 @@ class EvidenceContractTests(unittest.TestCase):
             match_method=MatchMethod.REVIEWED_ALTERNATIVE,
             matched_submission_facts=("token-order:私/は/水/を/買う", "particle:水/を"),
             rationale="Reviewed natural alternative.",
+            dimension_outcomes=(("grammar", "good"),),
             feedback_refs=("feedback-grammar-01",),
         )
         data = EvidenceCollection("scenario-a", "dataset-v2", (record,)).to_dict()["records"][0]
