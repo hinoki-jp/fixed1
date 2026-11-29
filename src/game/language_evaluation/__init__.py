@@ -28,6 +28,8 @@ from src.game.language_evaluation.evidence_contracts import (
     EvidenceCollection,
     EvidenceContractError,
     EvidenceProvenance,
+    EvidenceStatus,
+    MatchMethod,
     EvidenceRecord,
     EvidenceType,
     ReviewStatus,
@@ -40,5 +42,5 @@ __all__ = [
     "EvaluationEvidence", "EvaluationPolicy", "HybridEvaluationPolicy", "PolicyDecision",
     "DecisionReasonCode", "DecisionStatus", "DimensionDecision", "EvaluationDecision",
     "EvidenceCollection", "EvidenceContractError", "EvidenceProvenance", "EvidenceRecord",
-    "EvidenceType", "ReviewStatus",
+    "EvidenceType", "ReviewStatus", "EvidenceStatus", "MatchMethod",
 ]
