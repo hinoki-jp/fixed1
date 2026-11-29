@@ -80,6 +80,7 @@ class EvidenceRecord:
     matched_submission_facts: tuple[str, ...] = ()
     rationale: str = ""
     feedback_refs: tuple[str, ...] = ()
+    dimension_outcomes: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
         for name in ("evidence_id", "scenario_id", "record_version"):
@@ -104,6 +105,16 @@ class EvidenceRecord:
             object.__setattr__(self, name, _text_tuple(getattr(self, name), name))
         if not isinstance(self.rationale, str):
             raise EvidenceContractError("rationale must be text")
+        outcomes = tuple(tuple(item) for item in self.dimension_outcomes)
+        if any(len(item) != 2 for item in outcomes):
+            raise EvidenceContractError("dimension_outcomes must contain (dimension, status) pairs")
+        outcome_dimensions = tuple(item[0] for item in outcomes)
+        valid_statuses = {"good", "acceptable", "needs_improvement", "unverified", "not_evaluated"}
+        if (len(outcome_dimensions) != len(set(outcome_dimensions))
+                or any(dimension not in scope for dimension in outcome_dimensions)
+                or any(status not in valid_statuses for _, status in outcomes)):
+            raise EvidenceContractError("dimension_outcomes must use unique in-scope dimensions and valid statuses")
+        object.__setattr__(self, "dimension_outcomes", outcomes)
         if self.match_method is MatchMethod.NONE and self.matched_submission_facts:
             raise EvidenceContractError("matched_submission_facts require a match_method")
         if self.match_method is not MatchMethod.NONE and not self.matched_submission_facts:
@@ -162,6 +173,7 @@ class EvidenceCollection:
                     "matched_submission_facts": list(record.matched_submission_facts),
                     "rationale": record.rationale,
                     "feedback_refs": list(record.feedback_refs),
+                    "dimension_outcomes": {dimension: status for dimension, status in record.dimension_outcomes},
                     "provenance": {
                         "source_type": record.provenance.source_type,
                         "source_id": record.provenance.source_id,
@@ -290,9 +302,11 @@ class EvaluationDecision:
                 if decision.status in _QUALITY_STATUSES and (
                     record.review_status is not ReviewStatus.APPROVED
                     or record.evidence_status is not EvidenceStatus.VERIFIED
+                    or record.evidence_type is EvidenceType.UNVERIFIED_CANDIDATE
+                    or dict(record.dimension_outcomes).get(dimension) != decision.status.value
                 ):
                     raise EvidenceContractError(
-                        f"quality decision for {dimension} requires approved, verified evidence"
+                        f"quality decision for {dimension} requires approved, verified, dimension-matched evidence"
                     )
             if decision.feedback_ids:
                 allowed_feedback = {
