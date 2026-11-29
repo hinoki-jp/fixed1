@@ -129,6 +129,15 @@ class PrototypeAppV2Tests(unittest.TestCase):
         self.assertNotIn("current_reconstruction.warnings", text)
         self.assertNotIn("warning for warning", text)
 
+    def test_challenge_ui_does_not_disclose_goal_but_guided_hint_1_does(self):
+        source = Path(__file__).resolve().parents[1] / "prototype_app_v2.py"
+        text = source.read_text(encoding="utf-8")
+        challenge_ui = text.split('if mode == "challenge":', 1)[1].split("    else:", 1)[0]
+        self.assertNotIn("communicative_intent", challenge_ui)
+        self.assertNotIn('["goal"]', challenge_ui)
+        self.assertIn('if content["goal"]:', text)
+        self.assertIn('st.info(f"สิ่งที่ต้องการสื่อ: {content[\'goal\']}")', text)
+
     def test_flow_and_repository_are_reused_from_streamlit_session_state(self):
         source = Path(__file__).resolve().parents[1] / "prototype_app_v2.py"
         text = source.read_text(encoding="utf-8")

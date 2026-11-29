@@ -165,7 +165,6 @@ def main() -> None:
         st.markdown("### บทสนทนา")
         for line in visible_dialogue_lines(scenario.data["dialogue"], mode="challenge"):
             st.markdown(f"**{line['speaker']}:** {line['text']}")
-        st.info(f"สิ่งที่ต้องการสื่อ: {scenario.data['communicative_intent']['goal']}")
     else:
         hints = st.session_state.get("game_v2_hints", {1: False, 2: False, 3: False})
         hint_columns = st.columns(3)
