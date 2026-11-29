@@ -1,7 +1,8 @@
 """Versioned, immutable evidence and decision contracts for Language Evaluation C2.1.
 
-These contracts are intentionally not wired into Hybrid v1. They establish a
-safe extension boundary while preserving the existing C1 input and result API.
+These contracts are additive: C1 and Hybrid v1 remain unchanged until a later
+policy-integration phase. Contracts validate structure and traceability; they
+do not make linguistic judgments.
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from src.game.language_evaluation.evaluation_models import DIMENSION_ORDER
 
 
 class EvidenceContractError(ValueError):
-    """Raised when evidence records or collections violate their contract."""
+    """Raised when evidence records or decisions violate their contract."""
 
 
 class EvidenceType(str, Enum):
@@ -32,9 +33,22 @@ class ReviewStatus(str, Enum):
     REJECTED = "rejected"
 
 
+class EvidenceStatus(str, Enum):
+    VERIFIED = "verified"
+    UNVERIFIED = "unverified"
+
+
+class MatchMethod(str, Enum):
+    NONE = "none"
+    EXACT_STRUCTURAL = "exact_structural"
+    REVIEWED_ALTERNATIVE = "reviewed_alternative"
+    REVIEWED_CASE = "reviewed_case"
+    MANUAL_REVIEW = "manual_review"
+
+
 @dataclass(frozen=True)
 class EvidenceProvenance:
-    """Traceable origin of a record; this is not an evaluation judgment."""
+    """Traceable origin; provenance is not an evaluation judgment."""
 
     source_type: str
     source_id: str
@@ -42,16 +56,15 @@ class EvidenceProvenance:
     locator: str | None = None
 
     def __post_init__(self) -> None:
-        _required_text(self.source_type, "source_type")
-        _required_text(self.source_id, "source_id")
-        _required_text(self.source_version, "source_version")
+        for name in ("source_type", "source_id", "source_version"):
+            _required_text(getattr(self, name), name)
         if self.locator is not None and not isinstance(self.locator, str):
             raise EvidenceContractError("locator must be text or None")
 
 
 @dataclass(frozen=True)
 class EvidenceRecord:
-    """One reviewable piece of evidence scoped to one or more dimensions."""
+    """One reviewable evidence item with explicit scenario and dimension scope."""
 
     evidence_id: str
     scenario_id: str
@@ -60,28 +73,43 @@ class EvidenceRecord:
     review_status: ReviewStatus
     provenance: EvidenceProvenance
     record_version: str
+    evidence_status: EvidenceStatus = EvidenceStatus.UNVERIFIED
+    context_scope: tuple[str, ...] = ()
+    intent_scope: tuple[str, ...] = ()
+    match_method: MatchMethod = MatchMethod.NONE
+    matched_submission_facts: tuple[str, ...] = ()
+    rationale: str = ""
+    feedback_refs: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        _required_text(self.evidence_id, "evidence_id")
-        _required_text(self.scenario_id, "scenario_id")
-        _required_text(self.record_version, "record_version")
-        try:
-            object.__setattr__(self, "evidence_type", EvidenceType(self.evidence_type))
-        except (TypeError, ValueError) as exc:
-            raise EvidenceContractError(f"invalid evidence_type: {self.evidence_type!r}") from exc
-        try:
-            object.__setattr__(self, "review_status", ReviewStatus(self.review_status))
-        except (TypeError, ValueError) as exc:
-            raise EvidenceContractError(f"invalid review_status: {self.review_status!r}") from exc
+        for name in ("evidence_id", "scenario_id", "record_version"):
+            _required_text(getattr(self, name), name)
+        for name, enum_type in (
+            ("evidence_type", EvidenceType),
+            ("review_status", ReviewStatus),
+            ("evidence_status", EvidenceStatus),
+            ("match_method", MatchMethod),
+        ):
+            try:
+                object.__setattr__(self, name, enum_type(getattr(self, name)))
+            except (TypeError, ValueError) as exc:
+                raise EvidenceContractError(f"invalid {name}: {getattr(self, name)!r}") from exc
         if not isinstance(self.provenance, EvidenceProvenance):
             raise EvidenceContractError("provenance must be an EvidenceProvenance")
         scope = _dimension_tuple(self.dimension_scope, "dimension_scope")
         if not scope:
             raise EvidenceContractError("dimension_scope must include at least one dimension")
         object.__setattr__(self, "dimension_scope", scope)
+        for name in ("context_scope", "intent_scope", "matched_submission_facts", "feedback_refs"):
+            object.__setattr__(self, name, _text_tuple(getattr(self, name), name))
+        if not isinstance(self.rationale, str):
+            raise EvidenceContractError("rationale must be text")
+        if self.match_method is MatchMethod.NONE and self.matched_submission_facts:
+            raise EvidenceContractError("matched_submission_facts require a match_method")
+        if self.match_method is not MatchMethod.NONE and not self.matched_submission_facts:
+            raise EvidenceContractError("a match_method requires matched_submission_facts")
 
     def applies_to(self, dimension: str) -> bool:
-        """Return whether this record is explicitly scoped to a dimension."""
         return dimension in self.dimension_scope
 
 
@@ -112,13 +140,11 @@ class EvidenceCollection:
         object.__setattr__(self, "records", records)
 
     def for_dimension(self, dimension: str) -> tuple[EvidenceRecord, ...]:
-        """Return only records explicitly scoped to the requested dimension."""
         if dimension not in DIMENSION_ORDER:
             raise EvidenceContractError(f"invalid dimension: {dimension!r}")
         return tuple(record for record in self.records if record.applies_to(dimension))
 
     def to_dict(self) -> dict:
-        """Return stable JSON-compatible data without conflating review and result status."""
         return {
             "scenario_id": self.scenario_id,
             "dataset_version": self.dataset_version,
@@ -129,6 +155,13 @@ class EvidenceCollection:
                     "evidence_type": record.evidence_type.value,
                     "dimension_scope": list(record.dimension_scope),
                     "review_status": record.review_status.value,
+                    "evidence_status": record.evidence_status.value,
+                    "context_scope": list(record.context_scope),
+                    "intent_scope": list(record.intent_scope),
+                    "match_method": record.match_method.value,
+                    "matched_submission_facts": list(record.matched_submission_facts),
+                    "rationale": record.rationale,
+                    "feedback_refs": list(record.feedback_refs),
                     "provenance": {
                         "source_type": record.provenance.source_type,
                         "source_id": record.provenance.source_id,
@@ -160,9 +193,14 @@ class DecisionReasonCode(str, Enum):
     NO_APPLICABLE_EVIDENCE = "no_applicable_evidence"
 
 
+_QUALITY_STATUSES = {
+    DecisionStatus.GOOD, DecisionStatus.ACCEPTABLE, DecisionStatus.NEEDS_IMPROVEMENT
+}
+
+
 @dataclass(frozen=True)
 class DimensionDecision:
-    """A single dimension outcome with traceable rationale and review signal."""
+    """One dimension outcome with traceable rationale and review signal."""
 
     dimension: str
     status: DecisionStatus
@@ -175,20 +213,24 @@ class DimensionDecision:
     def __post_init__(self) -> None:
         if self.dimension not in DIMENSION_ORDER:
             raise EvidenceContractError(f"invalid dimension: {self.dimension!r}")
-        try:
-            object.__setattr__(self, "status", DecisionStatus(self.status))
-        except (TypeError, ValueError) as exc:
-            raise EvidenceContractError(f"invalid decision status: {self.status!r}") from exc
-        try:
-            object.__setattr__(self, "reason_code", DecisionReasonCode(self.reason_code))
-        except (TypeError, ValueError) as exc:
-            raise EvidenceContractError(f"invalid reason_code: {self.reason_code!r}") from exc
+        for name, enum_type in (("status", DecisionStatus), ("reason_code", DecisionReasonCode)):
+            try:
+                object.__setattr__(self, name, enum_type(getattr(self, name)))
+            except (TypeError, ValueError) as exc:
+                raise EvidenceContractError(f"invalid {name}: {getattr(self, name)!r}") from exc
         object.__setattr__(self, "evidence_ids", _text_tuple(self.evidence_ids, "evidence_ids"))
         object.__setattr__(self, "feedback_ids", _text_tuple(self.feedback_ids, "feedback_ids"))
         if not isinstance(self.explanation, str):
             raise EvidenceContractError("explanation must be text")
         if type(self.requires_review) is not bool:
             raise EvidenceContractError("requires_review must be boolean")
+        if self.status is DecisionStatus.NOT_EVALUATED:
+            if self.reason_code is not DecisionReasonCode.SUBMISSION_INCOMPLETE:
+                raise EvidenceContractError("NOT_EVALUATED requires SUBMISSION_INCOMPLETE reason")
+            if self.evidence_ids or self.feedback_ids:
+                raise EvidenceContractError("NOT_EVALUATED cannot cite judgment or feedback evidence")
+        elif self.reason_code is DecisionReasonCode.SUBMISSION_INCOMPLETE:
+            raise EvidenceContractError("SUBMISSION_INCOMPLETE reason requires NOT_EVALUATED")
 
 
 @dataclass(frozen=True)
@@ -201,6 +243,7 @@ class EvaluationDecision:
     policy_version: str
     evidence_dataset_version: str
     contract_version: str = "decision-contract-v1"
+    matcher_version: str = "not_applicable"
 
     def __post_init__(self) -> None:
         _required_text(self.scenario_id, "scenario_id")
@@ -208,7 +251,7 @@ class EvaluationDecision:
             "EMPTY", "BUILDING", "PARTIAL", "COMPLETE"
         }:
             raise EvidenceContractError("invalid submission_state")
-        for name in ("policy_version", "evidence_dataset_version", "contract_version"):
+        for name in ("policy_version", "evidence_dataset_version", "contract_version", "matcher_version"):
             _required_text(getattr(self, name), name)
         if not isinstance(self.dimensions, Mapping):
             raise EvidenceContractError("dimensions must be a mapping")
@@ -218,7 +261,49 @@ class EvaluationDecision:
         for name, decision in copied.items():
             if not isinstance(decision, DimensionDecision) or decision.dimension != name:
                 raise EvidenceContractError(f"decision for {name!r} is invalid")
+        incomplete = self.submission_state != "COMPLETE"
+        if incomplete:
+            if any(item.status is not DecisionStatus.NOT_EVALUATED for item in copied.values()):
+                raise EvidenceContractError("incomplete submissions require NOT_EVALUATED for every dimension")
+        elif any(item.reason_code is DecisionReasonCode.SUBMISSION_INCOMPLETE for item in copied.values()):
+            raise EvidenceContractError("complete submissions cannot use SUBMISSION_INCOMPLETE reason")
         object.__setattr__(self, "dimensions", MappingProxyType(copied))
+
+    def validate_evidence(self, collection: EvidenceCollection) -> None:
+        """Validate every decision reference against its scenario and dimension scope.
+
+        Player-facing quality judgments require approved, verified evidence.
+        This is structural safety validation, not a policy that assigns grades.
+        """
+        if not isinstance(collection, EvidenceCollection):
+            raise EvidenceContractError("collection must be an EvidenceCollection")
+        if collection.scenario_id != self.scenario_id:
+            raise EvidenceContractError("decision and evidence collection scenario_id differ")
+        by_id = {record.evidence_id: record for record in collection.records}
+        for dimension, decision in self.dimensions.items():
+            for evidence_id in decision.evidence_ids:
+                record = by_id.get(evidence_id)
+                if record is None:
+                    raise EvidenceContractError(f"unknown evidence_id: {evidence_id}")
+                if not record.applies_to(dimension):
+                    raise EvidenceContractError(f"evidence {evidence_id} is out of scope for {dimension}")
+                if decision.status in _QUALITY_STATUSES and (
+                    record.review_status is not ReviewStatus.APPROVED
+                    or record.evidence_status is not EvidenceStatus.VERIFIED
+                ):
+                    raise EvidenceContractError(
+                        f"quality decision for {dimension} requires approved, verified evidence"
+                    )
+            if decision.feedback_ids:
+                allowed_feedback = {
+                    ref for record in collection.records
+                    if record.applies_to(dimension)
+                    and record.review_status is ReviewStatus.APPROVED
+                    and record.evidence_status is EvidenceStatus.VERIFIED
+                    for ref in record.feedback_refs
+                }
+                if not set(decision.feedback_ids).issubset(allowed_feedback):
+                    raise EvidenceContractError(f"feedback reference for {dimension} is not approved evidence feedback")
 
     def to_dict(self) -> dict:
         return {
@@ -239,6 +324,7 @@ class EvaluationDecision:
             "policy_version": self.policy_version,
             "evidence_dataset_version": self.evidence_dataset_version,
             "contract_version": self.contract_version,
+            "matcher_version": self.matcher_version,
         }
 
 
@@ -272,5 +358,4 @@ def _dimension_tuple(value: object, field: str) -> tuple[str, ...]:
         raise EvidenceContractError(f"{field} contains an invalid dimension")
     if len(dimensions) != len(set(dimensions)):
         raise EvidenceContractError(f"{field} dimensions must be unique")
-    # Canonical order makes serialized contracts stable regardless of caller order.
     return tuple(name for name in DIMENSION_ORDER if name in dimensions)
