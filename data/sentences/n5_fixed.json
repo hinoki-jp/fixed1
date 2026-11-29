@@ -1,0 +1,225 @@
+[
+  {
+    "schema_version": 2,
+    "sentence_type": "fixed",
+    "sentence": "私は学生です。",
+    "translation": "ฉันเป็นนักเรียน",
+    "level": "N5",
+    "grammar_points": [
+      "NはNです"
+    ],
+    "chunks": [],
+    "chunk_strategy": null,
+    "source": "curated_n5_v1",
+    "metadata": {
+      "topic": "introductions",
+      "dataset": "n5_fixed_v1"
+    }
+  },
+  {
+    "schema_version": 2,
+    "sentence_type": "fixed",
+    "sentence": "田中さんは先生です。",
+    "translation": "คุณทานากะเป็นครู",
+    "level": "N5",
+    "grammar_points": [
+      "NはNです"
+    ],
+    "chunks": [],
+    "chunk_strategy": null,
+    "source": "curated_n5_v1",
+    "metadata": {
+      "topic": "introductions",
+      "dataset": "n5_fixed_v1"
+    }
+  },
+  {
+    "schema_version": 2,
+    "sentence_type": "fixed",
+    "sentence": "これは私の本です。",
+    "translation": "นี่คือหนังสือของฉัน",
+    "level": "N5",
+    "grammar_points": [
+      "これ/それ/あれ",
+      "NのN",
+      "NはNです"
+    ],
+    "chunks": [],
+    "chunk_strategy": null,
+    "source": "curated_n5_v1",
+    "metadata": {
+      "topic": "objects",
+      "dataset": "n5_fixed_v1"
+    }
+  },
+  {
+    "schema_version": 2,
+    "sentence_type": "fixed",
+    "sentence": "毎日日本語を勉強します。",
+    "translation": "ฉันเรียนภาษาญี่ปุ่นทุกวัน",
+    "level": "N5",
+    "grammar_points": [
+      "time + object + verb",
+      "を particle"
+    ],
+    "chunks": [],
+    "chunk_strategy": null,
+    "source": "curated_n5_v1",
+    "metadata": {
+      "topic": "study",
+      "dataset": "n5_fixed_v1"
+    }
+  },
+  {
+    "schema_version": 2,
+    "sentence_type": "fixed",
+    "sentence": "私は学校で日本語を勉強します。",
+    "translation": "ฉันเรียนภาษาญี่ปุ่นที่โรงเรียน",
+    "level": "N5",
+    "grammar_points": [
+      "で particle",
+      "を particle",
+      "ます form"
+    ],
+    "chunks": [],
+    "chunk_strategy": null,
+    "source": "curated_n5_v1",
+    "metadata": {
+      "topic": "study",
+      "dataset": "n5_fixed_v1"
+    }
+  },
+  {
+    "schema_version": 2,
+    "sentence_type": "fixed",
+    "sentence": "友達と映画を見ます。",
+    "translation": "ฉันดูหนังกับเพื่อน",
+    "level": "N5",
+    "grammar_points": [
+      "と particle",
+      "を particle",
+      "ます form"
+    ],
+    "chunks": [],
+    "chunk_strategy": null,
+    "source": "curated_n5_v1",
+    "metadata": {
+      "topic": "leisure",
+      "dataset": "n5_fixed_v1"
+    }
+  },
+  {
+    "schema_version": 2,
+    "sentence_type": "fixed",
+    "sentence": "猫が部屋にいます。",
+    "translation": "มีแมวอยู่ในห้อง",
+    "level": "N5",
+    "grammar_points": [
+      "が particle",
+      "に particle",
+      "います"
+    ],
+    "chunks": [],
+    "chunk_strategy": null,
+    "source": "curated_n5_v1",
+    "metadata": {
+      "topic": "existence",
+      "dataset": "n5_fixed_v1"
+    }
+  },
+  {
+    "schema_version": 2,
+    "sentence_type": "fixed",
+    "sentence": "あなたは何を食べますか。",
+    "translation": "คุณจะกินอะไร",
+    "level": "N5",
+    "grammar_points": [
+      "question words",
+      "か question",
+      "を particle"
+    ],
+    "chunks": [],
+    "chunk_strategy": null,
+    "source": "curated_n5_v1",
+    "metadata": {
+      "topic": "questions",
+      "dataset": "n5_fixed_v1"
+    }
+  },
+  {
+    "schema_version": 2,
+    "sentence_type": "fixed",
+    "sentence": "私は肉を食べません。",
+    "translation": "ฉันไม่กินเนื้อ",
+    "level": "N5",
+    "grammar_points": [
+      "ません negative",
+      "を particle"
+    ],
+    "chunks": [],
+    "chunk_strategy": null,
+    "source": "curated_n5_v1",
+    "metadata": {
+      "topic": "food",
+      "dataset": "n5_fixed_v1"
+    }
+  },
+  {
+    "schema_version": 2,
+    "sentence_type": "fixed",
+    "sentence": "昨日友達と映画を見ました。",
+    "translation": "เมื่อวานฉันดูหนังกับเพื่อน",
+    "level": "N5",
+    "grammar_points": [
+      "ました past",
+      "と particle",
+      "を particle"
+    ],
+    "chunks": [],
+    "chunk_strategy": null,
+    "source": "curated_n5_v1",
+    "metadata": {
+      "topic": "leisure",
+      "dataset": "n5_fixed_v1"
+    }
+  },
+  {
+    "schema_version": 2,
+    "sentence_type": "fixed",
+    "sentence": "先週日本へ行きました。",
+    "translation": "สัปดาห์ที่แล้วฉันไปญี่ปุ่น",
+    "level": "N5",
+    "grammar_points": [
+      "へ particle",
+      "ました past"
+    ],
+    "chunks": [],
+    "chunk_strategy": null,
+    "source": "curated_n5_v1",
+    "metadata": {
+      "topic": "travel",
+      "dataset": "n5_fixed_v1"
+    }
+  },
+  {
+    "schema_version": 2,
+    "sentence_type": "fixed",
+    "sentence": "私は昨日学校で友達と昼ご飯を食べました。",
+    "translation": "เมื่อวานฉันกินอาหารกลางวันกับเพื่อนที่โรงเรียน",
+    "level": "N5",
+    "grammar_points": [
+      "time + place + action",
+      "で particle",
+      "と particle",
+      "を particle",
+      "ました past"
+    ],
+    "chunks": [],
+    "chunk_strategy": null,
+    "source": "curated_n5_v1",
+    "metadata": {
+      "topic": "daily_life",
+      "dataset": "n5_fixed_v1"
+    }
+  }
+]

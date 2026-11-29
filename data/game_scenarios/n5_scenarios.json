@@ -1,0 +1,1173 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "schema_version": 1,
+      "identity": {
+        "scenario_id": "n5_self_introduction",
+        "title": "Self Introduction",
+        "jlpt_level": "N5",
+        "category": "introduction"
+      },
+      "context": {
+        "setting": "A first meeting at a language class",
+        "description": "A classmate asks what you are.",
+        "participants": [
+          "You",
+          "Classmate"
+        ]
+      },
+      "dialogue": [
+        {
+          "speaker": "Classmate",
+          "text": "あなたは学生ですか。"
+        },
+        {
+          "speaker": "You",
+          "text": "はい、私は学生です。"
+        }
+      ],
+      "communicative_intent": {
+        "goal": "Say that you are a student.",
+        "required_information": [
+          "identify yourself",
+          "say you are a student"
+        ],
+        "optional_information": [
+          "add a polite greeting"
+        ],
+        "completion_criteria": [
+          "The speaker is identified",
+          "Student status is communicated"
+        ]
+      },
+      "vocabulary": [
+        {
+          "token_id": "pronoun",
+          "text": "私",
+          "meaning": "I (topic)",
+          "required": true
+        },
+        {
+          "token_id": "student",
+          "text": "学生です",
+          "meaning": "am a student",
+          "required": true
+        },
+        {
+          "token_id": "greeting",
+          "text": "はじめまして。",
+          "meaning": "Nice to meet you",
+          "required": false
+        }
+      ],
+      "particle_slots": [
+        {
+          "slot_id": "pronoun_topic_particle",
+          "token_id": "pronoun",
+          "allowed_particles": [
+            "は"
+          ],
+          "required": true
+        }
+      ],
+      "challenge_blueprint": {
+        "token_ids": [
+          "pronoun",
+          "student",
+          "greeting"
+        ],
+        "particle_slot_ids": [
+          "pronoun_topic_particle"
+        ]
+      },
+      "guided_blueprint": {
+        "token_ids": [
+          "pronoun",
+          "student",
+          "greeting"
+        ],
+        "particle_slot_ids": [
+          "pronoun_topic_particle"
+        ]
+      },
+      "accepted_answers": [
+        {
+          "answer_id": "a1",
+          "text": "私は学生です。",
+          "token_ids": [
+            "pronoun",
+            "student"
+          ],
+          "particle_choices": {
+            "pronoun": "は"
+          },
+          "evaluation_status": "verified",
+          "review_status": "approved"
+        },
+        {
+          "answer_id": "a2",
+          "text": "はじめまして。私は学生です。",
+          "token_ids": [
+            "greeting",
+            "pronoun",
+            "student"
+          ],
+          "particle_choices": {
+            "pronoun": "は"
+          },
+          "evaluation_status": "verified",
+          "review_status": "approved"
+        }
+      ],
+      "evaluation": {
+        "grammar": {
+          "status": "verified",
+          "notes": [
+            "Basic N5 topic sentence and polite copula"
+          ]
+        },
+        "naturalness": {
+          "status": "verified",
+          "notes": [
+            "Natural self-introduction"
+          ]
+        },
+        "context": {
+          "status": "verified",
+          "notes": [
+            "Appropriate answer to a classmate"
+          ]
+        },
+        "meaning": {
+          "status": "verified",
+          "notes": [
+            "Communicates student status"
+          ]
+        }
+      },
+      "evaluation_notes": [
+        "Sentence Engine data is not modified or required."
+      ],
+      "feedback": [
+        {
+          "trigger": "missing_subject",
+          "message": "You can say who you are with 私は."
+        }
+      ],
+      "progressive_construction": {
+        "required_information": [
+          "identify yourself",
+          "say you are a student"
+        ],
+        "optional_information": [
+          "add a polite greeting"
+        ],
+        "completion_criteria": [
+          "The speaker is identified",
+          "Student status is communicated"
+        ],
+        "incomplete_is_incorrect": false
+      },
+      "review": {
+        "status": "approved",
+        "notes": [
+          "Basic N5 phrasing reviewed for this prototype dataset."
+        ]
+      },
+      "unverified_answers": [],
+      "punctuation_rules": [
+        {
+          "rule_id": "n5_self_introduction_period_1",
+          "after_token_id": "student",
+          "text": "。"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "identity": {
+        "scenario_id": "n5_going_somewhere",
+        "title": "Going Somewhere",
+        "jlpt_level": "N5",
+        "category": "movement"
+      },
+      "context": {
+        "setting": "Planning tomorrow with a friend",
+        "description": "Your friend asks where you will go tomorrow.",
+        "participants": [
+          "You",
+          "Friend"
+        ]
+      },
+      "dialogue": [
+        {
+          "speaker": "Friend",
+          "text": "明日、どこへ行きますか。"
+        },
+        {
+          "speaker": "You",
+          "text": "学校へ行きます。"
+        }
+      ],
+      "communicative_intent": {
+        "goal": "Say that you will go to school tomorrow.",
+        "required_information": [
+          "tomorrow",
+          "school",
+          "go"
+        ],
+        "optional_information": [
+          "add a polite invitation"
+        ],
+        "completion_criteria": [
+          "A future time is given",
+          "The destination and movement are clear"
+        ]
+      },
+      "vocabulary": [
+        {
+          "token_id": "tomorrow",
+          "text": "明日",
+          "meaning": "tomorrow",
+          "required": true
+        },
+        {
+          "token_id": "school",
+          "text": "学校",
+          "meaning": "school",
+          "required": true
+        },
+        {
+          "token_id": "go",
+          "text": "行きます",
+          "meaning": "go (polite)",
+          "required": true
+        }
+      ],
+      "particle_slots": [
+        {
+          "slot_id": "destination_particle",
+          "token_id": "school",
+          "allowed_particles": [
+            "に",
+            "へ"
+          ],
+          "required": true
+        }
+      ],
+      "challenge_blueprint": {
+        "token_ids": [
+          "tomorrow",
+          "school",
+          "go"
+        ],
+        "particle_slot_ids": [
+          "destination_particle"
+        ]
+      },
+      "guided_blueprint": {
+        "token_ids": [
+          "tomorrow",
+          "school",
+          "go"
+        ],
+        "particle_slot_ids": [
+          "destination_particle"
+        ]
+      },
+      "accepted_answers": [
+        {
+          "answer_id": "a1",
+          "text": "明日、学校に行きます。",
+          "token_ids": [
+            "tomorrow",
+            "school",
+            "go"
+          ],
+          "particle_choices": {
+            "school": "に"
+          },
+          "evaluation_status": "verified",
+          "review_status": "approved"
+        },
+        {
+          "answer_id": "a2",
+          "text": "明日、学校へ行きます。",
+          "token_ids": [
+            "tomorrow",
+            "school",
+            "go"
+          ],
+          "particle_choices": {
+            "school": "へ"
+          },
+          "evaluation_status": "verified",
+          "review_status": "approved"
+        }
+      ],
+      "evaluation": {
+        "grammar": {
+          "status": "verified",
+          "notes": [
+            "に and へ both mark destination with 行きます"
+          ]
+        },
+        "naturalness": {
+          "status": "verified",
+          "notes": [
+            "Both destination particles are natural"
+          ]
+        },
+        "context": {
+          "status": "verified",
+          "notes": [
+            "Answers the question about tomorrow's destination"
+          ]
+        },
+        "meaning": {
+          "status": "verified",
+          "notes": [
+            "Communicates time, destination, and movement"
+          ]
+        }
+      },
+      "evaluation_notes": [
+        "Comma is optional in ordinary writing; listed forms use it for readability."
+      ],
+      "feedback": [
+        {
+          "trigger": "missing_destination_particle",
+          "message": "Attach に or へ to the destination before 行きます."
+        }
+      ],
+      "progressive_construction": {
+        "required_information": [
+          "tomorrow",
+          "school",
+          "go"
+        ],
+        "optional_information": [
+          "add a polite invitation"
+        ],
+        "completion_criteria": [
+          "A future time is given",
+          "The destination and movement are clear"
+        ],
+        "incomplete_is_incorrect": false
+      },
+      "review": {
+        "status": "approved",
+        "notes": [
+          "Basic N5 phrasing reviewed for this prototype dataset."
+        ]
+      },
+      "unverified_answers": [],
+      "punctuation_rules": [
+        {
+          "rule_id": "n5_going_somewhere_comma_1",
+          "after_token_id": "tomorrow",
+          "text": "、"
+        },
+        {
+          "rule_id": "n5_going_somewhere_period_2",
+          "after_token_id": "go",
+          "text": "。"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "identity": {
+        "scenario_id": "n5_studying_at_school",
+        "title": "Studying at School",
+        "jlpt_level": "N5",
+        "category": "study"
+      },
+      "context": {
+        "setting": "Talking about today's plans",
+        "description": "A friend asks what you will do at school.",
+        "participants": [
+          "You",
+          "Friend"
+        ]
+      },
+      "dialogue": [
+        {
+          "speaker": "Friend",
+          "text": "学校で何をしますか。"
+        },
+        {
+          "speaker": "You",
+          "text": "学校で勉強します。"
+        }
+      ],
+      "communicative_intent": {
+        "goal": "Say that you study at school.",
+        "required_information": [
+          "school as location",
+          "study"
+        ],
+        "optional_information": [
+          "add a time"
+        ],
+        "completion_criteria": [
+          "The place and activity are communicated"
+        ]
+      },
+      "vocabulary": [
+        {
+          "token_id": "school",
+          "text": "学校",
+          "meaning": "school",
+          "required": true
+        },
+        {
+          "token_id": "study",
+          "text": "勉強します",
+          "meaning": "study (polite)",
+          "required": true
+        },
+        {
+          "token_id": "today",
+          "text": "今日",
+          "meaning": "today",
+          "required": false
+        }
+      ],
+      "particle_slots": [
+        {
+          "slot_id": "place_particle",
+          "token_id": "school",
+          "allowed_particles": [
+            "で"
+          ],
+          "required": true
+        }
+      ],
+      "challenge_blueprint": {
+        "token_ids": [
+          "school",
+          "study",
+          "today"
+        ],
+        "particle_slot_ids": [
+          "place_particle"
+        ]
+      },
+      "guided_blueprint": {
+        "token_ids": [
+          "school",
+          "study",
+          "today"
+        ],
+        "particle_slot_ids": [
+          "place_particle"
+        ]
+      },
+      "accepted_answers": [
+        {
+          "answer_id": "a1",
+          "text": "学校で勉強します。",
+          "token_ids": [
+            "school",
+            "study"
+          ],
+          "particle_choices": {
+            "school": "で"
+          },
+          "evaluation_status": "verified",
+          "review_status": "approved"
+        },
+        {
+          "answer_id": "a2",
+          "text": "今日、学校で勉強します。",
+          "token_ids": [
+            "today",
+            "school",
+            "study"
+          ],
+          "particle_choices": {
+            "school": "で"
+          },
+          "evaluation_status": "verified",
+          "review_status": "approved"
+        }
+      ],
+      "evaluation": {
+        "grammar": {
+          "status": "verified",
+          "notes": [
+            "で marks the place where studying occurs"
+          ]
+        },
+        "naturalness": {
+          "status": "verified",
+          "notes": [
+            "Both are natural polite statements"
+          ]
+        },
+        "context": {
+          "status": "verified",
+          "notes": [
+            "Directly answers the activity question"
+          ]
+        },
+        "meaning": {
+          "status": "verified",
+          "notes": [
+            "Communicates studying at school"
+          ]
+        }
+      },
+      "evaluation_notes": [
+        "今日 is optional and adds time information."
+      ],
+      "feedback": [
+        {
+          "trigger": "location_particle",
+          "message": "Use で for the place where an action happens."
+        }
+      ],
+      "progressive_construction": {
+        "required_information": [
+          "school as location",
+          "study"
+        ],
+        "optional_information": [
+          "add a time"
+        ],
+        "completion_criteria": [
+          "The place and activity are communicated"
+        ],
+        "incomplete_is_incorrect": false
+      },
+      "review": {
+        "status": "approved",
+        "notes": [
+          "Basic N5 phrasing reviewed for this prototype dataset."
+        ]
+      },
+      "unverified_answers": [],
+      "punctuation_rules": [
+        {
+          "rule_id": "n5_studying_at_school_comma_1",
+          "after_token_id": "today",
+          "text": "、"
+        },
+        {
+          "rule_id": "n5_studying_at_school_period_2",
+          "after_token_id": "study",
+          "text": "。"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "identity": {
+        "scenario_id": "n5_with_a_friend",
+        "title": "Doing Something with a Friend",
+        "jlpt_level": "N5",
+        "category": "friends"
+      },
+      "context": {
+        "setting": "Making weekend plans",
+        "description": "Tell your classmate what you plan to do together.",
+        "participants": [
+          "You",
+          "Classmate"
+        ]
+      },
+      "dialogue": [
+        {
+          "speaker": "Classmate",
+          "text": "週末、何をしますか。"
+        },
+        {
+          "speaker": "You",
+          "text": "友達と映画を見ます。"
+        }
+      ],
+      "communicative_intent": {
+        "goal": "Say you will watch a movie with a friend.",
+        "required_information": [
+          "friend as companion",
+          "watch a movie"
+        ],
+        "optional_information": [
+          "add the weekend time"
+        ],
+        "completion_criteria": [
+          "The companion and activity are communicated"
+        ]
+      },
+      "vocabulary": [
+        {
+          "token_id": "friend",
+          "text": "友達",
+          "meaning": "friend",
+          "required": true
+        },
+        {
+          "token_id": "movie",
+          "text": "映画",
+          "meaning": "movie",
+          "required": true
+        },
+        {
+          "token_id": "watch",
+          "text": "見ます",
+          "meaning": "watch (polite)",
+          "required": true
+        },
+        {
+          "token_id": "weekend",
+          "text": "週末",
+          "meaning": "weekend",
+          "required": false
+        }
+      ],
+      "particle_slots": [
+        {
+          "slot_id": "companion_particle",
+          "token_id": "friend",
+          "allowed_particles": [
+            "と"
+          ],
+          "required": true
+        },
+        {
+          "slot_id": "object_particle",
+          "token_id": "movie",
+          "allowed_particles": [
+            "を"
+          ],
+          "required": true
+        }
+      ],
+      "challenge_blueprint": {
+        "token_ids": [
+          "friend",
+          "movie",
+          "watch",
+          "weekend"
+        ],
+        "particle_slot_ids": [
+          "companion_particle",
+          "object_particle"
+        ]
+      },
+      "guided_blueprint": {
+        "token_ids": [
+          "friend",
+          "movie",
+          "watch",
+          "weekend"
+        ],
+        "particle_slot_ids": [
+          "companion_particle",
+          "object_particle"
+        ]
+      },
+      "accepted_answers": [
+        {
+          "answer_id": "a1",
+          "text": "友達と映画を見ます。",
+          "token_ids": [
+            "friend",
+            "movie",
+            "watch"
+          ],
+          "particle_choices": {
+            "friend": "と",
+            "movie": "を"
+          },
+          "evaluation_status": "verified",
+          "review_status": "approved"
+        },
+        {
+          "answer_id": "a2",
+          "text": "週末、友達と映画を見ます。",
+          "token_ids": [
+            "weekend",
+            "friend",
+            "movie",
+            "watch"
+          ],
+          "particle_choices": {
+            "friend": "と",
+            "movie": "を"
+          },
+          "evaluation_status": "verified",
+          "review_status": "approved"
+        }
+      ],
+      "evaluation": {
+        "grammar": {
+          "status": "verified",
+          "notes": [
+            "と marks the companion and を the object"
+          ]
+        },
+        "naturalness": {
+          "status": "verified",
+          "notes": [
+            "Natural plans stated in polite form"
+          ]
+        },
+        "context": {
+          "status": "verified",
+          "notes": [
+            "Appropriate weekend plan"
+          ]
+        },
+        "meaning": {
+          "status": "verified",
+          "notes": [
+            "Communicates watching a movie with a friend"
+          ]
+        }
+      },
+      "evaluation_notes": [
+        "週末 is optional context."
+      ],
+      "feedback": [
+        {
+          "trigger": "companion_particle",
+          "message": "Use と to say who you do the activity with."
+        }
+      ],
+      "progressive_construction": {
+        "required_information": [
+          "friend as companion",
+          "watch a movie"
+        ],
+        "optional_information": [
+          "add the weekend time"
+        ],
+        "completion_criteria": [
+          "The companion and activity are communicated"
+        ],
+        "incomplete_is_incorrect": false
+      },
+      "review": {
+        "status": "approved",
+        "notes": [
+          "Basic N5 phrasing reviewed for this prototype dataset."
+        ]
+      },
+      "unverified_answers": [],
+      "punctuation_rules": [
+        {
+          "rule_id": "n5_with_a_friend_comma_1",
+          "after_token_id": "weekend",
+          "text": "、"
+        },
+        {
+          "rule_id": "n5_with_a_friend_period_2",
+          "after_token_id": "watch",
+          "text": "。"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "identity": {
+        "scenario_id": "n5_food_preference",
+        "title": "Food and Preferences",
+        "jlpt_level": "N5",
+        "category": "food"
+      },
+      "context": {
+        "setting": "Choosing lunch",
+        "description": "A friend asks what food you like.",
+        "participants": [
+          "You",
+          "Friend"
+        ]
+      },
+      "dialogue": [
+        {
+          "speaker": "Friend",
+          "text": "何が好きですか。"
+        },
+        {
+          "speaker": "You",
+          "text": "私はすしが好きです。"
+        }
+      ],
+      "communicative_intent": {
+        "goal": "Say which food you like.",
+        "required_information": [
+          "identify a food",
+          "say you like it"
+        ],
+        "optional_information": [
+          "add a topic marker"
+        ],
+        "completion_criteria": [
+          "A food preference is clear"
+        ]
+      },
+      "vocabulary": [
+        {
+          "token_id": "sushi",
+          "text": "すし",
+          "meaning": "sushi",
+          "required": true
+        },
+        {
+          "token_id": "like",
+          "text": "好きです",
+          "meaning": "like (polite)",
+          "required": true
+        },
+        {
+          "token_id": "topic",
+          "text": "私",
+          "meaning": "as for me",
+          "required": false
+        }
+      ],
+      "particle_slots": [
+        {
+          "slot_id": "subject_particle",
+          "token_id": "sushi",
+          "allowed_particles": [
+            "が"
+          ],
+          "required": true
+        },
+        {
+          "slot_id": "topic_topic_particle",
+          "token_id": "topic",
+          "allowed_particles": [
+            "は"
+          ],
+          "required": true
+        }
+      ],
+      "challenge_blueprint": {
+        "token_ids": [
+          "sushi",
+          "like",
+          "topic"
+        ],
+        "particle_slot_ids": [
+          "subject_particle",
+          "topic_topic_particle"
+        ]
+      },
+      "guided_blueprint": {
+        "token_ids": [
+          "sushi",
+          "like",
+          "topic"
+        ],
+        "particle_slot_ids": [
+          "subject_particle",
+          "topic_topic_particle"
+        ]
+      },
+      "accepted_answers": [
+        {
+          "answer_id": "a1",
+          "text": "すしが好きです。",
+          "token_ids": [
+            "sushi",
+            "like"
+          ],
+          "particle_choices": {
+            "sushi": "が"
+          },
+          "evaluation_status": "verified",
+          "review_status": "approved"
+        },
+        {
+          "answer_id": "a2",
+          "text": "私はすしが好きです。",
+          "token_ids": [
+            "topic",
+            "sushi",
+            "like"
+          ],
+          "particle_choices": {
+            "sushi": "が",
+            "topic": "は"
+          },
+          "evaluation_status": "verified",
+          "review_status": "approved"
+        }
+      ],
+      "evaluation": {
+        "grammar": {
+          "status": "verified",
+          "notes": [
+            "が marks the thing liked with 好きです"
+          ]
+        },
+        "naturalness": {
+          "status": "verified",
+          "notes": [
+            "Topic omission is natural when clear"
+          ]
+        },
+        "context": {
+          "status": "verified",
+          "notes": [
+            "Answers a preference question"
+          ]
+        },
+        "meaning": {
+          "status": "verified",
+          "notes": [
+            "Communicates liking sushi"
+          ]
+        }
+      },
+      "evaluation_notes": [
+        "A topic marker is optional in this context."
+      ],
+      "feedback": [
+        {
+          "trigger": "preference_particle",
+          "message": "With 好きです, mark the liked thing with が."
+        }
+      ],
+      "progressive_construction": {
+        "required_information": [
+          "identify a food",
+          "say you like it"
+        ],
+        "optional_information": [
+          "add a topic marker"
+        ],
+        "completion_criteria": [
+          "A food preference is clear"
+        ],
+        "incomplete_is_incorrect": false
+      },
+      "review": {
+        "status": "approved",
+        "notes": [
+          "Basic N5 phrasing reviewed for this prototype dataset."
+        ]
+      },
+      "unverified_answers": [],
+      "punctuation_rules": [
+        {
+          "rule_id": "n5_food_preference_period_1",
+          "after_token_id": "like",
+          "text": "。"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "identity": {
+        "scenario_id": "n5_yesterdays_activities",
+        "title": "Yesterday's Activities",
+        "jlpt_level": "N5",
+        "category": "past_activities"
+      },
+      "context": {
+        "setting": "Sharing what you did yesterday",
+        "description": "A classmate asks about yesterday.",
+        "participants": [
+          "You",
+          "Classmate"
+        ]
+      },
+      "dialogue": [
+        {
+          "speaker": "Classmate",
+          "text": "昨日、何をしましたか。"
+        },
+        {
+          "speaker": "You",
+          "text": "昨日、本を読みました。"
+        }
+      ],
+      "communicative_intent": {
+        "goal": "Say that you read a book yesterday.",
+        "required_information": [
+          "yesterday",
+          "read a book"
+        ],
+        "optional_information": [
+          "add a place"
+        ],
+        "completion_criteria": [
+          "Past time and completed activity are clear"
+        ]
+      },
+      "vocabulary": [
+        {
+          "token_id": "yesterday",
+          "text": "昨日",
+          "meaning": "yesterday",
+          "required": true
+        },
+        {
+          "token_id": "book",
+          "text": "本",
+          "meaning": "book",
+          "required": true
+        },
+        {
+          "token_id": "read",
+          "text": "読みました",
+          "meaning": "read (polite past)",
+          "required": true
+        },
+        {
+          "token_id": "home",
+          "text": "家",
+          "meaning": "home",
+          "required": false
+        }
+      ],
+      "particle_slots": [
+        {
+          "slot_id": "object_particle",
+          "token_id": "book",
+          "allowed_particles": [
+            "を"
+          ],
+          "required": true
+        },
+        {
+          "slot_id": "place_particle",
+          "token_id": "home",
+          "allowed_particles": [
+            "で"
+          ],
+          "required": false
+        }
+      ],
+      "challenge_blueprint": {
+        "token_ids": [
+          "yesterday",
+          "book",
+          "read",
+          "home"
+        ],
+        "particle_slot_ids": [
+          "object_particle",
+          "place_particle"
+        ]
+      },
+      "guided_blueprint": {
+        "token_ids": [
+          "yesterday",
+          "book",
+          "read",
+          "home"
+        ],
+        "particle_slot_ids": [
+          "object_particle",
+          "place_particle"
+        ]
+      },
+      "accepted_answers": [
+        {
+          "answer_id": "a1",
+          "text": "昨日、本を読みました。",
+          "token_ids": [
+            "yesterday",
+            "book",
+            "read"
+          ],
+          "particle_choices": {
+            "book": "を"
+          },
+          "evaluation_status": "verified",
+          "review_status": "approved"
+        },
+        {
+          "answer_id": "a2",
+          "text": "昨日、家で本を読みました。",
+          "token_ids": [
+            "yesterday",
+            "home",
+            "book",
+            "read"
+          ],
+          "particle_choices": {
+            "home": "で",
+            "book": "を"
+          },
+          "evaluation_status": "verified",
+          "review_status": "approved"
+        }
+      ],
+      "evaluation": {
+        "grammar": {
+          "status": "verified",
+          "notes": [
+            "ました marks polite past; を marks the object"
+          ]
+        },
+        "naturalness": {
+          "status": "verified",
+          "notes": [
+            "Both are natural reports of a past activity"
+          ]
+        },
+        "context": {
+          "status": "verified",
+          "notes": [
+            "Direct answer about yesterday"
+          ]
+        },
+        "meaning": {
+          "status": "verified",
+          "notes": [
+            "Communicates reading a book yesterday"
+          ]
+        }
+      },
+      "evaluation_notes": [
+        "The location phrase is optional."
+      ],
+      "feedback": [
+        {
+          "trigger": "past_tense",
+          "message": "Use 読みました to describe the completed activity politely."
+        }
+      ],
+      "progressive_construction": {
+        "required_information": [
+          "yesterday",
+          "read a book"
+        ],
+        "optional_information": [
+          "add a place"
+        ],
+        "completion_criteria": [
+          "Past time and completed activity are clear"
+        ],
+        "incomplete_is_incorrect": false
+      },
+      "review": {
+        "status": "approved",
+        "notes": [
+          "Basic N5 phrasing reviewed for this prototype dataset."
+        ]
+      },
+      "unverified_answers": [],
+      "punctuation_rules": [
+        {
+          "rule_id": "n5_yesterdays_activities_comma_1",
+          "after_token_id": "yesterday",
+          "text": "、"
+        },
+        {
+          "rule_id": "n5_yesterdays_activities_period_2",
+          "after_token_id": "read",
+          "text": "。"
+        }
+      ]
+    }
+  ]
+}
