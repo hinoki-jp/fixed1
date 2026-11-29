@@ -32,7 +32,7 @@ class EvidenceContractTests(unittest.TestCase):
             provenance=self.provenance(),
             record_version="1",
             evidence_status=EvidenceStatus.VERIFIED,
-            dimension_outcomes=(("grammar", "good"),),
+            dimension_outcomes=(),
         )
         values.update(changes)
         return EvidenceRecord(**values)
@@ -156,7 +156,7 @@ class EvidenceContractTests(unittest.TestCase):
                               DecisionReasonCode.SUBMISSION_INCOMPLETE)
 
     def test_decision_validates_evidence_scenario_dimension_and_review_state(self):
-        approved = self.record(dimension_scope=("grammar",))
+        approved = self.record(dimension_scope=("grammar",), dimension_outcomes=(("grammar", "good"),))
         collection = EvidenceCollection("scenario-a", "evidence-v1", (approved,))
         decisions = self.complete_decisions(DecisionStatus.GOOD,
                                             DecisionReasonCode.EVIDENCE_SUPPORTED,
@@ -176,7 +176,7 @@ class EvidenceContractTests(unittest.TestCase):
             result.validate_evidence(EvidenceCollection("other", "evidence-v1", ()))
 
     def test_feedback_must_be_backed_by_approved_scoped_evidence(self):
-        record = self.record(dimension_scope=("grammar",), feedback_refs=("fb-1",))
+        record = self.record(dimension_scope=("grammar",), feedback_refs=("fb-1",), dimension_outcomes=(("grammar", "good"),))
         collection = EvidenceCollection("scenario-a", "evidence-v1", (record,))
         decisions = self.complete_decisions(DecisionStatus.GOOD,
                                             DecisionReasonCode.EVIDENCE_SUPPORTED,
