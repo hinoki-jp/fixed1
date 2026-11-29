@@ -316,6 +316,7 @@ class EvaluationDecision:
                     if record.applies_to(dimension)
                     and record.review_status is ReviewStatus.APPROVED
                     and record.evidence_status is EvidenceStatus.VERIFIED
+                    and record.evidence_type is not EvidenceType.UNVERIFIED_CANDIDATE
                     for ref in record.feedback_refs
                 }
                 if not set(decision.feedback_ids).issubset(allowed_feedback):
