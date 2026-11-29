@@ -236,6 +236,8 @@ class DimensionDecision:
             raise EvidenceContractError("explanation must be text")
         if type(self.requires_review) is not bool:
             raise EvidenceContractError("requires_review must be boolean")
+        if self.status in _QUALITY_STATUSES and not self.evidence_ids:
+            raise EvidenceContractError("quality decisions require supporting evidence_ids")
         if self.status is DecisionStatus.NOT_EVALUATED:
             if self.reason_code is not DecisionReasonCode.SUBMISSION_INCOMPLETE:
                 raise EvidenceContractError("NOT_EVALUATED requires SUBMISSION_INCOMPLETE reason")
