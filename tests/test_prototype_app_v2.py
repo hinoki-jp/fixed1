@@ -6,6 +6,8 @@ from prototype_app_v2 import (
     EXPLANATION_TRANSLATIONS,
     NEUTRAL_ACTION_ERROR,
     challenge_missing_count,
+    guided_hint_data,
+    hint_has_content,
     guided_missing_display_names,
     perform_action,
     translated_explanation,
@@ -46,8 +48,45 @@ class PrototypeAppV2Tests(unittest.TestCase):
         scenario = self.scenarios[0]
         hidden = visible_dialogue_lines(scenario.data["dialogue"], mode="guided", show_hint=False)
         hinted = visible_dialogue_lines(scenario.data["dialogue"], mode="guided", show_hint=True)
-        self.assertTrue(all(line["speaker"] != "You" for line in hidden))
+        self.assertEqual(hidden, ())
         self.assertEqual(hinted, tuple(scenario.data["dialogue"]))
+
+    def test_three_guided_hints_use_only_existing_scenario_content_for_all_scenarios(self):
+        for scenario in self.scenarios:
+            with self.subTest(scenario=scenario.scenario_id):
+                hint1 = guided_hint_data(scenario, 1)
+                self.assertEqual(hint1["dialogue"], tuple(scenario.data["dialogue"]))
+                self.assertEqual(hint1["goal"], scenario.data["communicative_intent"]["goal"])
+
+                hint2 = guided_hint_data(scenario, 2)
+                self.assertEqual(hint2["grammar_notes"],
+                                 tuple(scenario.data["evaluation"]["grammar"]["notes"]))
+                self.assertEqual(hint2["scenario_guidance"],
+                                 tuple(x["message"] for x in scenario.data["feedback"]))
+                self.assertTrue(hint2["particle_slots"])
+                self.assertEqual(len(hint2["particle_slots"]), len(scenario.data["particle_slots"]))
+
+                hint3 = guided_hint_data(scenario, 3)
+                self.assertEqual(hint3["examples"],
+                                 tuple(x["text"] for x in scenario.data["accepted_answers"]))
+                self.assertTrue(hint_has_content(hint1))
+                self.assertTrue(hint_has_content(hint2))
+                self.assertTrue(hint_has_content(hint3))
+
+    def test_missing_hint_data_is_omitted_without_fabricating_content(self):
+        scenario_data = self.scenarios[0].to_dict()
+        scenario_data["evaluation"]["grammar"]["notes"] = []
+        scenario_data["feedback"] = []
+        scenario_data["particle_slots"] = []
+        scenario_data["accepted_answers"] = []
+        hint2 = guided_hint_data(scenario_data, 2)
+        hint3 = guided_hint_data(scenario_data, 3)
+        self.assertFalse(hint_has_content(hint2))
+        self.assertEqual(hint2["grammar_notes"], ())
+        self.assertEqual(hint2["scenario_guidance"], ())
+        self.assertEqual(hint2["particle_slots"], ())
+        self.assertFalse(hint_has_content(hint3))
+        self.assertEqual(hint3["examples"], ())
 
     def test_diagnostics_use_counts_in_challenge_and_tile_display_text_in_guided(self):
         scenario = next(s for s in self.scenarios if s.data["particle_slots"])

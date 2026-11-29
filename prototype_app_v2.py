@@ -23,18 +23,59 @@ NEUTRAL_ACTION_ERROR = "ทำรายการนี้ไม่ได้ ล�
 
 
 def visible_dialogue_lines(dialogue, *, mode: str, show_hint: bool = False) -> tuple[dict, ...]:
-    """Return pre-player dialogue; only an explicit Guided hint reveals the rest."""
+    """Return dialogue visible in a mode, withholding Guided text until Hint 1."""
     if mode not in ("challenge", "guided"):
         raise ValueError("mode must be 'challenge' or 'guided'")
     lines = tuple(dialogue)
-    if mode == "guided" and show_hint:
-        return lines
+    if mode == "guided":
+        return lines if show_hint else ()
     visible = []
     for line in lines:
         if str(line.get("speaker", "")).strip().casefold() == "you":
             break
         visible.append(line)
     return tuple(visible)
+
+
+def guided_hint_data(scenario, level: int) -> dict:
+    """Read optional Guided hint content from existing Scenario fields only."""
+    data = scenario.data if hasattr(scenario, "data") else scenario
+    if level == 1:
+        return {
+            "dialogue": tuple(data.get("dialogue", ())),
+            "goal": data.get("communicative_intent", {}).get("goal", ""),
+        }
+    if level == 2:
+        vocabulary = {item["token_id"]: item["text"] for item in data.get("vocabulary", ())}
+        slots = tuple(
+            {
+                "token_text": vocabulary.get(slot["token_id"], ""),
+                "allowed_particles": tuple(slot.get("allowed_particles", ())),
+                "required": slot.get("required", False),
+            }
+            for slot in data.get("particle_slots", ())
+            if vocabulary.get(slot["token_id"])
+        )
+        grammar = data.get("evaluation", {}).get("grammar", {})
+        return {
+            "grammar_notes": tuple(grammar.get("notes", ())),
+            "scenario_guidance": tuple(item.get("message", "") for item in data.get("feedback", ())
+                                        if item.get("message")),
+            "particle_slots": slots,
+        }
+    if level == 3:
+        return {
+            "examples": tuple(
+                item["text"] for item in data.get("accepted_answers", ())
+                if item.get("evaluation_status") == "verified" and item.get("review_status") == "approved"
+            ),
+        }
+    raise ValueError("Hint level must be 1, 2, or 3")
+
+
+def hint_has_content(content: dict) -> bool:
+    """Hide a Hint action when its Scenario contains no content for that level."""
+    return any(bool(value) for value in content.values())
 
 
 def guided_missing_display_names(play: GamePlayState, progress) -> tuple[str, ...]:
@@ -112,7 +153,7 @@ def main() -> None:
             st.stop()
         st.session_state.game_v2_play = new_play
         st.session_state.game_v2_signature = signature
-        st.session_state.game_v2_hint = False
+        st.session_state.game_v2_hints = {1: False, 2: False, 3: False}
 
     play: GamePlayState = st.session_state.game_v2_play
     scenario = play.scenario
@@ -120,23 +161,60 @@ def main() -> None:
     st.markdown(f"**สถานที่:** {scenario.data['context']['setting']}")
     st.write(scenario.data["context"]["description"])
 
-    st.markdown("### บทสนทนา")
-    if mode == "guided":
-        if st.session_state.get("game_v2_hint", False):
-            if st.button("ซ่อน Hint", key="v2-hide-hint"):
-                st.session_state.game_v2_hint = False
+    if mode == "challenge":
+        st.markdown("### บทสนทนา")
+        for line in visible_dialogue_lines(scenario.data["dialogue"], mode="challenge"):
+            st.markdown(f"**{line['speaker']}:** {line['text']}")
+        st.info(f"สิ่งที่ต้องการสื่อ: {scenario.data['communicative_intent']['goal']}")
+    else:
+        hints = st.session_state.get("game_v2_hints", {1: False, 2: False, 3: False})
+        hint_columns = st.columns(3)
+        for level, column, caption in (
+            (1, hint_columns[0], "Scenario"),
+            (2, hint_columns[1], "Grammar / Particle"),
+            (3, hint_columns[2], "ตัวอย่าง"),
+        ):
+            content = guided_hint_data(scenario, level)
+            if not hint_has_content(content):
+                continue
+            is_open = hints.get(level, False)
+            if column.button("ซ่อน" if is_open else f"Hint {level}: {caption}", key=f"v2-hint-{level}"):
+                updated_hints = dict(hints)
+                updated_hints[level] = not is_open
+                st.session_state.game_v2_hints = updated_hints
                 st.rerun()
-        elif st.button("ขอ Hint", key="v2-show-hint"):
-            st.session_state.game_v2_hint = True
-            st.rerun()
-    dialogue_lines = visible_dialogue_lines(
-        scenario.data["dialogue"],
-        mode=mode,
-        show_hint=bool(st.session_state.get("game_v2_hint", False)),
-    )
-    for line in dialogue_lines:
-        st.markdown(f"**{line['speaker']}:** {line['text']}")
-    st.info(f"สิ่งที่ต้องการสื่อ: {scenario.data['communicative_intent']['goal']}")
+
+        if hints.get(1, False):
+            content = guided_hint_data(scenario, 1)
+            st.markdown("#### บทสนทนา")
+            for line in visible_dialogue_lines(content["dialogue"], mode="guided", show_hint=True):
+                st.markdown(f"**{line['speaker']}:** {line['text']}")
+            if content["goal"]:
+                st.info(f"สิ่งที่ต้องการสื่อ: {content['goal']}")
+
+        if hints.get(2, False):
+            content = guided_hint_data(scenario, 2)
+            if content["grammar_notes"]:
+                st.markdown("#### Grammar notes · ข้อมูลจาก Scenario")
+                for note in content["grammar_notes"]:
+                    st.write(note)
+            if content["scenario_guidance"]:
+                st.markdown("#### Particle guidance · ข้อมูลจาก Scenario")
+                for message in content["scenario_guidance"]:
+                    st.write(message)
+            if content["particle_slots"]:
+                st.markdown("#### Particle ที่ผูกกับคำ")
+                for slot in content["particle_slots"]:
+                    requirement = "จำเป็น" if slot["required"] else "ตัวเลือก"
+                    particles = " / ".join(slot["allowed_particles"])
+                    st.write(f"{slot['token_text']}: {particles} · {requirement}")
+
+        if hints.get(3, False):
+            examples = guided_hint_data(scenario, 3)["examples"]
+            if examples:
+                st.markdown("#### ตัวอย่างจาก Scenario · เป็นแนวทาง ไม่ใช่คำตอบเดียว")
+                for example in examples:
+                    st.write(example)
 
     st.markdown("### ประโยคที่คุณกำลังประกอบ")
     from src.game.sentence_reconstructor import SentenceReconstructor
