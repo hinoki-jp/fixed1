@@ -204,7 +204,9 @@ class EvaluationDecision:
 
     def __post_init__(self) -> None:
         _required_text(self.scenario_id, "scenario_id")
-        if self.submission_state not in {"EMPTY", "BUILDING", "PARTIAL", "COMPLETE"}:
+        if not isinstance(self.submission_state, str) or self.submission_state not in {
+            "EMPTY", "BUILDING", "PARTIAL", "COMPLETE"
+        }:
             raise EvidenceContractError("invalid submission_state")
         for name in ("policy_version", "evidence_dataset_version", "contract_version"):
             _required_text(getattr(self, name), name)
