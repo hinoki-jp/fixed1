@@ -54,6 +54,34 @@ class UnverifiedHandlingTests(unittest.TestCase):
         self.assertTrue(all(d.status.value == "unverified" for d in result.dimensions.values()))
         self.assertFalse(any(d.status.value == "needs_improvement" for d in result.dimensions.values()))
 
+    def test_conflicting_particles_in_one_slot_are_preserved_and_evaluate_no_match(self):
+        original = next(x for x in self.scenarios if x.scenario_id == "n5_going_somewhere")
+        data = original.to_dict()
+        data["particle_slots"][0]["allowed_particles"].append("で")
+        scenario = GameScenario.from_dict(data)
+        bank = ScenarioTileBuilder(rng=random.Random(9)).build(self.composer.compose(scenario, "challenge"), shuffle=False)
+        session = GameSession.start(scenario, bank)
+        for token_id in ("tomorrow", "school"):
+            tile = next(t for t in bank.tiles if t.kind == "vocabulary" and t.token_id == token_id)
+            session = session.select_tile(tile.tile_id)
+            if token_id == "school":
+                for particle_text in ("に", "で"):
+                    particle = next(t for t in bank.tiles if t.kind == "particle" and t.display_text == particle_text)
+                    session = session.select_tile(particle.tile_id, slot_id="destination_particle")
+        go = next(t for t in bank.tiles if t.kind == "vocabulary" and t.token_id == "go")
+        session = session.select_tile(go.tile_id)
+        checked, progress = session.check_completion()
+        reconstruction = self.reconstructor.reconstruct(checked, scenario)
+        submission = EvaluationInput.from_reconstruction(
+            reconstruction, construction_status=checked.construction_status.value,
+            missing_token_ids=progress.missing_token_ids,
+            missing_particle_slot_ids=progress.missing_particle_slot_ids,
+        )
+        self.assertEqual([a.particle for a in submission.particle_assignments], ["で", "に"])
+        result = self.engine.evaluate(submission, scenario)
+        self.assertEqual(result.match_type, MatchType.NO_MATCH)
+        self.assertEqual(tuple(d.status.value for d in result.dimensions.values()), ("unverified",) * 4)
+
     def test_unverified_answer_fixture_is_diagnostic_only_and_never_promoted(self):
         source = next(x for x in self.scenarios if x.scenario_id == "n5_going_somewhere")
         data = source.to_dict()

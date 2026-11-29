@@ -43,18 +43,14 @@ class EvaluationInput:
         assignments = tuple(self.particle_assignments)
         if any(not isinstance(item, NormalizedParticleAssignment) for item in assignments):
             raise EvaluationContractError("particle_assignments must contain normalized assignment records")
+        # Preserve every player-selected assignment, including contradictory
+        # particles in one slot. The matcher must see the whole attempt and
+        # return no_match instead of the input boundary rejecting it.
         assignments = tuple(sorted(assignments))
-        seen: set[tuple[str, str]] = set()
         for item in assignments:
             _text(item.token_id, "particle assignment token_id")
             _text(item.slot_id, "particle assignment slot_id")
             _text(item.particle, "particle assignment particle")
-            key = (item.token_id, item.slot_id)
-            if key in seen:
-                raise EvaluationContractError(
-                    f"duplicate or conflicting particle assignment for token {item.token_id!r}, slot {item.slot_id!r}"
-                )
-            seen.add(key)
         missing_tokens = _texts(self.missing_token_ids, "missing_token_ids")
         missing_slots = _texts(self.missing_particle_slot_ids, "missing_particle_slot_ids")
         warnings = _texts(self.reconstruction_warnings, "reconstruction_warnings")

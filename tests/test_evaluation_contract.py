@@ -38,16 +38,16 @@ class EvaluationContractTests(unittest.TestCase):
         self.assertEqual(guided.mode, "guided")
         self.assertEqual(guided.particle_assignments[0].slot_id, "destination")
 
-    def test_invalid_mode_construction_status_and_particle_assignment_are_rejected(self):
+    def test_invalid_mode_and_construction_status_are_rejected_but_conflicting_particles_are_kept(self):
         with self.assertRaisesRegex(EvaluationContractError, "mode"):
             self.valid_input(mode="other")
         with self.assertRaisesRegex(EvaluationContractError, "construction_status"):
             self.valid_input(construction_status="DONE")
-        with self.assertRaisesRegex(EvaluationContractError, "duplicate or conflicting"):
-            self.valid_input(particle_assignments=(
-                NormalizedParticleAssignment("school", "destination", "に"),
-                NormalizedParticleAssignment("school", "destination", "へ"),
-            ))
+        conflicting = self.valid_input(particle_assignments=(
+            NormalizedParticleAssignment("school", "destination", "に"),
+            NormalizedParticleAssignment("school", "destination", "で"),
+        ))
+        self.assertEqual(tuple(x.particle for x in conflicting.particle_assignments), ("で", "に"))
 
     def test_empty_and_partial_construction_are_representable(self):
         empty = self.valid_input(surface_text="", token_sequence=(), particle_assignments=(),
