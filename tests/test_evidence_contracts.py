@@ -189,5 +189,28 @@ class EvidenceContractTests(unittest.TestCase):
             EvaluationDecision("scenario-a", "COMPLETE", bad, "policy-v2", "evidence-v1").validate_evidence(collection)
 
 
+    def test_quality_decision_requires_explicit_matching_dimension_outcome(self):
+        record = self.record(dimension_scope=("grammar",), dimension_outcomes=())
+        collection = EvidenceCollection("scenario-a", "evidence-v1", (record,))
+        decisions = self.complete_decisions(DecisionStatus.GOOD,
+                                            DecisionReasonCode.EVIDENCE_SUPPORTED,
+                                            evidence_ids=("ev-001",))
+        result = EvaluationDecision("scenario-a", "COMPLETE", decisions, "policy-v2", "evidence-v1")
+        with self.assertRaisesRegex(EvidenceContractError, "dimension-matched"):
+            result.validate_evidence(collection)
+
+    def test_unverified_candidate_cannot_support_player_facing_quality(self):
+        record = self.record(evidence_type=EvidenceType.UNVERIFIED_CANDIDATE,
+                             dimension_scope=("grammar",),
+                             dimension_outcomes=(("grammar", "good"),))
+        collection = EvidenceCollection("scenario-a", "evidence-v1", (record,))
+        decisions = self.complete_decisions(DecisionStatus.GOOD,
+                                            DecisionReasonCode.EVIDENCE_SUPPORTED,
+                                            evidence_ids=("ev-001",))
+        result = EvaluationDecision("scenario-a", "COMPLETE", decisions, "policy-v2", "evidence-v1")
+        with self.assertRaisesRegex(EvidenceContractError, "dimension-matched"):
+            result.validate_evidence(collection)
+
+
 if __name__ == "__main__":
     unittest.main()
