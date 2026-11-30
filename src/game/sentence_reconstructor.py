@@ -74,8 +74,12 @@ class SentenceReconstructor:
                 first_token_index.setdefault(item.token_id, index)
                 token_occurrence_count[item.token_id] = token_occurrence_count.get(item.token_id, 0) + 1
 
+        ambiguous_token_ids = {
+            token_id for token_id, count in token_occurrence_count.items() if count > 1
+        }
         challenge_particles: dict[str, list[tuple[int, str]]] = {}
         orphan_particle_text: dict[int, str] = {}
+        ambiguous_particle_text: dict[int, str] = {}
         for index, item in enumerate(selected):
             if item.kind != "particle":
                 continue
@@ -87,14 +91,19 @@ class SentenceReconstructor:
                     f"Particle tile {item.tile_id!r} has no selected Token {item.token_id!r}; kept at its selected position."
                 )
                 continue
+            if item.token_id in ambiguous_token_ids:
+                # A Token ID is not an occurrence identity. Never attach a
+                # particle to an arbitrary occurrence when the host is ambiguous.
+                ambiguous_particle_text[index] = item.display_text
+                warnings.append(
+                    f"Particle tile {item.tile_id!r} has an ambiguous host because multiple selected Tokens use ID "
+                    f"{item.token_id!r}; kept at its selected position without assigning a host."
+                )
+                continue
             target_index = first_token_index[item.token_id]
             if index != target_index + 1:
                 warnings.append(
                     f"Particle tile {item.tile_id!r} was rendered beside Token {item.token_id!r} by its explicit reference."
-                )
-            if token_occurrence_count[item.token_id] > 1:
-                warnings.append(
-                    f"Multiple selected Token tiles use ID {item.token_id!r}; attached its particles to the first one."
                 )
             challenge_particles.setdefault(item.token_id, []).extend(
                 (index, choice.particle) for choice in item.particle_choices
@@ -107,7 +116,7 @@ class SentenceReconstructor:
         pieces: list[str] = []
         for index, item in enumerate(selected):
             if item.kind == "particle":
-                pieces.append(orphan_particle_text.get(index, ""))
+                pieces.append(orphan_particle_text.get(index, ambiguous_particle_text.get(index, "")))
                 continue
 
             text = item.display_text
@@ -118,6 +127,12 @@ class SentenceReconstructor:
                 warnings.append(f"Unknown tile kind {item.kind!r}; preserved its display_text.")
 
             for rule in punctuation_by_token.get(item.token_id, ()):
+                if item.token_id in ambiguous_token_ids:
+                    warnings.append(
+                        f"Punctuation rule {rule['rule_id']!r} has an ambiguous Token occurrence for "
+                        f"{item.token_id!r}; no punctuation was inferred or applied."
+                    )
+                    continue
                 mark = rule["text"]
                 if not text.endswith(mark):
                     text += mark
