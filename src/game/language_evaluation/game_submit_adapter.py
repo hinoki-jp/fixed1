@@ -406,7 +406,7 @@ class GameToSnapshotAdapter:
                 source_structural_validation_status="c2-5-adapter-structural-validator-v1",
                 contract_version="submission-snapshot-v1",
             )
-            except Exception as exc:
+        except Exception as exc:
             raise AdapterInputError("SNAPSHOT_CONTRACT_INVALID: adapter output violates S5.0") from exc
         trace = AdapterTrace(
             ADAPTER_CONTRACT_VERSION, SCENARIO_DIGEST_VERSION,
