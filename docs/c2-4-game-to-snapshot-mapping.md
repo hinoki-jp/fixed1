@@ -103,7 +103,7 @@ Each explicit `ParticleChoice` becomes one particle occurrence:
 - retain the originating tile ID and slot ID in trace;
 - assign a unique sequence index in final surface order.
 
-A Challenge particle tile may explicitly contain more than one `ParticleChoice` because one displayed particle tile can be linked to multiple slots. Each slot choice is a distinct particle occurrence, even when the displayed particle string is identical. Do not reuse one occurrence ID for multiple slots.
+A composed Challenge particle tile may list more than one linked `slot_id`/`ParticleChoice` when the same displayed particle is allowed in multiple slots. However, the current `GameSession._selection_for()` requires the player to choose exactly one `slot_id` when a tile links to multiple slots, and the selected `SelectedTile` retains only that one matching `ParticleChoice`. The tile itself can be selected only once. Therefore, one selected Challenge particle tile produces exactly one particle occurrence and one host assignment; it must not be expanded into occurrences for unselected slot alternatives. Distinct source tiles/choices selected for distinct slots produce distinct particle occurrences, even if their particle strings are identical.
 
 For Guided, each `guided` tile's particle choices become particle occurrences associated with the lexical occurrence from that same tile. The lexical text MUST come from the `text` field of the matching entry in the captured Scenario `vocabulary`, resolved by the tile's `token_id`. It MUST NOT come from the combined `SelectedTile.display_text`, and the adapter MUST NOT split Japanese text to remove a particle. The `display_text` is used only as a consistency check: it must exactly equal the Scenario lexical text followed by the exact `particle_choices` strings in their declared order. If it differs, fail structural validation with `GUIDED_DISPLAY_TEXT_MISMATCH`. This prevents counting a particle once inside a combined lexical string and again as a separate particle occurrence.
 
@@ -112,7 +112,7 @@ For Guided, each `guided` tile's particle choices become particle occurrences as
 The S5 occurrence sequence must represent the exact reconstructed surface order, not raw selection order.
 
 - Preserve the player's original selected tile order separately in adapter trace.
-- For Challenge, place each explicitly assigned particle occurrence immediately after its uniquely resolved lexical host, following the order of its explicit choices/selected source tiles.
+- For Challenge, place each explicitly assigned particle occurrence immediately after its uniquely resolved lexical host, following the selected tile order. A multi-slot source tile contributes only the one slot choice actually selected in `SelectedTile.particle_choices`; unselected alternatives contribute no occurrence.
 - For Guided, place the lexical occurrence followed by its explicit attached particle occurrences in the exact order represented by the tile's `particle_choices` and display text.
 - Validate that concatenating the ordered occurrence texts and punctuation boundaries reproduces the reconstruction surface exactly.
 - If exact order cannot be established from structured fields, reject the mapping. Do not parse Japanese surface text to guess token boundaries. For punctuation after a Guided combined tile or Challenge host with attached particles, the boundary is after the lexical occurrence AND all particle occurrences explicitly hosted by it; `boundary_index` counts those occurrence items, not characters or source tile indices.
@@ -167,7 +167,6 @@ The future adapter validator must check at least:
 
 Stable structural issue codes should include, at minimum:
 
-- `SCENARIO_ID_MISMATCH`
 - `UNKNOWN_SELECTED_TILE`
 - `DUPLICATE_SELECTED_TILE`
 - `INVALID_TILE_KIND_FOR_MODE`
