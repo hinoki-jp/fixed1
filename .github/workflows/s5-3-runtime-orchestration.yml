@@ -1,0 +1,62 @@
+name: S5.3 Runtime Orchestration
+
+on:
+  push:
+    branches:
+      - phase-c2-3-s5-3-runtime-orchestration
+    paths:
+      - "src/game/language_evaluation/runtime_orchestrator.py"
+      - "src/game/language_evaluation/evaluation_policy.py"
+      - "src/game/language_evaluation/decision_validator.py"
+      - "src/game/language_evaluation/submission_matcher.py"
+      - "src/game/language_evaluation/c2_contracts.py"
+      - "src/game/language_evaluation/evidence_contracts.py"
+      - "tests/test_s5_runtime_orchestration.py"
+      - "tests/test_s5_policy_decision_validation.py"
+      - "tests/test_s5_snapshot_matcher.py"
+      - "tests/test_s5_contracts.py"
+      - "tests/test_evidence_contracts.py"
+      - ".github/workflows/s5-3-runtime-orchestration.yml"
+  pull_request:
+    branches:
+      - phase-c2-3-s5-2-policy-decision-validation
+    paths:
+      - "src/game/language_evaluation/runtime_orchestrator.py"
+      - "src/game/language_evaluation/evaluation_policy.py"
+      - "src/game/language_evaluation/decision_validator.py"
+      - "src/game/language_evaluation/submission_matcher.py"
+      - "src/game/language_evaluation/c2_contracts.py"
+      - "src/game/language_evaluation/evidence_contracts.py"
+      - "tests/test_s5_runtime_orchestration.py"
+      - "tests/test_s5_policy_decision_validation.py"
+      - "tests/test_s5_snapshot_matcher.py"
+      - "tests/test_s5_contracts.py"
+      - "tests/test_evidence_contracts.py"
+      - ".github/workflows/s5-3-runtime-orchestration.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  s5-3-runtime-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run S5.3 runtime orchestration tests
+        run: python -m unittest discover -s tests -p "test_s5_runtime_orchestration.py" -v
+      - name: Run S5.2 policy and decision regressions
+        run: python -m unittest discover -s tests -p "test_s5_policy_decision_validation.py" -v
+      - name: Run S5.1 snapshot and matcher regressions
+        run: python -m unittest discover -s tests -p "test_s5_snapshot_matcher.py" -v
+      - name: Run S5.0 contract regressions
+        run: python -m unittest discover -s tests -p "test_s5_contracts.py" -v
+      - name: Run C2.1 evidence contract regressions
+        run: python -m unittest discover -s tests -p "test_evidence_contracts.py" -v
+      - name: Run C1 compatibility regressions unchanged
+        run: |
+          python -m unittest discover -s tests -p "test_evaluation_contract.py" -v
+          python -m unittest discover -s tests -p "test_hybrid_evaluation_policy.py" -v
+          python -m unittest discover -s tests -p "test_accepted_answer_matcher.py" -v
