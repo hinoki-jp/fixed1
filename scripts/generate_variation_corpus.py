@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Deterministically materialize both tile modes from the S2 ATTACHED source rows.
+"""Deterministically materialize the S2 variation corpus in both tile modes.
 
-The S2 fixture remains the source of linguistic candidates and their transformation
-traces. This generator does not invent Japanese forms, judge them, or create evidence.
-It derives the SEPARATE tile presentation from each occurrence-aware ATTACHED row.
+S2 is authoritative for candidate content. This generator only materializes the
+SEPARATE tile representation from occurrence-aware ATTACHED records; it does not
+invent Japanese forms, evaluate language, or create evidence.
 """
 from __future__ import annotations
 
@@ -17,24 +17,42 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = ROOT / "data/variation_corpus/pilot_v1_1.json"
+DEFAULT_OUTPUT = ROOT / "build/variation_corpus/pilot_v1_1.generated.json"
 sys.path.insert(0, str(ROOT / "scripts"))
 from validate_variation_corpus import validate_corpus  # noqa: E402
 
-GENERATOR_VERSION = "variation-generator-v1.0.0"
+GENERATOR_VERSION = "variation-generator-v1.0.1"
 DIMENSIONS = ("grammar", "naturalness", "context", "meaning")
+MODE_ID_FIELDS = {
+    "instance_id",
+    "fixture_instance_id",
+    "occurrence_id",
+    "particle_occurrence_id",
+    "host_occurrence_id",
+    "punctuation_id",
+    "after_occurrence_id",
+    "terminal_punctuation_id",
+    "ref",
+    "tile_id",
+}
 
 
 class GenerationError(ValueError):
     """Raised when source fixture data cannot be safely materialized."""
 
 
-def _replace_mode(value: Any, source: str, target: str) -> Any:
+def _replace_mode_identifiers(value: Any, source: str, target: str) -> Any:
+    """Rewrite mode markers only in schema-defined identifier/reference fields."""
     if isinstance(value, dict):
-        return {key: _replace_mode(item, source, target) for key, item in value.items()}
+        result = {}
+        for key, item in value.items():
+            if key in MODE_ID_FIELDS and isinstance(item, str):
+                result[key] = item.replace(f"-{source}-", f"-{target}-")
+            else:
+                result[key] = _replace_mode_identifiers(item, source, target)
+        return result
     if isinstance(value, list):
-        return [_replace_mode(item, source, target) for item in value]
-    if isinstance(value, str):
-        return value.replace(f"-{source}-", f"-{target}-")
+        return [_replace_mode_identifiers(item, source, target) for item in value]
     return value
 
 
@@ -65,41 +83,34 @@ def _separate_tile_groups(record: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def render_separate(attached_record: dict[str, Any], expected_instance_id: str | None = None) -> dict[str, Any]:
-    """Create the SEPARATE tile representation without changing language structure."""
+    """Materialize SEPARATE tiles; ATTACHED is canonical for tiles, not language."""
     if attached_record.get("tile_mode") != "ATTACHED":
         raise GenerationError("render_separate requires an ATTACHED source record")
-    result = _replace_mode(copy.deepcopy(attached_record), "ATTACHED", "SEPARATE")
+    result = _replace_mode_identifiers(copy.deepcopy(attached_record), "ATTACHED", "SEPARATE")
     result["tile_mode"] = "SEPARATE"
     result["tile_groups"] = _separate_tile_groups(result)
-    if "instance_id" in result:
-        if expected_instance_id is not None:
-            result["instance_id"] = expected_instance_id
-        elif result["instance_id"].endswith("-A"):
-            result["instance_id"] = result["instance_id"][:-1] + "S"
-        else:
-            raise GenerationError("cannot derive paired SEPARATE instance_id")
+    if "instance_id" in result and expected_instance_id is not None:
+        result["instance_id"] = expected_instance_id
     return result
 
 
-def _safe_source(data: dict[str, Any]) -> None:
-    errors = validate_corpus(data)
-    if errors:
-        raise GenerationError("S2 source failed semantic validation:\n" + "\n".join(errors))
-    if data.get("status") != "data_only_fixture_unreviewed":
-        raise GenerationError("source corpus must remain a data-only unreviewed fixture")
-    for instance in data["instances"]:
-        if not instance.get("transformation_trace"):
-            raise GenerationError(f"{instance['instance_id']}: transformation_trace is required")
-        _assert_no_promoted_evidence(instance, instance["instance_id"])
+def _assert_no_promoted_evidence(
+    record: dict[str, Any], label: str, *, require_safety_fields: bool
+) -> None:
+    required = ("evidence_ids", "player_facing_eligible", "review_status", "linguistic_review_status")
+    if require_safety_fields:
+        missing = [field for field in required if field not in record]
+        if missing:
+            raise GenerationError(f"{label}: missing safety fields: {', '.join(missing)}")
+    if "evidence_ids" in record and record["evidence_ids"] != []:
+        raise GenerationError(f"{label}: evidence IDs must remain empty")
+    if "player_facing_eligible" in record and record["player_facing_eligible"] is not False:
+        raise GenerationError(f"{label}: player_facing_eligible must remain false")
+    if "review_status" in record and record["review_status"] != "needs_review":
+        raise GenerationError(f"{label}: review_status must remain needs_review")
+    if "linguistic_review_status" in record and record["linguistic_review_status"] != "unreviewed":
+        raise GenerationError(f"{label}: linguistic_review_status must remain unreviewed")
 
-
-def _assert_no_promoted_evidence(record: dict[str, Any], label: str) -> None:
-    if record.get("evidence_ids", []) != []:
-        raise GenerationError(f"{label}: generator source must not contain evidence IDs")
-    if record.get("player_facing_eligible") is not False:
-        raise GenerationError(f"{label}: generated candidates must remain non-player-facing")
-    if record.get("review_status") != "needs_review" or record.get("linguistic_review_status") != "unreviewed":
-        raise GenerationError(f"{label}: generated candidates must remain unreviewed")
     dimensions = record.get("expected_dimensions", {})
     if dimensions:
         if tuple(dimensions.keys()) != DIMENSIONS:
@@ -111,76 +122,172 @@ def _assert_no_promoted_evidence(record: dict[str, Any], label: str) -> None:
                 raise GenerationError(f"{label}: {dimension} contains promoted evidence/review state")
 
 
+def _validate_safety_and_traces(data: dict[str, Any]) -> None:
+    for instance in data["instances"]:
+        label = instance.get("instance_id", "<missing instance_id>")
+        if not instance.get("transformation_trace"):
+            raise GenerationError(f"{label}: transformation_trace is required")
+        _assert_no_promoted_evidence(instance, label, require_safety_fields=True)
+
+    # Supplemental tile-integrity fixtures are structural records, not linguistic
+    # evidence records. Their schema currently has no review/evidence metadata or
+    # transformation_trace field. Enforce safe values if such metadata is present,
+    # and preserve any optional trace exactly through materialization.
+    for fixture in data.get("tile_integrity_fixtures", []):
+        for row in fixture.get("mode_instances", []):
+            label = row.get("fixture_instance_id", "<missing fixture_instance_id>")
+            _assert_no_promoted_evidence(row, label, require_safety_fields=False)
+
+
+def _index_logical_instances(data: dict[str, Any]) -> dict[tuple[str, str], dict[str, Any]]:
+    indexed: dict[tuple[str, str], dict[str, Any]] = {}
+    ids = set()
+    for row in data.get("instances", []):
+        instance_id = row.get("instance_id")
+        key = (row.get("variation_id"), row.get("tile_mode"))
+        if not instance_id or instance_id in ids:
+            raise GenerationError(f"duplicate or missing logical instance_id: {instance_id!r}")
+        ids.add(instance_id)
+        if key in indexed:
+            raise GenerationError(f"duplicate logical variation/mode pair: {key!r}")
+        indexed[key] = row
+    return indexed
+
+
+def _validate_fixture_pairing(fixtures: list[dict[str, Any]]) -> None:
+    fixture_ids = set()
+    fixture_instance_ids = set()
+    for fixture in fixtures:
+        fixture_id = fixture.get("fixture_id")
+        if not fixture_id or fixture_id in fixture_ids:
+            raise GenerationError(f"duplicate or missing fixture_id: {fixture_id!r}")
+        fixture_ids.add(fixture_id)
+
+        rows = fixture.get("mode_instances", [])
+        by_mode_variant: dict[tuple[str, str], dict[str, Any]] = {}
+        actual_modes = set()
+        for row in rows:
+            row_id = row.get("fixture_instance_id")
+            if not row_id or row_id in fixture_instance_ids:
+                raise GenerationError(f"duplicate or missing fixture_instance_id: {row_id!r}")
+            fixture_instance_ids.add(row_id)
+            mode = row.get("tile_mode")
+            variant = row.get("variant")
+            if mode not in ("ATTACHED", "SEPARATE") or not variant:
+                raise GenerationError(f"{row_id}: invalid tile_mode or missing variant")
+            key = (mode, variant)
+            if key in by_mode_variant:
+                raise GenerationError(f"{fixture_id}: duplicate {mode}/{variant} fixture variant")
+            by_mode_variant[key] = row
+            actual_modes.add(mode)
+
+        declared_modes = set(fixture.get("modes", []))
+        if declared_modes != actual_modes:
+            raise GenerationError(
+                f"{fixture_id}: declared modes {sorted(declared_modes)} do not match records {sorted(actual_modes)}"
+            )
+        for (mode, variant), row in by_mode_variant.items():
+            if mode == "SEPARATE" and ("ATTACHED", variant) not in by_mode_variant and declared_modes != {"SEPARATE"}:
+                raise GenerationError(
+                    f"{row['fixture_instance_id']}: missing ATTACHED pair for variant {variant!r}"
+                )
+
+
+def _safe_source(data: dict[str, Any]) -> None:
+    errors = validate_corpus(data)
+    if errors:
+        raise GenerationError("S2 source failed semantic validation:\n" + "\n".join(errors))
+    if data.get("status") != "data_only_fixture_unreviewed":
+        raise GenerationError("source corpus must remain a data-only unreviewed fixture")
+    _validate_safety_and_traces(data)
+    _index_logical_instances(data)
+    _validate_fixture_pairing(data.get("tile_integrity_fixtures", []))
+
+
 def generate_corpus(data: dict[str, Any]) -> dict[str, Any]:
-    """Rebuild all paired corpus instances and mode-capable supplemental fixtures."""
+    """Rebuild paired modes while preserving source candidates and fixture scope."""
     _safe_source(data)
     output = copy.deepcopy(data)
 
-    source_instances = {row["instance_id"]: row for row in data["instances"]}
-    generated_instances: dict[str, dict[str, Any]] = {}
-    for row in data["instances"]:
-        if row["tile_mode"] == "ATTACHED":
-            generated_instances[row["instance_id"]] = copy.deepcopy(row)
-    for row in data["instances"]:
-        if row["tile_mode"] != "SEPARATE":
-            continue
-        attached_id = row["instance_id"][:-1] + "A" if row["instance_id"].endswith("-S") else None
-        attached = source_instances.get(attached_id) if attached_id else None
-        if attached is None:
-            raise GenerationError(f"{row['instance_id']}: paired ATTACHED source is missing")
-        generated = render_separate(attached, expected_instance_id=row["instance_id"])
-        if generated != row:
-            raise GenerationError(f"{row['instance_id']}: generated SEPARATE representation differs from S2 fixture")
-        generated_instances[row["instance_id"]] = generated
-    output["instances"] = [generated_instances[row["instance_id"]] for row in data["instances"]]
+    indexed = _index_logical_instances(data)
+    variations = sorted({variation_id for variation_id, _ in indexed})
+    generated_by_key: dict[tuple[str, str], dict[str, Any]] = {}
+    for variation_id in variations:
+        attached = indexed.get((variation_id, "ATTACHED"))
+        separate = indexed.get((variation_id, "SEPARATE"))
+        if attached is None or separate is None:
+            raise GenerationError(f"{variation_id}: exactly one ATTACHED and one SEPARATE instance are required")
+        generated_by_key[(variation_id, "ATTACHED")] = copy.deepcopy(attached)
+        generated = render_separate(attached, expected_instance_id=separate["instance_id"])
+        if generated != separate:
+            raise GenerationError(
+                f"{variation_id}: generated SEPARATE representation differs from S2 fixture"
+            )
+        generated_by_key[(variation_id, "SEPARATE")] = generated
+    output["instances"] = [
+        generated_by_key[(row["variation_id"], row["tile_mode"])]
+        for row in data["instances"]
+    ]
 
     generated_fixtures = []
     for fixture in data.get("tile_integrity_fixtures", []):
         rows = fixture.get("mode_instances", [])
-        attached_rows = [row for row in rows if row.get("tile_mode") == "ATTACHED"]
-        if attached_rows:
-            attached_by_variant = {row.get("variant"): row for row in attached_rows}
-            materialized = []
-            for expected in rows:
-                if expected.get("tile_mode") == "ATTACHED":
-                    generated = copy.deepcopy(expected)
-                else:
-                    source = attached_by_variant.get(expected.get("variant"))
-                    if source is None:
-                        raise GenerationError(
-                            f"{expected.get('fixture_instance_id')}: no ATTACHED source for variant {expected.get('variant')!r}"
-                        )
-                    generated = render_separate(source)
-                    if generated != expected:
-                        raise GenerationError(
-                            f"{expected.get('fixture_instance_id')}: generated SEPARATE fixture differs from S2 fixture"
-                        )
-                materialized.append(generated)
-            fixture_copy = copy.deepcopy(fixture)
-            fixture_copy["mode_instances"] = materialized
-        else:
-            # TF-02 and TF-04 are intentionally SEPARATE-only fixtures in the approved spec.
-            fixture_copy = copy.deepcopy(fixture)
+        attached_by_variant = {
+            row["variant"]: row for row in rows if row["tile_mode"] == "ATTACHED"
+        }
+        materialized = []
+        for expected in rows:
+            if expected["tile_mode"] == "ATTACHED":
+                generated = copy.deepcopy(expected)
+            elif expected["variant"] in attached_by_variant:
+                generated = render_separate(attached_by_variant[expected["variant"]])
+                if generated != expected:
+                    raise GenerationError(
+                        f"{expected['fixture_instance_id']}: generated SEPARATE fixture differs from S2 fixture"
+                    )
+            else:
+                # A SEPARATE-only fixture is retained exactly as authored. No
+                # ATTACHED counterpart is synthesized (e.g. TF-02 and TF-04).
+                generated = copy.deepcopy(expected)
+            materialized.append(generated)
+        fixture_copy = copy.deepcopy(fixture)
+        fixture_copy["mode_instances"] = materialized
         generated_fixtures.append(fixture_copy)
     output["tile_integrity_fixtures"] = generated_fixtures
 
-    # The generator must preserve the exact source trace and provisional-only status.
+    # Compare optional traces and all safety metadata for both logical and supplemental
+    # records. Deep equality above also guards every other non-ID field.
+    for fixture, generated_fixture in zip(data.get("tile_integrity_fixtures", []), output["tile_integrity_fixtures"]):
+        source_rows = {row["fixture_instance_id"]: row for row in fixture["mode_instances"]}
+        for row in generated_fixture["mode_instances"]:
+            source = source_rows[row["fixture_instance_id"]]
+            if row.get("transformation_trace") != source.get("transformation_trace"):
+                raise GenerationError(f"{row['fixture_instance_id']}: supplemental transformation trace changed")
+            _assert_no_promoted_evidence(row, row["fixture_instance_id"], require_safety_fields=False)
     for row in output["instances"]:
-        source = source_instances[row["instance_id"]]
+        source = indexed[(row["variation_id"], row["tile_mode"])]
         if row["transformation_trace"] != source["transformation_trace"]:
-            raise GenerationError(f"{row['instance_id']}: transformation trace changed during generation")
-        _assert_no_promoted_evidence(row, row["instance_id"])
+            raise GenerationError(f"{row['instance_id']}: transformation trace changed")
+        _assert_no_promoted_evidence(row, row["instance_id"], require_safety_fields=True)
     return output
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT, help="S2 source corpus JSON")
-    parser.add_argument("--output", type=Path, help="optional path to write the generated corpus JSON")
+    parser.add_argument(
+        "--output", type=Path, default=DEFAULT_OUTPUT,
+        help=f"materialized JSON output (default: {DEFAULT_OUTPUT.relative_to(ROOT)})",
+    )
     parser.add_argument("--check", type=Path, help="compare generated JSON with an existing file")
     args = parser.parse_args()
 
-    data = json.loads(args.input.read_text(encoding="utf-8"))
+    input_path = args.input.resolve()
+    output_path = args.output.resolve() if args.output else None
+    if output_path == input_path:
+        raise GenerationError("output path must not overwrite the S2 source fixture")
+
+    data = json.loads(input_path.read_text(encoding="utf-8"))
     generated = generate_corpus(data)
     serialized = json.dumps(generated, ensure_ascii=False, indent=2) + "\n"
 
@@ -190,13 +297,14 @@ def main() -> int:
             print(f"FAIL: generated corpus differs from {args.check}")
             return 1
         print(f"PASS: generated corpus exactly matches {args.check}")
-    if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(serialized, encoding="utf-8")
-        print(f"Wrote deterministic corpus to {args.output}")
+    if output_path:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(serialized, encoding="utf-8")
+        print(f"Wrote deterministic corpus to {output_path}")
     print(f"PASS: {GENERATOR_VERSION}")
     print("50 logical cases / 100 mode instances; 6 supplemental fixture families")
     print("Transformation traces preserved; no grades, approved evidence, or player-facing eligibility emitted")
+    print("Structural validation only; this is not linguistic review or runtime evaluation.")
     return 0
 
 
