@@ -58,7 +58,7 @@ Each hint level must be independently showable and hideable. Opening one level m
 **Current Schema v1 limitation:** the strict GameScenario Schema v1 currently has fields for context, dialogue, communicative intent, vocabulary, particle slots, accepted/unverified answers, evaluation notes, feedback, and review, but it does not define a dedicated guided_hints object or explicit Hint 1/2/3 fields. Therefore:
 - Hint 1 may be assembled only from safe, existing context/dialogue fields, with the same care to avoid displaying unrelated answer content.
 - Hint 2 must not reinterpret arbitrary evaluation_notes or feedback as a hint unless the source explicitly identifies that content as grammar/particle guidance. If no clearly authored content exists, hide Hint 2.
-- Hint 3 may use only an accepted_answers record that passes the existing Schema v1 verified + approved requirement and is explicitly suitable for display as a Guided example. An unverified_answers record must never be displayed as an approved example.
+- Hint 3 may use only records in accepted_answers that pass the existing Schema v1 verified + approved requirement. Records in unverified_answers must never be displayed as approved examples. These examples are permitted only in Guided; they must never enter the Challenge Player View before Submit.
 - C2.6 must not add fields to Scenario Schema v1 or migrate Scenario data to implement hints. If the current source data cannot support a level, that level remains unavailable and this limitation is recorded.
 
 Guided permits repeated practice without lives, penalties, or a requirement to pass before Challenge is available. Challenge must never display Guided hints before Submit.
