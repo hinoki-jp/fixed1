@@ -139,3 +139,55 @@ A later linguistic review may promote only the cases and dimensions it actually 
 This document changes no runtime code, C1 public contract, Scenario Schema, S2 source data, S3 generator, Game Session, Sentence Reconstructor, Sentence Engine, UI, or app.py.
 
 It authorizes the next planning step: S5 implementation specification. It does not, by itself, authorize implementation beyond the approved S5 specification or authorize merging any pull request.
+
+
+## 12. Repository-backed verification record (2026-11-30)
+
+This section distinguishes checks that were directly verified from controls that do not yet exist.
+
+### 12.1 S2 pilot source inspection
+
+Inspected `data/variation_corpus/pilot_v1_1.json` on branch `phase-c2-2-variation-corpus-s2-data-fixture`.
+
+- Source blob SHA: `839c365d24b214f927b3b09cee7478276e040d1e`.
+- Top-level corpus status: `data_only_fixture_unreviewed`.
+- Dataset version: `variation-pilot-v1.1-s2.0`.
+- 50 logical cases; 100 mode-specific instances (50 ATTACHED and 50 SEPARATE).
+- All 100 instances have `player_facing_eligible=false`.
+- All 100 instances have `review_status=unreviewed`.
+- All 100 instances have empty `evidence_ids`.
+- All expected outcomes are provisional according to the corpus safety contract.
+- Construction-state counts across the 100 instances: COMPLETE 88, INCOMPLETE 4, COMPLETE_UNVERIFIED 8.
+- The source uses mode-specific occurrence IDs (for example, ATTACHED and SEPARATE IDs differ) while preserving the same logical variation and mode-equivalence key. A future adapter must validate a one-to-one ordered occurrence correspondence; it must not assume raw occurrence IDs are identical across modes or strip suffixes heuristically.
+- Context/intent profiles are not uniformly complete. The baseline profiles are defined, while other profiles include `scope_prompt_in_spec` or `not_yet_defined` and null fields. A context_id/intent_id alone therefore does not prove that a complete context profile exists.
+
+### 12.2 Current repository boundary inspection
+
+Inspected the default-branch tree at baseline commit `bbec721052cabc65b779c5506d3cfbd402a094fd`.
+
+- The default branch contains the C1 `src/game/language_evaluation` modules and tests.
+- It does not contain the S2 variation corpus, a C2 Evidence Snapshot Loader, a C2 production evidence loader, or synthetic policy fixture files.
+- PR #2 adds C2.1 evidence/decision contracts only; its changed-file list does not include a runtime loader.
+- PR #10 itself changes this closeout document only.
+- PR #11 changes the S5 specification document only.
+
+This is a point-in-time repository inspection, not a claim that a future loader has been proven safe. There is currently no C2 production evidence loader whose isolation behavior can be tested. The loader boundary must be implemented and tested in a later S5 slice before any synthetic fixture can be considered safely isolated from production loading.
+
+### 12.3 Verification status matrix
+
+| Requirement | Evidence observed | Status |
+|---|---|---|
+| Preserve original S2 source | S2 source remains on its own branch; this PR changes no S2 file | Verified for this PR's scope |
+| All pilot instances remain player-ineligible | 100/100 false in inspected source | Verified |
+| Pilot has no approved evidence IDs | 100/100 evidence ID arrays empty; review_status unreviewed | Verified |
+| Provisional statuses are not promoted by this PR | Documentation-only change; no runtime changes | Verified for this PR's scope |
+| Synthetic fixtures stored separately | No synthetic policy fixtures currently exist in default branch or this PR | Not yet applicable; future work |
+| Production loader cannot ingest synthetic fixtures | No C2 production evidence loader currently exists | Not yet testable; S5 requirement |
+| No automatic pilot-to-evidence promotion | No C2 runtime loader/promotion path currently exists on baseline | No promotion path observed; enforce with S5 tests |
+| C1 remains unchanged | PR #10 changes documentation only | Verified for this PR's scope |
+
+### 12.4 S4-T closeout decision
+
+S4-T is **documentation and source-boundary verified**, but it is **not a complete runtime-isolation closeout**. The 50-case pilot's current source flags and review/evidence fields support test-only handling. However, synthetic fixtures have not yet been created, and production-loader isolation cannot be verified before such a loader exists.
+
+The S4-T document may be accepted as the policy boundary for S5 planning. The operational isolation criteria remain open and must become explicit S5 implementation tests. This does not pass the original S4 Linguistic Review Exit Gate.
