@@ -30,8 +30,11 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 | C25-SUB-04 | One explicit Submit | Exactly one snapshot and one runtime call on evaluable LIVE input |
 | C25-SUB-05 | Two explicit Submit commands | Two independent invocations; no implicit cache/idempotency assumption |
 | C25-SUB-06 | Submit result then edit attempt | Prior result is stale for current attempt and cannot be displayed as current |
-| C25-SUB-07 | Scenario/session/tile-bank IDs disagree | Fail closed before runtime |
-| C25-SUB-08 | Selected tile ID absent from bank | INVALID_STRUCTURE or adapter error according to the frozen envelope rule |
+| C25-SUB-07 | Scenario/session/tile-bank/reconstruction IDs disagree | `ADAPTER_INPUT_INVALID`; no S5 snapshot, provider, or matcher call |
+| C25-SUB-08 | Selected tile ID absent from captured tile bank | `ADAPTER_INPUT_INVALID`; no S5 snapshot, provider, or matcher call |
+| C25-SUB-09 | Two selected entries use the same tile ID | `ADAPTER_INPUT_INVALID`; source envelope rejected |
+| C25-SUB-10 | Same Scenario JSON values with different object-key insertion order | Same canonical bytes and SHA-256 Scenario digest; array order remains significant |
+| C25-SUB-11 | Scenario strings differ only by Unicode code-point composition | Different digest; no implicit Unicode normalization |
 
 ### B. Construction and structural validity
 
@@ -45,6 +48,8 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 | C25-STR-06 | Invalid tile kind for play mode | INVALID_STRUCTURE with stable issue code |
 | C25-STR-07 | Unknown token or particle slot | INVALID_STRUCTURE |
 | C25-STR-08 | Particle not allowed for its slot | INVALID_STRUCTURE |
+| C25-STR-08A | Submission is missing a required element and also contains a resolvable invalid particle/slot reference | INVALID_STRUCTURE takes precedence over PARTIAL; provider/matcher not called |
+| C25-STR-08B | Submission is incomplete but every supplied tile/reference is structurally valid | PARTIAL / NOT_EVALUATED |
 | C25-STR-09 | Duplicate particle slot assignment | INVALID_STRUCTURE; no deduplication |
 | C25-STR-10 | Orphan particle tile | INVALID_STRUCTURE; no fallback placement |
 | C25-STR-11 | Ambiguous repeated token host | INVALID_STRUCTURE; never attach to first matching token |
@@ -60,6 +65,10 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 | C25-OCC-03 | Challenge particle tile selected before/after host tile | Logical particle occurrence appears beside its explicit host in reconstructed surface order; source selection order retained in trace |
 | C25-OCC-04 | One Challenge particle tile explicitly links to multiple slots | One unique particle occurrence per slot; same source tile ID retained |
 | C25-OCC-05 | Guided tile has multiple particle choices | Each slot choice has a distinct particle occurrence and same-tile host |
+| C25-OCC-05A | Guided combined display text is `学校に`; Scenario vocabulary text is `学校`; explicit particle choice is `に` | Lexical occurrence text is read from Scenario vocabulary (`学校`); particle occurrence is `に`; concatenation is exactly `学校に` |
+| C25-OCC-05B | Guided display text does not equal Scenario lexical text plus explicit particle choices | `INVALID_STRUCTURE` with `GUIDED_DISPLAY_TEXT_MISMATCH`; never split display text heuristically |
+| C25-OCC-05C | Two selected Guided variants have different tile IDs but the same `token_id` | `INVALID_STRUCTURE / GUIDED_TOKEN_OCCURRENCE_AMBIGUOUS`; they compete for one Blueprint position |
+| C25-OCC-05D | Two legitimate Scenario Blueprint positions use different token IDs but identical lexical surface text | Preserve two distinct lexical occurrences and their distinct particle hosts; no deduplication |
 | C25-OCC-06 | Particle host points to absent occurrence | INVALID_STRUCTURE |
 | C25-OCC-07 | Particle host points to particle occurrence | INVALID_STRUCTURE |
 | C25-OCC-08 | Repeated identical particle values in different slots | Distinct occurrences and assignments; no deduplication |
@@ -77,6 +86,7 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 | C25-PUN-05 | Rule maps to repeated/ambiguous token occurrence | INVALID_STRUCTURE |
 | C25-PUN-06 | Punctuation moved to a different boundary | Punctuation-sensitive signature mismatch |
 | C25-PUN-07 | Punctuation-insensitive Match Specification | Only the explicitly declared punctuation-insensitive behavior is applied |
+| C25-PUN-08 | Punctuation follows a lexical host with one or more attached particle occurrences | Boundary index is after the host and all attached particle occurrences; reconstructed surface matches exactly |
 
 ### E. Context and intent scope
 
@@ -109,6 +119,8 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 | C25-RT-11 | Tamper with snapshot digest/result provenance | Reject result binding |
 | C25-RT-12 | Result contains four dimensions | Preserve all dimensions and order without aggregate score |
 | C25-RT-13 | Serialization fails | Operational error; no success result |
+| C25-RT-14 | Provider, matcher, policy, validator, or serializer fails after S5.3 path selected | No C1 fallback; preserve attempt and return operational error without a language grade |
+| C25-RT-15 | Result reaches consumer | Snapshot digest, four decisions, structural issues, Evidence/Feedback IDs, reason codes, review flags, and all component/version provenance are preserved exactly |
 
 ## 3. C3 integration test matrix (future phase only)
 
@@ -148,6 +160,7 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 
 - Complete player flow from scenario start through submit and result display.
 - Empty, incomplete, invalid, valid-with-no-evidence, evidence-supported, and evidence-conflict paths.
+- Mixed incomplete-plus-structurally-invalid input follows the frozen precedence: structural invalidity wins after source-envelope validation.
 - Challenge/Guided parity and hidden-goal behavior.
 - ATTACHED/SEPARATE parity including duplicate occurrences, particle hosts, and punctuation.
 - Full repository suite in the approved pinned environment, including real GiNZA model integration.
