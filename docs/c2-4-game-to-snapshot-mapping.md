@@ -16,7 +16,7 @@ It must preserve player choices and traceability. It must not:
 - treat a complete requirement checklist as structural validation;
 - change the source GameSession or SentenceReconstructor behavior.
 
-The adapter must be deterministic: the same captured Game input and the same versioned mapping metadata produce the same snapshot fields and digest. At capture, deep-copy `GameScenario.to_dict()`, canonicalize it, and compute a Scenario digest. Use that exact copy for reconstruction, structural validation, and scope binding; do not reread a mutable `scenario.data` object during the same Submit.
+The adapter must be deterministic: the same captured Game input and the same versioned mapping metadata produce the same snapshot fields and digest. At capture, deep-copy `GameScenario.to_dict()` and canonicalize it using `scenario-json-canonical-v1`: UTF-8 JSON, recursively sorted object keys, compact separators `(',', ':')`, `ensure_ascii=False`, and non-finite numbers rejected (`allow_nan=False`). Preserve array order and exact string code points; do not normalize Unicode or rewrite Japanese text. Compute SHA-256 over those canonical bytes. Use that exact deep copy for reconstruction, structural validation, and scope binding; do not reread mutable `scenario.data` during the same Submit. Canonicalization must be applied consistently to the whole Scenario and separately to the exact `context` and `communicative_intent` objects used by the scope registry.
 
 ## 2. Source objects inspected
 
@@ -105,7 +105,7 @@ Each explicit `ParticleChoice` becomes one particle occurrence:
 
 A Challenge particle tile may explicitly contain more than one `ParticleChoice` because one displayed particle tile can be linked to multiple slots. Each slot choice is a distinct particle occurrence, even when the displayed particle string is identical. Do not reuse one occurrence ID for multiple slots.
 
-For Guided, each `guided` tile's particle choices become particle occurrences associated with the lexical occurrence from that same tile.
+For Guided, each `guided` tile's particle choices become particle occurrences associated with the lexical occurrence from that same tile. The lexical text MUST come from the `text` field of the matching entry in the captured Scenario `vocabulary`, resolved by the tile's `token_id`. It MUST NOT come from the combined `SelectedTile.display_text`, and the adapter MUST NOT split Japanese text to remove a particle. The `display_text` is used only as a consistency check: it must exactly equal the Scenario lexical text followed by the exact `particle_choices` strings in their declared order. If it differs, fail structural validation with `GUIDED_DISPLAY_TEXT_MISMATCH`. This prevents counting a particle once inside a combined lexical string and again as a separate particle occurrence.
 
 ### 6.3 Final occurrence order
 
@@ -115,7 +115,7 @@ The S5 occurrence sequence must represent the exact reconstructed surface order,
 - For Challenge, place each explicitly assigned particle occurrence immediately after its uniquely resolved lexical host, following the order of its explicit choices/selected source tiles.
 - For Guided, place the lexical occurrence followed by its explicit attached particle occurrences in the exact order represented by the tile's `particle_choices` and display text.
 - Validate that concatenating the ordered occurrence texts and punctuation boundaries reproduces the reconstruction surface exactly.
-- If exact order cannot be established from structured fields, reject the mapping. Do not parse Japanese surface text to guess token boundaries.
+- If exact order cannot be established from structured fields, reject the mapping. Do not parse Japanese surface text to guess token boundaries. For punctuation after a Guided combined tile or Challenge host with attached particles, the boundary is after the lexical occurrence AND all particle occurrences explicitly hosted by it; `boundary_index` counts those occurrence items, not characters or source tile indices.
 
 ## 7. Particle-host resolution
 
@@ -131,7 +131,9 @@ This deliberately differs from the current SentenceReconstructor's first-match b
 
 ### Guided
 
-A selected `guided` tile carries its own token_id and particle choices. Each particle choice is hosted by the lexical occurrence generated from that same tile. If more than one selected Guided tile produces the same lexical token_id or duplicate particle slot assignment, the submission is structurally ambiguous and must fail closed.
+A selected `guided` tile carries its own `token_id` and particle choices. Each particle choice is hosted by the lexical occurrence generated from that same selected tile instance. The lexical occurrence text is resolved from the captured Scenario vocabulary entry, never parsed from `display_text`.
+
+The current `ParticleComposer` enforces unique `token_ids` within the mode Blueprint, so the Scenario defines at most one logical lexical position for a given `token_id` in that mode. However, the composer may generate several Guided tile variants for that one token (for example, different allowed particle combinations). `GameSession` prevents selecting the same `tile_id` twice, but it does not prevent selecting two different Guided variants with the same `token_id`. The adapter MUST reject a Submit containing more than one selected Guided tile instance for the same `token_id` as `GUIDED_TOKEN_OCCURRENCE_AMBIGUOUS`; those are competing variants for one Blueprint position, not two legitimate repeated occurrences. A legitimate repeated lexical surface must be represented by distinct Scenario `token_id` entries/Blueprint positions and therefore distinct selected tile instances. The adapter must preserve those distinct occurrences even when their surface text is identical. Duplicate particle slot assignment remains invalid.
 
 ### Global invariants
 
@@ -177,6 +179,7 @@ Stable structural issue codes should include, at minimum:
 - `DUPLICATE_PARTICLE_SLOT`
 - `DUPLICATE_PARTICLE_OCCURRENCE`
 - `GUIDED_TOKEN_OCCURRENCE_AMBIGUOUS`
+- `GUIDED_DISPLAY_TEXT_MISMATCH`
 - `PUNCTUATION_REFERENCE_INVALID`
 - `PUNCTUATION_BOUNDARY_INVALID`
 - `SURFACE_RECONSTRUCTION_MISMATCH`
@@ -192,7 +195,7 @@ For each applied punctuation rule:
 
 - `punctuation_id` = exact `rule_id`;
 - `mark` = exact rule text;
-- `boundary_index` = number of occurrence items preceding the mark in the final S5 occurrence sequence;
+- `boundary_index` = number of occurrence items preceding the mark in the final S5 occurrence sequence, including the lexical host and every particle occurrence attached to that host;
 - `ordinal` = stable order among marks at the same boundary, following the Scenario rule order;
 - verify the rule's `after_token_id` maps to exactly one lexical occurrence.
 
