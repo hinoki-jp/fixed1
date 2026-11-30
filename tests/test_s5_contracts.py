@@ -20,7 +20,7 @@ from src.game.language_evaluation.c2_contracts import (
     SubmissionSignature,
     SubmissionSnapshot,
     S5ContractError,
-    TestFixtureEnvelope,
+    FixtureEnvelope,
     TileMode,
     TokenKind,
     TokenOccurrence,
@@ -474,7 +474,7 @@ class S5ContractTests(unittest.TestCase):
             decision.validate_evidence(bundle)
 
     def test_test_fixture_envelope_is_not_an_evidence_collection(self):
-        fixture = TestFixtureEnvelope(
+        fixture = FixtureEnvelope(
             "pilot-001", FixtureOrigin.S4_PILOT_TEST_ONLY, "pilot-v1", "digest"
         )
         self.assertEqual(fixture.origin, FixtureOrigin.S4_PILOT_TEST_ONLY)
