@@ -174,7 +174,7 @@ class LegacyConstructionMapping:
 def map_legacy_construction_state(
     source_state: str,
     dataset_version: str,
-    structural_validation_status: str = "fixture_declared_not_runtime_validated",
+    structural_validation_status: str,
 ) -> LegacyConstructionMapping:
     """Split legacy S2 construction labels from source trust and structural-validation state."""
     _required_text(dataset_version, "dataset_version")
