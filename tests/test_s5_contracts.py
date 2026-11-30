@@ -536,5 +536,17 @@ class S5ContractTests(unittest.TestCase):
             EvidenceBundle("bundle", "pilot-v1", "scenario-a", "matcher-v1", fixture, ())
 
 
+    def test_decision_rejects_matcher_version_mismatch(self):
+        snapshot = self.snapshot()
+        bundle = self.bundle(snapshot)
+        decision = EvaluationDecisionV2(
+            "scenario-a", self.construction(), self.unverified_decisions(),
+            snapshot.digest, bundle.bundle_id, bundle.digest, bundle.bundle_version,
+            "policy-v1", "matcher-v2"
+        )
+        with self.assertRaisesRegex(S5ContractError, "matcher version differ"):
+            decision.validate_evidence(bundle)
+
+
 if __name__ == "__main__":
     unittest.main()
