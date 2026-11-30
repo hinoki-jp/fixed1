@@ -20,6 +20,32 @@ from src.game.language_evaluation.evaluation_models import (
     MatchType,
     NormalizedParticleAssignment,
 )
+from src.game.language_evaluation.c2_contracts import (
+    ConstructionAssessment,
+    ConstructionState,
+    DecisionReasonCodeV2,
+    DimensionDecisionV2,
+    EvidenceBundle,
+    EvidenceMatchSpec,
+    EvaluationDecisionV2,
+    FixtureOrigin,
+    LegacyConstructionMapping,
+    ParticleHostAssignment,
+    ProfileCompleteness,
+    PunctuationMark,
+    SourceTrust,
+    StructuralOutcome,
+    SubmissionSignature,
+    SubmissionSnapshot,
+    S5ContractError,
+    TestFixtureEnvelope,
+    TileMode,
+    TokenKind,
+    TokenOccurrence,
+    assert_mode_equivalent,
+    map_legacy_construction_state,
+)
+
 from src.game.language_evaluation.evidence_contracts import (
     DecisionReasonCode,
     DecisionStatus,
@@ -36,6 +62,13 @@ from src.game.language_evaluation.evidence_contracts import (
 )
 
 __all__ = [
+    "ConstructionAssessment", "ConstructionState", "DecisionReasonCodeV2",
+    "DimensionDecisionV2", "EvidenceBundle", "EvidenceMatchSpec", "EvaluationDecisionV2",
+    "FixtureOrigin", "LegacyConstructionMapping", "ParticleHostAssignment",
+    "ProfileCompleteness", "PunctuationMark", "SourceTrust", "StructuralOutcome",
+    "SubmissionSignature", "SubmissionSnapshot", "S5ContractError", "TestFixtureEnvelope",
+    "TileMode", "TokenKind", "TokenOccurrence", "assert_mode_equivalent",
+    "map_legacy_construction_state",
     "AcceptedAnswerMatch", "AcceptedAnswerMatcher", "EvaluationContractError", "EvaluationInput",
     "LanguageEvaluationEngine", "LanguageEvaluationError", "DIMENSION_ORDER", "DimensionResult",
     "EvaluationResult", "EvaluationStatus", "MatchType", "NormalizedParticleAssignment",
