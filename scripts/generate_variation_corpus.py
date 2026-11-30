@@ -27,6 +27,7 @@ MODE_ID_FIELDS = {
     "instance_id",
     "fixture_instance_id",
     "occurrence_id",
+    "occurrence_ids",
     "particle_occurrence_id",
     "host_occurrence_id",
     "punctuation_id",
@@ -48,6 +49,11 @@ def _replace_mode_identifiers(value: Any, source: str, target: str) -> Any:
         for key, item in value.items():
             if key in MODE_ID_FIELDS and isinstance(item, str):
                 result[key] = item.replace(f"-{source}-", f"-{target}-")
+            elif key == "occurrence_ids" and isinstance(item, list):
+                result[key] = [
+                    entry.replace(f"-{source}-", f"-{target}-") if isinstance(entry, str) else entry
+                    for entry in item
+                ]
             else:
                 result[key] = _replace_mode_identifiers(item, source, target)
         return result
