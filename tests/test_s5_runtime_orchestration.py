@@ -46,22 +46,53 @@ class S5RuntimeOrchestrationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeOrchestrationError, "not approved"):
             ProductionEvidenceConfig(("future_unreviewed_source",))
 
-    def test_incomplete_submission_never_calls_provider_or_matcher(self):
-        snapshot = make_snapshot(construction=ConstructionAssessment(
-            ConstructionState.PARTIAL, StructuralOutcome.NOT_EVALUATED
-        ))
-        provider = CountingEvidenceProvider(make_bundle(snapshot, ()))
-        runtime = RuntimeOrchestrator(provider)
+    def test_every_non_evaluable_construction_state_never_calls_provider_or_matcher(self):
+        cases = (
+            (ConstructionState.EMPTY, StructuralOutcome.NOT_EVALUATED, ()),
+            (ConstructionState.BUILDING, StructuralOutcome.NOT_EVALUATED, ()),
+            (ConstructionState.PARTIAL, StructuralOutcome.NOT_EVALUATED, ()),
+            (ConstructionState.INVALID_STRUCTURE, StructuralOutcome.INVALID, ("INVALID_HOST",)),
+            (ConstructionState.COMPLETE, StructuralOutcome.NOT_EVALUATED, ()),
+        )
+        for state, structural, issue_codes in cases:
+            with self.subTest(state=state):
+                snapshot = make_snapshot(construction=ConstructionAssessment(
+                    state, structural, issue_codes
+                ))
+                provider = CountingEvidenceProvider(make_bundle(snapshot, ()))
+                execution = RuntimeOrchestrator(provider).evaluate(snapshot)
 
-        execution = runtime.evaluate(snapshot)
+                self.assertEqual(provider.calls, [])
+                self.assertEqual(execution.evidence_path, RuntimeEvidencePath.NOT_EVALUABLE)
+                self.assertIsNone(execution.matcher_result)
+                self.assertIsNone(execution.evidence_bundle_id)
+                self.assertEqual(execution.evaluation.decision.snapshot_digest, snapshot.digest)
+                for dimension in DIMENSION_ORDER:
+                    self.assertEqual(
+                        execution.evaluation.decision.dimensions[dimension].status.value,
+                        "not_evaluated",
+                    )
 
-        self.assertEqual(provider.calls, [])
-        self.assertEqual(execution.evidence_path, RuntimeEvidencePath.NOT_EVALUABLE)
-        self.assertIsNone(execution.matcher_result)
-        self.assertIsNone(execution.evidence_bundle_id)
-        self.assertEqual(execution.evaluation.decision.snapshot_digest, snapshot.digest)
-        for dimension in DIMENSION_ORDER:
-            self.assertEqual(execution.evaluation.decision.dimensions[dimension].status.value, "not_evaluated")
+    def test_incomplete_context_and_intent_never_act_as_wildcards(self):
+        from src.game.language_evaluation.c2_contracts import ProfileCompleteness
+
+        for field in ("context_completeness", "intent_completeness"):
+            with self.subTest(field=field):
+                snapshot = make_snapshot(**{field: ProfileCompleteness.INCOMPLETE})
+                bundle = make_bundle(snapshot, (make_record("ev-scope", {"grammar": "good"}),))
+                provider = CountingEvidenceProvider(bundle)
+                execution = RuntimeOrchestrator(provider).evaluate(snapshot)
+
+                self.assertEqual(provider.calls, [snapshot.digest])
+                self.assertEqual(execution.matcher_result.matched_evidence_ids, ())
+                self.assertEqual(
+                    execution.evaluation.decision.dimensions["grammar"].reason_code.value,
+                    "CONTEXT_SCOPE_INCOMPLETE",
+                )
+                self.assertEqual(
+                    execution.evaluation.decision.dimensions["grammar"].status.value,
+                    "unverified",
+                )
 
     def test_complete_live_submission_uses_atomic_provider_bundle_and_default_fail_closed_policy(self):
         snapshot = make_snapshot()
