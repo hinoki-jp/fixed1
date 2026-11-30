@@ -151,10 +151,14 @@ def record_test_event(
     test_run["events"].append(event)
 
 
-def serialize_test_run(test_run: Mapping[str, Any], tester_notes: str = "") -> str:
-    """Export player actions and optional notes, excluding hidden Scenario/evaluation data."""
-    payload = dict(test_run)
-    payload["tester_notes"] = tester_notes.strip()
+def serialize_test_runs(test_runs: list[Mapping[str, Any]], tester_notes: str = "") -> str:
+    """Export all player sessions from this app visit, excluding hidden Scenario/evaluation data."""
+    payload = {
+        "schema_version": "b1-player-test-export-v1",
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "test_runs": [dict(run) for run in test_runs],
+        "tester_notes": tester_notes.strip(),
+    }
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
@@ -230,6 +234,8 @@ def main() -> None:
     st.title("ことばの使い方ラボ")
     st.caption("C2.6-B1 · Local Construction Test Lab · พื้นที่ทดสอบในเครื่อง")
 
+    if "c26_b1_test_runs" not in st.session_state:
+        st.session_state.c26_b1_test_runs = []
     if "c26_b1_flow" not in st.session_state:
         st.session_state.c26_b1_flow = GamePlayFlow(
             scenario_repository=ScenarioRepository(DATASET, require_ready=True)
@@ -262,6 +268,8 @@ def main() -> None:
         st.session_state.c26_b1_test_run = new_test_run(
             scenario_id, play.scenario.title, mode
         )
+        st.session_state.c26_b1_test_runs.append(st.session_state.c26_b1_test_run)
+        st.session_state.c26_b1_tester_notes = ""
         record_test_event(st.session_state.c26_b1_test_run, "start", play)
 
     play: GamePlayState = st.session_state.c26_b1_play
@@ -386,12 +394,9 @@ def main() -> None:
             placeholder="เช่น ปุ่มนำออกเล็กไป / หาปุ่มเลือกคำช่วยไม่เจอ / เล่นแล้วเข้าใจโจทย์ผิด",
             height=90,
         )
-        test_run = st.session_state.get("c26_b1_test_run", {})
-        export_data = serialize_test_run(test_run, tester_notes)
-        export_name = (
-            f"kotoba-b1-{test_run.get('scenario_id', 'session')}-"
-            f"{test_run.get('mode', 'unknown')}-{test_run.get('session_id', 'log')[:8]}.json"
-        )
+        test_runs = st.session_state.get("c26_b1_test_runs", [])
+        export_data = serialize_test_runs(test_runs, tester_notes)
+        export_name = "kotoba-b1-play-test-log.json"
         st.download_button(
             "ดาวน์โหลดบันทึกการเล่น (.json)",
             data=export_data,
