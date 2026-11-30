@@ -348,7 +348,7 @@ Dimension-specific review rules:
 | PU-04 | 明日、学校に行きます！ | P-U/P-U/P-U/P-U | `PURE_PUNCTUATION`; exclamation and pragmatic force |
 | PU-05 | 明日、学校に行きます？ | P-U/P-U/P-U/P-U | `PURE_PUNCTUATION`; question mark may change speech act/intonation |
 | PU-06 | 明日。学校に行きます。 | P-U/P-U/P-U/P-U | `COMBINED_VARIATION`; sentence segmentation changes; first segment may be fragmentary |
-| PU-07 | 行きます。明日に、学校 | P-U/P-U/P-U/P-U | `COMBINED_VARIATION`; lexical order, segmentation, and punctuation change; not pure punctuation evidence |
+| PU-07 | 行きます。明日に、 | P-U/P-U/P-U/P-U | `COMBINED_VARIATION`; lexical order, segmentation, and punctuation change; not pure punctuation evidence |
 
 The matrix's provisional `P-U` values mean “not reviewed yet”; they do not predict that every dimension will ultimately be unverified or negatively affected. Reviewers must set each dimension independently.
 
