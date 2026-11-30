@@ -155,6 +155,8 @@ class S5ContractTests(unittest.TestCase):
         self.assertEqual(complete_unverified.source_trust, SourceTrust.TEST_ONLY_UNVERIFIED)
         with self.assertRaisesRegex(S5ContractError, "unsupported"):
             map_legacy_construction_state("INVALID_STRUCTURE", "variation-pilot-v1.1-s2.0", "fixture_declared_not_runtime_validated")
+        with self.assertRaisesRegex(S5ContractError, "requires the declared-not-runtime-validated"):
+            map_legacy_construction_state("COMPLETE", "variation-pilot-v1.1-s2.0", "VALID")
 
     def test_test_only_snapshot_requires_original_source_state_and_version(self):
         with self.assertRaisesRegex(S5ContractError, "source_state_code"):
