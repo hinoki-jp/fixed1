@@ -645,5 +645,43 @@ class GameSubmitAdapterTests(unittest.TestCase):
         self.assertTrue(all("game-tile-occurrence-v1" in value for value in ids1))
 
 
+    def test_duplicate_token_occurrence_is_invalid_and_raw_trace_does_not_guess_host(self):
+        capture = make_capture(self.scenario, "challenge")
+        lexical = next(x for x in capture.tile_bank if x.kind == "vocabulary" and x.token_id == "school")
+        duplicate = replace(lexical, tile_id=lexical.tile_id + "::duplicate-occurrence")
+        selected_duplicate = SelectedTileInput(
+            duplicate.tile_id, duplicate.display_text, duplicate.kind, duplicate.token_id,
+            duplicate.slot_ids, (), duplicate.particle_choices,
+        )
+        reconstruction = replace(
+            capture.reconstruction,
+            selected_tile_ids=capture.reconstruction.selected_tile_ids + (duplicate.tile_id,),
+            surface_text=capture.reconstruction.surface_text + duplicate.display_text,
+            token_sequence=capture.reconstruction.token_sequence + (duplicate.token_id,),
+        )
+        ambiguous = replace(
+            capture,
+            tile_bank=capture.tile_bank + (duplicate,),
+            selected_tiles=capture.selected_tiles + (selected_duplicate,),
+            reconstruction=reconstruction,
+        )
+
+        result = self.adapter.submit(ambiguous)
+
+        self.assertEqual(result.snapshot.construction.state, ConstructionState.INVALID_STRUCTURE)
+        self.assertIn("DUPLICATE_TOKEN_OCCURRENCE", result.snapshot.construction.issue_codes)
+        school_particle_facts = [
+            choice
+            for fact in result.trace.to_dict()["raw_selected_assignments"]
+            if fact["token_id"] == "school"
+            for choice in fact["particle_choices"]
+        ]
+        self.assertTrue(school_particle_facts)
+        self.assertTrue(all(choice["host_occurrence_id"] is None for choice in school_particle_facts),
+                        school_particle_facts)
+        self.assertTrue(all(choice["disposition"] == "NOT_EMITTED_BY_STRUCTURAL_MAPPING"
+                            for choice in school_particle_facts), school_particle_facts)
+
+
 if __name__ == "__main__":
     unittest.main()
