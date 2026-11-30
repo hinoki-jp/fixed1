@@ -1,5 +1,5 @@
 import unittest
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 
 from src.game.language_evaluation.c2_contracts import (
     ConstructionAssessment,
@@ -311,6 +311,40 @@ class S5ContractTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(S5ContractError, "matcher version mismatch"):
             EvidenceBundle("bundle", "bundle-v1", "scenario-a", "matcher-v1", collection, (spec,))
+
+    def test_match_spec_requires_exact_complete_context_and_intent_versions(self):
+        snapshot = self.snapshot()
+        spec = self.bundle(snapshot).match_specs[0]
+        spec.validate_scope(snapshot)
+
+        wrong_context = replace(snapshot, context_id="ctx-other")
+        with self.assertRaisesRegex(S5ContractError, "scope or version differs"):
+            spec.validate_scope(wrong_context)
+
+        wrong_profile_version = replace(snapshot, intent_profile_version="intent-v2")
+        with self.assertRaisesRegex(S5ContractError, "scope or version differs"):
+            spec.validate_scope(wrong_profile_version)
+
+        incomplete_context = replace(snapshot, context_completeness=ProfileCompleteness.INCOMPLETE)
+        with self.assertRaisesRegex(S5ContractError, "incomplete or undefined"):
+            spec.validate_scope(incomplete_context)
+
+        undefined_intent = replace(snapshot, intent_completeness=ProfileCompleteness.NOT_DEFINED)
+        with self.assertRaisesRegex(S5ContractError, "incomplete or undefined"):
+            spec.validate_scope(undefined_intent)
+
+    def test_decision_is_bound_to_exact_snapshot_digest(self):
+        snapshot = self.snapshot()
+        bundle = self.bundle(snapshot)
+        decision = EvaluationDecisionV2(
+            "scenario-a", self.construction(), self.unverified_decisions(), snapshot.digest,
+            bundle.bundle_id, bundle.digest, bundle.bundle_version,
+            "policy-v1", bundle.matcher_version
+        )
+        decision.validate_snapshot(snapshot)
+        changed = replace(snapshot, surface_text="different submitted text")
+        with self.assertRaisesRegex(S5ContractError, "Snapshot provenance differ"):
+            decision.validate_snapshot(changed)
 
     def test_reviewed_case_matching_is_explicitly_deferred(self):
         record = self.evidence_record(
