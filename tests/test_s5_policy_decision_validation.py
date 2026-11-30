@@ -414,8 +414,12 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
         result, snapshot, match_result, bundle = self.evaluate(records=(
             make_record("ev-synthetic-forged", {"grammar": "good"}),
         ))
+        default_version = DeterministicEvidencePolicy().version
+        forged_decision = replace(result.decision, policy_version=default_version)
+        forged_trace = replace(result.trace, policy_version=default_version)
+        forged_result = PolicyEvaluationResult(forged_decision, forged_trace)
         with self.assertRaisesRegex(DecisionValidationError, "marks ineligible evidence as eligible"):
-            DecisionValidator().validate(result, snapshot, match_result, bundle)
+            DecisionValidator().validate(forged_result, snapshot, match_result, bundle)
 
     def test_incomplete_context_and_intent_are_independent_gates(self):
         cases = (
