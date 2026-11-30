@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kotoba Lab Variation Corpus Pilot v1.1 S2 Fixture",
+  "type": "object",
+  "required": [
+    "corpus_id",
+    "dataset_version",
+    "specification",
+    "status",
+    "base_scenario",
+    "dimension_order",
+    "context_profiles",
+    "intent_profiles",
+    "counts",
+    "logical_cases",
+    "instances",
+    "tile_integrity_fixtures",
+    "safety_contract"
+  ],
+  "properties": {
+    "corpus_id": {
+      "const": "variation-pilot-v1.1"
+    },
+    "dataset_version": {
+      "type": "string"
+    },
+    "status": {
+      "const": "data_only_fixture_unreviewed"
+    },
+    "dimension_order": {
+      "const": [
+        "grammar",
+        "naturalness",
+        "context",
+        "meaning"
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "logical_cases": {
+          "const": 50
+        },
+        "mode_specific_instances": {
+          "const": 100
+        },
+        "attached_instances": {
+          "const": 50
+        },
+        "separate_instances": {
+          "const": 50
+        },
+        "supplemental_tile_fixtures": {
+          "const": 6
+        }
+      }
+    },
+    "logical_cases": {
+      "type": "array",
+      "minItems": 50,
+      "maxItems": 50
+    },
+    "instances": {
+      "type": "array",
+      "minItems": 100,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": [
+          "instance_id",
+          "variation_id",
+          "tile_mode",
+          "token_occurrences",
+          "particle_assignments",
+          "punctuation",
+          "sentence_segments",
+          "surface_order",
+          "tile_groups",
+          "expected_dimensions",
+          "evidence_ids",
+          "player_facing_eligible"
+        ],
+        "properties": {
+          "tile_mode": {
+            "enum": [
+              "ATTACHED",
+              "SEPARATE"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "maxItems": 0
+          },
+          "player_facing_eligible": {
+            "const": false
+          },
+          "expected_dimensions": {
+            "type": "object",
+            "required": [
+              "grammar",
+              "naturalness",
+              "context",
+              "meaning"
+            ]
+          }
+        }
+      }
+    },
+    "tile_integrity_fixtures": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6
+    },
+    "safety_contract": {
+      "type": "object",
+      "properties": {
+        "player_facing_eligible": {
+          "const": false
+        },
+        "c1_contract_modified": {
+          "const": false
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
