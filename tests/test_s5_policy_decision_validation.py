@@ -25,8 +25,8 @@ from fixtures.synthetic_policy.builders import (
 
 class S5PolicyDecisionValidationTests(unittest.TestCase):
     def setUp(self):
-        self.policy = DeterministicEvidencePolicy()
-        self.validator = DecisionValidator()
+        self.policy = DeterministicEvidencePolicy(allowed_source_types=("synthetic_policy_test",))
+        self.validator = DecisionValidator(allowed_source_types=("synthetic_policy_test",))
 
     def evaluate(self, snapshot=None, records=()):
         snapshot = snapshot or make_snapshot()
@@ -38,8 +38,9 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
 
     def test_policy_implements_replaceable_protocol_and_has_explicit_version(self):
         self.assertIsInstance(self.policy, EvaluationPolicy)
-        self.assertEqual(self.policy.version, POLICY_VERSION)
-        self.assertEqual(self.policy.version, "deterministic-evidence-policy-v1")
+        self.assertTrue(self.policy.version.startswith(POLICY_VERSION + "+source-allowlist-"))
+        self.assertNotEqual(self.policy.version, DeterministicEvidencePolicy().version)
+        self.assertEqual(POLICY_VERSION, "deterministic-evidence-policy-v1")
 
     def test_four_dimensions_are_evaluated_independently(self):
         records = (
@@ -366,6 +367,170 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(DecisionValidationError, "must remain EVIDENCE_UNVERIFIED"):
             self.validator.validate(forged, snapshot, match_result, bundle)
 
+
+    def test_live_submission_rejects_synthetic_evidence_by_default(self):
+        snapshot = make_snapshot()
+        bundle = make_bundle(snapshot, (make_record("ev-synthetic-live", {"grammar": "good"}),))
+        match_result = run_match(snapshot, bundle)
+        policy = DeterministicEvidencePolicy()
+        validator = DecisionValidator()
+        result = policy.evaluate(snapshot, match_result, bundle)
+        validator.validate(result, snapshot, match_result, bundle)
+        decision = result.decision.dimensions["grammar"]
+        self.assertEqual(decision.status, DecisionStatus.UNVERIFIED)
+        self.assertEqual(decision.reason_code, DecisionReasonCodeV2.EVIDENCE_UNVERIFIED)
+        self.assertEqual(decision.evidence_ids, ())
+        self.assertEqual(
+            result.trace.dimensions[0].excluded_evidence[0].reason,
+            EvidenceExclusionReason.TEST_ONLY_EVIDENCE_SOURCE,
+        )
+
+    def test_unknown_evidence_source_is_rejected_by_default_allowlist(self):
+        snapshot = make_snapshot()
+        record = make_record(
+            "ev-unknown-source", {"grammar": "good"},
+            provenance_source_type="unregistered_corpus",
+        )
+        bundle = make_bundle(snapshot, (record,))
+        match_result = run_match(snapshot, bundle)
+        result = DeterministicEvidencePolicy().evaluate(snapshot, match_result, bundle)
+        decision = result.decision.dimensions["grammar"]
+        self.assertEqual(decision.status, DecisionStatus.UNVERIFIED)
+        self.assertEqual(decision.reason_code, DecisionReasonCodeV2.EVIDENCE_UNVERIFIED)
+        self.assertEqual(
+            result.trace.dimensions[0].excluded_evidence[0].reason,
+            EvidenceExclusionReason.EVIDENCE_SOURCE_NOT_ALLOWED,
+        )
+
+    def test_default_validator_rejects_synthetic_evidence_claimed_as_eligible(self):
+        result, snapshot, match_result, bundle = self.evaluate(records=(
+            make_record("ev-synthetic-forged", {"grammar": "good"}),
+        ))
+        with self.assertRaisesRegex(DecisionValidationError, "marks ineligible evidence as eligible"):
+            DecisionValidator().validate(result, snapshot, match_result, bundle)
+
+    def test_incomplete_context_and_intent_are_independent_gates(self):
+        cases = (
+            (ProfileCompleteness.INCOMPLETE, ProfileCompleteness.COMPLETE),
+            (ProfileCompleteness.COMPLETE, ProfileCompleteness.INCOMPLETE),
+            (ProfileCompleteness.INCOMPLETE, ProfileCompleteness.INCOMPLETE),
+        )
+        for context_state, intent_state in cases:
+            with self.subTest(context=context_state, intent=intent_state):
+                snapshot = make_snapshot(
+                    context_completeness=context_state,
+                    intent_completeness=intent_state,
+                )
+                bundle = make_bundle(snapshot, (make_record("ev-scope-incomplete", {"grammar": "good"}),))
+                match_result = run_match(snapshot, bundle)
+                self.assertEqual(match_result.attempts[0].outcome, MatchOutcome.CONTEXT_SCOPE_INCOMPLETE)
+                result = self.policy.evaluate(snapshot, match_result, bundle)
+                for dimension in DIMENSION_ORDER:
+                    self.assertEqual(result.decision.dimensions[dimension].status, DecisionStatus.UNVERIFIED)
+                    self.assertEqual(
+                        result.decision.dimensions[dimension].reason_code,
+                        DecisionReasonCodeV2.CONTEXT_SCOPE_INCOMPLETE,
+                    )
+
+    def test_context_and_intent_scope_mismatches_are_distinguished(self):
+        cases = (
+            (
+                make_record("ev-wrong-context", {"grammar": "good"}, context_scope=("other-context",)),
+                EvidenceExclusionReason.OUT_OF_CONTEXT_SCOPE,
+            ),
+            (
+                make_record("ev-wrong-intent", {"grammar": "good"}, intent_scope=("other-intent",)),
+                EvidenceExclusionReason.OUT_OF_INTENT_SCOPE,
+            ),
+            (
+                make_record(
+                    "ev-wrong-both-scopes", {"grammar": "good"},
+                    context_scope=("other-context",), intent_scope=("other-intent",),
+                ),
+                EvidenceExclusionReason.OUT_OF_CONTEXT_SCOPE,
+            ),
+        )
+        for record, expected_reason in cases:
+            with self.subTest(evidence_id=record.evidence_id):
+                result, _, _, _ = self.evaluate(records=(record,))
+                decision = result.decision.dimensions["grammar"]
+                self.assertEqual(decision.status, DecisionStatus.UNVERIFIED)
+                self.assertEqual(
+                    result.trace.dimensions[0].excluded_evidence[0].reason,
+                    expected_reason,
+                )
+
+    def test_exclusion_reason_precedence_is_stable_for_multiple_issues(self):
+        records = (
+            make_record(
+                "ev-dimension-first", {"meaning": "good"}, dimensions=("meaning",),
+                context_scope=("other-context",), intent_scope=("other-intent",),
+                review_status=ReviewStatus.DRAFT,
+            ),
+            make_record(
+                "ev-context-first", {"grammar": "good"},
+                context_scope=("other-context",), intent_scope=("other-intent",),
+                review_status=ReviewStatus.DRAFT,
+            ),
+            make_record(
+                "ev-intent-first", {"grammar": "good"},
+                intent_scope=("other-intent",), review_status=ReviewStatus.DRAFT,
+            ),
+            make_record(
+                "ev-review-first", {"grammar": "good"},
+                review_status=ReviewStatus.DRAFT, evidence_status=EvidenceStatus.UNVERIFIED,
+            ),
+        )
+        result, _, _, _ = self.evaluate(records=records)
+        reasons = {
+            item.evidence_id: item.reason
+            for item in result.trace.dimensions[0].excluded_evidence
+        }
+        self.assertEqual(reasons["ev-dimension-first"], EvidenceExclusionReason.OUT_OF_DIMENSION_SCOPE)
+        self.assertEqual(reasons["ev-context-first"], EvidenceExclusionReason.OUT_OF_CONTEXT_SCOPE)
+        self.assertEqual(reasons["ev-intent-first"], EvidenceExclusionReason.OUT_OF_INTENT_SCOPE)
+        self.assertEqual(reasons["ev-review-first"], EvidenceExclusionReason.REVIEW_NOT_APPROVED)
+
+    def test_validator_rejects_forged_exclusion_reason_for_wrong_scope(self):
+        result, snapshot, match_result, bundle = self.evaluate(records=(
+            make_record("ev-wrong-context-forged", {"grammar": "good"}, context_scope=("other-context",)),
+        ))
+        original = result.trace.dimensions[0]
+        forged_exclusion = replace(
+            original.excluded_evidence[0],
+            reason=EvidenceExclusionReason.OUT_OF_INTENT_SCOPE,
+        )
+        forged_dimension = replace(original, excluded_evidence=(forged_exclusion,))
+        forged_trace = replace(result.trace, dimensions=(forged_dimension,) + result.trace.dimensions[1:])
+        forged_result = PolicyEvaluationResult(result.decision, forged_trace)
+        with self.assertRaisesRegex(DecisionValidationError, "exclusion reason is inconsistent"):
+            self.validator.validate(forged_result, snapshot, match_result, bundle)
+
+    def test_conflict_validator_rejects_quality_claim_against_conflicting_trace(self):
+        result, snapshot, match_result, bundle = self.evaluate(records=(
+            make_record("ev-conflict-good", {"grammar": "good"}),
+            make_record("ev-conflict-acceptable", {"grammar": "acceptable"}),
+        ))
+        dimensions = dict(result.decision.dimensions)
+        dimensions["grammar"] = replace(
+            dimensions["grammar"],
+            status=DecisionStatus.GOOD,
+            evidence_ids=("ev-conflict-good",),
+            reason_code=DecisionReasonCodeV2.EVIDENCE_SUPPORTED,
+            requires_review=False,
+        )
+        forged_decision = replace(result.decision, dimensions=dimensions)
+        forged_result = PolicyEvaluationResult(forged_decision, result.trace)
+        with self.assertRaisesRegex(DecisionValidationError, "quality decision is not supported"):
+            self.validator.validate(forged_result, snapshot, match_result, bundle)
+
+    def test_conflict_contract_rejects_feedback_references(self):
+        result, _, _, _ = self.evaluate(records=(
+            make_record("ev-conflict-a", {"grammar": "good"}),
+            make_record("ev-conflict-b", {"grammar": "acceptable"}),
+        ))
+        with self.assertRaisesRegex(S5ContractError, "UNVERIFIED cannot cite quality evidence or feedback"):
+            replace(result.decision.dimensions["grammar"], feedback_ids=("feedback-for-conflict",))
 
 
 if __name__ == "__main__":
