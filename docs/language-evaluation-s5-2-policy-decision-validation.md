@@ -141,3 +141,14 @@ S5.2 does not add:
 - AI/API, fuzzy matching, dictionary lookup, linguistic inference, or pilot linguistic approval;
 - changes to C1 public contracts, Hybrid v1, C2.1 contracts, or S5.0 contracts;
 - player accounts, scores, analytics, persistence, multiplayer, or aggregate scoring.
+
+
+## S5.2 Hardening — Evidence source trust boundary
+
+The policy now uses an explicit, versioned evidence-source allowlist. The default allowlist is empty (fail closed): an EvidenceRecord cannot support a quality decision merely because it is APPROVED, VERIFIED, in scope, and exactly matched. Its `provenance.source_type` must also be explicitly allowed by the configured policy.
+
+The S5.2 unit-test harness explicitly allows only `synthetic_policy_test` so that the policy's GOOD / ACCEPTABLE / NEEDS_IMPROVEMENT pathways can still be exercised with synthetic fixtures. That configuration produces a distinct policy-version fingerprint. The default policy and default DecisionValidator reject this source and all unregistered source types. The test-only allowlist must never be copied into production runtime configuration. No production source type is approved by this S5.2 change; S5.3 must define and review that allowlist before any production evidence can be used.
+
+The DecisionValidator independently checks source-type eligibility. It also requires every conflict decision to be UNVERIFIED, carry no quality Evidence IDs or feedback IDs, set `requires_review=True`, and have at least two distinct eligible outcomes in its trace. C2.2 contract behavior remains unchanged; regression tests verify the existing contract constraints.
+
+Additional tests cover independent Context and Intent completeness, wrong Context/Intent scopes, combined exclusion precedence, forged exclusion reasons, forged quality claims over conflicting evidence, and synthetic/unregistered sources under the default fail-closed configuration.
