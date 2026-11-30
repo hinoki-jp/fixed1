@@ -77,6 +77,11 @@ def snapshot_from_dict(data: Mapping) -> SubmissionSnapshot:
             "state", "structural_outcome", "issue_codes"
         }:
             raise SnapshotSerializationError("construction fields differ from contract")
+        for field in ("token_occurrences", "particle_assignments", "punctuation"):
+            if not isinstance(data[field], list):
+                raise SnapshotSerializationError(f"{field} must be a JSON array")
+        if not isinstance(construction_data["issue_codes"], list):
+            raise SnapshotSerializationError("construction.issue_codes must be a JSON array")
         token_fields = {"occurrence_id", "sequence_index", "text", "lexical_key", "kind"}
         particle_fields = {"slot_id", "particle_occurrence_id", "particle", "host_occurrence_id"}
         punctuation_fields = {"punctuation_id", "boundary_index", "ordinal", "mark"}
