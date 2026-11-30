@@ -338,9 +338,10 @@ Canonical C2 construction states:
 
 - construction state: `COMPLETE`;
 - structural outcome: `NOT_EVALUATED`, because S2 explicitly labels structural validation as fixture-declared and not runtime-validated;
-- source trust: `TEST_ONLY_UNVERIFIED`.
+- source trust: `TEST_ONLY_UNVERIFIED`;
+- original source structural-validation marker: `fixture_declared_not_runtime_validated`.
 
-A complete-but-unvalidated pilot row must produce four NOT_EVALUATED/STRUCTURE_NOT_VALIDATED dimension decisions and must not load an Evidence Bundle. Only a later runtime structural validation result of VALID permits language evaluation.
+The adapter preserves the source-state code, dataset version, and structural-validation marker. It rejects an unknown structural-validation marker instead of guessing. A complete-but-unvalidated pilot row must produce four NOT_EVALUATED/STRUCTURE_NOT_VALIDATED dimension decisions and must not load an Evidence Bundle. Only a later runtime structural validation result of VALID permits language evaluation.
 
 Likewise, a source row labelled `INCOMPLETE` maps only to the broad C2 `PARTIAL` state while retaining its original source-state code. The adapter must not invent whether the player was EMPTY or BUILDING.
 
