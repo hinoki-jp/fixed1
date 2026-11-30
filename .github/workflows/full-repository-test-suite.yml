@@ -5,10 +5,12 @@ on:
     branches:
       - phase-c2-3-s5-1-snapshot-matcher-runtime
       - phase-c2-3-s5-2-policy-decision-validation
+      - phase-c2-3-s5-3-runtime-orchestration
   pull_request:
     branches:
       - phase-c2-3-s5-0-contract-decisions
       - phase-c2-3-s5-1-snapshot-matcher-runtime
+      - phase-c2-3-s5-2-policy-decision-validation
   workflow_dispatch:
 
 permissions:
