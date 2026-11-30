@@ -1,14 +1,14 @@
 # C2.6-B1 — Local Streamlit Test Lab Implementation
 
-**Status:** Initial implementation committed; automated and local runtime validation pending.
+**Status:** Initial implementation committed; GitHub CI passed on its recorded Python 3.12 environment; local Python 3.14.6 runtime and browser/WebSocket payload inspection remain pending.
 **Authorization:** User explicitly accepted C2.6-A Revision 3 and authorized B1 on 2026-11-30.
-**Source baseline:** PR #21 report head b5bf05c1279ae872cb90bab7148e5922c4ca2c.
+**Source baseline:** PR #21 report head b5bf05c1279ae872cb90bab7148d9e5922c4ca2c.
 **Branch:** phase-c2-6-b1-local-streamlit-test-lab.
 **Scope:** Local Streamlit construction harness only. No deployment, UAT acceptance, live Submit integration, or merge.
 
 ## 1. Source baseline decision
 
-PR #21 remains Draft/Open/Unmerged and is not merged into the C2.5 acceptance branch. The B1 branch was created directly from PR #21 report head b5bf05c1279ae872cb90bab7148e5922c4ca2c, whose ancestry includes source/test validation head 3b35fd6502c072ced4b9a37594e8d8dc9cac06c8.
+PR #21 remains Draft/Open/Unmerged and is not merged into the C2.5 acceptance branch. The B1 branch was created directly from PR #21 report head b5bf05c1279ae872cb90bab7148d9e5922c4ca2c, whose ancestry includes source/test validation head 3b35fd6502c072ced4b9a37594e8d8dc9cac06c8.
 
 This deliberately carries the Repeated Token / Particle Host defensive changes and their regression tests into B1 source ancestry without merging PR #21 or altering its branch. The source/test CI evidence recorded by PR #21 remains evidence for that earlier head, not evidence for B1 changes.
 
@@ -61,23 +61,68 @@ The Challenge UI uses an explicit allowlisted projection for rendered content. T
 No accepted-answer, hidden-intent, or answer-derived-hint field is passed to a Streamlit rendering call in Challenge. No Submit or evaluation call exists in the B1 app. The B1 automated tests check the projection contract and source-level absence of Submit/diagnostic controls. Browser/WebSocket payload inspection is still required before any deployment-readiness claim.
 
 Therefore:
-- B1 source implementation: initial slice committed; validation pending.
+- B1 source implementation: initial slice committed.
+- GitHub Actions CI: run 46445587412 completed successfully on commit 6009dc155338dd2d8d75c523dc363c0cab7d8535, using Python 3.12. This is not evidence of a Python 3.14.6 local run.
 - Browser-visible payload verification: pending local runtime inspection.
 - B2 deployment artifact inspection: not started or authorized.
 - B3 fresh unauthenticated public-session verification: not started or authorized.
 - P0 remains a blocker for public deployment until all required gates pass.
 
-## 4. Validation plan
+## 4. Supported local environment — Windows / Python 3.14.6
 
-Run from repository root:
+**User-confirmed environment:** Python 3.14.6. The user explicitly requires this version to remain unchanged and confirmed that the following spaCy/Japanese NLP installation sequence completed successfully. Do not downgrade Python, substitute another Python version, or replace this package set without explicit approval.
 
-    python -m unittest discover -s tests -p "test_construction_test_app.py" -v
-    python -m unittest discover -s tests -p "test_*.py" -v
-    streamlit run construction_test_app.py
+Run from the repository root in PowerShell:
 
-Record exact local output and GitHub Actions run IDs separately. A passing helper test does not prove browser payload secrecy, public-session security, or linguistic correctness.
+```powershell
+python --version
+python -m venv .venv-b1
+.\.venv-b1\Scripts\Activate.ps1
 
-## 5. Explicit non-authorizations
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install --only-binary=:all: spacy==3.8.18
+
+python -m pip install SudachiPy==0.6.11 SudachiDict-core==20260723 ginza==5.3.1 ja_ginza==5.3.0
+
+python -m pip check
+python -c "import spacy; nlp = spacy.load('ja_ginza'); print(spacy.__version__); print([(token.text, token.pos_) for token in nlp('私は学校へ行きます。')])"
+```
+
+The exact package pins above are a user-confirmed working installation sequence, not an inferred compatibility claim. Preserve them exactly.
+
+Then install the app runtime dependencies into the same activated environment:
+
+```powershell
+python -m pip install streamlit pandas
+```
+
+Verify the interpreter and installed versions before running tests:
+
+```powershell
+python --version
+python -m pip show spacy SudachiPy SudachiDict-core ginza ja_ginza streamlit pandas
+python -m pip check
+```
+
+Do not use an unpinned `pip install -r requirements.txt` as the environment setup procedure for this test. The current general requirements file is not a lockfile and does not preserve the user-confirmed versions above. No Jitendex database is required for B1.
+
+## 5. Local validation commands
+
+Run from repository root with `.venv-b1` activated:
+
+```powershell
+python -m unittest discover -s tests -p "test_construction_test_app.py" -v
+python -m unittest discover -s tests -p "test_*.py" -v
+streamlit run construction_test_app.py
+```
+
+Record the exact Python version, package versions, focused test output, full-suite output, and any Streamlit/browser observations separately. Do not treat GitHub CI on a different Python version as proof that the local environment has passed.
+
+## 6. Validation interpretation
+
+A passing helper test does not prove browser payload secrecy, public-session security, or linguistic correctness. A passing construction-completion check does not evaluate Grammar, Naturalness, Context, or Meaning. Local manual runtime testing is still required, especially for Challenge secrecy, Guided hint visibility, immutable tile operations, and fail-closed particle-host preview behavior.
+
+## 7. Explicit non-authorizations
 
 This B1 work does not authorize:
 - B2 deployment preparation or B3 deployment;
@@ -88,4 +133,4 @@ This B1 work does not authorize:
 - AI/API evaluation, dictionary/vocabulary engine, login, persistence, player score/history, multiplayer, or architecture migration;
 - merging PR #16–#21 or any other PR.
 
-B1 remains subject to code review, automated validation, and local manual verification before it can be reported complete.
+B1 remains subject to code review, automated validation on the intended environment, and local manual verification before it can be reported complete.
