@@ -416,7 +416,16 @@ class GameToSnapshotAdapter:
         except Exception as exc:
             raise AdapterRuntimeError("S5.3 runtime failed; no C1 fallback was attempted") from exc
         try:
-            serialized = self.runtime.serialize(execution)
+            runtime_serialized = self.runtime.serialize(execution)
+            serialized = _canonical_json({
+                "adapter_contract_version": ADAPTER_CONTRACT_VERSION,
+                "scenario_digest_version": SCENARIO_DIGEST_VERSION,
+                "snapshot_digest": snapshot.digest,
+                "snapshot": snapshot.to_dict(),
+                "adapter_trace": trace.to_dict(),
+                "runtime_execution": execution.to_dict(),
+                "runtime_serialized_result": runtime_serialized,
+            })
         except Exception as exc:
             raise AdapterRuntimeError("S5.3 result serialization failed; no fallback was attempted") from exc
         return AdapterSubmissionResult(snapshot, execution, serialized, trace)
