@@ -11,7 +11,7 @@ from src.game.language_evaluation.evidence_contracts import (
 from src.game.language_evaluation.evaluation_models import DIMENSION_ORDER
 from src.game.language_evaluation.evaluation_policy import (
     DeterministicEvidencePolicy, EvaluationPolicy, EvidenceExclusionReason,
-    POLICY_VERSION, PolicyEvaluationResult, PolicyTrace,
+    POLICY_VERSION, PolicyEvaluationResult,
 )
 from src.game.language_evaluation.decision_validator import (
     DecisionValidationError, DecisionValidator,
