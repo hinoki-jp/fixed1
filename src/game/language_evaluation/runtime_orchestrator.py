@@ -235,8 +235,10 @@ class RuntimeOrchestrator:
             raise RuntimeOrchestrationError("policy must expose a version")
         if self.policy.version != self.config.policy_version:
             raise RuntimeOrchestrationError("policy version differs from production source configuration")
-        if not callable(getattr(self.validator, "validate", None)):
-            raise RuntimeOrchestrationError("validator must implement validate(result, snapshot, match, bundle)")
+        if not isinstance(self.validator, DecisionValidator):
+            raise RuntimeOrchestrationError("runtime requires the independent S5.2 DecisionValidator or a strict subclass")
+        if self.validator._allowed_source_types != frozenset(self.config.allowed_source_types):
+            raise RuntimeOrchestrationError("DecisionValidator source allowlist differs from ProductionEvidenceConfig")
         if not callable(getattr(self.serializer, "serialize", None)):
             raise RuntimeOrchestrationError("serializer must implement serialize(execution)")
 
