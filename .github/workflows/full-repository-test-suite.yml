@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - phase-c2-3-s5-1-snapshot-matcher-runtime
+      - phase-c2-3-s5-2-policy-decision-validation
   pull_request:
     branches:
       - phase-c2-3-s5-0-contract-decisions
+      - phase-c2-3-s5-1-snapshot-matcher-runtime
   workflow_dispatch:
 
 permissions:
