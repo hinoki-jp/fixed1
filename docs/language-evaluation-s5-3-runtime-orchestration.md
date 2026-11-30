@@ -70,13 +70,15 @@ No persistence, cache, event bus, background job, network call, fallback provide
 `tests/test_s5_runtime_orchestration.py` covers:
 
 - default-empty production allowlist and rejection of synthetic/unregistered source types;
-- incomplete construction does not call provider or matcher;
+- EMPTY / BUILDING / PARTIAL / INVALID_STRUCTURE / COMPLETE-but-unvalidated construction states do not call provider or matcher;
+- incomplete Context and Intent profiles are independently non-wildcard;
 - complete live submission calls provider once and binds the exact bundle metadata;
 - live no-evidence remains UNVERIFIED, never NEEDS_IMPROVEMENT;
 - matched but unregistered source remains UNVERIFIED;
 - S4/test-only source bypasses the production provider and yields no quality evidence;
 - provider wrong-scenario and invalid return values fail closed without fallback;
-- injected policy must match the production configuration fingerprint;
+- injected policy and DecisionValidator must match the production configuration fingerprint;
+- incomplete/forged RuntimeExecution envelopes and test-only-to-provider trust promotion are rejected;
 - deterministic serialization and version/digest replay;
 - independent DecisionValidator is invoked at the runtime boundary;
 - malformed runtime provenance envelope is rejected.
