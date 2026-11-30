@@ -37,6 +37,8 @@ from src.game.language_evaluation.submission_matcher import (
 
 
 RUNTIME_CONTRACT_VERSION = "language-evaluation-runtime-v1"
+VALIDATOR_VERSION = "decision-validator-v1"
+SERIALIZER_VERSION = "canonical-json-result-v1"
 NO_EVIDENCE_BUNDLE_VERSION = "no-evidence-v1"
 
 # No production source type has been approved for this runtime slice.
@@ -98,6 +100,9 @@ class EvidenceProvider(Protocol):
 class ResultSerializer(Protocol):
     """Serializes an immutable runtime result deterministically."""
 
+    @property
+    def version(self) -> str: ...
+
     def serialize(self, execution: "RuntimeExecution") -> str: ...
 
 
@@ -111,6 +116,8 @@ class RuntimeExecution:
     evidence_dataset_version: str | None
     matcher_result: MatchResult | None
     provider_version: str | None
+    validator_version: str = VALIDATOR_VERSION
+    serializer_version: str = SERIALIZER_VERSION
     runtime_contract_version: str = RUNTIME_CONTRACT_VERSION
 
     def __post_init__(self) -> None:
@@ -179,12 +186,16 @@ class RuntimeExecution:
                 or decision.matcher_version != self.matcher_result.matcher_version
             ):
                 raise RuntimeOrchestrationError("runtime result Evidence/Matcher provenance is inconsistent")
-        if not isinstance(self.runtime_contract_version, str) or not self.runtime_contract_version.strip():
-            raise RuntimeOrchestrationError("runtime_contract_version must be non-empty text")
+        for field in ("validator_version", "serializer_version", "runtime_contract_version"):
+            value = getattr(self, field)
+            if not isinstance(value, str) or not value.strip():
+                raise RuntimeOrchestrationError(f"{field} must be non-empty text")
 
     def to_dict(self) -> dict:
         return {
             "runtime_contract_version": self.runtime_contract_version,
+            "validator_version": self.validator_version,
+            "serializer_version": self.serializer_version,
             "snapshot_digest": self.snapshot_digest,
             "evidence_path": self.evidence_path.value,
             "provider_version": self.provider_version,
@@ -205,6 +216,8 @@ class RuntimeExecution:
 
 class CanonicalJSONResultSerializer:
     """Stable JSON serialization; no timestamps, random IDs, or mutable session data."""
+
+    version = SERIALIZER_VERSION
 
     def serialize(self, execution: RuntimeExecution) -> str:
         if not isinstance(execution, RuntimeExecution):
@@ -260,6 +273,8 @@ class RuntimeOrchestrator:
             raise RuntimeOrchestrationError("DecisionValidator source allowlist differs from ProductionEvidenceConfig")
         if self.validator._allowed_source_types != frozenset(self.config.allowed_source_types):
             raise RuntimeOrchestrationError("DecisionValidator source allowlist differs from ProductionEvidenceConfig")
+        if not isinstance(getattr(self.serializer, "version", None), str) or not self.serializer.version.strip():
+            raise RuntimeOrchestrationError("serializer must expose a non-empty version")
         if not callable(getattr(self.serializer, "serialize", None)):
             raise RuntimeOrchestrationError("serializer must implement serialize(execution)")
 
