@@ -32,7 +32,7 @@ No background effect, render callback, state hydration, or selection handler may
 A future Submit adapter must perform this sequence:
 
 1. Receive one explicit Submit command for the current GamePlayState.
-2. Capture a frozen input envelope containing the exact Scenario version/data, GameSession, selected tile IDs in order, tile bank identity, play mode, and scope-registry binding.
+2. Capture a frozen input envelope containing the exact Scenario version/data, GameSession, selected tile IDs in order, tile bank identity, play mode, and scope-registry binding. Because `GameScenario.data` is a nested mutable dict/list even though the wrapper is frozen, deep-copy `GameScenario.to_dict()` into canonical JSON and compute its digest at this boundary.
 3. Verify the captured Scenario ID matches GameSession and tile bank.
 4. Reconstruct the player's attempt using the existing explicit Scenario reconstruction rules, without altering the source Game objects.
 5. Compute EMPTY/PARTIAL/COMPLETE from the selected tile instances and required elements.
@@ -48,6 +48,7 @@ If snapshot construction or validation fails before a valid S5.0 envelope can be
 ## 4. Immutable snapshot and stale-result rules
 
 - Snapshot creation is a point-in-time operation. Later edits must not alter the snapshot or RuntimeExecution.
+- The captured Scenario JSON must be a deep copy. Reconstruction, structural validation, and context/intent digest checks for one Submit must all use that same captured copy; do not reread mutable Scenario data between steps.
 - The adapter must not retain a live reference to GameSession, tile bank dictionaries, UI collections, or mutable Scenario data.
 - The result must carry the snapshot digest created at Submit.
 - A result is displayable only while the current attempt digest equals the result's snapshot digest.
