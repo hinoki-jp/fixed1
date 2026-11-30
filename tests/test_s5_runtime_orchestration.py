@@ -180,6 +180,9 @@ class S5RuntimeOrchestrationTests(unittest.TestCase):
         test_policy = DeterministicEvidencePolicy(allowed_source_types=("synthetic_policy_test",))
         with self.assertRaisesRegex(RuntimeOrchestrationError, "policy version differs"):
             RuntimeOrchestrator(provider, policy=test_policy)
+        test_validator = DecisionValidator(allowed_source_types=("synthetic_policy_test",))
+        with self.assertRaisesRegex(RuntimeOrchestrationError, "DecisionValidator source allowlist"):
+            RuntimeOrchestrator(provider, validator=test_validator)
 
     def test_serialization_is_deterministic_and_carries_all_replay_versions(self):
         snapshot = make_snapshot()
