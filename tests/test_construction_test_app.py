@@ -6,7 +6,7 @@ import unittest
 from construction_test_app import (
     CHALLENGE_PLAYER_FIELDS, challenge_missing_count, challenge_player_projection,
     guided_hint_payload, guided_missing_labels, hint_has_content, preview_is_safe,
-    particle_slot_options, new_test_run, record_test_event, serialize_test_run,
+    particle_slot_options, new_test_run, record_test_event, serialize_test_runs,
 )
 from src.game.play_flow import GamePlayFlow
 from src.game.scenario_repository import ScenarioRepository
@@ -98,11 +98,13 @@ class ConstructionTestAppTests(unittest.TestCase):
         tile = next(x for x in play.session.tile_bank.tiles if x.kind != "particle")
         updated = self.flow.select_tile(play, tile.tile_id)
         record_test_event(test_run, "select_tile", updated, tile=tile)
-        exported = json.loads(serialize_test_run(test_run, "ปุ่มอ่านง่าย"))
-        self.assertEqual(exported["schema_version"], "b1-player-test-log-v1")
+        exported = json.loads(serialize_test_runs([test_run], "ปุ่มอ่านง่าย"))
+        self.assertEqual(exported["schema_version"], "b1-player-test-export-v1")
         self.assertEqual(exported["tester_notes"], "ปุ่มอ่านง่าย")
-        self.assertEqual([x["action"] for x in exported["events"]], ["start", "select_tile"])
-        self.assertEqual(exported["events"][1]["selected_tiles"][0]["text"], tile.display_text)
+        self.assertEqual(len(exported["test_runs"]), 1)
+        events = exported["test_runs"][0]["events"]
+        self.assertEqual([x["action"] for x in events], ["start", "select_tile"])
+        self.assertEqual(events[1]["selected_tiles"][0]["text"], tile.display_text)
         serialized = json.dumps(exported, ensure_ascii=False)
         for forbidden in ("accepted_answers", "communicative_intent", "goal", "evaluation", "token_id", "tile_id"):
             self.assertNotIn(forbidden, serialized)
