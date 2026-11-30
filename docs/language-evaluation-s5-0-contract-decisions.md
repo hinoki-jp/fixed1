@@ -237,3 +237,17 @@ S5.0 may pass only when:
 - no Runtime/Matcher/Policy orchestration or UI integration has been included.
 
 S5.1 remains blocked until a separate explicit project-level acceptance of S5.0. This PR does not merge PR #2 or authorize S5.1.
+
+
+## 15. CI validation record
+
+Latest verified PR workflow run for S5.0 head commit `62bde16f80abedea67d642ce39be04c611a11a0a`:
+
+- [GitHub Actions run #42](https://github.com/hinoki-jp/fixed1/actions/runs/46360442097) — success.
+- S5.0 C2.2 contract tests: 29 passed.
+- C2.1 Evidence Contract regression tests: 18 passed.
+- C1 evaluation contract tests: 6 passed.
+- C1 Hybrid policy tests: 5 passed.
+- C1 accepted-answer matcher tests: 6 passed.
+
+These are separate focused test commands, not a full repository test-suite run. No runtime matcher, policy grouping, production loader, or orchestration tests are claimed because those components are not part of S5.0.
