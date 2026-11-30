@@ -120,7 +120,7 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 | C25-RT-11 | Tamper with snapshot digest/result provenance | Reject result binding |
 | C25-RT-12 | Result contains four dimensions | Preserve all dimensions and order without aggregate score |
 | C25-RT-13 | Serialization fails | Operational error; no success result |
-| C25-RT-14 | Provider, matcher, policy, validator, or serializer fails after S5.3 path selected | No C1 fallback; preserve attempt and return operational error without a language grade |
+| C25-RT-14 | Provider, matcher, policy, validator, or serializer fails after S5.3 path selected | C1 spy remains uncalled; no C1 fallback; preserve attempt and return operational error without a language grade |
 | C25-RT-15 | Result reaches consumer | Snapshot digest, four decisions, structural issues, Evidence/Feedback IDs, reason codes, review flags, and all component/version provenance are preserved exactly |
 
 ## 3. C3 integration test matrix (future phase only)
