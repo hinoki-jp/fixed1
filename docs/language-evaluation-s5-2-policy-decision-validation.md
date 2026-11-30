@@ -81,7 +81,8 @@ No production Evidence loader is added in S5.2. Loader/provider isolation belong
 
 ## 3. Versioning and determinism
 
-- Policy version: `deterministic-evidence-policy-v1`.
+- Base policy ID: `deterministic-evidence-policy-v1`.
+- Effective policy version: `deterministic-evidence-policy-v1+source-allowlist-<12-hex-sha256-prefix>`, derived deterministically from the sorted configured source-type allowlist (including the empty default allowlist). The exact effective value is stored in every decision and trace; different allowlist configurations therefore have different policy versions.
 - Matcher version remains the S5.1 `exact-structural-v1`.
 - Decision contract remains S5.0 `evaluation-decision-v2`.
 - Evidence dataset version is taken from the exact Evidence Bundle.
