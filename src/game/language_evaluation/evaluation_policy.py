@@ -23,6 +23,7 @@ from src.game.language_evaluation.submission_matcher import (
 POLICY_VERSION = "deterministic-evidence-policy-v1"
 _QUALITY_STATUSES = {DecisionStatus.GOOD, DecisionStatus.ACCEPTABLE, DecisionStatus.NEEDS_IMPROVEMENT}
 _TEST_ONLY_TRUST = {SourceTrust.TEST_ONLY_UNVERIFIED, SourceTrust.SYNTHETIC_POLICY_TEST}
+TEST_ONLY_EVIDENCE_SOURCE_TYPES = frozenset({"synthetic_policy_test"})
 
 
 class PolicyContractError(ValueError):
@@ -31,6 +32,8 @@ class PolicyContractError(ValueError):
 
 class EvidenceExclusionReason(str, Enum):
     TEST_ONLY_SOURCE = "TEST_ONLY_SOURCE"
+    TEST_ONLY_EVIDENCE_SOURCE = "TEST_ONLY_EVIDENCE_SOURCE"
+    EVIDENCE_SOURCE_NOT_ALLOWED = "EVIDENCE_SOURCE_NOT_ALLOWED"
     OUT_OF_DIMENSION_SCOPE = "OUT_OF_DIMENSION_SCOPE"
     OUT_OF_CONTEXT_SCOPE = "OUT_OF_CONTEXT_SCOPE"
     OUT_OF_INTENT_SCOPE = "OUT_OF_INTENT_SCOPE"
@@ -190,8 +193,21 @@ class EvaluationPolicy(Protocol):
 class DeterministicEvidencePolicy:
     """Maps explicit approved, verified, in-scope evidence outcomes; never infers grades."""
 
-    def __init__(self) -> None:
-        self._version = POLICY_VERSION
+    def __init__(self, *, allowed_source_types=()) -> None:
+        if isinstance(allowed_source_types, (str, bytes)):
+            raise PolicyContractError("allowed_source_types must be a sequence of source-type strings")
+        try:
+            source_types = tuple(allowed_source_types)
+        except TypeError as exc:
+            raise PolicyContractError("allowed_source_types must be a sequence of source-type strings") from exc
+        if any(not isinstance(item, str) or not item.strip() for item in source_types):
+            raise PolicyContractError("allowed_source_types must contain non-empty strings")
+        if len(source_types) != len(set(source_types)):
+            raise PolicyContractError("allowed_source_types must be unique")
+        self._allowed_source_types = frozenset(source_types)
+        config = json.dumps(sorted(self._allowed_source_types), ensure_ascii=False, separators=(",", ":"))
+        config_digest = hashlib.sha256(config.encode("utf-8")).hexdigest()[:12]
+        self._version = f"{POLICY_VERSION}+source-allowlist-{config_digest}"
 
     @property
     def version(self) -> str:
@@ -208,7 +224,7 @@ class DeterministicEvidencePolicy:
             if bundle is not None or match_result is not None:
                 raise PolicyContractError("incomplete submissions must not load an Evidence Bundle or matcher result")
             result = self._not_evaluated(snapshot, DecisionReasonCodeV2.SUBMISSION_INCOMPLETE)
-            DecisionValidator().validate(result, snapshot)
+            DecisionValidator(allowed_source_types=self._allowed_source_types).validate(result, snapshot)
             return result
         if state is ConstructionState.INVALID_STRUCTURE:
             if bundle is not None or match_result is not None:
@@ -236,7 +252,7 @@ class DeterministicEvidencePolicy:
                 snapshot, bundle, match_result,
                 DecisionReasonCodeV2.CONTEXT_SCOPE_INCOMPLETE, None,
             )
-            DecisionValidator().validate(result, snapshot, match_result, bundle)
+            DecisionValidator(allowed_source_types=self._allowed_source_types).validate(result, snapshot, match_result, bundle)
             return result
 
         if snapshot.source_trust in _TEST_ONLY_TRUST:
@@ -244,7 +260,7 @@ class DeterministicEvidencePolicy:
                 snapshot, bundle, match_result, DecisionReasonCodeV2.EVIDENCE_UNVERIFIED,
                 EvidenceExclusionReason.TEST_ONLY_SOURCE,
             )
-            DecisionValidator().validate(result, snapshot, match_result, bundle)
+            DecisionValidator(allowed_source_types=self._allowed_source_types).validate(result, snapshot, match_result, bundle)
             return result
 
         candidate_ids = tuple(sorted(set(match_result.matched_evidence_ids)))
@@ -333,8 +349,12 @@ class DeterministicEvidencePolicy:
         )
         return PolicyEvaluationResult(decision, trace)
 
-    @staticmethod
-    def _exclusion_reason(record: EvidenceRecord, dimension: str, snapshot: SubmissionSnapshot):
+    def _exclusion_reason(self, record: EvidenceRecord, dimension: str, snapshot: SubmissionSnapshot):
+        source_type = record.provenance.source_type
+        if source_type not in self._allowed_source_types:
+            if source_type in TEST_ONLY_EVIDENCE_SOURCE_TYPES:
+                return EvidenceExclusionReason.TEST_ONLY_EVIDENCE_SOURCE
+            return EvidenceExclusionReason.EVIDENCE_SOURCE_NOT_ALLOWED
         if dimension not in record.dimension_scope:
             return EvidenceExclusionReason.OUT_OF_DIMENSION_SCOPE
         if snapshot.context_id not in record.context_scope:
@@ -359,6 +379,8 @@ class DeterministicEvidencePolicy:
                 EvidenceExclusionReason.REVIEW_NOT_APPROVED,
                 EvidenceExclusionReason.EVIDENCE_NOT_VERIFIED,
                 EvidenceExclusionReason.UNVERIFIED_CANDIDATE_TYPE,
+                EvidenceExclusionReason.TEST_ONLY_EVIDENCE_SOURCE,
+                EvidenceExclusionReason.EVIDENCE_SOURCE_NOT_ALLOWED,
             }:
                 reason = DecisionReasonCodeV2.EVIDENCE_UNVERIFIED
             elif reasons & {EvidenceExclusionReason.NO_DIMENSION_OUTCOME, EvidenceExclusionReason.NON_QUALITY_OUTCOME}:
