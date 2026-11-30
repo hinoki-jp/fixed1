@@ -502,8 +502,6 @@ class GameToSnapshotAdapter:
         })
         if record.scenario_id != scenario.scenario_id:
             return result
-        if record.scenario_id != scenario.scenario_id:
-            return result
         if record.context_digest == context_digest and record.context_completeness == "COMPLETE":
             result.update({
                 "context_id": record.context_id,

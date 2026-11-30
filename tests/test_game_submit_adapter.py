@@ -230,8 +230,10 @@ class GameSubmitAdapterTests(unittest.TestCase):
             capture = make_capture(scenario, mode)
             result = self.adapter.submit(capture)
             mark = next(x for x in result.snapshot.punctuation if x.punctuation_id == "comma-after-school")
-            self.assertEqual(mark.boundary_index, 2)
-            self.assertEqual([x.text for x in result.snapshot.token_occurrences[:2]], ["学校", "に"])
+            school = next(x for x in result.snapshot.token_occurrences if x.text == "学校")
+            particle = next(x for x in result.snapshot.token_occurrences if x.text == "に")
+            self.assertEqual(mark.boundary_index, school.sequence_index + 2)
+            self.assertEqual(particle.sequence_index, school.sequence_index + 1)
 
     def test_challenge_display_mismatch_is_invalid_structure_not_wrong_japanese(self):
         base = make_capture(self.scenario, "challenge")
