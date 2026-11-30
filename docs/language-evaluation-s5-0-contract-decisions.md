@@ -42,9 +42,9 @@ The S2 pilot combines construction and evidence confidence in one legacy label. 
 
 | Legacy S2 value | C2 construction state | Structural outcome | Source trust |
 |---|---|---|---|
-| COMPLETE | COMPLETE | VALID | TEST_ONLY_UNVERIFIED |
+| COMPLETE | COMPLETE | NOT_EVALUATED | TEST_ONLY_UNVERIFIED |
 | INCOMPLETE | PARTIAL | NOT_EVALUATED | TEST_ONLY_UNVERIFIED |
-| COMPLETE_UNVERIFIED | COMPLETE | VALID | TEST_ONLY_UNVERIFIED |
+| COMPLETE_UNVERIFIED | COMPLETE | NOT_EVALUATED | TEST_ONLY_UNVERIFIED |
 
 The adapter preserves the exact original source-state code and dataset version. It does not infer EMPTY or BUILDING from INCOMPLETE. It does not create an EvidenceRecord, Accepted Answer, or quality decision.
 
@@ -52,11 +52,13 @@ INVALID_STRUCTURE is a C2 runtime structural result, not a legacy linguistic sta
 
 ## 4. Invalid structure and decision envelope
 
-Structural outcome is a separate field from language dimensions:
+Structural outcome is a separate field from construction state and language dimensions:
 
-- NOT_EVALUATED — construction is not complete, so structural validity has not been evaluated as a completed submission.
+- NOT_EVALUATED — structural validation has not run or cannot yet run.
 - VALID — completed structure passed the construction validator.
 - INVALID — completed submission failed structural validation and carries one or more issue codes.
+
+A COMPLETE construction may therefore be COMPLETE/NOT_EVALUATED before validation or COMPLETE/VALID after validation. COMPLETE alone never implies structural validity. INVALID_STRUCTURE is the post-validation state for a completed structure that failed validation.
 
 For INVALID_STRUCTURE, the versioned C2.2 decision envelope must carry:
 
@@ -69,7 +71,7 @@ For INVALID_STRUCTURE, the versioned C2.2 decision envelope must carry:
 
 For EMPTY, BUILDING, or PARTIAL, all four dimensions are NOT_EVALUATED with SUBMISSION_INCOMPLETE.
 
-For COMPLETE, structural outcome must be VALID. A complete construction with no approved evidence is UNVERIFIED, not NOT_EVALUATED and not wrong.
+For COMPLETE/NOT_EVALUATED, all four dimensions are NOT_EVALUATED with STRUCTURE_NOT_VALIDATED and no Evidence Bundle is loaded. Language evaluation begins only after the structural validator returns COMPLETE/VALID. A COMPLETE/VALID construction with no approved evidence is UNVERIFIED, not wrong.
 
 A new DimensionDecisionV2 and EvaluationDecisionV2 preserve these rules without changing C2.1 types. STRUCTURE_INVALID is added only to the C2.2 reason-code enum.
 
@@ -189,6 +191,7 @@ The new versioned reason-code set includes:
 - EVIDENCE_UNVERIFIED
 - REVIEW_REQUIRED
 - SUBMISSION_INCOMPLETE
+- STRUCTURE_NOT_VALIDATED
 - STRUCTURE_INVALID
 - NO_APPLICABLE_EVIDENCE
 - CONTEXT_SCOPE_INCOMPLETE
@@ -203,7 +206,8 @@ The focused contract tests must cover:
 - original source-state preservation and test-only trust labels;
 - INVALID_STRUCTURE carrying issue codes and four NOT_EVALUATED/STRUCTURE_INVALID dimensions;
 - incomplete submissions carrying four NOT_EVALUATED/SUBMISSION_INCOMPLETE dimensions;
-- complete-but-unverified submissions remaining COMPLETE structurally and UNVERIFIED linguistically;
+- complete-but-unvalidated submissions remaining COMPLETE structurally with four NOT_EVALUATED/STRUCTURE_NOT_VALIDATED dimensions;
+- complete-and-validated submissions with no approved evidence remaining UNVERIFIED linguistically;
 - quality decisions requiring Evidence IDs and approved/verified evidence validation through C2.1;
 - occurrence ID uniqueness and sequence-index continuity;
 - repeated identical tokens remaining distinct by sequence index;
