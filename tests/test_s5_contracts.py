@@ -138,9 +138,9 @@ class S5ContractTests(unittest.TestCase):
             ConstructionAssessment(ConstructionState.PARTIAL, StructuralOutcome.VALID)
 
     def test_legacy_s2_states_split_construction_and_source_trust(self):
-        complete = map_legacy_construction_state("COMPLETE", "variation-pilot-v1.1-s2.0")
-        incomplete = map_legacy_construction_state("INCOMPLETE", "variation-pilot-v1.1-s2.0")
-        complete_unverified = map_legacy_construction_state("COMPLETE_UNVERIFIED", "variation-pilot-v1.1-s2.0")
+        complete = map_legacy_construction_state("COMPLETE", "variation-pilot-v1.1-s2.0", "fixture_declared_not_runtime_validated")
+        incomplete = map_legacy_construction_state("INCOMPLETE", "variation-pilot-v1.1-s2.0", "fixture_declared_not_runtime_validated")
+        complete_unverified = map_legacy_construction_state("COMPLETE_UNVERIFIED", "variation-pilot-v1.1-s2.0", "fixture_declared_not_runtime_validated")
         self.assertEqual(complete.assessment.state, ConstructionState.COMPLETE)
         self.assertEqual(complete.assessment.structural_outcome, StructuralOutcome.NOT_EVALUATED)
         self.assertEqual(incomplete.assessment.state, ConstructionState.PARTIAL)
@@ -154,7 +154,7 @@ class S5ContractTests(unittest.TestCase):
         )
         self.assertEqual(complete_unverified.source_trust, SourceTrust.TEST_ONLY_UNVERIFIED)
         with self.assertRaisesRegex(S5ContractError, "unsupported"):
-            map_legacy_construction_state("INVALID_STRUCTURE", "variation-pilot-v1.1-s2.0")
+            map_legacy_construction_state("INVALID_STRUCTURE", "variation-pilot-v1.1-s2.0", "fixture_declared_not_runtime_validated")
 
     def test_test_only_snapshot_requires_original_source_state_and_version(self):
         with self.assertRaisesRegex(S5ContractError, "source_state_code"):
