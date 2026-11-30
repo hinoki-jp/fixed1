@@ -930,7 +930,7 @@
       "variation_id": "IM-01",
       "case_group": "INCOMPLETE_MALFORMED",
       "surface_text": "明日、学校に",
-      "construction_classification": "`INCOMPLETE`",
+      "construction_classification": "INCOMPLETE",
       "expected_dimension_codes": [
         "P-NE",
         "P-NE",
@@ -947,7 +947,7 @@
       "variation_id": "IM-02",
       "case_group": "INCOMPLETE_MALFORMED",
       "surface_text": "明日、行きます。",
-      "construction_classification": "`COMPLETE`",
+      "construction_classification": "COMPLETE",
       "expected_dimension_codes": [
         "P-U",
         "P-U",
@@ -964,7 +964,7 @@
       "variation_id": "IM-03",
       "case_group": "INCOMPLETE_MALFORMED",
       "surface_text": "学校に行きます。",
-      "construction_classification": "`COMPLETE`",
+      "construction_classification": "COMPLETE",
       "expected_dimension_codes": [
         "P-U",
         "P-U",
@@ -981,7 +981,7 @@
       "variation_id": "IM-04",
       "case_group": "INCOMPLETE_MALFORMED",
       "surface_text": "明日、学校",
-      "construction_classification": "`INCOMPLETE`",
+      "construction_classification": "INCOMPLETE",
       "expected_dimension_codes": [
         "P-NE",
         "P-NE",
@@ -998,7 +998,7 @@
       "variation_id": "IM-05",
       "case_group": "INCOMPLETE_MALFORMED",
       "surface_text": "明日、に学校行きます。",
-      "construction_classification": "`COMPLETE_UNVERIFIED` pending structural parse",
+      "construction_classification": "COMPLETE_UNVERIFIED",
       "expected_dimension_codes": [
         "P-U",
         "P-U",
@@ -1015,7 +1015,7 @@
       "variation_id": "IM-06",
       "case_group": "INCOMPLETE_MALFORMED",
       "surface_text": "明日、学校にに行きます。",
-      "construction_classification": "`COMPLETE_UNVERIFIED` pending structural parse",
+      "construction_classification": "COMPLETE_UNVERIFIED",
       "expected_dimension_codes": [
         "P-U",
         "P-U",
@@ -1032,7 +1032,7 @@
       "variation_id": "IM-07",
       "case_group": "INCOMPLETE_MALFORMED",
       "surface_text": "明日、学校に行きます、",
-      "construction_classification": "`COMPLETE_UNVERIFIED`",
+      "construction_classification": "COMPLETE_UNVERIFIED",
       "expected_dimension_codes": [
         "P-U",
         "P-U",
@@ -1049,7 +1049,7 @@
       "variation_id": "IM-08",
       "case_group": "INCOMPLETE_MALFORMED",
       "surface_text": "学校行きます、明日に。",
-      "construction_classification": "`COMPLETE_UNVERIFIED`",
+      "construction_classification": "COMPLETE_UNVERIFIED",
       "expected_dimension_codes": [
         "P-U",
         "P-U",
@@ -6178,7 +6178,7 @@
       "canonical_control_id": "BASE-CTRL-01",
       "case_group": "PARTICLE_MUTATION",
       "case_tags": [
-        "SHARED_BASELINE_CONTROL"
+        "REPRESENTATION_EQUIVALENCE_CONTROL"
       ],
       "source_matrix_row": "PM-08",
       "surface_text": "明日、学校に行きます。",
@@ -6368,7 +6368,7 @@
       "canonical_control_id": "BASE-CTRL-01",
       "case_group": "PARTICLE_MUTATION",
       "case_tags": [
-        "SHARED_BASELINE_CONTROL"
+        "REPRESENTATION_EQUIVALENCE_CONTROL"
       ],
       "source_matrix_row": "PM-08",
       "surface_text": "明日、学校に行きます。",
@@ -17998,7 +17998,7 @@
       ],
       "source_matrix_row": "IM-01",
       "surface_text": "明日、学校に",
-      "construction_state": "COMPLETE",
+      "construction_state": "INCOMPLETE",
       "structural_validation": {
         "status": "fixture_declared_not_runtime_validated",
         "diagnostics": []
@@ -18154,7 +18154,7 @@
       ],
       "source_matrix_row": "IM-01",
       "surface_text": "明日、学校に",
-      "construction_state": "COMPLETE",
+      "construction_state": "INCOMPLETE",
       "structural_validation": {
         "status": "fixture_declared_not_runtime_validated",
         "diagnostics": []
@@ -18926,7 +18926,7 @@
       ],
       "source_matrix_row": "IM-04",
       "surface_text": "明日、学校",
-      "construction_state": "COMPLETE",
+      "construction_state": "INCOMPLETE",
       "structural_validation": {
         "status": "fixture_declared_not_runtime_validated",
         "diagnostics": []
@@ -19059,7 +19059,7 @@
       ],
       "source_matrix_row": "IM-04",
       "surface_text": "明日、学校",
-      "construction_state": "COMPLETE",
+      "construction_state": "INCOMPLETE",
       "structural_validation": {
         "status": "fixture_declared_not_runtime_validated",
         "diagnostics": []
@@ -19192,7 +19192,7 @@
       ],
       "source_matrix_row": "IM-05",
       "surface_text": "明日、に学校行きます。",
-      "construction_state": "COMPLETE",
+      "construction_state": "COMPLETE_UNVERIFIED",
       "structural_validation": {
         "status": "fixture_declared_not_runtime_validated",
         "diagnostics": []
@@ -19389,7 +19389,7 @@
       ],
       "source_matrix_row": "IM-05",
       "surface_text": "明日、に学校行きます。",
-      "construction_state": "COMPLETE",
+      "construction_state": "COMPLETE_UNVERIFIED",
       "structural_validation": {
         "status": "fixture_declared_not_runtime_validated",
         "diagnostics": []
@@ -19586,7 +19586,7 @@
       ],
       "source_matrix_row": "IM-06",
       "surface_text": "明日、学校にに行きます。",
-      "construction_state": "COMPLETE",
+      "construction_state": "COMPLETE_UNVERIFIED",
       "structural_validation": {
         "status": "fixture_declared_not_runtime_validated",
         "diagnostics": []
@@ -19798,7 +19798,7 @@
       ],
       "source_matrix_row": "IM-06",
       "surface_text": "明日、学校にに行きます。",
-      "construction_state": "COMPLETE",
+      "construction_state": "COMPLETE_UNVERIFIED",
       "structural_validation": {
         "status": "fixture_declared_not_runtime_validated",
         "diagnostics": []
@@ -20024,7 +20024,7 @@
       ],
       "source_matrix_row": "IM-07",
       "surface_text": "明日、学校に行きます、",
-      "construction_state": "COMPLETE",
+      "construction_state": "COMPLETE_UNVERIFIED",
       "structural_validation": {
         "status": "fixture_declared_not_runtime_validated",
         "diagnostics": []
@@ -20214,7 +20214,7 @@
       ],
       "source_matrix_row": "IM-07",
       "surface_text": "明日、学校に行きます、",
-      "construction_state": "COMPLETE",
+      "construction_state": "COMPLETE_UNVERIFIED",
       "structural_validation": {
         "status": "fixture_declared_not_runtime_validated",
         "diagnostics": []
@@ -20411,7 +20411,7 @@
       ],
       "source_matrix_row": "IM-08",
       "surface_text": "学校行きます、明日に。",
-      "construction_state": "COMPLETE",
+      "construction_state": "COMPLETE_UNVERIFIED",
       "structural_validation": {
         "status": "fixture_declared_not_runtime_validated",
         "diagnostics": []
@@ -20601,7 +20601,7 @@
       ],
       "source_matrix_row": "IM-08",
       "surface_text": "学校行きます、明日に。",
-      "construction_state": "COMPLETE",
+      "construction_state": "COMPLETE_UNVERIFIED",
       "structural_validation": {
         "status": "fixture_declared_not_runtime_validated",
         "diagnostics": []
