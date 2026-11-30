@@ -302,6 +302,11 @@ class GameSubmitAdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(AdapterInputError, "identity mismatch"):
             self.adapter.submit(replace(base, session_scenario_id="another-scenario"))
 
+    def test_malformed_captured_scenario_is_operational_input_error(self):
+        base = make_capture(self.scenario, "challenge")
+        with self.assertRaisesRegex(AdapterInputError, "ADAPTER_INPUT_INVALID"):
+            self.adapter.submit(replace(base, scenario_json="{"))
+
     def test_duplicate_selected_tile_id_is_operational_input_error(self):
         base = make_capture(self.scenario, "challenge")
         duplicated = base.selected_tiles + (base.selected_tiles[0],)
@@ -355,6 +360,35 @@ class GameSubmitAdapterTests(unittest.TestCase):
         for item in result.runtime_execution.evaluation.decision.dimensions.values():
             self.assertEqual(item.status, DecisionStatus.UNVERIFIED)
             self.assertEqual(item.reason_code.value, "CONTEXT_SCOPE_INCOMPLETE")
+        self.assertEqual(self.provider.calls, [])
+
+    def test_complete_valid_with_incomplete_context_and_intent_is_four_unverified(self):
+        registry = ScopeRegistryRecord(
+            registry_schema_version="registry-v1",
+            record_id="scope-incomplete-both",
+            scenario_id=self.scenario.scenario_id,
+            context_digest=scenario_digest(self.scenario.data["context"]),
+            intent_digest=scenario_digest(self.scenario.data["communicative_intent"]),
+            context_id=None,
+            context_profile_version=None,
+            context_completeness="INCOMPLETE",
+            intent_id=None,
+            intent_profile_version=None,
+            intent_completeness="INCOMPLETE",
+            provenance="explicit incomplete test fixture",
+        )
+        result = self.adapter.submit(
+            make_capture(self.scenario, "challenge"), scope_registry=registry
+        )
+        self.assertEqual(result.snapshot.construction.state, ConstructionState.COMPLETE)
+        self.assertEqual(result.snapshot.construction.structural_outcome, StructuralOutcome.VALID)
+        self.assertEqual(result.snapshot.context_completeness, ProfileCompleteness.INCOMPLETE)
+        self.assertEqual(result.snapshot.intent_completeness, ProfileCompleteness.INCOMPLETE)
+        dimensions = result.runtime_execution.evaluation.decision.dimensions
+        self.assertEqual(set(dimensions), {"grammar", "naturalness", "context", "meaning"})
+        for decision in dimensions.values():
+            self.assertEqual(decision.status, DecisionStatus.UNVERIFIED)
+            self.assertEqual(decision.reason_code.value, "CONTEXT_SCOPE_INCOMPLETE")
         self.assertEqual(self.provider.calls, [])
 
     def test_stale_context_digest_rejects_only_context_binding(self):
@@ -495,6 +529,34 @@ class GameSubmitAdapterTests(unittest.TestCase):
         self.assertEqual(result.snapshot.construction.state, ConstructionState.INVALID_STRUCTURE)
         self.assertIn("DUPLICATE_PARTICLE_SLOT_ASSIGNMENT", result.snapshot.construction.issue_codes)
         self.assertEqual(len(result.snapshot.particle_assignments), 1)
+
+        # The normalized S5.0 diagnostic array may contain only one assignment,
+        # but AdapterTrace must retain both original selections and identify the
+        # exact occurrence rejected for the duplicate slot.
+        raw_trace = result.trace.to_dict()
+        raw_facts = raw_trace["raw_selected_assignments"]
+        same_slot = [
+            (fact, choice)
+            for fact in raw_facts
+            for choice in fact["particle_choices"]
+            if choice["slot_id"] == "destination_particle"
+        ]
+        self.assertEqual(len(same_slot), 2)
+        self.assertEqual(
+            [choice["disposition"] for _, choice in same_slot],
+            ["PRESENT_IN_DIAGNOSTIC_SNAPSHOT", "REJECTED_DUPLICATE_SLOT_ASSIGNMENT"],
+        )
+        self.assertTrue(all(choice["occurrence_id"] for _, choice in same_slot))
+        self.assertTrue(all(choice["host_occurrence_id"] for _, choice in same_slot))
+        self.assertEqual(
+            raw_trace["raw_reconstruction_particle_assignments"],
+            [list(item) for item in updated.reconstruction.particle_assignments],
+        )
+        duplicate_fact, duplicate_choice = same_slot[1]
+        self.assertEqual(duplicate_fact["tile_id"], selected.tile_id)
+        self.assertEqual(duplicate_fact["assigned_slot_ids"], ["destination_particle"])
+        self.assertEqual(duplicate_choice["particle"], "へ")
+        self.assertNotEqual(same_slot[0][1]["occurrence_id"], duplicate_choice["occurrence_id"])
 
     def test_incomplete_scope_registry_record_may_omit_profile_id_and_version(self):
         registry = ScopeRegistryRecord(
