@@ -43,6 +43,11 @@ def _validate_representation(record: dict[str, Any], label: str, errors: list[st
             elif surface[start:end] != token.get("text"):
                 _fail(errors, label, f"{oid}: offsets do not select token text")
 
+    for punctuation_item in punctuation:
+        after_id = punctuation_item.get("after_occurrence_id")
+        if after_id not in token_by_id:
+            _fail(errors, label, f"punctuation {punctuation_item.get('punctuation_id')} references unknown after_occurrence_id {after_id!r}")
+
     for assignment in record.get("particle_assignments", []):
         pid = assignment.get("particle_occurrence_id")
         particle = token_by_id.get(pid)
@@ -92,6 +97,9 @@ def _validate_representation(record: dict[str, Any], label: str, errors: list[st
         elif "".join(token_by_id[oid].get("text", "") for oid in members) != group.get("rendered_text"):
             _fail(errors, label, f"tile {group.get('tile_id')} rendered_text does not match its occurrences")
 
+    segment_members = [oid for segment in record.get("sentence_segments", []) for oid in segment.get("occurrence_ids", [])]
+    if len(segment_members) != len(set(segment_members)) or set(segment_members) != set(token_by_id):
+        _fail(errors, label, "sentence segments must partition all token occurrences exactly once")
     for segment in record.get("sentence_segments", []):
         if any(oid not in token_by_id for oid in segment.get("occurrence_ids", [])):
             _fail(errors, label, "sentence segment references an unknown token occurrence")
@@ -156,6 +164,17 @@ def validate_corpus(data: dict[str, Any]) -> list[str]:
                     for p in x["particle_assignments"]]
         if a.get("surface_text") != b.get("surface_text") or token_sig(a) != token_sig(b) or particle_sig(a) != particle_sig(b):
             _fail(errors, variation_id, "ATTACHED/SEPARATE lexical and particle representation is not equivalent")
+
+    expected_im_states = {
+        "IM-01": "INCOMPLETE", "IM-02": "COMPLETE", "IM-03": "COMPLETE",
+        "IM-04": "INCOMPLETE", "IM-05": "COMPLETE_UNVERIFIED",
+        "IM-06": "COMPLETE_UNVERIFIED", "IM-07": "COMPLETE_UNVERIFIED",
+        "IM-08": "COMPLETE_UNVERIFIED",
+    }
+    for variation_id, expected_state in expected_im_states.items():
+        rows = by_variation.get(variation_id, [])
+        if len(rows) != 2 or any(row.get("construction_state") != expected_state for row in rows):
+            _fail(errors, variation_id, f"both modes must retain construction_state {expected_state}")
 
     fixture_ids = set()
     fixture_instance_ids = set()
