@@ -1,8 +1,8 @@
 # Phase C2.2 S3 — Deterministic variation generator
 
 **Status:** Implementation draft; stacked on S2  
-**Generator:** \`scripts/generate_variation_corpus.py\`  
-**Source:** \`data/variation_corpus/pilot_v1_1.json\` (S2 data-only fixture)  
+**Generator:** `scripts/generate_variation_corpus.py`  
+**Source:** `data/variation_corpus/pilot_v1_1.json` (S2 data-only fixture)  
 **Scope:** Deterministic materialization of tile-mode representations; no runtime integration.
 
 ## Generation model
@@ -33,23 +33,23 @@ For supplemental TF fixtures, the same derivation is applied to paired ATTACHED/
 
 From the repository root:
 
-\`\`\`bash
+```bash
 python scripts/generate_variation_corpus.py
 python -m unittest discover -s tests -p "test_variation_corpus_s3.py"
 python scripts/validate_variation_corpus.py
-\`\`\`
+```
 
 To write a materialized copy without overwriting the S2 source:
 
-\`\`\`bash
+```bash
 python scripts/generate_variation_corpus.py --output /tmp/variation-pilot-v1.1-generated.json
-\`\`\`
+```
 
 To compare against a saved generated artifact:
 
-\`\`\`bash
+```bash
 python scripts/generate_variation_corpus.py --check path/to/generated-corpus.json
-\`\`\`
+```
 
 ## Explicit limitations
 
@@ -59,5 +59,5 @@ This is a deterministic tile-mode materializer over the reviewed S2 fixture, not
 
 - S4 linguistic review or evidence promotion;
 - S5 evaluation regression matrix;
-- C1/C2 contracts, Scenario Schema, Language Evaluation Engine, Game Session, Sentence Reconstructor, Sentence Engine, UI, or \`app.py\` changes;
+- C1/C2 contracts, Scenario Schema, Language Evaluation Engine, Game Session, Sentence Reconstructor, Sentence Engine, UI, or `app.py` changes;
 - runtime corpus loading or player-facing use.
