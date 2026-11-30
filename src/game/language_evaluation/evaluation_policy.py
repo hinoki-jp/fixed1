@@ -230,13 +230,13 @@ class DeterministicEvidencePolicy:
             if bundle is not None or match_result is not None:
                 raise PolicyContractError("invalid structure must not load an Evidence Bundle or matcher result")
             result = self._not_evaluated(snapshot, DecisionReasonCodeV2.STRUCTURE_INVALID)
-            DecisionValidator().validate(result, snapshot)
+            DecisionValidator(allowed_source_types=self._allowed_source_types).validate(result, snapshot)
             return result
         if structural is StructuralOutcome.NOT_EVALUATED:
             if bundle is not None or match_result is not None:
                 raise PolicyContractError("unvalidated structure must not load an Evidence Bundle or matcher result")
             result = self._not_evaluated(snapshot, DecisionReasonCodeV2.STRUCTURE_NOT_VALIDATED)
-            DecisionValidator().validate(result, snapshot)
+            DecisionValidator(allowed_source_types=self._allowed_source_types).validate(result, snapshot)
             return result
         if state is not ConstructionState.COMPLETE or structural is not StructuralOutcome.VALID:
             raise PolicyContractError("unsupported construction state/outcome combination")
@@ -308,7 +308,7 @@ class DeterministicEvidencePolicy:
             bundle.bundle_id, bundle.digest, tuple(traces),
         )
         result = PolicyEvaluationResult(decision, trace)
-        DecisionValidator().validate(result, snapshot, match_result, bundle)
+        DecisionValidator(allowed_source_types=self._allowed_source_types).validate(result, snapshot, match_result, bundle)
         return result
 
     def _not_evaluated(self, snapshot, reason):
