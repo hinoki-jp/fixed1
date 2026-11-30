@@ -1,0 +1,31 @@
+name: S5.0 Contract Validation
+
+on:
+  pull_request:
+    branches:
+      - phase-c2-3-s5-0-contract-decisions
+    paths:
+      - "src/game/language_evaluation/c2_contracts.py"
+      - "src/game/language_evaluation/evidence_contracts.py"
+      - "src/game/language_evaluation/__init__.py"
+      - "tests/test_s5_contracts.py"
+      - "tests/test_evidence_contracts.py"
+      - ".github/workflows/s5-0-contract-validation.yml"
+
+jobs:
+  s5-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run S5.0 C2.2 contract tests
+        run: python -m unittest discover -s tests -p "test_s5_contracts.py" -v
+      - name: Run C2.1 evidence contract regression tests
+        run: python -m unittest discover -s tests -p "test_evidence_contracts.py" -v
+      - name: Run C1 evaluation contract and policy regressions
+        run: |
+          python -m unittest discover -s tests -p "test_evaluation_contract.py" -v
+          python -m unittest discover -s tests -p "test_hybrid_evaluation_policy.py" -v
+          python -m unittest discover -s tests -p "test_accepted_answer_matcher.py" -v
