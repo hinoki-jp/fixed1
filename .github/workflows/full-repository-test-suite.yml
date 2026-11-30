@@ -1,0 +1,114 @@
+name: Full Repository Test Suite
+
+on:
+  push:
+    branches:
+      - phase-c2-3-s5-1-snapshot-matcher-runtime
+  pull_request:
+    branches:
+      - phase-c2-3-s5-0-contract-decisions
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-repository-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  full-repository-tests:
+    name: Full Repository Tests (Python 3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Record source revision
+        run: |
+          echo "Commit: $(git rev-parse HEAD)"
+          echo "Ref: ${GITHUB_REF}"
+          echo "Event: ${GITHUB_EVENT_NAME}"
+          python --version
+
+      # Mirrors the repository requirements while installing the NLP stack
+      # in the same staged order as the known-good project environment.
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install streamlit pandas
+
+      - name: Install pinned spaCy
+        run: |
+          python -m pip install "spacy==3.8.18"
+
+      - name: Install pinned Japanese NLP stack
+        run: |
+          python -m pip install \
+            "sudachipy==0.6.11" \
+            "sudachidict_core==20260723" \
+            "ginza==5.3.1" \
+            "ja_ginza==5.3.0"
+
+      - name: Verify dependency consistency
+        run: python -m pip check
+
+      - name: Verify exact NLP versions and load real GiNZA model
+        run: |
+          python - <<'PY'
+          from importlib.metadata import version
+          import spacy
+
+          expected = {
+              "spacy": "3.8.18",
+              "ginza": "5.3.1",
+              "ja_ginza": "5.3.0",
+              "sudachipy": "0.6.11",
+              "sudachidict_core": "20260723",
+          }
+          for package, expected_version in expected.items():
+              actual = version(package)
+              print(f"{package}: {actual}")
+              if actual != expected_version:
+                  raise SystemExit(
+                      f"{package} version mismatch: expected {expected_version}, got {actual}"
+                  )
+
+          nlp = spacy.load("ja_ginza")
+          print("ja_ginza model loaded:", nlp.meta.get("name"), nlp.meta.get("version"))
+          if nlp.meta.get("version") != "5.3.0":
+              raise SystemExit(
+                  f"Unexpected ja_ginza model metadata version: {nlp.meta.get('version')}"
+              )
+          PY
+
+      - name: Run every repository unittest
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -p "test_*.py" -v 2>&1 | tee full-repository-test-suite.log
+
+      - name: Record installed dependency versions
+        if: always()
+        run: python -m pip freeze > full-suite-pip-freeze.txt
+
+      - name: Upload full-suite logs and environment snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-repository-test-suite-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            full-repository-test-suite.log
+            full-suite-pip-freeze.txt
+          if-no-files-found: warn
+          retention-days: 30
