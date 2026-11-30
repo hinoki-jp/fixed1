@@ -1,0 +1,87 @@
+name: C2.6-B1 Local Test Lab Validation
+
+on:
+  push:
+    branches:
+      - phase-c2-6-b1-local-streamlit-test-lab
+  pull_request:
+    branches:
+      - phase-c2-6-special-validation-session
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: c2-6-b1-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  b1-test-lab:
+    name: B1 Test Lab and Full Repository Tests (Python 3.14.6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@v4
+      - name: Set up Python 3.14.6
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.6"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install streamlit pandas
+      - name: Install user-confirmed pinned Japanese NLP stack
+        run: |
+          python -m pip install --only-binary=:all: "spacy==3.8.18"
+          python -m pip install \
+            "SudachiPy==0.6.11" \
+            "SudachiDict-core==20260723" \
+            "ginza==5.3.1" \
+            "ja_ginza==5.3.0"
+      - name: Verify dependency consistency and model
+        run: |
+          python -m pip check
+          python - <<'PY'
+          import spacy
+          from importlib.metadata import version
+          expected = {
+              "spacy": "3.8.18", "ginza": "5.3.1", "ja_ginza": "5.3.0",
+              "sudachipy": "0.6.11", "sudachidict_core": "20260723",
+          }
+          for package, wanted in expected.items():
+              actual = version(package)
+              print(f"{package}: {actual}")
+              if actual != wanted:
+                  raise SystemExit(f"{package}: expected {wanted}, got {actual}")
+          nlp = spacy.load("ja_ginza")
+          print("Loaded ja_ginza", nlp.meta.get("version"))
+          print([(token.text, token.pos_) for token in nlp("私は学校へ行きます。")])
+          PY
+      - name: Compile Test Lab modules
+        run: python -m py_compile construction_test_app.py tests/test_construction_test_app.py
+      - name: Run focused B1 tests
+        run: python -m unittest discover -s tests -p "test_construction_test_app.py" -v
+      - name: Run full repository suite
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -p "test_*.py" -v 2>&1 | tee c2-6-b1-full-suite.log
+      - name: Record dependency versions
+        if: always()
+        run: python -m pip freeze > c2-6-b1-pip-freeze.txt
+      - name: Upload validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c2-6-b1-validation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            c2-6-b1-full-suite.log
+            c2-6-b1-pip-freeze.txt
+          if-no-files-found: warn
+          retention-days: 30
