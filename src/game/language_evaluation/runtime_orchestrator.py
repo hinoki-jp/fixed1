@@ -126,10 +126,16 @@ class RuntimeExecution:
         )
         if any(value is None for value in bundle_fields) and not all(value is None for value in bundle_fields):
             raise RuntimeOrchestrationError("Evidence Bundle metadata must be present together")
+        if self.matcher_result is not None and not isinstance(self.matcher_result, MatchResult):
+            raise RuntimeOrchestrationError("matcher_result must be a MatchResult or None")
         if self.matcher_result is None and self.evidence_bundle_id is not None:
             raise RuntimeOrchestrationError("Evidence Bundle metadata requires a MatchResult")
         if self.matcher_result is not None and self.evidence_bundle_id is None:
             raise RuntimeOrchestrationError("MatchResult requires Evidence Bundle metadata")
+        if self.evidence_path in {
+            RuntimeEvidencePath.PROVIDER, RuntimeEvidencePath.TEST_ONLY_ISOLATED
+        } and (self.matcher_result is None or self.evidence_bundle_id is None):
+            raise RuntimeOrchestrationError("evaluable execution requires MatchResult and Evidence Bundle metadata")
         decision = self.evaluation.decision
         trace = self.evaluation.trace
         if decision.snapshot_digest != self.snapshot_digest or trace.snapshot_digest != self.snapshot_digest:
@@ -148,6 +154,11 @@ class RuntimeExecution:
                 SourceTrust.TEST_ONLY_UNVERIFIED, SourceTrust.SYNTHETIC_POLICY_TEST
             }:
                 raise RuntimeOrchestrationError("isolated test-only path requires a test-only MatchResult")
+            if any(
+                item.status.value != "unverified" or item.evidence_ids or item.feedback_ids
+                for item in decision.dimensions.values()
+            ):
+                raise RuntimeOrchestrationError("test-only execution cannot contain a quality or unevaluated decision")
         else:
             if not isinstance(self.provider_version, str) or not self.provider_version.strip():
                 raise RuntimeOrchestrationError("provider execution requires a provider version")
@@ -231,8 +242,12 @@ class RuntimeOrchestrator:
         self.serializer = serializer or CanonicalJSONResultSerializer()
         if not isinstance(getattr(self.matcher, "version", None), str) or not self.matcher.version:
             raise RuntimeOrchestrationError("matcher must expose a non-empty version")
+        if not callable(getattr(self.matcher, "match", None)):
+            raise RuntimeOrchestrationError("matcher must implement match(snapshot, bundle)")
         if not isinstance(getattr(self.policy, "version", None), str):
             raise RuntimeOrchestrationError("policy must expose a version")
+        if not callable(getattr(self.policy, "evaluate", None)):
+            raise RuntimeOrchestrationError("policy must implement evaluate(snapshot, match_result, bundle)")
         if self.policy.version != self.config.policy_version:
             raise RuntimeOrchestrationError("policy version differs from production source configuration")
         if not isinstance(self.validator, DecisionValidator):
