@@ -44,6 +44,12 @@ class EvidenceExclusionReason(str, Enum):
     NON_QUALITY_OUTCOME = "NON_QUALITY_OUTCOME"
 
 
+def _policy_version_for_source_types(source_types) -> str:
+    config = json.dumps(sorted(source_types), ensure_ascii=False, separators=(",", ":"))
+    config_digest = hashlib.sha256(config.encode("utf-8")).hexdigest()[:12]
+    return f"{POLICY_VERSION}+source-allowlist-{config_digest}"
+
+
 def _digest(value: object) -> str:
     payload = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -205,9 +211,7 @@ class DeterministicEvidencePolicy:
         if len(source_types) != len(set(source_types)):
             raise PolicyContractError("allowed_source_types must be unique")
         self._allowed_source_types = frozenset(source_types)
-        config = json.dumps(sorted(self._allowed_source_types), ensure_ascii=False, separators=(",", ":"))
-        config_digest = hashlib.sha256(config.encode("utf-8")).hexdigest()[:12]
-        self._version = f"{POLICY_VERSION}+source-allowlist-{config_digest}"
+        self._version = _policy_version_for_source_types(self._allowed_source_types)
 
     @property
     def version(self) -> str:
