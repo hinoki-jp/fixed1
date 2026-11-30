@@ -78,7 +78,8 @@
               "Proposal/invitation to joint action",
               "Request, command, or continuation",
               "The speaker's plan for the following day",
-              "Topic/contrast involving alternatives"
+              "Topic/contrast involving alternatives",
+              null
             ]
           },
           "definition_status": {
@@ -95,7 +96,8 @@
               "null"
             ],
             "enum": [
-              "A classmate familiar with the school and speaker"
+              "A classmate familiar with the school and speaker",
+              null
             ]
           },
           "prior_knowledge": {
@@ -112,7 +114,8 @@
               "Context reconciles or deliberately contrasts temporal reference",
               "Contrasted time/place/topic and alternatives are recoverable",
               "Listener knows which school; tomorrow's plan has not yet been stated",
-              "Participant roles and intended reading are known"
+              "Participant roles and intended reading are known",
+              null
             ]
           },
           "register": {
@@ -121,7 +124,8 @@
               "null"
             ],
             "enum": [
-              "Neutral-polite conversational Japanese"
+              "Neutral-polite conversational Japanese",
+              null
             ]
           },
           "scope_note": {
@@ -137,7 +141,8 @@
               "null"
             ],
             "enum": [
-              "Ordinary face-to-face conversation before the relevant day"
+              "Ordinary face-to-face conversation before the relevant day",
+              null
             ]
           },
           "speaker": {
@@ -146,7 +151,8 @@
               "null"
             ],
             "enum": [
-              "A student speaking about their own plan"
+              "A student speaking about their own plan",
+              null
             ]
           },
           "target_interpretation": {
@@ -155,7 +161,8 @@
               "null"
             ],
             "enum": [
-              "Speaker will go to the contextually salient school tomorrow"
+              "Speaker will go to the contextually salient school tomorrow",
+              null
             ]
           }
         },
@@ -247,7 +254,8 @@
               "null"
             ],
             "enum": [
-              "BASE-CTRL-01"
+              "BASE-CTRL-01",
+              null
             ]
           },
           "case_group": {
@@ -512,7 +520,8 @@
                   "enum": [
                     "学校",
                     "明日",
-                    "私"
+                    "私",
+                    null
                   ]
                 },
                 "particle": {
@@ -885,7 +894,8 @@
               "Propose or invite joint action",
               "Report a past event",
               "Request, command, or continuation",
-              "Topic or contrast"
+              "Topic or contrast",
+              null
             ]
           }
         },
@@ -1378,7 +1388,8 @@
                           "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-P2",
                           "TF-06-ATTACHED-COMMA_AFTER_TIME-P2",
                           "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-P2",
-                          "TF-06-SEPARATE-COMMA_AFTER_TIME-P2"
+                          "TF-06-SEPARATE-COMMA_AFTER_TIME-P2",
+                          null
                         ]
                       }
                     },
