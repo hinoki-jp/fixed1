@@ -1,8 +1,11 @@
 """Local-only Streamlit construction Test Lab for C2.6-B1."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
+import json
 from pathlib import Path
 from typing import Any, Mapping
+from uuid import uuid4
 
 from src.game.game_session import GameSessionError
 from src.game.play_flow import GamePlayFlow, GamePlayState, PlayFlowError
@@ -100,6 +103,61 @@ def perform_action(action, report_error) -> tuple[bool, Any | None]:
         return False, None
 
 
+
+def _selected_tile_snapshot(play: GamePlayState) -> list[dict[str, str]]:
+    tiles_by_id = play.session.tile_bank.tiles_by_id
+    return [
+        {"kind": tiles_by_id[tile_id].kind, "text": tiles_by_id[tile_id].display_text}
+        for tile_id in play.session.selected_tile_ids
+    ]
+
+
+def new_test_run(scenario_id: str, scenario_title: str, mode: str) -> dict[str, Any]:
+    """Create a local, player-action-only test record; never copy Scenario answer data."""
+    return {
+        "schema_version": "b1-player-test-log-v1",
+        "session_id": str(uuid4()),
+        "started_at": datetime.now(timezone.utc).isoformat(),
+        "scenario_id": scenario_id,
+        "scenario_title": scenario_title,
+        "mode": mode,
+        "events": [],
+    }
+
+
+def record_test_event(
+    test_run: dict[str, Any],
+    action: str,
+    play: GamePlayState,
+    *,
+    tile: Any | None = None,
+    slot_label: str | None = None,
+    progress: Any | None = None,
+) -> None:
+    """Append a compact event snapshot using only the player's visible construction."""
+    event: dict[str, Any] = {
+        "sequence": len(test_run["events"]) + 1,
+        "at": datetime.now(timezone.utc).isoformat(),
+        "action": action,
+        "selected_tiles": _selected_tile_snapshot(play),
+    }
+    if tile is not None:
+        event["tile"] = {"kind": tile.kind, "text": tile.display_text}
+    if slot_label is not None:
+        event["particle_slot_label"] = slot_label
+    if progress is not None:
+        event["construction_complete"] = bool(progress.is_complete)
+        event["missing_component_count"] = challenge_missing_count(progress)
+    test_run["events"].append(event)
+
+
+def serialize_test_run(test_run: Mapping[str, Any], tester_notes: str = "") -> str:
+    """Export player actions and optional notes, excluding hidden Scenario/evaluation data."""
+    payload = dict(test_run)
+    payload["tester_notes"] = tester_notes.strip()
+    return json.dumps(payload, ensure_ascii=False, indent=2)
+
+
 def _render_hints(st, scenario: GameScenario) -> None:
     hints = dict(st.session_state.get("c26_b1_hints", {1: False, 2: False, 3: False}))
     columns = st.columns(3)
@@ -148,9 +206,26 @@ def main() -> None:
     import streamlit as st
 
     st.set_page_config(page_title="ことばの使い方ラボ | C2.6 Local Test Lab", page_icon="🇯🇵", layout="wide")
+    st.markdown("""
+    <style>
+    div[data-testid="stHorizontalBlock"] { gap: 0.55rem !important; }
+    div[data-testid="stButton"] > button {
+        border-radius: 0.7rem;
+        min-height: 2.45rem;
+        padding: 0.35rem 0.7rem;
+        font-weight: 600;
+        transition: border-color 120ms ease, background 120ms ease;
+    }
+    div[data-testid="stButton"] > button:hover {
+        border-color: var(--primary-color);
+    }
+    div[data-testid="stSelectbox"] label,
+    div[data-testid="stTextArea"] label { font-weight: 600; }
+    div[data-testid="stMarkdownContainer"] h3 { margin-top: 0.8rem; margin-bottom: 0.45rem; }
+    </style>
+    """, unsafe_allow_html=True)
     st.title("ことばの使い方ラボ")
-    st.caption("C2.6-B1 · Local Construction Test Lab · ยังไม่ใช่ระบบ Production")
-    st.warning("พื้นที่ทดสอบในเครื่องเท่านั้น · ไม่มี Submit หรือการประเมินภาษาในขั้นตอนนี้")
+    st.caption("C2.6-B1 · Local Construction Test Lab · พื้นที่ทดสอบในเครื่อง")
 
     if "c26_b1_flow" not in st.session_state:
         st.session_state.c26_b1_flow = GamePlayFlow(
@@ -163,7 +238,7 @@ def main() -> None:
         st.error("โหลดสถานการณ์ไม่สำเร็จ กรุณาตรวจชุดข้อมูลใน Repository")
         st.stop()
     scenario_by_id = {x.scenario_id: x for x in scenarios}
-    selector, mode_selector = st.columns((3, 2))
+    selector, mode_selector = st.columns((3, 2), gap="small")
     scenario_id = selector.selectbox(
         "เลือกสถานการณ์", options=tuple(scenario_by_id),
         format_func=lambda key: scenario_by_id[key].title, key="c26_b1_scenario",
@@ -181,6 +256,10 @@ def main() -> None:
         st.session_state.c26_b1_play = play
         st.session_state.c26_b1_signature = signature
         st.session_state.c26_b1_hints = {1: False, 2: False, 3: False}
+        st.session_state.c26_b1_test_run = new_test_run(
+            scenario_id, play.scenario.title, mode
+        )
+        record_test_event(st.session_state.c26_b1_test_run, "start", play)
 
     play: GamePlayState = st.session_state.c26_b1_play
     scenario = play.scenario
@@ -213,7 +292,7 @@ def main() -> None:
         st.caption("ยังไม่มี Tile ที่เลือก")
     for index, tile_id in enumerate(selected_ids):
         tile = tiles_by_id[tile_id]
-        row = st.columns((5, 1, 1, 1))
+        row = st.columns((5, 0.85, 0.85, 1.15), gap="small")
         row[0].write(f"{index + 1}. {tile.display_text}")
         actions = (
             (row[1], "↑", index == 0, "up"),
@@ -231,12 +310,15 @@ def main() -> None:
                 ok, updated = perform_action(operation, st.warning)
                 if ok:
                     st.session_state.c26_b1_play = updated
+                    record_test_event(
+                        st.session_state.c26_b1_test_run, action_name, updated, tile=tile
+                    )
                     st.rerun()
 
     available = [x for x in play.session.tile_bank.tiles if x.tile_id not in selected_ids]
     st.markdown("### Tile ที่เลือกได้")
-    for start in range(0, len(available), 4):
-        columns = st.columns(4)
+    for start in range(0, len(available), 5):
+        columns = st.columns(5, gap="small")
         for offset, tile in enumerate(available[start:start + 4]):
             column = columns[offset]
             slot_id = None
@@ -253,18 +335,27 @@ def main() -> None:
                 )
                 if ok:
                     st.session_state.c26_b1_play = updated
+                    record_test_event(
+                        st.session_state.c26_b1_test_run, "select_tile", updated,
+                        tile=tile, slot_label=selected_label if tile.kind == "particle" and len(tile.slot_ids) > 1 else None,
+                    )
                     st.rerun()
 
-    controls = st.columns(2)
+    controls = st.columns(2, gap="small")
     if controls[0].button("ล้างประโยค", use_container_width=True):
         ok, updated = perform_action(lambda: flow.clear(play), st.warning)
         if ok:
             st.session_state.c26_b1_play = updated
+            record_test_event(st.session_state.c26_b1_test_run, "clear", updated)
             st.rerun()
-    if controls[1].button("ตรวจความครบ", use_container_width=True):
+    if controls[1].button("ตรวจความครบ", use_container_width=True, type="primary"):
         ok, checked = perform_action(lambda: flow.check_completion(play), st.warning)
         if ok:
             st.session_state.c26_b1_play = checked[0]
+            record_test_event(
+                st.session_state.c26_b1_test_run, "check_completion", checked[0],
+                progress=checked[1],
+            )
             st.rerun()
 
     play = st.session_state.c26_b1_play
@@ -280,6 +371,31 @@ def main() -> None:
                 labels = guided_missing_labels(play, progress)
                 if labels:
                     st.write("องค์ประกอบที่ยังขาด: " + "、".join(labels))
+
+    with st.expander("บันทึกและส่งออกผลการทดสอบ", expanded=False):
+        st.caption(
+            "ตัวเกมบันทึกเฉพาะการกระทำและประโยคที่คุณประกอบในรอบนี้ "
+            "ไม่รวมเฉลย เป้าหมายที่ซ่อนอยู่ หรือข้อมูลประเมินภายใน"
+        )
+        tester_notes = st.text_area(
+            "ข้อสังเกตจากการเล่น (ถ้ามี)",
+            key="c26_b1_tester_notes",
+            placeholder="เช่น ปุ่มนำออกเล็กไป / หาปุ่มเลือกคำช่วยไม่เจอ / เล่นแล้วเข้าใจโจทย์ผิด",
+            height=90,
+        )
+        test_run = st.session_state.get("c26_b1_test_run", {})
+        export_data = serialize_test_run(test_run, tester_notes)
+        export_name = (
+            f"kotoba-b1-{test_run.get('scenario_id', 'session')}-"
+            f"{test_run.get('mode', 'unknown')}-{test_run.get('session_id', 'log')[:8]}.json"
+        )
+        st.download_button(
+            "ดาวน์โหลดบันทึกการเล่น (.json)",
+            data=export_data,
+            file_name=export_name,
+            mime="application/json",
+            use_container_width=True,
+        )
 
 
 if __name__ == "__main__":
