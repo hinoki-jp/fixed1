@@ -50,7 +50,18 @@ The adapter creates occurrence sequence indices only after reconstructing the fi
 - Challenge selection of a multi-slot particle tile records only the one explicit slot chosen by the player.
 - Guided particle occurrences are taken from the selected variant's explicit `ParticleChoice` records.
 - Orphan particles, invalid slot links, disallowed particles, duplicate slot assignments, and ambiguous occurrences become structural issue codes.
-- Invalid duplicate slot assignments are excluded from the S5.0 assignment array only to keep the diagnostic `INVALID_STRUCTURE` Snapshot inside the S5.0 contract; the issue code preserves the rejection, and no language evaluation is performed.
+- The S5.0 assignment array remains contract-safe and contains at most one assignment per slot. When a duplicate slot assignment is detected, later duplicate entries are omitted from that normalized diagnostic array; the raw player/source facts are not discarded.
+
+### Raw construction audit trail
+
+`AdapterTrace` keeps a separate immutable raw-assignment record for every selected Tile:
+
+- Tile ID, Token ID, Tile kind, and the exact original `assigned_slot_ids` tuple.
+- Every original ParticleChoice in source order, including choice index, Slot ID, particle text, deterministic particle Occurrence ID, and Host Occurrence ID when resolvable.
+- A per-choice disposition: `PRESENT_IN_DIAGNOSTIC_SNAPSHOT`, `REJECTED_DUPLICATE_SLOT_ASSIGNMENT`, or `NOT_EMITTED_BY_STRUCTURAL_MAPPING`.
+- The exact raw `ReconstructionCapture.particle_assignments` tuple is also retained separately.
+
+The raw trace is serialized with the Adapter result and included in the result digest. It is diagnostic provenance only: it does not feed the S5.0 Snapshot, Matcher, or Policy, and it does not repair or reassign any particle. Thus a duplicate assignment can be excluded from the contract-constrained Snapshot while the original selected facts, the rejected occurrence, its Tile/Slot IDs, and the reconstruction facts remain auditable.
 
 ### Punctuation
 
@@ -105,6 +116,9 @@ The adapter result contains the immutable Snapshot, `RuntimeExecution`, and `Ada
 - Punctuation boundary after lexical host plus particle.
 - Source identity mismatch, missing Tile ID, duplicate selected Tile ID, and malformed Scenario/Blueprint references.
 - EMPTY, PARTIAL, structural-defect precedence, and INVALID_STRUCTURE snapshots that remain valid under S5.0.
+- Duplicate particle-slot assignment preservation: all raw selected facts and reconstruction assignments remain in AdapterTrace, with the duplicate occurrence explicitly marked as rejected from the normalized S5.0 array.
+- COMPLETE/VALID construction with both Context and Intent scopes INCOMPLETE returns UNVERIFIED in all four dimensions and does not call the Evidence Provider.
+- Malformed captured Scenario JSON and source-identity mismatches remain operational input errors, not player construction grades.
 - Missing, stale, incomplete, and version-changed Scope Registry records.
 - Canonical digest key-order invariance, exact Unicode code points, and deep-copy immutability.
 - Exactly one runtime invocation per Submit and separate invocations for separate Submit requests.
@@ -117,18 +131,18 @@ The fixture tests use the existing repository Scenario dataset; no S4 Pilot or s
 
 ## 7. Validation evidence
 
-Validated source/test head: `fc34dbbe1f59090f5145aa2ca61e4a116edc910d`.
+Raw-assignment preservation and scope-regression validation head: `50aa0369a2041dff8c91a19d613f810591f750e4`.
 
-| Validation | GitHub Actions run | Result |
-|---|---:|---|
-| C2.5 focused adapter tests (PR event) | `46415574275` | 34 passed |
-| Full Repository Test Suite (PR event) | `46415574278` | 345 passed |
-| C2.5 focused adapter tests (push event) | `46415561648` | 34 passed |
-| Full Repository Test Suite (push event) | `46415561570` | 345 passed |
+| Validation | GitHub Actions PR run | Result | Artifact |
+|---|---:|---|---:|
+| C2.5 focused adapter tests | `46420400236` | 36 passed | `15378104794` |
+| Full Repository Test Suite | `46420400239` | 347 passed | `15378486667` |
+
+Both PR-event jobs checked out merge ref `db87bf5c4a464b226c506f02037280598d41fa29`, explicitly recorded as “Merge 50aa0369a2041dff8c91a19d613f810591f750e4 into 8f6f0363f3287d6712664a9766ee959efe39bb5d”. The artifact metadata records PR head `50aa0369a2041dff8c91a19d613f810591f750e4`. Thus the validated PR tree contains the exact source/test changes at that head, combined with the C2.4 base.
 
 Environment: Python 3.12.16; spaCy 3.8.18; GiNZA 5.3.1; `ja_ginza` 5.3.0; SudachiPy 0.6.11; SudachiDict-core 20260723. `pip check` passed and the real `ja_ginza` 5.3.0 model loaded successfully.
 
-These runs validate the implementation at the exact source/test head above. Later changes to this PR must rerun both focused and full suites; no full-suite result is inferred from focused tests.
+Artifacts are retained for 30 days from upload. The previous 34/345 run set remains historical baseline evidence; the 36/347 PR runs above are the current validation after raw-trace and regression-test changes. Any subsequent runtime or test-code change must rerun both focused and full suites.
 
 ## 8. Explicit limitations and next boundary
 
