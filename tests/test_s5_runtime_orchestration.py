@@ -1,5 +1,6 @@
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 
 from src.game.language_evaluation.c2_contracts import (
     ConstructionAssessment, ConstructionState, EvidenceBundle, SourceTrust, StructuralOutcome,
@@ -18,6 +19,8 @@ from src.game.language_evaluation.runtime_orchestrator import (
     RuntimeEvidencePath,
     RuntimeOrchestrationError,
     RuntimeOrchestrator,
+    SERIALIZER_VERSION,
+    VALIDATOR_VERSION,
 )
 
 from fixtures.synthetic_policy.builders import make_bundle, make_record, make_snapshot
@@ -198,6 +201,8 @@ class S5RuntimeOrchestrationTests(unittest.TestCase):
         self.assertEqual(first_json, second_json)
         self.assertEqual(first.digest, second.digest)
         self.assertIn('"runtime_contract_version":"language-evaluation-runtime-v1"', first_json)
+        self.assertIn('"validator_version":"' + VALIDATOR_VERSION + '"', first_json)
+        self.assertIn('"serializer_version":"' + SERIALIZER_VERSION + '"', first_json)
         self.assertIn('"matcher_version":"exact-structural-v1"', first_json)
         self.assertIn('"policy_version":"deterministic-evidence-policy-v1+source-allowlist-', first_json)
         self.assertIn('"bundle_digest":"', first_json)
@@ -212,15 +217,13 @@ class S5RuntimeOrchestrationTests(unittest.TestCase):
         self.assertTrue(payload.startswith("{") and payload.endswith("}"))
 
     def test_decision_validator_is_run_after_policy_evaluation(self):
-        class RejectingValidator(DecisionValidator):
-            def validate(self, result, snapshot, match_result=None, bundle=None):
-                raise RuntimeError("independent runtime validation invoked")
-
         snapshot = make_snapshot()
         provider = CountingEvidenceProvider(make_bundle(snapshot, ()))
-        runtime = RuntimeOrchestrator(provider, validator=RejectingValidator())
-        with self.assertRaisesRegex(RuntimeError, "independent runtime validation invoked"):
+        runtime = RuntimeOrchestrator(provider)
+        original_validate = runtime.validator.validate
+        with patch.object(runtime.validator, "validate", wraps=original_validate) as validate_spy:
             runtime.evaluate(snapshot)
+        self.assertEqual(validate_spy.call_count, 1)
 
     def test_runtime_execution_rejects_partial_bundle_metadata(self):
         snapshot = make_snapshot()
