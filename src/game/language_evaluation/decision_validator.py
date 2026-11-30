@@ -26,6 +26,7 @@ from src.game.language_evaluation.submission_matcher import (
 from src.game.language_evaluation.evaluation_policy import (
     EvidenceExclusionReason,
     PolicyEvaluationResult,
+    TEST_ONLY_EVIDENCE_SOURCE_TYPES,
 )
 
 
@@ -40,6 +41,19 @@ def _digest(value: object) -> str:
 
 class DecisionValidator:
     """Validate decision contract, snapshot/bundle provenance, and evidence eligibility."""
+
+    def __init__(self, *, allowed_source_types=()) -> None:
+        if isinstance(allowed_source_types, (str, bytes)):
+            raise DecisionValidationError("allowed_source_types must be a sequence of source-type strings")
+        try:
+            source_types = tuple(allowed_source_types)
+        except TypeError as exc:
+            raise DecisionValidationError("allowed_source_types must be a sequence of source-type strings") from exc
+        if any(not isinstance(item, str) or not item.strip() for item in source_types):
+            raise DecisionValidationError("allowed_source_types must contain non-empty strings")
+        if len(source_types) != len(set(source_types)):
+            raise DecisionValidationError("allowed_source_types must be unique")
+        self._allowed_source_types = frozenset(source_types)
 
     def validate(self, result, snapshot, match_result=None, bundle=None) -> None:
         from src.game.language_evaluation.c2_contracts import EvidenceBundle
@@ -146,6 +160,7 @@ class DecisionValidator:
                     or record.review_status is not ReviewStatus.APPROVED
                     or record.evidence_status is not EvidenceStatus.VERIFIED
                     or record.evidence_type is EvidenceType.UNVERIFIED_CANDIDATE
+                    or record.provenance.source_type not in self._allowed_source_types
                     or raw not in {status.value for status in (
                         DecisionStatus.GOOD, DecisionStatus.ACCEPTABLE,
                         DecisionStatus.NEEDS_IMPROVEMENT,
@@ -179,8 +194,16 @@ class DecisionValidator:
                 ):
                     raise DecisionValidationError(f"{dimension} quality decision is not supported by one coherent evidence outcome")
             elif outcome.reason_code is DecisionReasonCodeV2.EVIDENCE_CONFLICT:
-                if len(statuses) < 2 or not outcome.requires_review:
-                    raise DecisionValidationError(f"{dimension} conflict decision lacks conflicting evidence")
+                if (
+                    outcome.status is not DecisionStatus.UNVERIFIED
+                    or outcome.evidence_ids
+                    or outcome.feedback_ids
+                    or not outcome.requires_review
+                    or len(statuses) < 2
+                ):
+                    raise DecisionValidationError(
+                        f"{dimension} conflict must be UNVERIFIED, cite no quality/feedback IDs, require review, and contain conflicting outcomes"
+                    )
             elif outcome.reason_code is DecisionReasonCodeV2.CONTEXT_SCOPE_INCOMPLETE:
                 if (
                     snapshot.context_completeness.value == "COMPLETE"
@@ -194,6 +217,8 @@ class DecisionValidator:
                         EvidenceExclusionReason.REVIEW_NOT_APPROVED,
                         EvidenceExclusionReason.EVIDENCE_NOT_VERIFIED,
                         EvidenceExclusionReason.UNVERIFIED_CANDIDATE_TYPE,
+                        EvidenceExclusionReason.TEST_ONLY_EVIDENCE_SOURCE,
+                        EvidenceExclusionReason.EVIDENCE_SOURCE_NOT_ALLOWED,
                     } for item in trace_item.excluded_evidence)
                 ):
                     raise DecisionValidationError(f"{dimension} unverified reason has no unverified source")
@@ -204,6 +229,8 @@ class DecisionValidator:
                         EvidenceExclusionReason.REVIEW_NOT_APPROVED,
                         EvidenceExclusionReason.EVIDENCE_NOT_VERIFIED,
                         EvidenceExclusionReason.UNVERIFIED_CANDIDATE_TYPE,
+                        EvidenceExclusionReason.TEST_ONLY_EVIDENCE_SOURCE,
+                        EvidenceExclusionReason.EVIDENCE_SOURCE_NOT_ALLOWED,
                     }
                     or not reasons & {
                         EvidenceExclusionReason.NO_DIMENSION_OUTCOME,
@@ -219,6 +246,8 @@ class DecisionValidator:
                         EvidenceExclusionReason.REVIEW_NOT_APPROVED,
                         EvidenceExclusionReason.EVIDENCE_NOT_VERIFIED,
                         EvidenceExclusionReason.UNVERIFIED_CANDIDATE_TYPE,
+                        EvidenceExclusionReason.TEST_ONLY_EVIDENCE_SOURCE,
+                        EvidenceExclusionReason.EVIDENCE_SOURCE_NOT_ALLOWED,
                         EvidenceExclusionReason.NO_DIMENSION_OUTCOME,
                         EvidenceExclusionReason.NON_QUALITY_OUTCOME,
                     }
@@ -237,10 +266,14 @@ class DecisionValidator:
                 if set(outcome.feedback_ids) != allowed_feedback:
                     raise DecisionValidationError(f"{dimension} feedback IDs must come only from supporting Evidence")
 
-    @staticmethod
-    def _expected_exclusion_reason(record, dimension, snapshot):
+    def _expected_exclusion_reason(self, record, dimension, snapshot):
         if snapshot.source_trust in {SourceTrust.TEST_ONLY_UNVERIFIED, SourceTrust.SYNTHETIC_POLICY_TEST}:
             return EvidenceExclusionReason.TEST_ONLY_SOURCE
+        source_type = record.provenance.source_type
+        if source_type not in self._allowed_source_types:
+            if source_type in TEST_ONLY_EVIDENCE_SOURCE_TYPES:
+                return EvidenceExclusionReason.TEST_ONLY_EVIDENCE_SOURCE
+            return EvidenceExclusionReason.EVIDENCE_SOURCE_NOT_ALLOWED
         if dimension not in record.dimension_scope:
             return EvidenceExclusionReason.OUT_OF_DIMENSION_SCOPE
         if snapshot.context_id not in record.context_scope:
