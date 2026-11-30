@@ -229,6 +229,19 @@ class S5RuntimeOrchestrationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeOrchestrationError, "present together"):
             replace(execution, evidence_bundle_digest=None)
 
+    def test_runtime_execution_cannot_claim_provider_path_without_bundle_and_match(self):
+        snapshot = make_snapshot()
+        provider = CountingEvidenceProvider(make_bundle(snapshot, ()))
+        execution = RuntimeOrchestrator(provider).evaluate(snapshot)
+        with self.assertRaisesRegex(RuntimeOrchestrationError, "evaluable execution requires"):
+            replace(
+                execution,
+                matcher_result=None,
+                evidence_bundle_id=None,
+                evidence_bundle_digest=None,
+                evidence_dataset_version=None,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
