@@ -29,13 +29,16 @@ class VariationCorpusS2Tests(unittest.TestCase):
         def walk(node, where="$"):
             if not isinstance(node, dict):
                 return
-            if node.get("type") == "object":
+            types = node.get("type", [])
+            if isinstance(types, str):
+                types = [types]
+            if "object" in types:
                 properties = node.get("properties", {})
                 for name in node.get("required", []):
                     self.assertIn(name, properties, f"{where}: required property {name!r} is undeclared")
                 for name, child in properties.items():
                     walk(child, f"{where}.{name}")
-            if node.get("type") == "array":
+            if "array" in types:
                 walk(node.get("items", {}), f"{where}[]")
         self.assertEqual(self.schema.get("$schema"), "https://json-schema.org/draft/2020-12/schema")
         walk(self.schema)
