@@ -401,6 +401,50 @@ class GameSubmitAdapterTests(unittest.TestCase):
         self.assertEqual(result.runtime_execution.evaluation.decision.dimensions["context"].reason_code.value,
                          "CONTEXT_SCOPE_INCOMPLETE")
 
+    def test_duplicate_guided_token_occurrence_keeps_each_raw_tile_host_identity(self):
+        capture = make_capture(self.scenario, "guided")
+        guided = next(x for x in capture.tile_bank if x.kind == "guided" and x.token_id == "school"
+                      and x.particle_choices)
+        duplicate = replace(guided, tile_id=guided.tile_id + "::duplicate-occurrence")
+        duplicate_selected = SelectedTileInput(
+            duplicate.tile_id, duplicate.display_text, duplicate.kind, duplicate.token_id,
+            duplicate.slot_ids, tuple(choice.slot_id for choice in duplicate.particle_choices),
+            duplicate.particle_choices,
+        )
+        duplicate_assignments = tuple(
+            (duplicate.tile_id, duplicate.token_id, choice.slot_id, choice.particle)
+            for choice in duplicate.particle_choices
+        )
+        reconstruction = replace(
+            capture.reconstruction,
+            selected_tile_ids=capture.reconstruction.selected_tile_ids + (duplicate.tile_id,),
+            surface_text=capture.reconstruction.surface_text + duplicate.display_text,
+            token_sequence=capture.reconstruction.token_sequence + (duplicate.token_id,),
+            particle_assignments=capture.reconstruction.particle_assignments + duplicate_assignments,
+        )
+        ambiguous = replace(
+            capture,
+            tile_bank=capture.tile_bank + (duplicate,),
+            selected_tiles=capture.selected_tiles + (duplicate_selected,),
+            reconstruction=reconstruction,
+        )
+
+        result = self.adapter.submit(ambiguous)
+
+        self.assertEqual(result.snapshot.construction.state, ConstructionState.INVALID_STRUCTURE)
+        self.assertIn("GUIDED_TOKEN_OCCURRENCE_AMBIGUOUS", result.snapshot.construction.issue_codes)
+        facts = [
+            (fact["tile_id"], choice)
+            for fact in result.trace.to_dict()["raw_selected_assignments"]
+            if fact["token_id"] == "school"
+            for choice in fact["particle_choices"]
+        ]
+        self.assertEqual(len(facts), 2)
+        self.assertTrue(all(choice["host_occurrence_id"] for _, choice in facts), facts)
+        self.assertNotEqual(facts[0][1]["host_occurrence_id"], facts[1][1]["host_occurrence_id"])
+        self.assertTrue(all(choice["disposition"] == "NOT_EMITTED_BY_STRUCTURAL_MAPPING"
+                            for _, choice in facts), facts)
+
     def test_stale_intent_digest_rejects_only_intent_binding(self):
         registry = replace(make_registry(self.scenario), intent_digest="stale-intent-digest")
         result = self.adapter.submit(make_capture(self.scenario), scope_registry=registry)
