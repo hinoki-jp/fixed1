@@ -307,7 +307,13 @@ class SentenceReconstructorTests(unittest.TestCase):
 
 
     def test_duplicate_token_occurrence_keeps_particle_unresolved_instead_of_reusing_first_host(self):
-        scenario = self.by_id["n5_going_somewhere"]
+        scenario_data = self.by_id["n5_going_somewhere"].to_dict()
+        scenario_data["punctuation_rules"].append({
+            "rule_id": "ambiguous_school_period",
+            "after_token_id": "school",
+            "text": "。",
+        })
+        scenario = GameScenario.from_dict(scenario_data)
         bank = self.new_session(scenario, "challenge").tile_bank
         school = next(t for t in bank.tiles if t.kind == "vocabulary" and t.token_id == "school")
         duplicate = replace(school, tile_id=school.tile_id + "::duplicate-occurrence")
@@ -324,6 +330,9 @@ class SentenceReconstructorTests(unittest.TestCase):
 
         self.assertEqual(result.surface_text, "学校学校に")
         self.assertTrue(any("ambiguous" in warning.lower() for warning in result.warnings), result.warnings)
+        self.assertNotIn("ambiguous_school_period", result.applied_punctuation_rule_ids)
+        self.assertTrue(any("ambiguous Token occurrence" in warning for warning in result.warnings),
+                        result.warnings)
         self.assertNotEqual(result.surface_text, "学校に学校に")
 
 
