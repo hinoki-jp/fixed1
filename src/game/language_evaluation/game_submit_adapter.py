@@ -704,6 +704,7 @@ class GameToSnapshotAdapter:
         if any(rule["after_token_id"] not in vocabulary for rule in data["punctuation_rules"]):
             issues.append("PUNCTUATION_TOKEN_REFERENCE_INVALID")
         lexical_by_token: dict[str, SelectedTileInput] = {}
+        ambiguous_token_ids: set[str] = set()
         particles_by_token: dict[str, list[tuple[SelectedTileInput, ParticleChoiceInput]]] = {}
         selected_particles: list[tuple[str, str, str, str]] = []
         selected_tokens: list[str] = []
@@ -730,6 +731,7 @@ class GameToSnapshotAdapter:
                         issues.append("CHALLENGE_DISPLAY_TEXT_MISMATCH")
                     if tile.token_id in lexical_by_token:
                         issues.append("DUPLICATE_TOKEN_OCCURRENCE")
+                        ambiguous_token_ids.add(tile.token_id)
                     else:
                         lexical_by_token[tile.token_id] = tile
                         selected_tokens.append(tile.token_id)
@@ -774,6 +776,7 @@ class GameToSnapshotAdapter:
                     continue
                 if tile.token_id in lexical_by_token:
                     issues.append("GUIDED_TOKEN_OCCURRENCE_AMBIGUOUS")
+                    ambiguous_token_ids.add(tile.token_id)
                     continue
                 lexical_by_token[tile.token_id] = tile
                 selected_tokens.append(tile.token_id)
@@ -840,7 +843,10 @@ class GameToSnapshotAdapter:
             occurrence_values.append((host_id, token_text, token_text, TokenKind.LEXICAL))
             segment = token_text
             host_occurrence_id = host_id
-            choices = particles_by_token.get(token_id, [])
+            # Invalid repeated-token input has no unique particle host. Keep
+            # the raw selected facts in AdapterTrace, but emit no guessed
+            # normalized particle occurrence or host assignment.
+            choices = [] if token_id in ambiguous_token_ids else particles_by_token.get(token_id, [])
             if captured.play_mode == "challenge":
                 choices = sorted(choices, key=lambda item: selected.index(item[0]))
             else:
@@ -855,6 +861,8 @@ class GameToSnapshotAdapter:
                 segment += choice.particle
 
             for rule in data["punctuation_rules"]:
+                if token_id in ambiguous_token_ids:
+                    continue
                 if rule["after_token_id"] == token_id and not segment.endswith(rule["text"]):
                     boundary = len(occurrence_values)
                     ordinal = sum(1 for item in punctuation_values if item.boundary_index == boundary)
@@ -879,7 +887,7 @@ class GameToSnapshotAdapter:
             issues.append("RECONSTRUCTION_SURFACE_MISMATCH")
         for warning in reconstruction.warnings:
             if any(term in warning for term in (
-                "no selected Token", "Multiple selected Token", "Unknown tile kind",
+                "no selected Token", "Multiple selected Token", "ambiguous host", "Unknown tile kind",
             )):
                 issues.append("RECONSTRUCTION_STRUCTURAL_WARNING")
         occurrences = tuple(
