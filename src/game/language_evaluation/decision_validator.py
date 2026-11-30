@@ -194,7 +194,7 @@ class DecisionValidator:
                 if set(outcome.feedback_ids) != allowed_feedback:
                     raise DecisionValidationError(f"{dimension} feedback IDs must come only from supporting Evidence")
 
-        @staticmethod
+    @staticmethod
     def _expected_exclusion_reason(record, dimension, snapshot):
         if snapshot.source_trust in {SourceTrust.TEST_ONLY_UNVERIFIED, SourceTrust.SYNTHETIC_POLICY_TEST}:
             return EvidenceExclusionReason.TEST_ONLY_SOURCE
