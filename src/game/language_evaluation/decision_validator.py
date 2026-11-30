@@ -131,6 +131,14 @@ class DecisionValidator:
             if tuple(sorted(expected_outcomes)) != trace_item.supporting_outcomes:
                 raise DecisionValidationError(f"{dimension} trace outcomes differ from source Evidence")
 
+            for exclusion in trace_item.excluded_evidence:
+                record = records.get(exclusion.evidence_id)
+                if record is None:
+                    raise DecisionValidationError(f"{dimension} exclusion references unknown evidence {exclusion.evidence_id}")
+                expected_reason = self._expected_exclusion_reason(record, dimension, snapshot)
+                if exclusion.reason is not expected_reason:
+                    raise DecisionValidationError(f"{dimension} exclusion reason is inconsistent for {exclusion.evidence_id}")
+
             statuses = {status for _, status in trace_item.supporting_outcomes}
             if outcome.status in {
                 DecisionStatus.GOOD, DecisionStatus.ACCEPTABLE, DecisionStatus.NEEDS_IMPROVEMENT
@@ -176,6 +184,39 @@ class DecisionValidator:
             else:
                 raise DecisionValidationError(f"{dimension} uses a reason code not valid for COMPLETE/VALID policy output")
 
+            if outcome.reason_code is not DecisionReasonCodeV2.EVIDENCE_CONFLICT and outcome.requires_review:
+                raise DecisionValidationError(f"{dimension} requires_review is reserved for unresolved evidence conflicts")
+            if outcome.status in {DecisionStatus.GOOD, DecisionStatus.ACCEPTABLE, DecisionStatus.NEEDS_IMPROVEMENT}:
+                allowed_feedback = {
+                    ref for evidence_id in outcome.evidence_ids
+                    for ref in records[evidence_id].feedback_refs
+                }
+                if set(outcome.feedback_ids) != allowed_feedback:
+                    raise DecisionValidationError(f"{dimension} feedback IDs must come only from supporting Evidence")
+
+        @staticmethod
+    def _expected_exclusion_reason(record, dimension, snapshot):
+        if snapshot.source_trust in {SourceTrust.TEST_ONLY_UNVERIFIED, SourceTrust.SYNTHETIC_POLICY_TEST}:
+            return EvidenceExclusionReason.TEST_ONLY_SOURCE
+        if dimension not in record.dimension_scope:
+            return EvidenceExclusionReason.OUT_OF_DIMENSION_SCOPE
+        if snapshot.context_id not in record.context_scope:
+            return EvidenceExclusionReason.OUT_OF_CONTEXT_SCOPE
+        if snapshot.intent_id not in record.intent_scope:
+            return EvidenceExclusionReason.OUT_OF_INTENT_SCOPE
+        if record.review_status is not ReviewStatus.APPROVED:
+            return EvidenceExclusionReason.REVIEW_NOT_APPROVED
+        if record.evidence_status is not EvidenceStatus.VERIFIED:
+            return EvidenceExclusionReason.EVIDENCE_NOT_VERIFIED
+        if record.evidence_type is EvidenceType.UNVERIFIED_CANDIDATE:
+            return EvidenceExclusionReason.UNVERIFIED_CANDIDATE_TYPE
+        raw = dict(record.dimension_outcomes).get(dimension)
+        if raw is None:
+            return EvidenceExclusionReason.NO_DIMENSION_OUTCOME
+        if raw not in {DecisionStatus.GOOD.value, DecisionStatus.ACCEPTABLE.value, DecisionStatus.NEEDS_IMPROVEMENT.value}:
+            return EvidenceExclusionReason.NON_QUALITY_OUTCOME
+        return None
+
     @staticmethod
     def _validate_match_result(snapshot, match_result, bundle) -> None:
         if (
@@ -199,6 +240,8 @@ class DecisionValidator:
             if attempt.match_method != spec.match_method.value:
                 raise DecisionValidationError("MatchResult method differs from Match Specification")
             if attempt.outcome is MatchOutcome.MATCHED:
+                if attempt.reason_code != "EXACT_SIGNATURE_MATCH":
+                    raise DecisionValidationError("MATCHED attempt has an invalid reason code")
                 try:
                     spec.validate_scope(snapshot)
                 except S5ContractError as exc:
@@ -213,6 +256,8 @@ class DecisionValidator:
                 ):
                     raise DecisionValidationError("MATCHED attempt does not prove exact signature equality")
             elif attempt.outcome is MatchOutcome.SIGNATURE_MISMATCH:
+                if attempt.reason_code != "EXACT_SIGNATURE_MISMATCH":
+                    raise DecisionValidationError("SIGNATURE_MISMATCH attempt has an invalid reason code")
                 try:
                     spec.validate_scope(snapshot)
                 except S5ContractError as exc:
@@ -227,11 +272,23 @@ class DecisionValidator:
                     raise DecisionValidationError("SIGNATURE_MISMATCH attempt has inconsistent signature digests")
             elif attempt.outcome is MatchOutcome.CONTEXT_SCOPE_INCOMPLETE:
                 if (
+                    attempt.reason_code != "CONTEXT_OR_INTENT_PROFILE_INCOMPLETE"
+                    or attempt.expected_signature_digest is not None
+                    or attempt.observed_signature_digest is not None
+                ):
+                    raise DecisionValidationError("incomplete-scope attempt has invalid trace fields")
+                if (
                     snapshot.context_completeness.value == "COMPLETE"
                     and snapshot.intent_completeness.value == "COMPLETE"
                 ):
                     raise DecisionValidationError("matcher reported incomplete context for complete profiles")
             elif attempt.outcome is MatchOutcome.SCOPE_MISMATCH:
+                if (
+                    attempt.reason_code != "EXACT_CONTEXT_INTENT_SCOPE_MISMATCH"
+                    or attempt.expected_signature_digest is not None
+                    or attempt.observed_signature_digest is not None
+                ):
+                    raise DecisionValidationError("scope-mismatch attempt has invalid trace fields")
                 if (
                     snapshot.context_completeness.value != "COMPLETE"
                     or snapshot.intent_completeness.value != "COMPLETE"
