@@ -158,7 +158,7 @@ def serialize_test_run(test_run: Mapping[str, Any], tester_notes: str = "") -> s
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
-def _render_hints(st, scenario: GameScenario) -> None:
+def _render_hints(st, scenario: GameScenario, test_run: dict[str, Any], play: GamePlayState) -> None:
     hints = dict(st.session_state.get("c26_b1_hints", {1: False, 2: False, 3: False}))
     columns = st.columns(3)
     captions = {1: "บริบทและบทสนทนา", 2: "Grammar / Particle", 3: "ตัวอย่างที่อนุมัติ"}
@@ -170,6 +170,9 @@ def _render_hints(st, scenario: GameScenario) -> None:
         if column.button("ซ่อน" if opened else f"Hint {level}: {captions[level]}", key=f"c26-b1-hint-{level}"):
             hints[level] = not opened
             st.session_state.c26_b1_hints = hints
+            record_test_event(
+                test_run, f"hint_{level}_{'hide' if opened else 'show'}", play
+            )
             st.rerun()
     st.session_state.c26_b1_hints = hints
     if hints.get(1):
@@ -276,7 +279,7 @@ def main() -> None:
         st.subheader(scenario.title)
         st.markdown(f"**สถานที่:** {scenario.data['context']['setting']}")
         st.write(scenario.data["context"]["description"])
-        _render_hints(st, scenario)
+        _render_hints(st, scenario, st.session_state.c26_b1_test_run, play)
 
     reconstruction = SentenceReconstructor().reconstruct(play.session, scenario)
     st.markdown("### ประโยคที่กำลังประกอบ")
@@ -319,7 +322,7 @@ def main() -> None:
     st.markdown("### Tile ที่เลือกได้")
     for start in range(0, len(available), 5):
         columns = st.columns(5, gap="small")
-        for offset, tile in enumerate(available[start:start + 4]):
+        for offset, tile in enumerate(available[start:start + 5]):
             column = columns[offset]
             slot_id = None
             if tile.kind == "particle" and len(tile.slot_ids) > 1:
