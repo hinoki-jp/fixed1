@@ -7,7 +7,9 @@
 
 ## Contents
 - `data/variation_corpus/pilot_v1_1.json`: 50 logical cases, 100 mode-specific instances, 6 supplemental tile-integrity fixtures with 12 explicit mode/variant fixture instances, context/intent profiles, occurrence-aware tokens, explicit particle-host assignments, punctuation positions, sentence segmentation, and provisional four-dimensional expectations.
-- `data/variation_corpus/pilot_v1_1.schema.json`: JSON Schema for the fixture's top-level and core record shape.
+- `data/variation_corpus/pilot_v1_1.schema.json`: closed-object JSON Schema covering the actual top-level, nested, instance, and supplemental fixture structures.
+- `scripts/validate_variation_corpus.py`: standard-library semantic / referential integrity validator for cross-record invariants.
+- `tests/test_variation_corpus_s2.py`: focused regression tests for schema declaration consistency, semantic integrity, unresolved assignments, TF-06, and safety.
 
 ## Count and identity rules
 - All 50 logical IDs from the approved v1.1 matrix are retained.
@@ -24,7 +26,7 @@
 - Provisional P-G is a hypothesis only; runtime-safe status remains UNVERIFIED.
 - P-U remains UNVERIFIED; P-NE remains NOT_EVALUATED.
 - Scope-prompt and not-yet-defined context/intent profiles are insufficient for evidence approval.
-- Structural validation is fixture metadata only; no runtime validator has been run.
+- Structural and semantic validation are preparation/test-time checks only; they are not runtime evaluation and do not establish linguistic validity.
 
 ## Explicit compatibility boundary
 Inspection of current main contracts found:
@@ -46,7 +48,13 @@ This fixture uses its own occurrence-aware data-only representation. Do not load
 - PM-08 is a representation-equivalence control referencing `BASE-CTRL-01`, distinct from the six `SHARED_BASELINE_CONTROL` rows.
 
 ## Preparation-time validation
-The preparation script asserted 50 logical cases, 100 unique instances (50 per mode), all four dimensions on each instance, resolvable particle occurrence and non-null host references, shared baseline references, empty evidence arrays, and non-player-facing state. These assertions ran during fixture preparation; they are not repository tests or linguistic validation.
+The preparation-time checks and the S2 semantic validator distinguish resolved and unresolved particle assignments: every particle reference must identify an existing occurrence whose token kind is `particle`; `explicit`, `wrong_host`, and `duplicate` assignments must identify an existing lexical host whose text matches `host_text`; `unresolved` assignments are valid only when both `host_occurrence_id` and `host_text` are `null`. The validator never invents or repairs a host. It also checks occurrence identity, punctuation references and ordering, sentence-segment references, tile-group coverage, exact surface reconstruction, ATTACHED/SEPARATE equivalence, and the non-player-facing safety contract. JSON Schema checks local shape and value constraints; semantic validation checks cross-record references and invariants. Neither is linguistic review or runtime evaluation.
+
+## Validation responsibilities
+- JSON Schema validates declared object properties, required fields, types, nullability, enumerated values, array bounds, and closed-object boundaries.
+- The semantic validator checks referential integrity and invariants that require comparing multiple records or fields; these checks are intentionally not forced into JSON Schema.
+- The semantic validator can be run with `python scripts/validate_variation_corpus.py`; focused regression tests can be run with `python -m unittest tests.test_variation_corpus_s2`.
+- Passing these checks does not approve linguistic outcomes, evidence, player-facing use, or S3.
 
 ## Not included
 - S3 variation generator;
