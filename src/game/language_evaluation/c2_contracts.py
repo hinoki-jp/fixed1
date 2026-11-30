@@ -127,7 +127,7 @@ class ConstructionAssessment:
             raise S5ContractError("issue_codes must contain non-empty strings")
         if len(codes) != len(set(codes)):
             raise S5ContractError("issue_codes must be unique")
-        object.__setattr__(self, "issue_codes", codes)
+        object.__setattr__(self, "issue_codes", tuple(sorted(codes)))
 
         if self.state is ConstructionState.INVALID_STRUCTURE:
             if self.structural_outcome is not StructuralOutcome.INVALID or not codes:
@@ -309,9 +309,26 @@ class SubmissionSignature:
         object.__setattr__(self, "punctuation", punctuation)
         if [item.sequence_index for item in occurrences] != list(range(len(occurrences))):
             raise S5ContractError("signature occurrence indices must be contiguous and ordered")
+        if any(item.kind not in {kind.value for kind in TokenKind} for item in occurrences):
+            raise S5ContractError("signature occurrence has an invalid token kind")
         if any(item.particle_index >= len(occurrences) or item.host_index >= len(occurrences)
                for item in particles):
             raise S5ContractError("signature particle references an unknown occurrence index")
+        if len({item.slot_id for item in particles}) != len(particles):
+            raise S5ContractError("signature particle slot IDs must be unique")
+        if len({item.particle_index for item in particles}) != len(particles):
+            raise S5ContractError("signature particle occurrence indices must be unique")
+        for item in particles:
+            particle_occurrence = occurrences[item.particle_index]
+            host_occurrence = occurrences[item.host_index]
+            if particle_occurrence.kind != TokenKind.PARTICLE.value or particle_occurrence.text != item.particle:
+                raise S5ContractError("signature particle must reference a matching particle occurrence")
+            if host_occurrence.kind != TokenKind.LEXICAL.value:
+                raise S5ContractError("signature particle host must reference a lexical occurrence")
+        particles = tuple(sorted(particles, key=lambda item: (item.particle_index, item.slot_id)))
+        punctuation = tuple(sorted(punctuation, key=lambda item: (item.boundary_index, item.ordinal)))
+        object.__setattr__(self, "particles", particles)
+        object.__setattr__(self, "punctuation", punctuation)
         if any(item.boundary_index > len(occurrences) for item in punctuation):
             raise S5ContractError("signature punctuation boundary exceeds occurrence sequence")
 
@@ -380,6 +397,9 @@ class SubmissionSnapshot:
         assignments = _tuple_of(self.particle_assignments, ParticleHostAssignment, "particle_assignments")
         punctuation = _tuple_of(self.punctuation, PunctuationMark, "punctuation")
         object.__setattr__(self, "token_occurrences", occurrences)
+        object.__setattr__(self, "particle_assignments", assignments)
+        assignments = tuple(sorted(assignments, key=lambda item: (item.slot_id, item.particle_occurrence_id)))
+        punctuation = tuple(sorted(punctuation, key=lambda item: (item.boundary_index, item.ordinal)))
         object.__setattr__(self, "particle_assignments", assignments)
         object.__setattr__(self, "punctuation", punctuation)
 
@@ -543,6 +563,8 @@ class EvidenceMatchSpec:
             raise S5ContractError("signature must be a SubmissionSignature")
         if type(self.punctuation_sensitive) is not bool:
             raise S5ContractError("punctuation_sensitive must be boolean")
+        if not self.punctuation_sensitive and self.signature.punctuation:
+            raise S5ContractError("punctuation-insensitive Match Specification cannot contain punctuation facts")
 
     def to_dict(self) -> dict:
         return {
