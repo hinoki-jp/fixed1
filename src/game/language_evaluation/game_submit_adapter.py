@@ -632,10 +632,19 @@ class GameToSnapshotAdapter:
                 selected_tokens.append(tile.token_id)
                 if tile.slot_ids != token_blueprint_slots:
                     issues.append("GUIDED_TILE_SLOT_LINKS_MISMATCH")
-                choices = tile.particle_choices
-                choice_slots = tuple(choice.slot_id for choice in choices)
-                if len(choice_slots) != len(set(choice_slots)):
+                raw_choices = tile.particle_choices
+                raw_choice_slots = tuple(choice.slot_id for choice in raw_choices)
+                if len(raw_choice_slots) != len(set(raw_choice_slots)):
                     issues.append("DUPLICATE_GUIDED_PARTICLE_SLOT")
+                choices_list = []
+                seen_choice_slots = set()
+                for choice in raw_choices:
+                    if choice.slot_id in seen_choice_slots:
+                        continue
+                    seen_choice_slots.add(choice.slot_id)
+                    choices_list.append(choice)
+                choices = tuple(choices_list)
+                choice_slots = tuple(choice.slot_id for choice in raw_choices)
                 if tuple(tile.assigned_slot_ids) != choice_slots:
                     issues.append("GUIDED_SLOT_ASSIGNMENT_MISMATCH")
                 expected_order = tuple(
