@@ -338,7 +338,12 @@ class S5ContractTests(unittest.TestCase):
         first = self.bundle(snapshot, (record_a, record_b), (spec_b, spec_a))
         second = self.bundle(snapshot, (record_b, record_a), (spec_a, spec_b))
         self.assertEqual(first.digest, second.digest)
-        changed = self.bundle(snapshot, (record_a,), (spec_a,), "bundle-v2")
+        changed_spec = EvidenceMatchSpec(
+            "spec-a", "ev-a", "scenario-a", "bundle-v2", "matcher-v1",
+            "ctx-1", "intent-1", "ctx-v1", "intent-v1",
+            MatchMethod.EXACT_STRUCTURAL, snapshot.logical_signature()
+        )
+        changed = self.bundle(snapshot, (record_a,), (changed_spec,), "bundle-v2")
         self.assertNotEqual(first.digest, changed.digest)
 
     def test_dimension_decision_sorts_multiple_evidence_ids(self):
