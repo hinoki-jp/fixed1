@@ -730,8 +730,26 @@ class GameToSnapshotAdapter:
             TokenOccurrence(occurrence_id, index, text, lexical_key, kind)
             for index, (occurrence_id, text, lexical_key, kind) in enumerate(occurrence_values)
         )
+        safe_assignment_values = []
+        seen_slots, seen_particle_ids = set(), set()
+        for value in assignment_values:
+            slot_id, particle_id, particle, host_id = value
+            if slot_id in seen_slots or particle_id in seen_particle_ids:
+                issues.append("DUPLICATE_PARTICLE_SLOT_ASSIGNMENT")
+                continue
+            seen_slots.add(slot_id)
+            seen_particle_ids.add(particle_id)
+            safe_assignment_values.append(value)
         assignments = tuple(
             ParticleHostAssignment(slot_id, particle_id, particle, host_id)
-            for slot_id, particle_id, particle, host_id in assignment_values
+            for slot_id, particle_id, particle, host_id in safe_assignment_values
         )
-        return tuple(sorted(set(issues))), None, occurrences, assignments, tuple(punctuation_values), surface
+        safe_punctuation = []
+        seen_punctuation_ids = set()
+        for mark in punctuation_values:
+            if mark.punctuation_id in seen_punctuation_ids:
+                issues.append("DUPLICATE_PUNCTUATION_RULE_ID")
+                continue
+            seen_punctuation_ids.add(mark.punctuation_id)
+            safe_punctuation.append(mark)
+        return tuple(sorted(set(issues))), None, occurrences, assignments, tuple(safe_punctuation), surface
