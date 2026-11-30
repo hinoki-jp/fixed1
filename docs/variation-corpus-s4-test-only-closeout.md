@@ -158,6 +158,9 @@ Inspected `data/variation_corpus/pilot_v1_1.json` on branch `phase-c2-2-variatio
 - All 100 instances have empty `evidence_ids`.
 - All expected outcomes are provisional according to the corpus safety contract.
 - Construction-state counts across the 100 instances: COMPLETE 88, INCOMPLETE 4, COMPLETE_UNVERIFIED 8.
+
+- All 100 instances declare structural validation status as `fixture_declared_not_runtime_validated` with empty diagnostics. The corpus does not claim that its COMPLETE or COMPLETE_UNVERIFIED rows have passed the runtime structural validator.
+- Accordingly, the S5 test-only adapter maps COMPLETE and COMPLETE_UNVERIFIED to construction COMPLETE plus structural outcome NOT_EVALUATED; it must not map them directly to VALID.
 - The source uses mode-specific occurrence IDs (for example, ATTACHED and SEPARATE IDs differ) while preserving the same logical variation and mode-equivalence key. A future adapter must validate a one-to-one ordered occurrence correspondence; it must not assume raw occurrence IDs are identical across modes or strip suffixes heuristically.
 - Context/intent profiles are not uniformly complete. The baseline profiles are defined, while other profiles include `scope_prompt_in_spec` or `not_yet_defined` and null fields. A context_id/intent_id alone therefore does not prove that a complete context profile exists.
 
