@@ -162,6 +162,10 @@ class RuntimeExecution:
         else:
             if not isinstance(self.provider_version, str) or not self.provider_version.strip():
                 raise RuntimeOrchestrationError("provider execution requires a provider version")
+            if self.matcher_result is not None and self.matcher_result.source_trust in {
+                SourceTrust.TEST_ONLY_UNVERIFIED, SourceTrust.SYNTHETIC_POLICY_TEST
+            }:
+                raise RuntimeOrchestrationError("test-only trust cannot be represented as a production provider execution")
         if self.matcher_result is not None:
             if (
                 self.matcher_result.snapshot_digest != self.snapshot_digest
