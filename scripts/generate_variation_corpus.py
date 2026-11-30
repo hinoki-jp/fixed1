@@ -283,7 +283,7 @@ def main() -> int:
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT, help="S2 source corpus JSON")
     parser.add_argument(
         "--output", type=Path, default=DEFAULT_OUTPUT,
-        help=f"materialized JSON output (default: {DEFAULT_OUTPUT.relative_to(ROOT)})",
+        help=f"materialized JSON output (default: {DEFAULT_OUTPUT})",
     )
     parser.add_argument("--check", type=Path, help="compare generated JSON with an existing file")
     args = parser.parse_args()
