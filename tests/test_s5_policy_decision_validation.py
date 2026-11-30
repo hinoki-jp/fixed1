@@ -264,7 +264,7 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
         changed = replace(snapshot, surface_text="different display text")
         with self.assertRaisesRegex(ValueError, "provenance differs"):
             self.policy.evaluate(changed, match_result, bundle)
-        with self.assertRaisesRegex(ValueError, "requires an Evidence Bundle"):
+        with self.assertRaisesRegex(ValueError, "require an Evidence Bundle"):
             self.policy.evaluate(snapshot)
 
     def test_decision_validator_rejects_forged_match_provenance(self):
@@ -327,7 +327,7 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
         changed = replace(original, token_occurrences=tuple(tokens))
         mismatch = run_match(changed, bundle)
         result = self.policy.evaluate(changed, mismatch, bundle)
-        forged_attempt = replace(mismatch.attempts[0], outcome=MatchOutcome.MATCHED)
+        forged_attempt = replace(mismatch.attempts[0], outcome=MatchOutcome.MATCHED, reason_code="EXACT_SIGNATURE_MATCH")
         forged_match = replace(mismatch, attempts=(forged_attempt,))
         with self.assertRaisesRegex(DecisionValidationError, "MATCHED attempt does not prove"):
             self.validator.validate(result, changed, forged_match, bundle)
