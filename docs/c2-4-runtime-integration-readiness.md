@@ -25,7 +25,7 @@ C2.5 (isolated adapter prototype) and C3 (Game integration) are separate future 
 The following facts were inspected on the S5.3 branch:
 
 1. `GamePlayFlow.submit(play)` is already an explicit submit action. It calls `GameSession.check_completion()`, `SentenceReconstructor.reconstruct()`, builds C1 `EvaluationInput`, and calls C1 `LanguageEvaluationEngine.evaluate()`. It does **not** call S5.3 `RuntimeOrchestrator`.
-2. `GamePlayState` is a frozen dataclass holding Scenario, GameSession, optional progress, reconstruction, and C1 evaluation. Selection/removal/reorder/clear return new state and clear previous reconstruction/evaluation.
+2. `GamePlayState` is a frozen dataclass holding Scenario, GameSession, optional progress, reconstruction, and C1 evaluation. Selection/removal/reorder/clear return new state and clear previous reconstruction/evaluation. However, `GameScenario` is only shallowly frozen: its `data` field is a nested mutable dict/list structure. The future adapter must capture a canonical deep copy at Submit and must not treat the frozen wrapper as deep immutability.
 3. `GameSession` is frozen and stores ordered `SelectedTile` records, a tile bank, required token/particle-slot IDs, and a construction status. It has no implemented S5 snapshot operation.
 4. `GameSession.check_completion()` determines whether required token IDs and required particle slots are present. It does not establish S5 `StructuralOutcome.VALID`.
 5. `SentenceReconstructor` preserves selected tile IDs, token IDs, particle assignments, surface text, warnings, and applied punctuation-rule IDs. Its legacy `token_sequence` does not carry occurrence IDs.
@@ -62,7 +62,7 @@ Responsibilities:
 | S5.3 runtime | Match versioned evidence, apply policy, validate decision, serialize result | Read/mutate live GameSession or UI |
 | Result consumer | Translate RuntimeExecution into display-safe state | Re-grade, reinterpret, or upgrade statuses |
 
-The adapter must be a pure boundary over a frozen input view. The runtime receives only a completed immutable snapshot; no GameSession, tile bank, callback, or mutable collection reference may cross the boundary.
+The adapter must be a pure boundary over a captured input view. Frozen GameSession/SelectedTile values do not make the nested Scenario JSON immutable. The adapter must deep-copy and canonicalize Scenario data once at Submit. The runtime receives only a completed immutable snapshot; no GameSession, tile bank, callback, or mutable collection reference may cross the boundary.
 
 ## 4. Mode semantics: keep two axes separate
 
@@ -88,7 +88,7 @@ Only an explicit user Submit action may request language evaluation. Tile select
 
 At the Submit boundary:
 
-1. Capture one immutable view of the current GamePlayState, Scenario, selected tiles, tile bank identity, play mode, and relevant scope metadata.
+1. Capture one immutable view of the current GamePlayState, selected tiles, tile bank identity, and play mode. Deep-copy `GameScenario.to_dict()` into canonical JSON data and compute its digest; use that same captured copy for reconstruction, validation, and scope-registry checks.
 2. Do not mutate the captured state.
 3. Compute construction completeness separately from structural validity.
 4. Build and validate all occurrence, particle-host, punctuation, context, and intent references.
