@@ -55,7 +55,9 @@ Vertical Slice ต้องพิสูจน์วงจรตั้งแต�
 - การเก็บ Token ต้องบันทึก Acquisition Order แยกจาก Construction Order
 - การขยายขนาด Grid ในอนาคตต้องไม่เปลี่ยน semantics ของการเก็บคำและการสร้างประโยค
 
-**ยังไม่กำหนดในเอกสารนี้:** มุมกล้อง/Projection, การเคลื่อนที่แบบ 4 ทิศหรือ 8 ทิศ, ความเร็ว Animation, และรายละเอียด Sprite Sheet ต้องกำหนดในรอบ Interaction/Presentation Design ก่อน implementation
+**มุมกล้องที่ยืนยันแล้ว:** Top-down — มอง Board จากด้านบนในลักษณะเกม RPG 8-bit เดินบนแผนที่ ให้เห็นตำแหน่ง Cell และเส้นทางของตัวละคร/Word Token ชัดเจน โดยไม่ใช้มุมมอง Isometric เป็นค่าเริ่มต้น
+
+**ยังไม่กำหนด:** การเคลื่อนที่แบบ 4 ทิศหรือ 8 ทิศ, ความเร็ว Animation, และรายละเอียด Sprite Sheet ต้องกำหนดในรอบ Interaction/Presentation Design ก่อน implementation
 
 ## 4. Character
 
@@ -64,7 +66,7 @@ Vertical Slice ต้องพิสูจน์วงจรตั้งแต�
 Animation State ขั้นต้นที่ควรรองรับ:
 
 - Idle
-- Walk — แยกทิศทางตามมุมมองที่เลือก
+- Walk — แยกทิศทางตามการเคลื่อนที่บนมุมมอง Top-down
 - Collect / Interact
 - Blocked / Turn (ถ้าจำเป็นต่อการสื่อสารการควบคุม)
 
@@ -219,20 +221,19 @@ Adaptive Hint ไม่ใช่เงื่อนไขบังคับขอ
 
 เรื่องต่อไปนี้ยังต้องตัดสินใจใน Interaction/Presentation Design และห้ามสมมติแทนผู้ใช้:
 
-1. มุมมองกล้อง/Projection ของ Board
-2. การเดิน 4 ทิศหรือ 8 ทิศ
-3. การเก็บ Token ด้วยการเดินทับ อยู่ติด หรือกด Interact
-4. Token เคลื่อนเข้ามาจากขอบด้านใดบ้างและใช้เส้นทางแบบใด
-5. Token เคลื่อนทีละ Cell หรือมีการเลื่อนแบบต่อเนื่องระหว่าง Cell
-6. จำนวน Token ต่อ Wave และช่วงเวลาระหว่าง Token
-7. Timer, Resource และบทลงโทษที่เหมาะสม
-8. รูปแบบการแสดง Inventory และ Construction Workspace ในหน้าจอเดียวกันหรือแยกส่วน
+1. การเดิน 4 ทิศหรือ 8 ทิศ
+2. การเก็บ Token ด้วยการเดินทับ อยู่ติด หรือกด Interact
+3. Token เคลื่อนเข้ามาจากขอบด้านใดบ้างและใช้เส้นทางแบบใด
+4. Token เคลื่อนทีละ Cell หรือมีการเลื่อนแบบต่อเนื่องระหว่าง Cell
+5. จำนวน Token ต่อ Wave และช่วงเวลาระหว่าง Token
+6. Timer, Resource และบทลงโทษที่เหมาะสม
+7. รูปแบบการแสดง Inventory และ Construction Workspace ในหน้าจอเดียวกันหรือแยกส่วน
 
 การตัดสินใจเหล่านี้ต้องประเมินทั้งความเข้าใจง่าย ความยุติธรรมของ Challenge และผลต่อการตัดสินใจทางภาษา
 
 ## 13. ลำดับการทำงาน
 
-1. ปิดการออกแบบ Interaction/Presentation Decisions ที่จำเป็น โดยยึด Board 5×5 และ 2D/8-bit เป็นข้อกำหนดที่ยืนยันแล้ว
+1. ปิดการออกแบบ Interaction/Presentation Decisions ที่ยังเปิดอยู่ โดยยึด Board 5×5, 2D/8-bit และมุมมอง Top-down เป็นข้อกำหนดที่ยืนยันแล้ว
 2. ตรวจ B1 Developer-owned Challenge Secrecy Gate แยกต่างหากก่อนประกาศความพร้อม
 3. ทำ First Playable Prototype แยกจาก Streamlit Test Lab หลังได้รับอนุมัติ implementation
 4. เชื่อม Game Domain เดิมโดยไม่เปลี่ยน contracts ที่ได้รับการยืนยัน
