@@ -3,6 +3,8 @@ import json
 import unittest
 from pathlib import Path
 
+from jsonschema import Draft202012Validator
+
 from scripts.validate_variation_corpus import validate_corpus
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +20,10 @@ class VariationCorpusS2Tests(unittest.TestCase):
 
     def test_semantic_and_referential_integrity(self):
         self.assertEqual(validate_corpus(self.data), [])
+
+    def test_json_schema_validates_the_actual_corpus(self):
+        Draft202012Validator.check_schema(self.schema)
+        Draft202012Validator(self.schema).validate(self.data)
 
     def test_schema_declares_every_required_property(self):
         def walk(node, where="$"):
