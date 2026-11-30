@@ -209,7 +209,7 @@ class S5RuntimeOrchestrationTests(unittest.TestCase):
         self.assertTrue(payload.startswith("{") and payload.endswith("}"))
 
     def test_decision_validator_is_run_after_policy_evaluation(self):
-        class RejectingValidator:
+        class RejectingValidator(DecisionValidator):
             def validate(self, result, snapshot, match_result=None, bundle=None):
                 raise RuntimeError("independent runtime validation invoked")
 
