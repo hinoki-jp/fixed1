@@ -423,6 +423,13 @@ class S5ContractTests(unittest.TestCase):
                 "scenario-a", invalid, self.not_evaluated_decisions(DecisionReasonCodeV2.SUBMISSION_INCOMPLETE),
                 "snapshot-digest", None, None, None, "not_run", "not_run"
             )
+        bundle = self.bundle()
+        with self.assertRaisesRegex(S5ContractError, "invalid structure cannot carry"):
+            EvaluationDecisionV2(
+                "scenario-a", invalid, self.not_evaluated_decisions(DecisionReasonCodeV2.STRUCTURE_INVALID),
+                "snapshot-digest", bundle.bundle_id, bundle.digest, bundle.bundle_version,
+                "policy-v1", bundle.matcher_version
+            )
 
     def test_complete_but_unvalidated_structure_is_not_language_evaluated(self):
         unvalidated = ConstructionAssessment(
@@ -453,6 +460,13 @@ class S5ContractTests(unittest.TestCase):
             "snapshot-digest", None, None, None, "not_run", "not_run"
         )
         self.assertTrue(all(x.status is DecisionStatus.NOT_EVALUATED for x in result.dimensions.values()))
+        bundle = self.bundle()
+        with self.assertRaisesRegex(S5ContractError, "incomplete construction cannot carry"):
+            EvaluationDecisionV2(
+                "scenario-a", partial, self.not_evaluated_decisions(DecisionReasonCodeV2.SUBMISSION_INCOMPLETE),
+                "snapshot-digest", bundle.bundle_id, bundle.digest, bundle.bundle_version,
+                "not_run", "not_run"
+            )
 
     def test_complete_unverified_submission_remains_complete_and_unverified(self):
         bundle = self.bundle()
