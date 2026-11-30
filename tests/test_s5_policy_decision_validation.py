@@ -440,53 +440,47 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
                         DecisionReasonCodeV2.CONTEXT_SCOPE_INCOMPLETE,
                     )
 
-    def test_context_and_intent_scope_mismatches_are_distinguished(self):
+    def test_context_and_intent_scope_mismatches_are_blocked_before_policy_candidates(self):
         cases = (
-            (
-                make_record("ev-wrong-context", {"grammar": "good"}, context_scope=("other-context",)),
-                EvidenceExclusionReason.OUT_OF_CONTEXT_SCOPE,
-            ),
-            (
-                make_record("ev-wrong-intent", {"grammar": "good"}, intent_scope=("other-intent",)),
-                EvidenceExclusionReason.OUT_OF_INTENT_SCOPE,
-            ),
-            (
-                make_record(
-                    "ev-wrong-both-scopes", {"grammar": "good"},
-                    context_scope=("other-context",), intent_scope=("other-intent",),
-                ),
-                EvidenceExclusionReason.OUT_OF_CONTEXT_SCOPE,
+            make_record("ev-wrong-context", {"grammar": "good"}, context_scope=("other-context",)),
+            make_record("ev-wrong-intent", {"grammar": "good"}, intent_scope=("other-intent",)),
+            make_record(
+                "ev-wrong-both-scopes", {"grammar": "good"},
+                context_scope=("other-context",), intent_scope=("other-intent",),
             ),
         )
-        for record, expected_reason in cases:
+        for record in cases:
             with self.subTest(evidence_id=record.evidence_id):
-                result, _, _, _ = self.evaluate(records=(record,))
+                snapshot = make_snapshot()
+                bundle = make_bundle(snapshot, (record,))
+                match_result = run_match(snapshot, bundle)
+                self.assertEqual(match_result.attempts[0].outcome, MatchOutcome.SCOPE_MISMATCH)
+                self.assertEqual(match_result.matched_evidence_ids, ())
+                result = self.policy.evaluate(snapshot, match_result, bundle)
+                self.validator.validate(result, snapshot, match_result, bundle)
                 decision = result.decision.dimensions["grammar"]
                 self.assertEqual(decision.status, DecisionStatus.UNVERIFIED)
-                self.assertEqual(
-                    result.trace.dimensions[0].excluded_evidence[0].reason,
-                    expected_reason,
-                )
+                self.assertEqual(decision.reason_code, DecisionReasonCodeV2.NO_APPLICABLE_EVIDENCE)
+                self.assertEqual(result.trace.dimensions[0].matched_candidate_ids, ())
 
     def test_exclusion_reason_precedence_is_stable_for_multiple_issues(self):
         records = (
             make_record(
                 "ev-dimension-first", {"meaning": "good"}, dimensions=("meaning",),
-                context_scope=("other-context",), intent_scope=("other-intent",),
-                review_status=ReviewStatus.DRAFT,
-            ),
-            make_record(
-                "ev-context-first", {"grammar": "good"},
-                context_scope=("other-context",), intent_scope=("other-intent",),
-                review_status=ReviewStatus.DRAFT,
-            ),
-            make_record(
-                "ev-intent-first", {"grammar": "good"},
-                intent_scope=("other-intent",), review_status=ReviewStatus.DRAFT,
+                review_status=ReviewStatus.DRAFT, evidence_status=EvidenceStatus.UNVERIFIED,
             ),
             make_record(
                 "ev-review-first", {"grammar": "good"},
                 review_status=ReviewStatus.DRAFT, evidence_status=EvidenceStatus.UNVERIFIED,
+            ),
+            make_record(
+                "ev-verification-first", {"grammar": "good"},
+                evidence_status=EvidenceStatus.UNVERIFIED,
+                evidence_type=EvidenceType.UNVERIFIED_CANDIDATE,
+            ),
+            make_record(
+                "ev-candidate-type", {"grammar": "good"},
+                evidence_type=EvidenceType.UNVERIFIED_CANDIDATE,
             ),
         )
         result, _, _, _ = self.evaluate(records=records)
@@ -495,13 +489,13 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
             for item in result.trace.dimensions[0].excluded_evidence
         }
         self.assertEqual(reasons["ev-dimension-first"], EvidenceExclusionReason.OUT_OF_DIMENSION_SCOPE)
-        self.assertEqual(reasons["ev-context-first"], EvidenceExclusionReason.OUT_OF_CONTEXT_SCOPE)
-        self.assertEqual(reasons["ev-intent-first"], EvidenceExclusionReason.OUT_OF_INTENT_SCOPE)
         self.assertEqual(reasons["ev-review-first"], EvidenceExclusionReason.REVIEW_NOT_APPROVED)
+        self.assertEqual(reasons["ev-verification-first"], EvidenceExclusionReason.EVIDENCE_NOT_VERIFIED)
+        self.assertEqual(reasons["ev-candidate-type"], EvidenceExclusionReason.UNVERIFIED_CANDIDATE_TYPE)
 
-    def test_validator_rejects_forged_exclusion_reason_for_wrong_scope(self):
+    def test_validator_rejects_forged_exclusion_reason(self):
         result, snapshot, match_result, bundle = self.evaluate(records=(
-            make_record("ev-wrong-context-forged", {"grammar": "good"}, context_scope=("other-context",)),
+            make_record("ev-draft-forged", {"grammar": "good"}, review_status=ReviewStatus.DRAFT),
         ))
         original = result.trace.dimensions[0]
         forged_exclusion = replace(
