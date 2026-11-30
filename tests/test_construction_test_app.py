@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
 
 from construction_test_app import (
@@ -82,13 +83,10 @@ class ConstructionTestAppTests(unittest.TestCase):
         self.assertFalse(set(progress.missing_particle_slot_ids) & set(labels))
 
     def test_particle_slot_choices_do_not_expose_internal_ids(self):
-        scenario = next(x for x in self.scenarios if x.data["particle_slots"])
-        play = self.flow.start(scenario.scenario_id, "challenge")
-        tile = next(x for x in play.session.tile_bank.tiles
-                    if x.kind == "particle" and len(x.slot_ids) > 1)
+        tile = SimpleNamespace(slot_ids=("internal_slot_a", "internal_slot_b"))
         options = particle_slot_options(tile)
         self.assertEqual(tuple(options.values()), tile.slot_ids)
-        self.assertTrue(all(label.startswith("ตัวเลือก ") for label in options))
+        self.assertEqual(tuple(options), ("ตัวเลือก 1", "ตัวเลือก 2"))
         self.assertFalse(set(options) & set(tile.slot_ids))
 
     def test_preview_fails_closed_for_ambiguous_or_orphan_particle(self):
