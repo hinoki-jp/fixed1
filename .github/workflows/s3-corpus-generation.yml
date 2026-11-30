@@ -16,9 +16,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install development validation dependency
+        run: python -m pip install -r requirements-dev.txt
       - name: Run S2 structural validator
         run: python scripts/validate_variation_corpus.py
-      - name: Run S3 generator
+      - name: Run S2 regression tests
+        run: python -m unittest discover -s tests -p "test_variation_corpus_s2.py"
+      - name: Run S3 generator and materialize output
         run: python scripts/generate_variation_corpus.py
       - name: Run S3 focused tests
         run: python -m unittest discover -s tests -p "test_variation_corpus_s3.py"
+      - name: Verify generated artifact exists
+        run: test -s build/variation_corpus/pilot_v1_1.generated.json
