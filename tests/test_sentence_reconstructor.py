@@ -1,6 +1,7 @@
 import random
 import unittest
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 
 from src.game.construction_state import ConstructionStatus
@@ -303,6 +304,36 @@ class SentenceReconstructorTests(unittest.TestCase):
                     result = self.reconstructor.reconstruct(session, scenario)
                     self.assertFalse(result.is_empty)
                     self.assertTrue(result.surface_text)
+
+
+    def test_duplicate_token_occurrence_keeps_particle_unresolved_instead_of_reusing_first_host(self):
+        scenario_data = self.by_id["n5_going_somewhere"].to_dict()
+        scenario_data["punctuation_rules"].append({
+            "rule_id": "ambiguous_school_period",
+            "after_token_id": "school",
+            "text": "。",
+        })
+        scenario = GameScenario.from_dict(scenario_data)
+        bank = self.new_session(scenario, "challenge").tile_bank
+        school = next(t for t in bank.tiles if t.kind == "vocabulary" and t.token_id == "school")
+        duplicate = replace(school, tile_id=school.tile_id + "::duplicate-occurrence")
+        bank = replace(bank, tiles=bank.tiles + (duplicate,))
+        session = GameSession.start(scenario, bank)
+        particle = next(t for t in bank.tiles if t.kind == "particle" and t.token_id == "school"
+                        and any(c.slot_id == "destination_particle" and c.particle == "に"
+                                for c in t.particle_choices))
+        session = (session.select_tile(school.tile_id)
+                   .select_tile(duplicate.tile_id)
+                   .select_tile(particle.tile_id, slot_id="destination_particle"))
+
+        result = self.reconstructor.reconstruct(session, scenario)
+
+        self.assertEqual(result.surface_text, "学校学校に")
+        self.assertTrue(any("ambiguous" in warning.lower() for warning in result.warnings), result.warnings)
+        self.assertNotIn("ambiguous_school_period", result.applied_punctuation_rule_ids)
+        self.assertTrue(any("ambiguous Token occurrence" in warning for warning in result.warnings),
+                        result.warnings)
+        self.assertNotEqual(result.surface_text, "学校に学校に")
 
 
 if __name__ == "__main__":
