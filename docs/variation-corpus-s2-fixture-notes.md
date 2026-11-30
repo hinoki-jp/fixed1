@@ -53,7 +53,7 @@ The preparation-time checks and the S2 semantic validator distinguish resolved a
 ## Validation responsibilities
 - JSON Schema validates declared object properties, required fields, types, nullability, enumerated values, array bounds, and closed-object boundaries.
 - The semantic validator checks referential integrity and invariants that require comparing multiple records or fields; these checks are intentionally not forced into JSON Schema.
-- The semantic validator can be run with `python scripts/validate_variation_corpus.py`; focused regression tests can be run with `python -m unittest tests.test_variation_corpus_s2`.
+- The semantic validator can be run with `python scripts/validate_variation_corpus.py`; focused regression tests can be run with `python -m unittest discover -s tests -p 'test_variation_corpus_s2.py'`.
 - Passing these checks does not approve linguistic outcomes, evidence, player-facing use, or S3.
 
 ## Not included
