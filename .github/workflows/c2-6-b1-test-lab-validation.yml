@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   b1-test-lab:
-    name: B1 Test Lab and Full Repository Tests (Python 3.12)
+    name: B1 Test Lab and Full Repository Tests (Python 3.14.6)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -26,22 +26,22 @@ jobs:
     steps:
       - name: Check out exact commit
         uses: actions/checkout@v4
-      - name: Set up Python
+      - name: Set up Python 3.14.6
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14.6"
           cache: pip
           cache-dependency-path: requirements.txt
       - name: Install application dependencies
         run: |
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install streamlit pandas
-      - name: Install pinned Japanese NLP stack
+      - name: Install user-confirmed pinned Japanese NLP stack
         run: |
-          python -m pip install "spacy==3.8.18"
+          python -m pip install --only-binary=:all: "spacy==3.8.18"
           python -m pip install \
-            "sudachipy==0.6.11" \
-            "sudachidict_core==20260723" \
+            "SudachiPy==0.6.11" \
+            "SudachiDict-core==20260723" \
             "ginza==5.3.1" \
             "ja_ginza==5.3.0"
       - name: Verify dependency consistency and model
@@ -61,6 +61,7 @@ jobs:
                   raise SystemExit(f"{package}: expected {wanted}, got {actual}")
           nlp = spacy.load("ja_ginza")
           print("Loaded ja_ginza", nlp.meta.get("version"))
+          print([(token.text, token.pos_) for token in nlp("私は学校へ行きます。")])
           PY
       - name: Compile Test Lab modules
         run: python -m py_compile construction_test_app.py tests/test_construction_test_app.py
