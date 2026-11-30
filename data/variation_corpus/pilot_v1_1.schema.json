@@ -52,6 +52,9 @@
         },
         "supplemental_tile_fixtures": {
           "const": 6
+        },
+        "supplemental_tile_fixture_instances": {
+          "const": 12
         }
       }
     },
@@ -109,7 +112,37 @@
     "tile_integrity_fixtures": {
       "type": "array",
       "minItems": 6,
-      "maxItems": 6
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": [
+          "fixture_id",
+          "condition",
+          "modes",
+          "mode_instances",
+          "expected"
+        ],
+        "properties": {
+          "mode_instances": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "fixture_instance_id",
+                "tile_mode",
+                "surface_text",
+                "token_occurrences",
+                "particle_assignments",
+                "punctuation",
+                "sentence_segments",
+                "surface_order",
+                "tile_groups"
+              ]
+            }
+          }
+        }
+      }
     },
     "safety_contract": {
       "type": "object",
