@@ -87,6 +87,11 @@ def preview_is_safe(result: ReconstructionResult) -> bool:
     return not any(fragment in warning for warning in result.warnings for fragment in unsafe)
 
 
+def particle_slot_options(tile: Any) -> dict[str, str]:
+    """Map opaque internal slot IDs to harmless player-facing option labels."""
+    return {f"ตัวเลือก {index + 1}": slot_id for index, slot_id in enumerate(tile.slot_ids)}
+
+
 def perform_action(action, report_error) -> tuple[bool, Any | None]:
     try:
         return True, action()
@@ -236,10 +241,12 @@ def main() -> None:
             column = columns[offset]
             slot_id = None
             if tile.kind == "particle" and len(tile.slot_ids) > 1:
-                slot_id = column.selectbox(
-                    f"กำหนด Slot สำหรับ {tile.display_text}", options=tile.slot_ids,
+                slot_options = particle_slot_options(tile)
+                selected_label = column.selectbox(
+                    f"กำหนด Slot สำหรับ {tile.display_text}", options=tuple(slot_options),
                     key=f"c26-b1-slot-{tile.tile_id}",
                 )
+                slot_id = slot_options[selected_label]
             if column.button(tile.display_text, key=f"c26-b1-select-{tile.tile_id}", use_container_width=True):
                 ok, updated = perform_action(
                     lambda: flow.select_tile(play, tile.tile_id, slot_id=slot_id), st.warning
