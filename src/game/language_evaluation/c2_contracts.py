@@ -151,12 +151,14 @@ class ConstructionAssessment:
 class LegacyConstructionMapping:
     assessment: ConstructionAssessment
     source_state_code: str
+    source_dataset_version: str
     source_trust: SourceTrust
 
     def __post_init__(self) -> None:
         if not isinstance(self.assessment, ConstructionAssessment):
             raise S5ContractError("assessment must be a ConstructionAssessment")
         _required_text(self.source_state_code, "source_state_code")
+        _required_text(self.source_dataset_version, "source_dataset_version")
         object.__setattr__(self, "source_trust", _enum_value(
             self.source_trust, SourceTrust, "source trust"
         ))
@@ -175,7 +177,7 @@ def map_legacy_construction_state(source_state: str, dataset_version: str) -> Le
     if source_state not in mapping:
         raise S5ContractError(f"unsupported legacy construction state: {source_state!r}")
     return LegacyConstructionMapping(
-        mapping[source_state], source_state, SourceTrust.TEST_ONLY_UNVERIFIED
+        mapping[source_state], source_state, dataset_version, SourceTrust.TEST_ONLY_UNVERIFIED
     )
 
 
@@ -301,6 +303,7 @@ class SubmissionSnapshot:
     intent_completeness: ProfileCompleteness = ProfileCompleteness.NOT_DEFINED
     source_trust: SourceTrust = SourceTrust.LIVE_SUBMISSION
     source_state_code: str | None = None
+    source_dataset_version: str | None = None
     contract_version: str = "submission-snapshot-v1"
 
     def __post_init__(self) -> None:
@@ -328,8 +331,12 @@ class SubmissionSnapshot:
                 raise S5ContractError("complete intent profile requires ID and version")
         if self.source_trust is SourceTrust.TEST_ONLY_UNVERIFIED:
             _required_text(self.source_state_code, "source_state_code")
-        elif self.source_state_code is not None:
-            _required_text(self.source_state_code, "source_state_code")
+            _required_text(self.source_dataset_version, "source_dataset_version")
+        else:
+            if self.source_state_code is not None:
+                _required_text(self.source_state_code, "source_state_code")
+            if self.source_dataset_version is not None:
+                _required_text(self.source_dataset_version, "source_dataset_version")
         _required_text(self.contract_version, "contract_version")
 
         occurrences = _tuple_of(self.token_occurrences, TokenOccurrence, "token_occurrences")
@@ -439,6 +446,7 @@ class SubmissionSnapshot:
             "intent_completeness": self.intent_completeness.value,
             "source_trust": self.source_trust.value,
             "source_state_code": self.source_state_code,
+            "source_dataset_version": self.source_dataset_version,
             "contract_version": self.contract_version,
         }
 
@@ -592,8 +600,8 @@ class DimensionDecisionV2:
         object.__setattr__(self, "reason_code", _enum_value(
             self.reason_code, DecisionReasonCodeV2, "decision reason code"
         ))
-        evidence_ids = tuple(self.evidence_ids)
-        feedback_ids = tuple(self.feedback_ids)
+        evidence_ids = tuple(sorted(self.evidence_ids))
+        feedback_ids = tuple(sorted(self.feedback_ids))
         for field, values in (("evidence_ids", evidence_ids), ("feedback_ids", feedback_ids)):
             if any(not isinstance(item, str) or not item.strip() for item in values):
                 raise S5ContractError(f"{field} must contain non-empty strings")
