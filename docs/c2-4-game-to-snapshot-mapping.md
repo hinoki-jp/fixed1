@@ -1,0 +1,256 @@
+# Phase C2.4 — Game-to-Snapshot Mapping Contract
+
+**Status:** Design-only; no adapter implementation  
+**Related:** `c2-4-runtime-integration-readiness.md`, S5.0 `c2_contracts.py`, S5.1 `submission_matcher.py`
+
+## 1. Mapping principles
+
+The adapter converts one immutable, explicit Submit-time view of Game data into one S5.0 `SubmissionSnapshot`.
+
+It must preserve player choices and traceability. It must not:
+
+- infer or repair a Japanese sentence;
+- infer particle hosts from text similarity;
+- deduplicate repeated tokens or particle choices;
+- infer context/intent IDs or profile versions;
+- treat a complete requirement checklist as structural validation;
+- change the source GameSession or SentenceReconstructor behavior.
+
+The adapter must be deterministic: the same frozen Game input and the same versioned mapping metadata produce the same snapshot fields and digest.
+
+## 2. Source objects inspected
+
+Current source objects:
+
+- `GamePlayState`: Scenario, GameSession, optional progress, ReconstructionResult, and C1 EvaluationResult.
+- `GameSession`: scenario_id, `mode` (`challenge` / `guided`), tile bank, completion requirements, valid particle slot IDs, ordered `SelectedTile` values, construction status, and last progress.
+- `SelectedTile`: tile_id, display_text, kind, token_id, slot_ids, assigned_slot_ids, particle_choices.
+- `ParticleChoice`: slot_id and particle.
+- `ReconstructionResult`: scenario_id, mode, selected_tile_ids, surface_text, token_sequence, particle_assignments, is_empty, warnings, and applied_punctuation_rule_ids.
+- `GameScenario`: strict Scenario Schema v1, including context, communicative_intent, vocabulary, particle_slots, punctuation_rules, challenge/guided blueprints, and review/evaluation metadata.
+
+The adapter must treat these source values as input facts, not as S5 judgments.
+
+## 3. Field mapping table
+
+| S5.0 field | Source / mapping | Required rule |
+|---|---|---|
+| `scenario_id` | `GamePlayState.scenario.scenario_id` and `GameSession.scenario_id` | Both must be identical; mismatch is an adapter/structure error |
+| `tile_mode` | Explicit mapping from play mode and actual tile representation | Challenge → SEPARATE; Guided → ATTACHED for the currently inspected composer only |
+| `surface_text` | `SentenceReconstructor.reconstruct(...).surface_text` | Preserve exact text; do not normalize or rewrite |
+| `construction.state` | selected tiles + completion requirements | EMPTY / PARTIAL / COMPLETE mapping below |
+| `construction.structural_outcome` | New adapter structural validation | Never inferred from Game completion status |
+| `construction.issue_codes` | Stable adapter validation codes | Required for INVALID_STRUCTURE; otherwise empty |
+| `token_occurrences` | Selected tile instances projected into final reconstructed surface order | Unique occurrence ID and contiguous sequence index for every lexical and particle occurrence |
+| `particle_assignments` | Explicit `ParticleChoice` values plus exact host tile occurrence | Every assignment resolves to one particle occurrence and one lexical host occurrence |
+| `punctuation` | Explicit Scenario `punctuation_rules` actually applied by reconstruction | Preserve rule ID, exact mark, boundary index, and stable ordinal |
+| `context_id` / `intent_id` | Explicit scope registry | Never derive from descriptive text |
+| profile versions/completeness | Explicit scope registry | COMPLETE requires ID + version; missing registry is NOT_DEFINED/INCOMPLETE |
+| `source_trust` | Live Game Submit | LIVE_SUBMISSION; S4 and synthetic data remain test-only |
+| `contract_version` | Adapter constant | Versioned independently; no implicit mutation of S5.0 |
+
+The source `ReconstructionResult.token_sequence` is a sequence of token IDs without occurrence IDs. It is useful for traceability but is not sufficient as the S5.0 `token_occurrences` array.
+
+## 4. Construction-state mapping
+
+The adapter must inspect the selected tiles and the current `CompletionRequirements` without relying only on `GameSession.construction_status`.
+
+1. No selected tile instances → `EMPTY / NOT_EVALUATED`.
+2. At least one selected tile, but any required token or required particle slot is absent → `PARTIAL / NOT_EVALUATED`.
+3. All required token and particle-slot requirements are present → candidate `COMPLETE`; structural validation still runs.
+4. Structural validation failure → `INVALID_STRUCTURE / INVALID` with one or more stable issue codes, regardless of requirement completeness.
+5. Requirements complete and all structural checks pass → `COMPLETE / VALID`.
+
+The current `GameSession.check_completion()` returns PARTIAL for an empty attempt. The adapter must explicitly map an empty selected-tile sequence to S5 EMPTY, consistent with the current `GamePlayFlow.submit()` special case.
+
+The `BUILDING` state is a live editing state, not a Submit-time result. C2.4's Submit contract maps a non-empty incomplete attempt to PARTIAL. No S5 evaluation is invoked before explicit Submit.
+
+## 5. Play-mode to TileMode mapping
+
+Current implementation evidence:
+
+- Challenge composition creates separate `vocabulary` and `particle` tiles. Particle tiles carry explicit slot choices and reference a token_id.
+- Guided composition creates `guided` tiles whose display text includes the selected particle(s), and whose `particle_choices` preserve the selected slots.
+
+Therefore the adapter mapping for the current composer is:
+
+- `challenge` → `TileMode.SEPARATE`
+- `guided` → `TileMode.ATTACHED`
+
+Keep `play_mode` as separate trace metadata. Do not rename `challenge/guided` to `ATTACHED/SEPARATE`, and do not assume the mapping remains valid if the composer/UI changes. The actual selected tile representation must be checked against the declared mode.
+
+## 6. Occurrence identity algorithm
+
+### 6.1 Lexical occurrences
+
+For each selected non-particle tile:
+
+- retain its exact `tile_id`, `token_id`, `kind`, and `display_text` in adapter trace;
+- create one lexical `TokenOccurrence` with a deterministic ID derived from the canonical tuple `["game-tile-occurrence-v1", tile_id, "lexical"]`;
+- set `text` to the exact lexical display text defined by the Scenario/tile;
+- set `lexical_key` to the stable Scenario `token_id` (not a normalized text guess);
+- assign `sequence_index` only after the final reconstructed occurrence order is established.
+
+The adapter must not collapse two tile instances because their text or token_id matches.
+
+### 6.2 Particle occurrences
+
+Each explicit `ParticleChoice` becomes one particle occurrence:
+
+- derive its deterministic occurrence ID from the canonical tuple `["game-tile-occurrence-v1", source_tile_id, "particle", slot_id]`;
+- use the exact particle string as `text`;
+- use the explicit `slot_id` as the particle's stable `lexical_key`;
+- retain the originating tile ID and slot ID in trace;
+- assign a unique sequence index in final surface order.
+
+A Challenge particle tile may explicitly contain more than one `ParticleChoice` because one displayed particle tile can be linked to multiple slots. Each slot choice is a distinct particle occurrence, even when the displayed particle string is identical. Do not reuse one occurrence ID for multiple slots.
+
+For Guided, each `guided` tile's particle choices become particle occurrences associated with the lexical occurrence from that same tile.
+
+### 6.3 Final occurrence order
+
+The S5 occurrence sequence must represent the exact reconstructed surface order, not raw selection order.
+
+- Preserve the player's original selected tile order separately in adapter trace.
+- For Challenge, place each explicitly assigned particle occurrence immediately after its uniquely resolved lexical host, following the order of its explicit choices/selected source tiles.
+- For Guided, place the lexical occurrence followed by its explicit attached particle occurrences in the exact order represented by the tile's `particle_choices` and display text.
+- Validate that concatenating the ordered occurrence texts and punctuation boundaries reproduces the reconstruction surface exactly.
+- If exact order cannot be established from structured fields, reject the mapping. Do not parse Japanese surface text to guess token boundaries.
+
+## 7. Particle-host resolution
+
+### Challenge
+
+A separate particle tile's `token_id` identifies the lexical token it was composed for. At Submit, the adapter must find exactly one selected lexical tile instance with that token_id.
+
+- Zero matching lexical occurrences → INVALID_STRUCTURE (`PARTICLE_HOST_MISSING`).
+- More than one matching lexical occurrence → INVALID_STRUCTURE (`PARTICLE_HOST_AMBIGUOUS`).
+- Exactly one matching lexical occurrence → map the particle occurrence to that lexical occurrence ID.
+
+This deliberately differs from the current SentenceReconstructor's first-match behavior. The adapter must not inherit its fallback when occurrence identity is ambiguous.
+
+### Guided
+
+A selected `guided` tile carries its own token_id and particle choices. Each particle choice is hosted by the lexical occurrence generated from that same tile. If more than one selected Guided tile produces the same lexical token_id or duplicate particle slot assignment, the submission is structurally ambiguous and must fail closed.
+
+### Global invariants
+
+- Every particle occurrence is referenced by exactly one `ParticleHostAssignment`.
+- Every particle assignment references an existing particle occurrence and an existing lexical host occurrence.
+- Slot IDs are unique across particle assignments in one snapshot.
+- Particle occurrence IDs are unique.
+- A particle may never host itself.
+- A particle host must be lexical.
+- No automatic reassignment, slot substitution, or repair is permitted.
+
+## 8. Structural validation rules
+
+The future adapter validator must check at least:
+
+1. Scenario ID equality across Scenario, GameSession, tile bank, and reconstruction.
+2. Tile bank IDs are unique; every selected tile ID exists in the bank and appears at most once.
+3. Every selected tile kind is valid for the current play mode.
+4. Every selected tile token_id exists in the Scenario vocabulary.
+5. Every selected particle choice references a valid slot and an allowed particle for that slot.
+6. Challenge particle tile links agree with the tile bank and Scenario slot definitions.
+7. Every required token and particle slot is represented before declaring COMPLETE.
+8. Every particle host resolves uniquely to one lexical occurrence.
+9. No duplicate particle slot or particle occurrence is present.
+10. Guided tiles do not create duplicate lexical occurrences or conflicting slot choices.
+11. Punctuation rule IDs are unique and each applied rule references an existing token.
+12. Punctuation is placed at the explicit boundary after its host token and its attached particles; no punctuation is inferred when the Scenario has no rule.
+13. Ordered lexical/particle occurrences plus punctuation reproduce the exact reconstruction surface.
+14. No reconstruction warning that indicates ambiguous or orphaned structure is ignored.
+15. Context and intent scope metadata passes the explicit registry checks below.
+
+Stable structural issue codes should include, at minimum:
+
+- `SCENARIO_ID_MISMATCH`
+- `UNKNOWN_SELECTED_TILE`
+- `DUPLICATE_SELECTED_TILE`
+- `INVALID_TILE_KIND_FOR_MODE`
+- `UNKNOWN_TOKEN_REFERENCE`
+- `UNKNOWN_PARTICLE_SLOT`
+- `PARTICLE_NOT_ALLOWED_FOR_SLOT`
+- `PARTICLE_HOST_MISSING`
+- `PARTICLE_HOST_AMBIGUOUS`
+- `DUPLICATE_PARTICLE_SLOT`
+- `DUPLICATE_PARTICLE_OCCURRENCE`
+- `GUIDED_TOKEN_OCCURRENCE_AMBIGUOUS`
+- `PUNCTUATION_REFERENCE_INVALID`
+- `PUNCTUATION_BOUNDARY_INVALID`
+- `SURFACE_RECONSTRUCTION_MISMATCH`
+- `UNSUPPORTED_TILE_REPRESENTATION`
+
+These are design-level identifiers, not implemented constants. A future implementation must freeze and version the code set before exposing it to UI or persisted records.
+
+## 9. Punctuation mapping
+
+Scenario punctuation rules are explicit metadata. The adapter must not use SentenceValidator, GiNZA, or general language heuristics to infer punctuation.
+
+For each applied punctuation rule:
+
+- `punctuation_id` = exact `rule_id`;
+- `mark` = exact rule text;
+- `boundary_index` = number of occurrence items preceding the mark in the final S5 occurrence sequence;
+- `ordinal` = stable order among marks at the same boundary, following the Scenario rule order;
+- verify the rule's `after_token_id` maps to exactly one lexical occurrence.
+
+If no punctuation rule applies, the punctuation list is empty. A warning that no punctuation rules exist is not itself structural invalidity. A rule that cannot be attached unambiguously is invalid structure.
+
+## 10. Context / intent scope registry
+
+The current strict Scenario Schema v1 has:
+
+- `context.setting`, `context.description`, `context.participants`;
+- `communicative_intent.goal`, `required_information`, `optional_information`, `completion_criteria`.
+
+It does not have S5 context/intent profile IDs or profile versions. The adapter must not synthesize those values.
+
+A later additive scope registry must contain, at minimum:
+
+- `scenario_id`;
+- canonical digest of the exact Scenario `context` object;
+- canonical digest of the exact Scenario `communicative_intent` object;
+- explicit `context_id`, `context_profile_version`, and completeness;
+- explicit `intent_id`, `intent_profile_version`, and completeness;
+- registry schema/version and provenance.
+
+Rules:
+
+- A registry binding is usable only when both canonical digests match the current Scenario objects.
+- A COMPLETE context/intent profile requires non-empty ID and version.
+- Missing or mismatched binding is NOT_DEFINED/INCOMPLETE; it is never a wildcard.
+- Do not infer profile completeness from the presence of descriptive text.
+- Do not expose intent goal text to Challenge presentation before Submit.
+- Test-only fixtures may supply explicit synthetic profiles for boundary tests, but those profiles cannot become production Evidence.
+
+## 11. Source trust and dataset provenance
+
+A normal player Submit maps to `SourceTrust.LIVE_SUBMISSION`. The source is the live attempt, not an Evidence record.
+
+S4 Pilot rows must retain `TEST_ONLY_UNVERIFIED` and their legacy source metadata. Synthetic policy fixtures remain `SYNTHETIC_POLICY_TEST`. Neither may be relabelled LIVE_SUBMISSION to reach a production provider.
+
+The current production Evidence source registry is empty. This mapping document does not approve a source type or enable a production Evidence load.
+
+## 12. Traceability envelope
+
+The adapter should retain a deterministic trace envelope alongside the S5 snapshot, containing:
+
+- adapter contract/version;
+- scenario ID and Scenario schema version;
+- play mode and mapped TileMode;
+- selected tile IDs in original player order;
+- tile IDs and kinds used for each lexical/particle occurrence;
+- token_id and slot_id source references;
+- exact particle-host mapping;
+- applied punctuation rule IDs and resulting boundaries;
+- context/intent registry version and source digests;
+- structural issue codes (empty for valid snapshot);
+- resulting snapshot digest.
+
+This trace is diagnostic provenance, not a second evaluation result. It must not include hidden goal text in a Challenge-facing payload.
+
+## 13. Explicit non-goals
+
+This contract does not implement the adapter, change the reconstructor, modify GameSession, add occurrence fields to C1, change Scenario Schema v1, create a production scope registry, load evidence, or connect the UI. Those actions require later phase approval.
