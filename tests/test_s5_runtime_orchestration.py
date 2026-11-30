@@ -2,7 +2,7 @@ import unittest
 from dataclasses import replace
 
 from src.game.language_evaluation.c2_contracts import (
-    ConstructionAssessment, ConstructionState, SourceTrust, StructuralOutcome, S5ContractError,
+    ConstructionAssessment, ConstructionState, EvidenceBundle, SourceTrust, StructuralOutcome,
 )
 from src.game.language_evaluation.evidence_contracts import EvidenceCollection
 from src.game.language_evaluation.evaluation_models import DIMENSION_ORDER
@@ -80,7 +80,7 @@ class S5RuntimeOrchestrationTests(unittest.TestCase):
         self.assertEqual(execution.evidence_dataset_version, bundle.bundle_version)
         grammar = execution.evaluation.decision.dimensions["grammar"]
         self.assertEqual(grammar.status.value, "unverified")
-        self.assertEqual(grammar.reason_code.value, "evidence_unverified")
+        self.assertEqual(grammar.reason_code.value, "EVIDENCE_UNVERIFIED")
         self.assertEqual(grammar.evidence_ids, ())
         trace = execution.evaluation.trace.dimensions[0]
         self.assertEqual(trace.matched_candidate_ids, ("ev-live-candidate",))
@@ -94,7 +94,7 @@ class S5RuntimeOrchestrationTests(unittest.TestCase):
         for dimension in DIMENSION_ORDER:
             decision = execution.evaluation.decision.dimensions[dimension]
             self.assertEqual(decision.status.value, "unverified")
-            self.assertEqual(decision.reason_code.value, "no_applicable_evidence")
+            self.assertEqual(decision.reason_code.value, "NO_APPLICABLE_EVIDENCE")
         self.assertEqual(execution.matcher_result.matched_evidence_ids, ())
 
     def test_test_only_snapshot_short_circuits_provider_and_uses_empty_bundle(self):
@@ -115,14 +115,19 @@ class S5RuntimeOrchestrationTests(unittest.TestCase):
         for dimension in DIMENSION_ORDER:
             decision = execution.evaluation.decision.dimensions[dimension]
             self.assertEqual(decision.status.value, "unverified")
-            self.assertEqual(decision.reason_code.value, "evidence_unverified")
+            self.assertEqual(decision.reason_code.value, "EVIDENCE_UNVERIFIED")
             self.assertEqual(decision.evidence_ids, ())
 
     def test_provider_wrong_scenario_is_rejected_without_fallback(self):
         snapshot = make_snapshot()
-        other = make_snapshot()
-        other = replace(other, scenario_id="another-scenario")
-        bundle = make_bundle(other, ())
+        bundle = EvidenceBundle(
+            bundle_id="wrong-scenario-bundle",
+            bundle_version="wrong-scenario-v1",
+            scenario_id="another-scenario",
+            matcher_version="exact-structural-v1",
+            evidence_collection=EvidenceCollection("another-scenario", "wrong-scenario-v1", ()),
+            match_specs=(),
+        )
         provider = CountingEvidenceProvider(bundle)
         runtime = RuntimeOrchestrator(provider)
 
