@@ -63,7 +63,7 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 | C25-OCC-01 | Two identical lexical strings at different positions | Distinct occurrence IDs and sequence indices |
 | C25-OCC-02 | Two tile IDs share one token_id | Preserve both tile instances; reject ambiguous host mapping if a particle must resolve by token_id |
 | C25-OCC-03 | Challenge particle tile selected before/after host tile | Logical particle occurrence appears beside its explicit host in reconstructed surface order; source selection order retained in trace |
-| C25-OCC-04 | One Challenge particle tile explicitly links to multiple slots | One unique particle occurrence per slot; same source tile ID retained |
+| C25-OCC-04 | One composed Challenge particle tile links to multiple slots | Selecting it requires explicit `slot_id`; only the chosen slot becomes one particle occurrence/host assignment; unselected alternatives create none |
 | C25-OCC-05 | Guided tile has multiple particle choices | Each slot choice has a distinct particle occurrence and same-tile host |
 | C25-OCC-05A | Guided combined display text is `学校に`; Scenario vocabulary text is `学校`; explicit particle choice is `に` | Lexical occurrence text is read from Scenario vocabulary (`学校`); particle occurrence is `に`; concatenation is exactly `学校に` |
 | C25-OCC-05B | Guided display text does not equal Scenario lexical text plus explicit particle choices | `INVALID_STRUCTURE` with `GUIDED_DISPLAY_TEXT_MISMATCH`; never split display text heuristically |
