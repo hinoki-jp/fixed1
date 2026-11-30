@@ -225,10 +225,8 @@ class MatchResult:
 class ExactStructuralMatcher:
     """Version-pinned exact matcher; it does not assign or infer quality grades."""
 
-    def __init__(self, version: str = MATCHER_VERSION):
-        if not isinstance(version, str) or not version.strip():
-            raise ValueError("matcher version must be non-empty text")
-        self.version = version
+    def __init__(self):
+        self.version = MATCHER_VERSION
 
     def match(self, snapshot: SubmissionSnapshot, bundle: EvidenceBundle) -> MatchResult:
         if not isinstance(snapshot, SubmissionSnapshot):
