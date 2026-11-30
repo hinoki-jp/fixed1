@@ -63,6 +63,16 @@ The design preserves the following verified distinctions:
 | No C1 fallback and provenance | Explicit failure-path and result-consumer tests added |
 | Punctuation after particle | Explicit boundary test added; boundary counts host plus attached particle occurrences |
 
+## 5. Review reconciliation — final clarification set
+
+The follow-up review accepted the revised C2.4 direction and requested three final clarifications before using this design as the basis for any C2.5 proposal. The following changes are now incorporated across the Mapping, Readiness, Lifecycle, and Test Matrix documents:
+
+1. **Structural validity vs scope completeness (P1):** Structural validation covers Game/tile/occurrence/particle-host/punctuation/surface integrity only. Missing or stale Context/Intent registry bindings do not invalidate an otherwise COMPLETE/VALID construction. The existing S5.1 matcher reports `CONTEXT_SCOPE_INCOMPLETE`; S5.2 returns four UNVERIFIED decisions with that reason. A C2.5 test is specified using TEST_ONLY_UNVERIFIED and an empty test-isolated Evidence Bundle path, with no fabricated profile IDs or Evidence Records.
+2. **Challenge lexical display consistency (P2):** Scenario vocabulary `text` is authoritative for lexical occurrences in both modes. Challenge tile `display_text` must exactly match it; mismatch is `CHALLENGE_DISPLAY_TEXT_MISMATCH`, and the display string is never used as a substitute lexical source.
+3. **Scope registry version determinism (P2):** The registry schema version is bound into a deterministic qualified profile-version token stored in the existing S5.0 profile-version fields. Raw registry/profile versions and provenance remain in the adapter trace. Changing registry version changes the qualified token and snapshot digest; same inputs remain deterministic. S5.0 itself is unchanged.
+
+These are design and test-matrix additions only. No runtime implementation, tests, workflows, Scenario data, production allowlist, or existing Game/C1/S5 files were changed. The Test Matrix remains unexecuted until an authorized C2.5 implementation.
+
 ## 5. Exit criteria
 
 - [x] Submit-only boundary is explicit.
@@ -72,7 +82,10 @@ The design preserves the following verified distinctions:
 - [x] Occurrence identity and exact particle-host mapping are specified.
 - [x] Ambiguous/repeated token and particle assignments fail closed; no first-match repair.
 - [x] Punctuation identity and boundary mapping are specified.
-- [x] Context/intent IDs, profile versions, canonical source digests, and missing-registry behavior are specified.
+- [x] Context/intent IDs, qualified profile versions, canonical source digests, and missing-registry behavior are specified separately from structural validity.
+- [x] COMPLETE/VALID with incomplete scope follows the existing S5.1/S5.2 UNVERIFIED path.
+- [x] Challenge lexical display consistency is explicit and has a dedicated negative test case.
+- [x] Registry-version changes are bound into snapshot digest/provenance with deterministic regression cases.
 - [x] Four independent evaluation dimensions and all five statuses retain their S5 meanings.
 - [x] Operational failures are distinct from NOT_EVALUATED and UNVERIFIED.
 - [x] Challenge intent secrecy and Guided hint behavior are specified.
