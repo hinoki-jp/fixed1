@@ -130,11 +130,40 @@ class RuntimeExecution:
             raise RuntimeOrchestrationError("Evidence Bundle metadata requires a MatchResult")
         if self.matcher_result is not None and self.evidence_bundle_id is None:
             raise RuntimeOrchestrationError("MatchResult requires Evidence Bundle metadata")
+        decision = self.evaluation.decision
+        trace = self.evaluation.trace
+        if decision.snapshot_digest != self.snapshot_digest or trace.snapshot_digest != self.snapshot_digest:
+            raise RuntimeOrchestrationError("runtime result is not bound to its exact snapshot digest")
         if self.evidence_path is RuntimeEvidencePath.NOT_EVALUABLE:
             if self.matcher_result is not None or self.evidence_bundle_id is not None or self.provider_version is not None:
                 raise RuntimeOrchestrationError("non-evaluable execution cannot load Evidence or a provider")
-        if self.evidence_path is RuntimeEvidencePath.TEST_ONLY_ISOLATED and self.provider_version is not None:
-            raise RuntimeOrchestrationError("test-only execution cannot identify or invoke a production provider")
+            if decision.evidence_bundle_id is not None or trace.evidence_bundle_id is not None:
+                raise RuntimeOrchestrationError("non-evaluable decision cannot reference an Evidence Bundle")
+            if any(item.status.value != "not_evaluated" for item in decision.dimensions.values()):
+                raise RuntimeOrchestrationError("non-evaluable execution requires four NOT_EVALUATED decisions")
+        elif self.evidence_path is RuntimeEvidencePath.TEST_ONLY_ISOLATED:
+            if self.provider_version is not None:
+                raise RuntimeOrchestrationError("test-only execution cannot identify or invoke a production provider")
+            if self.matcher_result is None or self.matcher_result.source_trust not in {
+                SourceTrust.TEST_ONLY_UNVERIFIED, SourceTrust.SYNTHETIC_POLICY_TEST
+            }:
+                raise RuntimeOrchestrationError("isolated test-only path requires a test-only MatchResult")
+        else:
+            if not isinstance(self.provider_version, str) or not self.provider_version.strip():
+                raise RuntimeOrchestrationError("provider execution requires a provider version")
+        if self.matcher_result is not None:
+            if (
+                self.matcher_result.snapshot_digest != self.snapshot_digest
+                or self.matcher_result.evidence_bundle_id != self.evidence_bundle_id
+                or self.matcher_result.evidence_bundle_digest != self.evidence_bundle_digest
+                or decision.evidence_bundle_id != self.evidence_bundle_id
+                or decision.evidence_bundle_digest != self.evidence_bundle_digest
+                or trace.evidence_bundle_id != self.evidence_bundle_id
+                or trace.evidence_bundle_digest != self.evidence_bundle_digest
+                or decision.evidence_dataset_version != self.evidence_dataset_version
+                or decision.matcher_version != self.matcher_result.matcher_version
+            ):
+                raise RuntimeOrchestrationError("runtime result Evidence/Matcher provenance is inconsistent")
         if not isinstance(self.runtime_contract_version, str) or not self.runtime_contract_version.strip():
             raise RuntimeOrchestrationError("runtime_contract_version must be non-empty text")
 
