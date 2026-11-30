@@ -112,6 +112,13 @@ class DecisionValidator:
         for dimension in DIMENSION_ORDER:
             trace_item = next(item for item in trace.dimensions if item.dimension == dimension)
             outcome = decision.dimensions[dimension]
+            if (
+                test_only_source
+                and snapshot.context_completeness.value == "COMPLETE"
+                and snapshot.intent_completeness.value == "COMPLETE"
+                and outcome.reason_code is not DecisionReasonCodeV2.EVIDENCE_UNVERIFIED
+            ):
+                raise DecisionValidationError("complete test-only source must remain EVIDENCE_UNVERIFIED")
             if trace_item.matched_candidate_ids != matched_ids:
                 raise DecisionValidationError(f"{dimension} trace does not list the exact matched candidates")
             eligible_ids = set(trace_item.eligible_evidence_ids)
