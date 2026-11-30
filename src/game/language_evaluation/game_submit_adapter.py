@@ -353,8 +353,11 @@ class GameToSnapshotAdapter:
     ) -> AdapterSubmissionResult:
         if not isinstance(captured, GameLikeSubmission):
             raise AdapterInputError("captured input must be GameLikeSubmission")
-        scenario_data = json.loads(captured.scenario_json)
-        scenario = GameScenario.from_dict(scenario_data)
+        try:
+            scenario_data = json.loads(captured.scenario_json)
+            scenario = GameScenario.from_dict(scenario_data)
+        except (TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise AdapterInputError("ADAPTER_INPUT_INVALID: captured Scenario JSON is invalid") from exc
         if captured.scenario_json != _canonical_json(scenario.to_dict()):
             raise AdapterInputError("ADAPTER_INPUT_INVALID: captured Scenario JSON is not canonical")
         self._validate_source_envelope(captured, scenario)
@@ -382,26 +385,29 @@ class GameToSnapshotAdapter:
                 ConstructionState.COMPLETE, StructuralOutcome.VALID
             )
 
-        snapshot = SubmissionSnapshot(
-            scenario_id=scenario.scenario_id,
-            tile_mode=TileMode.SEPARATE if captured.play_mode == "challenge" else TileMode.ATTACHED,
-            surface_text=surface,
-            construction=assessment,
-            token_occurrences=occurrences,
-            particle_assignments=assignments,
-            punctuation=punctuation,
-            context_id=scope["context_id"],
-            intent_id=scope["intent_id"],
-            context_profile_version=scope["context_version"],
-            intent_profile_version=scope["intent_version"],
-            context_completeness=scope["context_completeness"],
-            intent_completeness=scope["intent_completeness"],
-            source_trust=SourceTrust.TEST_ONLY_UNVERIFIED,
-            source_state_code="C2_5_ADAPTER_FIXTURE",
-            source_dataset_version="c2-5-game-like-fixtures-v1",
-            source_structural_validation_status="c2-5-adapter-structural-validator-v1",
-            contract_version="submission-snapshot-v1",
-        )
+        try:
+            snapshot = SubmissionSnapshot(
+                scenario_id=scenario.scenario_id,
+                tile_mode=TileMode.SEPARATE if captured.play_mode == "challenge" else TileMode.ATTACHED,
+                surface_text=surface,
+                construction=assessment,
+                token_occurrences=occurrences,
+                particle_assignments=assignments,
+                punctuation=punctuation,
+                context_id=scope["context_id"],
+                intent_id=scope["intent_id"],
+                context_profile_version=scope["context_version"],
+                intent_profile_version=scope["intent_version"],
+                context_completeness=scope["context_completeness"],
+                intent_completeness=scope["intent_completeness"],
+                source_trust=SourceTrust.TEST_ONLY_UNVERIFIED,
+                source_state_code="C2_5_ADAPTER_FIXTURE",
+                source_dataset_version="c2-5-game-like-fixtures-v1",
+                source_structural_validation_status="c2-5-adapter-structural-validator-v1",
+                contract_version="submission-snapshot-v1",
+            )
+            except Exception as exc:
+            raise AdapterInputError("SNAPSHOT_CONTRACT_INVALID: adapter output violates S5.0") from exc
         trace = AdapterTrace(
             ADAPTER_CONTRACT_VERSION, SCENARIO_DIGEST_VERSION,
             scenario_digest(scenario.data),
@@ -553,9 +559,27 @@ class GameToSnapshotAdapter:
         slots = {item["slot_id"]: item for item in data["particle_slots"]}
         blueprint = data[f"{captured.play_mode}_blueprint"]
         blueprint_tokens = tuple(blueprint["token_ids"])
-        blueprint_slots = set(blueprint["particle_slot_ids"])
+        blueprint_slot_ids = tuple(blueprint["particle_slot_ids"])
+        blueprint_slots = set(blueprint_slot_ids)
         selected = captured.selected_tiles
         issues: list[str] = []
+        if len(blueprint_tokens) != len(set(blueprint_tokens)):
+            issues.append("DUPLICATE_BLUEPRINT_TOKEN_ID")
+        if len(blueprint_slot_ids) != len(blueprint_slots):
+            issues.append("DUPLICATE_BLUEPRINT_PARTICLE_SLOT_ID")
+        if any(token_id not in vocabulary for token_id in blueprint_tokens):
+            issues.append("UNKNOWN_BLUEPRINT_TOKEN")
+        if any(slot_id not in slots for slot_id in blueprint_slot_ids):
+            issues.append("UNKNOWN_BLUEPRINT_PARTICLE_SLOT")
+        for slot_id in blueprint_slot_ids:
+            slot_record = slots.get(slot_id)
+            if slot_record is not None and slot_record["token_id"] not in blueprint_tokens:
+                issues.append("BLUEPRINT_PARTICLE_SLOT_TOKEN_MISMATCH")
+        punctuation_rule_ids = [rule["rule_id"] for rule in data["punctuation_rules"]]
+        if len(punctuation_rule_ids) != len(set(punctuation_rule_ids)):
+            issues.append("DUPLICATE_PUNCTUATION_RULE_ID")
+        if any(rule["after_token_id"] not in vocabulary for rule in data["punctuation_rules"]):
+            issues.append("PUNCTUATION_TOKEN_REFERENCE_INVALID")
         lexical_by_token: dict[str, SelectedTileInput] = {}
         particles_by_token: dict[str, list[tuple[SelectedTileInput, ParticleChoiceInput]]] = {}
         selected_particles: list[tuple[str, str, str, str]] = []
