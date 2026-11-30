@@ -33,17 +33,17 @@ A future Submit adapter must perform this sequence:
 
 1. Receive one explicit Submit command for the current GamePlayState.
 2. Capture a frozen input envelope containing the exact Scenario version/data, GameSession, selected tile IDs in order, tile bank identity, play mode, and scope-registry binding. Because `GameScenario.data` is a nested mutable dict/list even though the wrapper is frozen, deep-copy `GameScenario.to_dict()` into canonical JSON and compute its digest at this boundary.
-3. Verify the captured Scenario ID matches GameSession and tile bank.
-4. Reconstruct the player's attempt using the existing explicit Scenario reconstruction rules, without altering the source Game objects.
-5. Compute EMPTY/PARTIAL/COMPLETE from the selected tile instances and required elements.
-6. Run the dedicated structural validator; do not equate completion with validity.
-7. Build the S5.0 SubmissionSnapshot only from explicit, validated mapping facts.
-8. If EMPTY, PARTIAL, or INVALID_STRUCTURE, return the corresponding S5.0 non-evaluable RuntimeExecution without calling the Evidence Provider or matcher.
+3. Validate the source envelope before attempting S5 mapping: Scenario ID, GameSession ID, tile-bank ID, and reconstruction ID (when supplied) must agree; every selected `tile_id` must resolve to exactly one bank entry; selected tile IDs must be unique. A failure here is `ADAPTER_INPUT_INVALID` / operational contract failure because the adapter cannot establish which source facts are authoritative.
+4. Reconstruct the player's attempt from the captured Scenario copy and captured selected-tile values, without rereading or mutating live Game objects.
+5. Run structural validation on every selected item and every explicit reference, even when required elements are missing.
+6. Apply the fixed classification precedence: (a) source-envelope/identity failure → operational adapter error; (b) any structural defect in the supplied selected items/references → `INVALID_STRUCTURE / INVALID`; (c) no selected tile instances and no structural defect → `EMPTY / NOT_EVALUATED`; (d) non-empty with required tokens or slots missing and no structural defect → `PARTIAL / NOT_EVALUATED`; (e) all requirements present and every structural check passes → `COMPLETE / VALID`.
+7. Build the S5.0 SubmissionSnapshot only from explicit, validated mapping facts. If an operational error prevents a valid S5 envelope from being formed, return an adapter/contract error rather than inventing one.
+8. For EMPTY, PARTIAL, or INVALID_STRUCTURE, produce the corresponding S5.0 non-evaluable result without calling the Evidence Provider or matcher.
 9. If COMPLETE/VALID, invoke the injected S5.3 RuntimeOrchestrator once with the immutable snapshot.
 10. Bind the returned RuntimeExecution and serialized result to that exact snapshot digest.
 11. Return a new application state containing the attempt snapshot, result envelope, and display-safe status; do not mutate the captured GameSession.
 
-If snapshot construction or validation fails before a valid S5.0 envelope can be formed, return an adapter/contract error. Do not invent a substitute snapshot.
+If snapshot construction or source-envelope validation fails before a trustworthy S5.0 envelope can be formed, return `ADAPTER_INPUT_INVALID` or `SNAPSHOT_CONTRACT_INVALID` as appropriate. Do not invent a substitute snapshot. A selected tile ID absent from the captured tile bank is always `ADAPTER_INPUT_INVALID`; a bank tile that exists but contains a semantically invalid token/slot/particle reference is `INVALID_STRUCTURE`.
 
 ## 4. Immutable snapshot and stale-result rules
 
@@ -114,8 +114,8 @@ Errors must remain distinct from successful non-evaluable and language-evaluatio
 | Error code / category | Trigger | Runtime/provider call? | Result behavior |
 |---|---|---:|---|
 | `SUBMISSION_ADAPTER_INPUT_INVALID` | Wrong input type, missing frozen fields, source objects disagree | No | Operational error; no language grade |
-| `SCENARIO_ID_MISMATCH` | Scenario, session, tile bank, or reconstruction IDs disagree | No | Structural/contract failure |
-| `SNAPSHOT_MAPPING_INVALID` | Occurrence, host, punctuation, or scope mapping cannot be established | No | INVALID_STRUCTURE if a valid S5 envelope can express it; otherwise adapter error |
+| `ADAPTER_INPUT_INVALID` | Scenario, session, tile bank, or reconstruction IDs disagree; selected tile ID is absent from the captured bank; duplicate selected tile ID; malformed/missing source envelope | No | Operational adapter/contract failure; no S5 snapshot or language grade |
+| `SNAPSHOT_MAPPING_INVALID` | Occurrence, host, punctuation, or scope mapping cannot be established from otherwise consistent source objects | No | `INVALID_STRUCTURE / INVALID` with stable issue codes if representable in S5; otherwise adapter/contract error |
 | `SNAPSHOT_CONTRACT_INVALID` | S5.0 constructor/parser rejects the generated snapshot | No | Operational contract error; never repair and retry |
 | `EVIDENCE_PROVIDER_FAILURE` | Provider raises or is unavailable | Provider attempted | Operational error; no fallback bundle |
 | `EVIDENCE_BUNDLE_INVALID` | Provider returns wrong type, wrong scenario, invalid bundle, or inconsistent version | Provider attempted | Operational contract error; no fallback |
@@ -124,7 +124,7 @@ Errors must remain distinct from successful non-evaluable and language-evaluatio
 | `RESULT_SERIALIZATION_FAILURE` | Serializer cannot produce the canonical result | After decision | Operational error; do not report success |
 | `CONTEXT_SCOPE_INCOMPLETE` | Scope metadata is absent/incomplete but represented by a valid snapshot | Yes only if snapshot is structurally evaluable | Explicit UNVERIFIED decision/reason according to S5.1/S5.2; not a transport error |
 
-The exact implementation exception names may be defined in a later adapter version. This document freezes the semantic categories, not Python class names.
+The exact implementation exception names may be defined in a later adapter version. This document freezes the semantic categories, not Python class names. In particular, `SCENARIO_ID_MISMATCH` is not a structural issue code: any disagreement among Scenario, session, tile bank, or reconstruction identity is an adapter input contract failure and must be reported as `ADAPTER_INPUT_INVALID`. Structural issue codes are reserved for defects inside a source envelope whose identity is otherwise consistent.
 
 ## 7. Failure handling and retry policy
 
@@ -172,6 +172,7 @@ The current `GameSession.is_submitted` field is not sufficient to define this li
 - No evaluator/provider/matcher call on select/remove/reorder/clear/check-completion/render/hint.
 - Exactly one runtime invocation per explicit Submit request.
 - Empty/incomplete/invalid/unvalidated submissions never call the provider or matcher.
+- Source identity/missing-bank failures return `ADAPTER_INPUT_INVALID`; structural defects among supplied selected items take precedence over PARTIAL; otherwise valid missing requirements return PARTIAL.
 - COMPLETE/VALID calls the provider only for LIVE_SUBMISSION trust; test-only/synthetic isolation remains as S5.3 specifies.
 - Provider, matcher, policy, validator, and serializer failures remain operational errors.
 - A valid no-evidence result is UNVERIFIED, never NEEDS_IMPROVEMENT.
