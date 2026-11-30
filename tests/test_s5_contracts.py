@@ -124,7 +124,12 @@ class S5ContractTests(unittest.TestCase):
         }
 
     def test_construction_assessment_separates_structure_from_language(self):
+        complete_unvalidated = ConstructionAssessment(
+            ConstructionState.COMPLETE, StructuralOutcome.NOT_EVALUATED
+        )
         complete = self.construction()
+        self.assertEqual(complete_unvalidated.state, ConstructionState.COMPLETE)
+        self.assertEqual(complete_unvalidated.structural_outcome, StructuralOutcome.NOT_EVALUATED)
         self.assertEqual(complete.state, ConstructionState.COMPLETE)
         self.assertEqual(complete.structural_outcome, StructuralOutcome.VALID)
         with self.assertRaisesRegex(S5ContractError, "INVALID outcome and issue codes"):
@@ -137,8 +142,10 @@ class S5ContractTests(unittest.TestCase):
         incomplete = map_legacy_construction_state("INCOMPLETE", "variation-pilot-v1.1-s2.0")
         complete_unverified = map_legacy_construction_state("COMPLETE_UNVERIFIED", "variation-pilot-v1.1-s2.0")
         self.assertEqual(complete.assessment.state, ConstructionState.COMPLETE)
+        self.assertEqual(complete.assessment.structural_outcome, StructuralOutcome.NOT_EVALUATED)
         self.assertEqual(incomplete.assessment.state, ConstructionState.PARTIAL)
         self.assertEqual(complete_unverified.assessment.state, ConstructionState.COMPLETE)
+        self.assertEqual(complete_unverified.assessment.structural_outcome, StructuralOutcome.NOT_EVALUATED)
         self.assertEqual(complete_unverified.source_state_code, "COMPLETE_UNVERIFIED")
         self.assertEqual(complete_unverified.source_dataset_version, "variation-pilot-v1.1-s2.0")
         self.assertEqual(complete_unverified.source_trust, SourceTrust.TEST_ONLY_UNVERIFIED)
@@ -404,6 +411,28 @@ class S5ContractTests(unittest.TestCase):
             EvaluationDecisionV2(
                 "scenario-a", invalid, self.not_evaluated_decisions(DecisionReasonCodeV2.SUBMISSION_INCOMPLETE),
                 "snapshot-digest", None, None, None, "not_run", "not_run"
+            )
+
+    def test_complete_but_unvalidated_structure_is_not_language_evaluated(self):
+        unvalidated = ConstructionAssessment(
+            ConstructionState.COMPLETE, StructuralOutcome.NOT_EVALUATED
+        )
+        decisions = self.not_evaluated_decisions(DecisionReasonCodeV2.STRUCTURE_NOT_VALIDATED)
+        result = EvaluationDecisionV2(
+            "scenario-a", unvalidated, decisions, "snapshot-digest",
+            None, None, None, "not_run", "not_run"
+        )
+        self.assertEqual(result.construction.state, ConstructionState.COMPLETE)
+        self.assertTrue(all(
+            item.reason_code is DecisionReasonCodeV2.STRUCTURE_NOT_VALIDATED
+            for item in result.dimensions.values()
+        ))
+        with self.assertRaisesRegex(S5ContractError, "cannot carry an Evidence Bundle"):
+            bundle = self.bundle()
+            EvaluationDecisionV2(
+                "scenario-a", unvalidated, decisions, "snapshot-digest",
+                bundle.bundle_id, bundle.digest, bundle.bundle_version,
+                "policy-v1", bundle.matcher_version
             )
 
     def test_incomplete_submission_has_four_not_evaluated_dimensions(self):
