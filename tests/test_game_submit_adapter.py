@@ -536,6 +536,7 @@ class GameSubmitAdapterTests(unittest.TestCase):
     def test_partial_submission_never_calls_provider_or_matcher(self):
         class CountingMatcher(ExactStructuralMatcher):
             def __init__(self):
+                super().__init__()
                 self.calls = 0
 
             def match(self, snapshot, bundle):
