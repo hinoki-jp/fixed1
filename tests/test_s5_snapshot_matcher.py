@@ -204,6 +204,31 @@ class S5SnapshotMatcherTests(unittest.TestCase):
         with self.assertRaisesRegex(SnapshotSerializationError, "fields differ"):
             snapshot_from_dict(data)
 
+    def test_snapshot_serialization_rejects_non_array_collection_fields(self):
+        valid = self.snapshot().to_dict()
+        malformed_values = ("not-an-array", {"not": "an array"}, None, 7)
+        for field in ("token_occurrences", "particle_assignments", "punctuation"):
+            for malformed in malformed_values:
+                with self.subTest(field=field, malformed=malformed):
+                    data = dict(valid)
+                    data[field] = malformed
+                    with self.assertRaisesRegex(SnapshotSerializationError, "JSON array"):
+                        snapshot_from_dict(data)
+
+    def test_snapshot_serialization_rejects_non_array_issue_codes(self):
+        valid = self.snapshot(construction=ConstructionAssessment(
+            ConstructionState.INVALID_STRUCTURE,
+            StructuralOutcome.INVALID,
+            ("UNKNOWN_HOST",),
+        )).to_dict()
+        for malformed in ("UNKNOWN_HOST", {"code": "UNKNOWN_HOST"}, None, 7):
+            with self.subTest(malformed=malformed):
+                data = dict(valid)
+                data["construction"] = dict(valid["construction"])
+                data["construction"]["issue_codes"] = malformed
+                with self.assertRaisesRegex(SnapshotSerializationError, "issue_codes must be a JSON array"):
+                    snapshot_from_dict(data)
+
     def test_match_trace_is_deterministic_and_replay_bound(self):
         snapshot = self.snapshot()
         bundle = self.bundle(snapshot)
