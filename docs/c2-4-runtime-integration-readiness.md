@@ -88,12 +88,12 @@ Only an explicit user Submit action may request language evaluation. Tile select
 
 At the Submit boundary:
 
-1. Capture one immutable view of the current GamePlayState, selected tiles, tile bank identity, and play mode. Deep-copy `GameScenario.to_dict()` into canonical JSON data and compute its digest; use that same captured copy for reconstruction, validation, and scope-registry checks.
+1. Capture one immutable view of the current GamePlayState, selected tiles, tile bank identity, and play mode. Deep-copy `GameScenario.to_dict()` and canonicalize it using `scenario-json-canonical-v1`: UTF-8 JSON, recursively sorted object keys, compact separators, `ensure_ascii=False`, reject non-finite numbers, preserve array order and exact string code points, and compute SHA-256. Do not normalize Unicode/Japanese text. Use that same captured copy for reconstruction, validation, and scope-registry checks; apply the same rules to the exact context and communicative-intent objects.
 2. Do not mutate the captured state.
 3. Compute construction completeness separately from structural validity.
 4. Build and validate all occurrence, particle-host, punctuation, context, and intent references.
-5. If structural validation fails, produce the S5.0 invalid-structure path; do not call the Evidence Provider or matcher.
-6. If incomplete, produce the S5.0 incomplete path; do not call the Evidence Provider or matcher.
+5. If source identity, selected tile identity, or captured envelope integrity fails, return `ADAPTER_INPUT_INVALID` as an operational contract error; do not construct a substitute snapshot.
+6. Run structural validation on every selected item/reference even when required elements are missing. Any structural defect in an otherwise consistent envelope takes precedence and produces `INVALID_STRUCTURE`; otherwise classify EMPTY, valid PARTIAL, or COMPLETE/VALID in that order.
 7. Only a COMPLETE/VALID snapshot may enter the language-evaluation path.
 8. Pass the snapshot once to the injected S5.3 RuntimeOrchestrator. A provider/runtime/contract failure is an operational error, not a language grade.
 9. Bind the resulting RuntimeExecution to the exact snapshot digest. Never attach a result to a later edited construction.
@@ -110,10 +110,9 @@ The future adapter must map construction as follows:
 | Game facts at Submit | S5.0 ConstructionState | StructuralOutcome | Runtime path |
 |---|---|---|---|
 | no selected tiles | EMPTY | NOT_EVALUATED | four NOT_EVALUATED / SUBMISSION_INCOMPLETE |
-| non-empty but required tokens or particle slots missing | PARTIAL | NOT_EVALUATED | four NOT_EVALUATED / SUBMISSION_INCOMPLETE |
-| all required elements present, but structure has not been validated | COMPLETE | NOT_EVALUATED | four NOT_EVALUATED / STRUCTURE_NOT_VALIDATED |
-| invalid tile/slot/occurrence/host/punctuation/reference structure | INVALID_STRUCTURE | INVALID with stable issue codes | four NOT_EVALUATED / STRUCTURE_INVALID |
-| complete and all structural checks pass | COMPLETE | VALID | may enter S5.3; each language dimension may still be UNVERIFIED |
+| invalid tile/slot/occurrence/host/punctuation/reference structure, even if other required elements are missing | INVALID_STRUCTURE | INVALID with stable issue codes | four NOT_EVALUATED / STRUCTURE_INVALID |
+| no structural defects and required elements are missing | PARTIAL | NOT_EVALUATED | four NOT_EVALUATED / SUBMISSION_INCOMPLETE |
+| no structural defects and all required elements are present | COMPLETE | VALID | may enter S5.3; each language dimension may still be UNVERIFIED |
 
 The adapter must not map Game `COMPLETE` directly to S5 `COMPLETE/VALID`. It must not use a language status to represent structural invalidity. Unknown tile kinds, dangling particle hosts, duplicate slot assignment, ambiguous repeated token hosts, malformed punctuation mapping, or a surface/occurrence mismatch must fail structural validation closed.
 
@@ -126,7 +125,8 @@ S5.0 matching is occurrence-based, not set-of-token-IDs matching.
 - Each particle occurrence must also have its own occurrence ID. If one selected Challenge particle tile explicitly supplies choices for multiple slots, each slot choice must be represented as a distinct particle occurrence while retaining the originating tile ID in adapter trace.
 - Each particle assignment must reference exactly one particle occurrence and exactly one lexical host occurrence.
 - Challenge host resolution must be unique. Zero or multiple matching lexical host occurrences is INVALID_STRUCTURE. Do not copy the current reconstructor's "first matching token_id" fallback into the adapter.
-- Guided tile particle choices must map to their explicit slot and the lexical occurrence represented by that same guided tile.
+- Guided tile particle choices must map to their explicit slot and the lexical occurrence represented by that same guided tile. The lexical text comes from the captured Scenario vocabulary entry selected by `token_id`; combined `display_text` is checked against lexical text plus the explicit particle choices but is never split heuristically.
+- `ParticleComposer` rejects duplicate `token_id` entries in the Blueprint, but can create multiple Guided variants for one Blueprint token. Selecting two distinct variants with the same `token_id` is invalid (`GUIDED_TOKEN_OCCURRENCE_AMBIGUOUS`); it is not a repeated lexical occurrence. Repeated surface text is allowed when represented by distinct token IDs/Blueprint positions.
 - The adapter must preserve both source tile order and final reconstructed occurrence order. They are not interchangeable: Challenge particles may be selected at a different row position but reconstructed beside their explicit host.
 - No suffix stripping, guessed IDs, fuzzy text matching, dictionary lookup, automatic particle reassignment, or host repair is permitted.
 
