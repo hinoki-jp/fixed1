@@ -830,8 +830,9 @@ class EvaluationDecisionV2:
             or bundle.bundle_id != self.evidence_bundle_id
             or bundle.digest != self.evidence_bundle_digest
             or bundle.bundle_version != self.evidence_dataset_version
+            or bundle.matcher_version != self.matcher_version
         ):
-            raise S5ContractError("decision and Evidence Bundle provenance differ")
+            raise S5ContractError("decision and Evidence Bundle provenance or matcher version differ")
         records = {item.evidence_id: item for item in bundle.evidence_collection.records}
         for dimension, decision in self.dimensions.items():
             for evidence_id in decision.evidence_ids:
