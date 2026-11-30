@@ -583,8 +583,8 @@ Any such work requires a separate design decision and explicit authorization.
 C2.6-A is ready for user re-review only when every item below is explicitly addressed in the document:
 
 - [x] Challenge remains the primary mode; Guided remains supplemental.
-- [x] Challenge secrecy is enforced by an allowlisted Player View and no public answer-bearing diagnostics by default.
-- [x] Tester Diagnostics cannot be enabled by a public URL, query parameter, widget, or client-side state.
+- [x] The design requires an allowlisted Challenge Player View and prohibits public answer-bearing diagnostics by default.
+- [x] The design prohibits granting Tester Diagnostics access through a public URL, query parameter, widget, or client-side state; runtime enforcement remains untested.
 - [x] Repeated Token ID / Particle Host ambiguity is fail-closed; no first-occurrence fallback is accepted as valid.
 - [x] Occurrence identity is distinguished from Token ID and Tile ID; current engine limitations are disclosed.
 - [x] Multiple supported constructions, word orders, optional components, and alternatives are tested for preservation without asserting linguistic correctness.
