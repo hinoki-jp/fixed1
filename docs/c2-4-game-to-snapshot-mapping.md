@@ -170,8 +170,6 @@ Only after that envelope passes, the structural validator must check at least:
 
 Stable structural issue codes should include, at minimum:
 
-- `UNKNOWN_SELECTED_TILE`
-- `DUPLICATE_SELECTED_TILE`
 - `INVALID_TILE_KIND_FOR_MODE`
 - `UNKNOWN_TOKEN_REFERENCE`
 - `UNKNOWN_PARTICLE_SLOT`
