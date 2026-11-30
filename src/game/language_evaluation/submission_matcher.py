@@ -31,6 +31,7 @@ from src.game.language_evaluation.c2_contracts import (
 
 MATCHER_VERSION = "exact-structural-v1"
 MATCH_TRACE_CONTRACT_VERSION = "match-trace-v1"
+SNAPSHOT_CONTRACT_VERSION = "submission-snapshot-v1"
 
 
 class SnapshotSerializationError(ValueError):
@@ -51,11 +52,7 @@ def _digest(value: object) -> str:
 
 
 def snapshot_from_dict(data: Mapping) -> SubmissionSnapshot:
-    """Rehydrate a snapshot from its canonical to_dict() representation.
-
-    The parser is deliberately strict: unknown or missing keys are rejected so
-    a newer/older snapshot contract cannot be silently interpreted as this one.
-    """
+    """Rehydrate only the explicitly supported S5.0 snapshot contract."""
     if not isinstance(data, Mapping):
         raise SnapshotSerializationError("snapshot payload must be a mapping")
     required = {
@@ -70,6 +67,10 @@ def snapshot_from_dict(data: Mapping) -> SubmissionSnapshot:
         missing, extra = sorted(required - set(data)), sorted(set(data) - required)
         raise SnapshotSerializationError(
             f"snapshot fields differ from contract; missing={missing}, extra={extra}"
+        )
+    if data["contract_version"] != SNAPSHOT_CONTRACT_VERSION:
+        raise SnapshotSerializationError(
+            f"unsupported snapshot contract_version: {data['contract_version']!r}"
         )
     try:
         construction_data = data["construction"]
@@ -234,6 +235,10 @@ class ExactStructuralMatcher:
             raise TypeError("snapshot must be a SubmissionSnapshot")
         if not isinstance(bundle, EvidenceBundle):
             raise TypeError("bundle must be an EvidenceBundle")
+        if snapshot.contract_version != SNAPSHOT_CONTRACT_VERSION:
+            raise S5ContractError(
+                f"unsupported snapshot contract_version: {snapshot.contract_version!r}"
+            )
         if snapshot.scenario_id != bundle.scenario_id:
             raise S5ContractError("snapshot and Evidence Bundle scenario_id differ")
         if bundle.matcher_version != self.version:
