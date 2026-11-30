@@ -27,6 +27,7 @@ from src.game.language_evaluation.evaluation_policy import (
     EvidenceExclusionReason,
     PolicyEvaluationResult,
     TEST_ONLY_EVIDENCE_SOURCE_TYPES,
+    _policy_version_for_source_types,
 )
 
 
@@ -64,10 +65,7 @@ class DecisionValidator:
         if not isinstance(snapshot, SubmissionSnapshot):
             raise TypeError("snapshot must be a SubmissionSnapshot")
         decision, trace = result.decision, result.trace
-        expected_policy_version = (
-            f"deterministic-evidence-policy-v1+source-allowlist-"
-            f"{hashlib.sha256(json.dumps(sorted(self._allowed_source_types), ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()[:12]}"
-        )
+        expected_policy_version = _policy_version_for_source_types(self._allowed_source_types)
         if decision.policy_version != expected_policy_version:
             raise DecisionValidationError("decision policy version does not match validator evidence-source configuration")
         if decision.contract_version != "evaluation-decision-v2":
