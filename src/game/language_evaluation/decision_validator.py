@@ -19,7 +19,10 @@ from src.game.language_evaluation.evidence_contracts import (
     ReviewStatus,
 )
 from src.game.language_evaluation.evaluation_models import DIMENSION_ORDER
-from src.game.language_evaluation.submission_matcher import MatchOutcome, MatchResult
+from src.game.language_evaluation.submission_matcher import (
+    MATCHER_VERSION, MATCH_TRACE_CONTRACT_VERSION, SNAPSHOT_CONTRACT_VERSION,
+    MatchOutcome, MatchResult,
+)
 from src.game.language_evaluation.evaluation_policy import (
     EvidenceExclusionReason,
     PolicyEvaluationResult,
@@ -46,6 +49,10 @@ class DecisionValidator:
         if not isinstance(snapshot, SubmissionSnapshot):
             raise TypeError("snapshot must be a SubmissionSnapshot")
         decision, trace = result.decision, result.trace
+        if decision.contract_version != "evaluation-decision-v2":
+            raise DecisionValidationError("unsupported EvaluationDecision contract version")
+        if snapshot.contract_version != SNAPSHOT_CONTRACT_VERSION:
+            raise DecisionValidationError("unsupported SubmissionSnapshot contract version")
         try:
             decision.validate_snapshot(snapshot)
         except S5ContractError as exc:
@@ -94,9 +101,13 @@ class DecisionValidator:
 
         matched_ids = tuple(sorted(match_result.matched_evidence_ids))
         records = {item.evidence_id: item for item in bundle.evidence_collection.records}
-        if snapshot.source_trust in {SourceTrust.TEST_ONLY_UNVERIFIED, SourceTrust.SYNTHETIC_POLICY_TEST}:
-            if any(item.status is not DecisionStatus.UNVERIFIED for item in decision.dimensions.values()):
-                raise DecisionValidationError("test-only source trust cannot produce a quality decision")
+        test_only_source = snapshot.source_trust in {
+            SourceTrust.TEST_ONLY_UNVERIFIED, SourceTrust.SYNTHETIC_POLICY_TEST
+        }
+        if test_only_source and any(
+            item.status is not DecisionStatus.UNVERIFIED for item in decision.dimensions.values()
+        ):
+            raise DecisionValidationError("test-only source trust cannot produce a quality decision")
 
         for dimension in DIMENSION_ORDER:
             trace_item = next(item for item in trace.dimensions if item.dimension == dimension)
@@ -107,6 +118,13 @@ class DecisionValidator:
             excluded_ids = {item.evidence_id for item in trace_item.excluded_evidence}
             if eligible_ids & excluded_ids or eligible_ids | excluded_ids != set(matched_ids):
                 raise DecisionValidationError(f"{dimension} trace does not account for every matched candidate")
+            if test_only_source and (
+                eligible_ids
+                or excluded_ids != set(matched_ids)
+                or any(item.reason is not EvidenceExclusionReason.TEST_ONLY_SOURCE
+                       for item in trace_item.excluded_evidence)
+            ):
+                raise DecisionValidationError("test-only source trace must exclude every candidate from quality use")
 
             expected_outcomes = []
             for evidence_id in trace_item.eligible_evidence_ids:
@@ -164,7 +182,7 @@ class DecisionValidator:
                     raise DecisionValidationError(f"{dimension} scope-incomplete reason is not supported by snapshot")
             elif outcome.reason_code is DecisionReasonCodeV2.EVIDENCE_UNVERIFIED:
                 if (
-                    snapshot.source_trust not in {SourceTrust.TEST_ONLY_UNVERIFIED, SourceTrust.SYNTHETIC_POLICY_TEST}
+                    not test_only_source
                     and not any(item.reason in {
                         EvidenceExclusionReason.REVIEW_NOT_APPROVED,
                         EvidenceExclusionReason.EVIDENCE_NOT_VERIFIED,
@@ -173,14 +191,32 @@ class DecisionValidator:
                 ):
                     raise DecisionValidationError(f"{dimension} unverified reason has no unverified source")
             elif outcome.reason_code is DecisionReasonCodeV2.EVIDENCE_INSUFFICIENT:
-                if not any(item.reason in {
-                    EvidenceExclusionReason.NO_DIMENSION_OUTCOME,
-                    EvidenceExclusionReason.NON_QUALITY_OUTCOME,
-                } for item in trace_item.excluded_evidence):
-                    raise DecisionValidationError(f"{dimension} insufficient-evidence reason has no supporting trace")
+                reasons = {item.reason for item in trace_item.excluded_evidence}
+                if (
+                    reasons & {
+                        EvidenceExclusionReason.REVIEW_NOT_APPROVED,
+                        EvidenceExclusionReason.EVIDENCE_NOT_VERIFIED,
+                        EvidenceExclusionReason.UNVERIFIED_CANDIDATE_TYPE,
+                    }
+                    or not reasons & {
+                        EvidenceExclusionReason.NO_DIMENSION_OUTCOME,
+                        EvidenceExclusionReason.NON_QUALITY_OUTCOME,
+                    }
+                ):
+                    raise DecisionValidationError(f"{dimension} insufficient-evidence reason violates precedence or lacks trace")
             elif outcome.reason_code is DecisionReasonCodeV2.NO_APPLICABLE_EVIDENCE:
-                if trace_item.eligible_evidence_ids:
-                    raise DecisionValidationError(f"{dimension} no-evidence result has eligible evidence")
+                reasons = {item.reason for item in trace_item.excluded_evidence}
+                if (
+                    trace_item.eligible_evidence_ids
+                    or reasons & {
+                        EvidenceExclusionReason.REVIEW_NOT_APPROVED,
+                        EvidenceExclusionReason.EVIDENCE_NOT_VERIFIED,
+                        EvidenceExclusionReason.UNVERIFIED_CANDIDATE_TYPE,
+                        EvidenceExclusionReason.NO_DIMENSION_OUTCOME,
+                        EvidenceExclusionReason.NON_QUALITY_OUTCOME,
+                    }
+                ):
+                    raise DecisionValidationError(f"{dimension} no-applicable-evidence reason violates precedence")
             else:
                 raise DecisionValidationError(f"{dimension} uses a reason code not valid for COMPLETE/VALID policy output")
 
@@ -219,6 +255,13 @@ class DecisionValidator:
 
     @staticmethod
     def _validate_match_result(snapshot, match_result, bundle) -> None:
+        if (
+            match_result.contract_version != MATCH_TRACE_CONTRACT_VERSION
+            or snapshot.contract_version != SNAPSHOT_CONTRACT_VERSION
+            or match_result.matcher_version != MATCHER_VERSION
+            or bundle.matcher_version != MATCHER_VERSION
+        ):
+            raise DecisionValidationError("unsupported snapshot, match-trace, or matcher version")
         if (
             match_result.scenario_id != snapshot.scenario_id
             or match_result.snapshot_digest != snapshot.digest
