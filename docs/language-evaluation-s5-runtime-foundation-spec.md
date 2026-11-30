@@ -337,7 +337,10 @@ Canonical C2 construction states:
 `COMPLETE_UNVERIFIED` is not a construction state. It is a legacy/source-corpus label that combines two concerns and must be split by the test-only adapter:
 
 - construction state: `COMPLETE`;
+- structural outcome: `NOT_EVALUATED`, because S2 explicitly labels structural validation as fixture-declared and not runtime-validated;
 - source trust: `TEST_ONLY_UNVERIFIED`.
+
+A complete-but-unvalidated pilot row must produce four NOT_EVALUATED/STRUCTURE_NOT_VALIDATED dimension decisions and must not load an Evidence Bundle. Only a later runtime structural validation result of VALID permits language evaluation.
 
 Likewise, a source row labelled `INCOMPLETE` maps only to the broad C2 `PARTIAL` state while retaining its original source-state code. The adapter must not invent whether the player was EMPTY or BUILDING.
 
@@ -357,7 +360,7 @@ For `INVALID_STRUCTURE`:
 - no evidence IDs or feedback IDs may be attached to those decisions;
 - the structural issue list is preserved outside the four language dimensions.
 
-For `EMPTY`, `BUILDING`, or `PARTIAL`, all four dimensions are `NOT_EVALUATED` with `SUBMISSION_INCOMPLETE`. For `COMPLETE`, structural outcome must be `VALID`; language dimensions may still be `UNVERIFIED`.
+For `EMPTY`, `BUILDING`, or `PARTIAL`, all four dimensions are `NOT_EVALUATED` with `SUBMISSION_INCOMPLETE`. For `COMPLETE/NOT_EVALUATED`, all four dimensions are `NOT_EVALUATED` with `STRUCTURE_NOT_VALIDATED` and no Evidence Bundle is loaded. Only `COMPLETE/VALID` may proceed to language evaluation; its dimensions may still be `UNVERIFIED`. The new C2.2 reason code `STRUCTURE_NOT_VALIDATED` does not alter C2.1.
 
 The C2.1 `EvaluationDecision`, `DecisionReasonCode`, and their validation semantics remain unchanged. A C2.2 decision envelope and dimension-decision type are additive; they must not be implemented by mutating C2.1 classes.
 
@@ -426,7 +429,8 @@ The S4 pilot's partial context/intent profiles remain test-only. They are not pr
 
 S5.0 contract tests must cover:
 
-- all construction states and the test-only adapter mapping, including preservation of original source-state codes;
+- all construction states and the test-only adapter mapping, including preservation of original source-state codes and the source structural-validation marker;
+- COMPLETE/NOT_EVALUATED producing NOT_EVALUATED/STRUCTURE_NOT_VALIDATED rather than a language grade;
 - INVALID_STRUCTURE with separate structural issue data and four NOT_EVALUATED/STRUCTURE_INVALID dimensions;
 - no quality status or evidence references on incomplete/invalid submissions;
 - repeated identical token occurrences with distinct sequence indices;
