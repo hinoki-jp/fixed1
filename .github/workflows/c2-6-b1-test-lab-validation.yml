@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: c2-6-b1-tests-\${{ github.workflow }}-\${{ github.ref }}
+  group: c2-6-b1-tests-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -78,7 +78,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: c2-6-b1-validation-\${{ github.run_id }}-\${{ github.run_attempt }}
+          name: c2-6-b1-validation-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             c2-6-b1-full-suite.log
             c2-6-b1-pip-freeze.txt
