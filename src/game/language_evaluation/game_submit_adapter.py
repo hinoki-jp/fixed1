@@ -262,6 +262,14 @@ class AdapterSubmissionResult:
     serialized_result: str
     trace: AdapterTrace
 
+    def is_current_for(self, current_snapshot: SubmissionSnapshot) -> bool:
+        """Return false when the visible attempt no longer matches this Submit result."""
+        return (
+            isinstance(current_snapshot, SubmissionSnapshot)
+            and current_snapshot.digest == self.snapshot.digest
+            and current_snapshot.digest == self.runtime_execution.snapshot_digest
+        )
+
     @property
     def digest(self) -> str:
         return _sha256(_canonical_json({
@@ -365,9 +373,12 @@ class GameToSnapshotAdapter:
         intent_digest = scenario_digest(scenario.data["communicative_intent"])
         scope = self._resolve_scope(scenario, context_digest, intent_digest, scope_registry)
 
-        issues, state, occurrences, assignments, punctuation, surface = self._map_structure(
-            captured, scenario
-        )
+        try:
+            issues, state, occurrences, assignments, punctuation, surface = self._map_structure(
+                captured, scenario
+            )
+        except Exception as exc:
+            raise AdapterInputError("SNAPSHOT_MAPPING_INVALID: structural mapping did not complete") from exc
         if issues:
             assessment = ConstructionAssessment(
                 ConstructionState.INVALID_STRUCTURE, StructuralOutcome.INVALID, tuple(issues)

@@ -16,7 +16,7 @@ from src.game.language_evaluation.c2_contracts import (
 from src.game.language_evaluation.runtime_orchestrator import (
     RuntimeEvidencePath, RuntimeOrchestrationError, RuntimeOrchestrator,
 )
-from src.game.language_evaluation.submission_matcher import MatchOutcome
+from src.game.language_evaluation.submission_matcher import MatchOutcome, ExactStructuralMatcher
 from src.game.language_evaluation.evidence_contracts import DecisionStatus
 
 from src.game.language_evaluation.game_submit_adapter import (
@@ -524,6 +524,41 @@ class GameSubmitAdapterTests(unittest.TestCase):
         self.assertEqual(result.snapshot.context_completeness, ProfileCompleteness.NOT_DEFINED)
         self.assertEqual(result.trace.registry_record_id, "scope-record-1")
         self.assertEqual(result.trace.raw_registry_schema_version, "registry-v1")
+
+
+    def test_result_binding_is_current_only_for_the_exact_snapshot(self):
+        result = self.adapter.submit(make_capture(self.scenario, "challenge"))
+        self.assertTrue(result.is_current_for(result.snapshot))
+        edited_snapshot = replace(result.snapshot, surface_text=result.snapshot.surface_text + "編集")
+        self.assertFalse(result.is_current_for(edited_snapshot))
+        self.assertFalse(result.is_current_for(None))
+
+    def test_partial_submission_never_calls_provider_or_matcher(self):
+        class CountingMatcher(ExactStructuralMatcher):
+            def __init__(self):
+                self.calls = 0
+
+            def match(self, snapshot, bundle):
+                self.calls += 1
+                return super().match(snapshot, bundle)
+
+        provider = CountingProvider()
+        matcher = CountingMatcher()
+        runtime = RuntimeOrchestrator(provider, matcher=matcher)
+        adapter = GameToSnapshotAdapter(runtime)
+        result = adapter.submit(make_capture(self.scenario, "challenge", complete=False))
+        self.assertEqual(result.snapshot.construction.state, ConstructionState.PARTIAL)
+        self.assertEqual(provider.calls, [])
+        self.assertEqual(matcher.calls, 0)
+
+    def test_structural_validator_failure_is_operational_and_does_not_call_runtime(self):
+        from unittest.mock import patch
+        provider = CountingProvider()
+        adapter = GameToSnapshotAdapter(RuntimeOrchestrator(provider))
+        with patch.object(GameToSnapshotAdapter, "_map_structure", side_effect=RuntimeError("validator unavailable")):
+            with self.assertRaisesRegex(AdapterInputError, "SNAPSHOT_MAPPING_INVALID"):
+                adapter.submit(make_capture(self.scenario, "challenge"))
+        self.assertEqual(provider.calls, [])
 
     def test_canonical_digest_ignores_object_key_order_but_preserves_unicode_codepoints(self):
         self.assertEqual(scenario_digest({"a": 1, "b": 2}), scenario_digest({"b": 2, "a": 1}))
