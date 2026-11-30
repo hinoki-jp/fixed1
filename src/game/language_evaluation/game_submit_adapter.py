@@ -622,7 +622,7 @@ class GameToSnapshotAdapter:
                 )
 
         snapshot_assignments = {
-            (item.slot_id, item.occurrence_id, item.particle, item.host_occurrence_id)
+            (item.slot_id, item.particle_occurrence_id, item.particle, item.host_occurrence_id)
             for item in snapshot.particle_assignments
         }
         seen_slot_ids: set[str] = set()
