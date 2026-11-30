@@ -11,7 +11,7 @@ from src.game.language_evaluation.evidence_contracts import (
 from src.game.language_evaluation.evaluation_models import DIMENSION_ORDER
 from src.game.language_evaluation.evaluation_policy import (
     DeterministicEvidencePolicy, EvaluationPolicy, EvidenceExclusionReason,
-    POLICY_VERSION, PolicyEvaluationResult,
+    POLICY_VERSION, PolicyEvaluationResult, PolicyTrace,
 )
 from src.game.language_evaluation.decision_validator import (
     DecisionValidationError, DecisionValidator,
@@ -331,6 +331,41 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
         forged_match = replace(mismatch, attempts=(forged_attempt,))
         with self.assertRaisesRegex(DecisionValidationError, "MATCHED attempt does not prove"):
             self.validator.validate(result, changed, forged_match, bundle)
+
+
+    def test_validator_rejects_test_only_trace_that_marks_evidence_eligible(self):
+        snapshot = make_snapshot(source_trust=SourceTrust.TEST_ONLY_UNVERIFIED)
+        result, _, match_result, bundle = self.evaluate(
+            snapshot, (make_record("ev-pilot", {"grammar": "good"}),)
+        )
+        forged_dimension = replace(
+            result.trace.dimensions[0],
+            eligible_evidence_ids=("ev-pilot",),
+            supporting_outcomes=(("ev-pilot", "good"),),
+            excluded_evidence=(),
+        )
+        forged_trace = replace(
+            result.trace,
+            dimensions=(forged_dimension,) + result.trace.dimensions[1:],
+        )
+        forged_result = PolicyEvaluationResult(result.decision, forged_trace)
+        with self.assertRaisesRegex(DecisionValidationError, "test-only source trace"):
+            self.validator.validate(forged_result, snapshot, match_result, bundle)
+
+    def test_validator_enforces_test_only_reason_precedence(self):
+        snapshot = make_snapshot(source_trust=SourceTrust.TEST_ONLY_UNVERIFIED)
+        result, _, match_result, bundle = self.evaluate(
+            snapshot, (make_record("ev-pilot", {"grammar": "good"}),)
+        )
+        dimensions = dict(result.decision.dimensions)
+        dimensions["grammar"] = replace(
+            dimensions["grammar"],
+            reason_code=DecisionReasonCodeV2.NO_APPLICABLE_EVIDENCE,
+        )
+        forged = PolicyEvaluationResult(replace(result.decision, dimensions=dimensions), result.trace)
+        with self.assertRaisesRegex(DecisionValidationError, "must remain EVIDENCE_UNVERIFIED"):
+            self.validator.validate(forged, snapshot, match_result, bundle)
+
 
 
 if __name__ == "__main__":
