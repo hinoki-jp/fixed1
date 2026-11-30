@@ -368,6 +368,14 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
             self.validator.validate(forged, snapshot, match_result, bundle)
 
 
+    def test_validator_rejects_policy_version_for_different_source_allowlist(self):
+        snapshot = make_snapshot()
+        bundle = make_bundle(snapshot, (make_record("ev-policy-version", {"grammar": "good"}),))
+        match_result = run_match(snapshot, bundle)
+        result = self.policy.evaluate(snapshot, match_result, bundle)
+        with self.assertRaisesRegex(DecisionValidationError, "policy version does not match"):
+            DecisionValidator(allowed_source_types=()).validate(result, snapshot, match_result, bundle)
+
     def test_live_submission_rejects_synthetic_evidence_by_default(self):
         snapshot = make_snapshot()
         bundle = make_bundle(snapshot, (make_record("ev-synthetic-live", {"grammar": "good"}),))
@@ -407,7 +415,7 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
             make_record("ev-synthetic-forged", {"grammar": "good"}),
         ))
         with self.assertRaisesRegex(DecisionValidationError, "marks ineligible evidence as eligible"):
-            DecisionValidator().validate(result, snapshot, match_result, bundle)
+            DecisionValidator(allowed_source_types=(), expected_policy_version=self.policy.version).validate(result, snapshot, match_result, bundle)
 
     def test_incomplete_context_and_intent_are_independent_gates(self):
         cases = (
