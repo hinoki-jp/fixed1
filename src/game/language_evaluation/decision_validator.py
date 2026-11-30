@@ -27,7 +27,6 @@ from src.game.language_evaluation.evaluation_policy import (
     EvidenceExclusionReason,
     PolicyEvaluationResult,
     TEST_ONLY_EVIDENCE_SOURCE_TYPES,
-    _policy_version_for_source_types,
 )
 
 
@@ -43,7 +42,7 @@ def _digest(value: object) -> str:
 class DecisionValidator:
     """Validate decision contract, snapshot/bundle provenance, and evidence eligibility."""
 
-    def __init__(self, *, allowed_source_types=(), expected_policy_version=None) -> None:
+    def __init__(self, *, allowed_source_types=()) -> None:
         if isinstance(allowed_source_types, (str, bytes)):
             raise DecisionValidationError("allowed_source_types must be a sequence of source-type strings")
         try:
@@ -55,10 +54,7 @@ class DecisionValidator:
         if len(source_types) != len(set(source_types)):
             raise DecisionValidationError("allowed_source_types must be unique")
         self._allowed_source_types = frozenset(source_types)
-        derived_version = _policy_version_for_source_types(self._allowed_source_types)
-        if expected_policy_version is not None and (not isinstance(expected_policy_version, str) or not expected_policy_version.strip()):
-            raise DecisionValidationError("expected_policy_version must be non-empty text or None")
-        self._expected_policy_version = expected_policy_version or derived_version
+        self._expected_policy_version = None
 
     def validate(self, result, snapshot, match_result=None, bundle=None) -> None:
         from src.game.language_evaluation.c2_contracts import EvidenceBundle
@@ -68,7 +64,11 @@ class DecisionValidator:
         if not isinstance(snapshot, SubmissionSnapshot):
             raise TypeError("snapshot must be a SubmissionSnapshot")
         decision, trace = result.decision, result.trace
-        if decision.policy_version != self._expected_policy_version:
+        expected_policy_version = (
+            f"deterministic-evidence-policy-v1+source-allowlist-"
+            f"{hashlib.sha256(json.dumps(sorted(self._allowed_source_types), ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()[:12]}"
+        )
+        if decision.policy_version != expected_policy_version:
             raise DecisionValidationError("decision policy version does not match validator evidence-source configuration")
         if decision.contract_version != "evaluation-decision-v2":
             raise DecisionValidationError("unsupported EvaluationDecision contract version")
