@@ -614,12 +614,19 @@ class GameToSnapshotAdapter:
         The S5.0 arrays remain contract-safe and normalized. This parallel trace is
         audit-only: it never feeds the matcher or policy and never repairs input.
         """
-        host_occurrence_by_token: dict[str, str] = {}
+        lexical_occurrences_by_token: dict[str, list[str]] = {}
         for tile in captured.selected_tiles:
             if tile.kind != "particle":
-                host_occurrence_by_token.setdefault(
-                    tile.token_id, _occurrence_id(tile.tile_id, "lexical")
+                lexical_occurrences_by_token.setdefault(tile.token_id, []).append(
+                    _occurrence_id(tile.tile_id, "lexical")
                 )
+        # Token ID is not an occurrence identity. A host is traceable only
+        # when exactly one selected lexical occurrence owns that Token ID.
+        host_occurrence_by_token = {
+            token_id: occurrence_ids[0]
+            for token_id, occurrence_ids in lexical_occurrences_by_token.items()
+            if len(occurrence_ids) == 1
+        }
 
         snapshot_assignments = {
             (item.slot_id, item.particle_occurrence_id, item.particle, item.host_occurrence_id)
