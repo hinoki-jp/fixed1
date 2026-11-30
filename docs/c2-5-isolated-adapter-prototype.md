@@ -1,6 +1,6 @@
 # Phase C2.5 — Isolated Adapter Prototype
 
-**Status:** Implementation prototype complete; validation evidence recorded below.  
+**Status:** Implementation prototype and CI validation complete; awaiting project-level review and acceptance.  
 **PR:** #18 — Phase C2.5 Isolated Adapter Prototype  
 **Base:** C2.4 Design Exit branch `phase-c2-4-runtime-integration-readiness`  
 **Scope:** Immutable Game-like fixtures only; no Game Submit/UI integration.
@@ -108,20 +108,23 @@ The adapter result contains the immutable Snapshot, `RuntimeExecution`, and `Ada
 - Missing, stale, incomplete, and version-changed Scope Registry records.
 - Canonical digest key-order invariance, exact Unicode code points, and deep-copy immutability.
 - Exactly one runtime invocation per Submit and separate invocations for separate Submit requests.
+- Exact Snapshot-to-result binding; a changed Snapshot makes the prior result stale.
+- Structural-validator failure is an operational mapping failure and cannot invoke S5.3.
+- Partial submissions do not call the Evidence Provider or Matcher.
 - Test-only Provider bypass, no C1 fallback, operational runtime/serializer failure, and serialized provenance preservation.
 
 The fixture tests use the existing repository Scenario dataset; no S4 Pilot or synthetic Policy Evidence fixture is loaded or promoted.
 
 ## 7. Validation evidence
 
-Validated source/test head: `642a93eda5f6384e648c780c72dd91605804e977`.
+Validated source/test head: `fc34dbbe1f59090f5145aa2ca61e4a116edc910d`.
 
 | Validation | GitHub Actions run | Result |
 |---|---:|---|
-| C2.5 focused adapter tests (PR event) | `46414768554` | 31 passed |
-| Full Repository Test Suite (PR event) | `46414768635` | 342 passed |
-| C2.5 focused adapter tests (push event) | `46414758328` | 31 passed |
-| Full Repository Test Suite (push event) | `46414758237` | 342 passed |
+| C2.5 focused adapter tests (PR event) | `46415574275` | 34 passed |
+| Full Repository Test Suite (PR event) | `46415574278` | 345 passed |
+| C2.5 focused adapter tests (push event) | `46415561648` | 34 passed |
+| Full Repository Test Suite (push event) | `46415561570` | 345 passed |
 
 Environment: Python 3.12.16; spaCy 3.8.18; GiNZA 5.3.1; `ja_ginza` 5.3.0; SudachiPy 0.6.11; SudachiDict-core 20260723. `pip check` passed and the real `ja_ginza` 5.3.0 model loaded successfully.
 
