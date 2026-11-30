@@ -69,6 +69,7 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 | C25-OCC-05B | Guided display text does not equal Scenario lexical text plus explicit particle choices | `INVALID_STRUCTURE` with `GUIDED_DISPLAY_TEXT_MISMATCH`; never split display text heuristically |
 | C25-OCC-05C | Two selected Guided variants have different tile IDs but the same `token_id` | `INVALID_STRUCTURE / GUIDED_TOKEN_OCCURRENCE_AMBIGUOUS`; they compete for one Blueprint position |
 | C25-OCC-05D | Two legitimate Scenario Blueprint positions use different token IDs but identical lexical surface text | Preserve two distinct lexical occurrences and their distinct particle hosts; no deduplication |
+| C25-OCC-05E | Challenge vocabulary tile has a valid token_id but display_text differs from the captured Scenario vocabulary text | Use Scenario vocabulary text as lexical source; reject with `CHALLENGE_DISPLAY_TEXT_MISMATCH`; do not reconstruct from tile display text |
 | C25-OCC-06 | Particle host points to absent occurrence | INVALID_STRUCTURE |
 | C25-OCC-07 | Particle host points to particle occurrence | INVALID_STRUCTURE |
 | C25-OCC-08 | Repeated identical particle values in different slots | Distinct occurrences and assignments; no deduplication |
@@ -102,6 +103,9 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 | C25-SCP-06A | Context/intent objects have same values but different JSON object-key insertion order | Same canonical digest; array order and exact string code points remain significant |
 | C25-SCP-07 | Challenge display path receives internal intent metadata | Goal text remains hidden before Submit |
 | C25-SCP-08 | Guided hint shown | No runtime invocation; same evaluation contract after Submit |
+| C25-SCP-09 | Same Context/Intent digests and raw profile versions, but registry schema version changes | Qualified profile-version token and snapshot digest change; RuntimeExecution binds the changed snapshot digest; raw registry provenance remains traceable |
+| C25-SCP-10 | Same captured Scenario and identical registry record/version inputs are resolved repeatedly | Qualified profile-version tokens, snapshot digest, and RuntimeExecution provenance are byte-for-byte deterministic |
+| C25-SCP-11 | COMPLETE/VALID snapshot has missing Context profile and/or Intent profile; use TEST_ONLY_UNVERIFIED trust and no Evidence Records | S5.3 provider bypassed; S5.1 match attempts are CONTEXT_SCOPE_INCOMPLETE; S5.2 returns four UNVERIFIED decisions with CONTEXT_SCOPE_INCOMPLETE; no IDs/Evidence Records fabricated |
 
 ### F. Runtime isolation and result consumption
 
@@ -191,7 +195,7 @@ Do not call focused tests a full-suite pass. Do not call CI a linguistic review.
 - [x] Occurrence identity, ambiguous host mapping, and particle slot multiplicity are covered.
 - [x] ATTACHED/SEPARATE parity and deliberate mismatch cases are covered.
 - [x] Punctuation-sensitive and punctuation-insensitive cases are covered.
-- [x] Context/intent registry missing, stale, and incomplete cases are covered.
+- [x] Context/intent registry missing, stale, and incomplete cases are covered, including COMPLETE/VALID with incomplete scope, Challenge lexical display consistency, and registry-version determinism.
 - [x] Provider isolation, empty allowlist, conflicts, and no-evidence behavior are covered.
 - [x] Submit-only lifecycle, immutable snapshot, stale result, operational errors, and serialization are covered.
 - [x] Challenge goal secrecy and Guided hint non-evaluation are covered.
