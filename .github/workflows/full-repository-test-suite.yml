@@ -6,11 +6,13 @@ on:
       - phase-c2-3-s5-1-snapshot-matcher-runtime
       - phase-c2-3-s5-2-policy-decision-validation
       - phase-c2-3-s5-3-runtime-orchestration
+      - phase-c2-5-isolated-adapter-prototype
   pull_request:
     branches:
       - phase-c2-3-s5-0-contract-decisions
       - phase-c2-3-s5-1-snapshot-matcher-runtime
       - phase-c2-3-s5-2-policy-decision-validation
+      - phase-c2-4-runtime-integration-readiness
   workflow_dispatch:
 
 permissions:
