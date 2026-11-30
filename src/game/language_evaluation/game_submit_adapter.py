@@ -53,6 +53,12 @@ class ParticleChoiceInput:
     slot_id: str
     particle: str
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.slot_id, str) or not self.slot_id:
+            raise AdapterInputError("particle choice slot_id must be non-empty text")
+        if not isinstance(self.particle, str) or not self.particle:
+            raise AdapterInputError("particle choice particle must be non-empty text")
+
 
 @dataclass(frozen=True)
 class TileInput:
@@ -71,6 +77,8 @@ class TileInput:
         object.__setattr__(self, "particle_choices", tuple(self.particle_choices))
         if any(not isinstance(x, str) or not x for x in self.slot_ids):
             raise AdapterInputError("tile slot_ids must contain non-empty strings")
+        if len(self.slot_ids) != len(set(self.slot_ids)):
+            raise AdapterInputError("tile slot_ids must be unique")
         if any(not isinstance(x, ParticleChoiceInput) for x in self.particle_choices):
             raise AdapterInputError("tile particle_choices must contain ParticleChoiceInput values")
 
@@ -93,6 +101,8 @@ class SelectedTileInput:
             object.__setattr__(self, name, tuple(getattr(self, name)))
         if any(not isinstance(x, str) or not x for x in self.slot_ids + self.assigned_slot_ids):
             raise AdapterInputError("selected tile slot IDs must be non-empty strings")
+        if len(self.slot_ids) != len(set(self.slot_ids)) or len(self.assigned_slot_ids) != len(set(self.assigned_slot_ids)):
+            raise AdapterInputError("selected tile slot IDs must be unique")
         if any(not isinstance(x, ParticleChoiceInput) for x in self.particle_choices):
             raise AdapterInputError("selected particle choices have an invalid type")
 
@@ -115,6 +125,16 @@ class ReconstructionCapture:
         for name in ("selected_tile_ids", "token_sequence", "particle_assignments",
                      "warnings", "applied_punctuation_rule_ids"):
             object.__setattr__(self, name, tuple(getattr(self, name)))
+        if any(not isinstance(x, str) or not x for x in self.selected_tile_ids + self.token_sequence):
+            raise AdapterInputError("reconstruction IDs must be non-empty strings")
+        if any(
+            not isinstance(item, tuple) or len(item) != 4
+            or any(not isinstance(value, str) or not value for value in item)
+            for item in self.particle_assignments
+        ):
+            raise AdapterInputError("reconstruction particle assignments must be four-string tuples")
+        if any(not isinstance(x, str) for x in self.warnings + self.applied_punctuation_rule_ids):
+            raise AdapterInputError("reconstruction warnings and punctuation IDs must be strings")
         if not isinstance(self.surface_text, str):
             raise AdapterInputError("reconstruction surface_text must be text")
 
@@ -335,6 +355,8 @@ class GameToSnapshotAdapter:
             raise AdapterInputError("captured input must be GameLikeSubmission")
         scenario_data = json.loads(captured.scenario_json)
         scenario = GameScenario.from_dict(scenario_data)
+        if captured.scenario_json != _canonical_json(scenario.to_dict()):
+            raise AdapterInputError("ADAPTER_INPUT_INVALID: captured Scenario JSON is not canonical")
         self._validate_source_envelope(captured, scenario)
         context_digest = scenario_digest(scenario.data["context"])
         intent_digest = scenario_digest(scenario.data["communicative_intent"])
@@ -432,6 +454,12 @@ class GameToSnapshotAdapter:
             )
             if expected[:4] != observed[:4]:
                 raise AdapterInputError("ADAPTER_INPUT_INVALID: selected tile differs from captured Tile Bank")
+            if selected.kind == "guided" and selected.particle_choices != tile.particle_choices:
+                raise AdapterInputError("ADAPTER_INPUT_INVALID: Guided selection differs from its exact Tile Bank variant")
+            if selected.kind == "particle" and any(
+                choice not in tile.particle_choices for choice in selected.particle_choices
+            ):
+                raise AdapterInputError("ADAPTER_INPUT_INVALID: selected particle choice is absent from its Tile Bank tile")
         if tuple(captured.reconstruction.selected_tile_ids) != tuple(selected_ids):
             raise AdapterInputError("ADAPTER_INPUT_INVALID: reconstruction selected tile IDs differ from captured selection")
         vocabulary_ids = tuple(item["token_id"] for item in scenario.data["vocabulary"] if item["required"])
@@ -464,14 +492,16 @@ class GameToSnapshotAdapter:
             return empty
         if not isinstance(record, ScopeRegistryRecord):
             raise AdapterInputError("scope_registry must be ScopeRegistryRecord")
-        if record.scenario_id != scenario.scenario_id:
-            return empty
         result = dict(empty)
         result.update({
             "registry_schema_version": record.registry_schema_version,
             "registry_record_id": record.record_id,
             "registry_provenance": record.provenance,
+            "raw_context_version": record.context_profile_version,
+            "raw_intent_version": record.intent_profile_version,
         })
+        if record.scenario_id != scenario.scenario_id:
+            return result
         if record.scenario_id != scenario.scenario_id:
             return result
         if record.context_digest == context_digest and record.context_completeness == "COMPLETE":
@@ -529,10 +559,15 @@ class GameToSnapshotAdapter:
                 issues.append("UNKNOWN_TOKEN_REFERENCE")
                 continue
             token = vocabulary[tile.token_id]
-            token_blueprint_slots = tuple(
-                slot_id for slot_id in blueprint["particle_slot_ids"]
-                if slots[slot_id]["token_id"] == tile.token_id
-            )
+            token_blueprint_slots_list = []
+            for slot_id in blueprint["particle_slot_ids"]:
+                slot_record = slots.get(slot_id)
+                if slot_record is None:
+                    issues.append("UNKNOWN_BLUEPRINT_PARTICLE_SLOT")
+                    continue
+                if slot_record["token_id"] == tile.token_id:
+                    token_blueprint_slots_list.append(slot_id)
+            token_blueprint_slots = tuple(token_blueprint_slots_list)
             if captured.play_mode == "challenge":
                 if tile.kind == "vocabulary":
                     if tile.slot_ids:
@@ -561,6 +596,12 @@ class GameToSnapshotAdapter:
                         issues.append("PARTICLE_NOT_ALLOWED_FOR_SLOT")
                     if tile.display_text != choice.particle:
                         issues.append("CHALLENGE_PARTICLE_DISPLAY_MISMATCH")
+                    expected_linked_slots = tuple(
+                        slot_id for slot_id in token_blueprint_slots
+                        if choice.particle in slots[slot_id]["allowed_particles"]
+                    )
+                    if tile.slot_ids != expected_linked_slots:
+                        issues.append("CHALLENGE_PARTICLE_TILE_LINKS_MISMATCH")
                     if choice.slot_id not in tile.slot_ids:
                         issues.append("PARTICLE_CHOICE_OUTSIDE_TILE_SLOTS")
                     for linked_slot_id in tile.slot_ids:
