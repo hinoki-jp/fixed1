@@ -62,20 +62,20 @@ The following items are mandatory before Design Exit can be marked passed:
 
 ## 5. Revised exit criteria
 
-- [x] Submit-only boundary is explicit.
-- [x] Adapter, structural validator, runtime, and result-consumer responsibilities are separated.
-- [x] Construction completeness is separate from structural validity.
-- [x] Play-mode and TileMode mapping is explicit and conditional on the current composer representation.
-- [x] Occurrence identity and exact particle-host mapping are specified.
-- [x] Ambiguous/repeated token and particle assignments fail closed; no first-match repair.
-- [x] Punctuation identity and boundary mapping are specified.
-- [x] Context/intent IDs, profile versions, canonical source digests, and missing-registry behavior are specified.
-- [x] Four independent evaluation dimensions and all five statuses retain their S5 meanings.
-- [x] Operational failures are distinct from NOT_EVALUATED and UNVERIFIED.
-- [x] Challenge intent secrecy and Guided hint behavior are specified.
-- [x] C1 compatibility and the no-double-evaluation migration boundary are explicit.
-- [x] C2.5 and C3 test layers are separated and covered by a test matrix.
-- [x] No implementation or production configuration was changed.
+- [ ] Submit-only boundary is explicit.
+- [ ] Adapter, structural validator, runtime, and result-consumer responsibilities are separated.
+- [ ] Construction completeness is separate from structural validity.
+- [ ] Play-mode and TileMode mapping is explicit and conditional on the current composer representation.
+- [ ] Occurrence identity and exact particle-host mapping are specified.
+- [ ] Ambiguous/repeated token and particle assignments fail closed; no first-match repair.
+- [ ] Punctuation identity and boundary mapping are specified.
+- [ ] Context/intent IDs, profile versions, canonical source digests, and missing-registry behavior are specified.
+- [ ] Four independent evaluation dimensions and all five statuses retain their S5 meanings.
+- [ ] Operational failures are distinct from NOT_EVALUATED and UNVERIFIED.
+- [ ] Challenge intent secrecy and Guided hint behavior are specified.
+- [ ] C1 compatibility and the no-double-evaluation migration boundary are explicit.
+- [ ] C2.5 and C3 test layers are separated and covered by a test matrix.
+- [ ] No implementation or production configuration was changed.
 
 ## 6. Outstanding conditions before C2.5
 
@@ -89,7 +89,7 @@ C2.4 has documented these as work items/guards, not as completed runtime capabil
 6. **Production Evidence:** The allowlist is empty. No production grade can be presumed available, and no source is approved by this phase.
 7. **Linguistic review:** The S4 Linguistic Review Exit Gate remains unmet. CI and adapter tests do not certify Japanese correctness.
 
-These conditions do not invalidate the C2.4 design exit. They are mandatory constraints for the next design/implementation proposal.
+These conditions remain mandatory constraints for any later C2.5 proposal; they do not authorize implementation or production use.
 
 ## 7. Validation and limitations
 
