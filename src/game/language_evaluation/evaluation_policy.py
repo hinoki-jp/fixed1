@@ -1,43 +1,28 @@
-"""S5.2 deterministic, evidence-backed four-dimension evaluation policy.
-
-The policy maps only explicit, approved, verified EvidenceRecord outcomes.
-It does not infer Japanese correctness, similarity, or negative judgments.
-"""
+"""S5.2 deterministic, evidence-backed four-dimension evaluation policy."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
 import hashlib
 import json
-from types import MappingProxyType
-from typing import Mapping, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 from src.game.language_evaluation.c2_contracts import (
-    ConstructionState,
-    DecisionReasonCodeV2,
-    DimensionDecisionV2,
-    EvaluationDecisionV2,
-    SourceTrust,
-    StructuralOutcome,
-    SubmissionSnapshot,
+    ConstructionState, DecisionReasonCodeV2, DimensionDecisionV2,
+    EvaluationDecisionV2, SourceTrust, StructuralOutcome, SubmissionSnapshot,
     S5ContractError,
 )
 from src.game.language_evaluation.evidence_contracts import (
-    DecisionStatus,
-    EvidenceRecord,
-    EvidenceStatus,
-    EvidenceType,
-    ReviewStatus,
+    DecisionStatus, EvidenceRecord, EvidenceStatus, EvidenceType, ReviewStatus,
 )
 from src.game.language_evaluation.evaluation_models import DIMENSION_ORDER
 from src.game.language_evaluation.submission_matcher import (
-    MATCHER_VERSION,
-    MatchOutcome,
-    MatchResult,
+    MATCHER_VERSION, MatchOutcome, MatchResult,
 )
 
-
 POLICY_VERSION = "deterministic-evidence-policy-v1"
+_QUALITY_STATUSES = {DecisionStatus.GOOD, DecisionStatus.ACCEPTABLE, DecisionStatus.NEEDS_IMPROVEMENT}
+_TEST_ONLY_TRUST = {SourceTrust.TEST_ONLY_UNVERIFIED, SourceTrust.SYNTHETIC_POLICY_TEST}
 
 
 class PolicyContractError(ValueError):
@@ -54,17 +39,6 @@ class EvidenceExclusionReason(str, Enum):
     UNVERIFIED_CANDIDATE_TYPE = "UNVERIFIED_CANDIDATE_TYPE"
     NO_DIMENSION_OUTCOME = "NO_DIMENSION_OUTCOME"
     NON_QUALITY_OUTCOME = "NON_QUALITY_OUTCOME"
-
-
-_QUALITY_STATUSES = {
-    DecisionStatus.GOOD,
-    DecisionStatus.ACCEPTABLE,
-    DecisionStatus.NEEDS_IMPROVEMENT,
-}
-_TEST_ONLY_TRUST = {
-    SourceTrust.TEST_ONLY_UNVERIFIED,
-    SourceTrust.SYNTHETIC_POLICY_TEST,
-}
 
 
 def _digest(value: object) -> str:
@@ -106,8 +80,7 @@ class DimensionPolicyTrace:
             object.__setattr__(self, field, values)
         outcomes = tuple(sorted(tuple(item) for item in self.supporting_outcomes))
         if any(
-            len(item) != 2
-            or not isinstance(item[0], str) or not item[0].strip()
+            len(item) != 2 or not isinstance(item[0], str) or not item[0].strip()
             or item[1] not in {status.value for status in _QUALITY_STATUSES}
             for item in outcomes
         ):
@@ -116,9 +89,10 @@ class DimensionPolicyTrace:
             raise PolicyContractError("supporting_outcomes evidence IDs must be unique")
         if {item[0] for item in outcomes} != set(self.eligible_evidence_ids):
             raise PolicyContractError("eligible evidence IDs must equal supporting outcome IDs")
-        excluded = tuple(sorted(tuple(self.excluded_evidence), key=lambda item: item.evidence_id))
+        excluded = tuple(self.excluded_evidence)
         if any(not isinstance(item, EvidenceExclusion) for item in excluded):
             raise PolicyContractError("excluded_evidence must contain EvidenceExclusion values")
+        excluded = tuple(sorted(excluded, key=lambda item: item.evidence_id))
         if len({item.evidence_id for item in excluded}) != len(excluded):
             raise PolicyContractError("excluded evidence IDs must be unique")
         if set(self.eligible_evidence_ids) & {item.evidence_id for item in excluded}:
@@ -163,18 +137,16 @@ class PolicyTrace:
             if value is not None and (not isinstance(value, str) or not value.strip()):
                 raise PolicyContractError(f"{field} must be non-empty text or None")
         dimensions = tuple(self.dimensions)
-        if tuple(item.dimension for item in dimensions) != DIMENSION_ORDER:
-            raise PolicyContractError(f"trace dimensions must be ordered as {DIMENSION_ORDER!r}")
         if any(not isinstance(item, DimensionPolicyTrace) for item in dimensions):
             raise PolicyContractError("trace dimensions must contain DimensionPolicyTrace values")
+        if tuple(item.dimension for item in dimensions) != DIMENSION_ORDER:
+            raise PolicyContractError(f"trace dimensions must be ordered as {DIMENSION_ORDER!r}")
         object.__setattr__(self, "dimensions", dimensions)
 
     def to_dict(self) -> dict:
         return {
-            "scenario_id": self.scenario_id,
-            "snapshot_digest": self.snapshot_digest,
-            "policy_version": self.policy_version,
-            "matcher_version": self.matcher_version,
+            "scenario_id": self.scenario_id, "snapshot_digest": self.snapshot_digest,
+            "policy_version": self.policy_version, "matcher_version": self.matcher_version,
             "evidence_bundle_id": self.evidence_bundle_id,
             "evidence_bundle_digest": self.evidence_bundle_digest,
             "dimensions": {item.dimension: item.to_dict() for item in self.dimensions},
@@ -187,10 +159,8 @@ class PolicyEvaluationResult:
     trace: PolicyTrace
 
     def __post_init__(self) -> None:
-        if not isinstance(self.decision, EvaluationDecisionV2):
-            raise PolicyContractError("decision must be an EvaluationDecisionV2")
-        if not isinstance(self.trace, PolicyTrace):
-            raise PolicyContractError("trace must be a PolicyTrace")
+        if not isinstance(self.decision, EvaluationDecisionV2) or not isinstance(self.trace, PolicyTrace):
+            raise PolicyContractError("result requires EvaluationDecisionV2 and PolicyTrace")
         if (
             self.decision.scenario_id != self.trace.scenario_id
             or self.decision.snapshot_digest != self.trace.snapshot_digest
@@ -212,20 +182,13 @@ class PolicyEvaluationResult:
 @runtime_checkable
 class EvaluationPolicy(Protocol):
     """Replaceable policy interface consumed by the later runtime orchestrator."""
-
     @property
     def version(self) -> str: ...
-
-    def evaluate(
-        self,
-        snapshot: SubmissionSnapshot,
-        match_result: MatchResult | None,
-        bundle,
-    ) -> PolicyEvaluationResult: ...
+    def evaluate(self, snapshot: SubmissionSnapshot, match_result: MatchResult | None = None, bundle=None) -> PolicyEvaluationResult: ...
 
 
 class DeterministicEvidencePolicy:
-    """First deterministic policy; explicit approved evidence is the only grade source."""
+    """Maps explicit approved, verified, in-scope evidence outcomes; never infers grades."""
 
     def __init__(self) -> None:
         self._version = POLICY_VERSION
@@ -234,55 +197,62 @@ class DeterministicEvidencePolicy:
     def version(self) -> str:
         return self._version
 
-    def evaluate(
-        self,
-        snapshot: SubmissionSnapshot,
-        match_result: MatchResult | None = None,
-        bundle=None,
-    ) -> PolicyEvaluationResult:
+    def evaluate(self, snapshot: SubmissionSnapshot, match_result: MatchResult | None = None, bundle=None) -> PolicyEvaluationResult:
         from src.game.language_evaluation.c2_contracts import EvidenceBundle
+        from src.game.language_evaluation.decision_validator import DecisionValidator
 
         if not isinstance(snapshot, SubmissionSnapshot):
             raise TypeError("snapshot must be a SubmissionSnapshot")
-
-        state = snapshot.construction.state
-        outcome = snapshot.construction.structural_outcome
+        state, structural = snapshot.construction.state, snapshot.construction.structural_outcome
         if state in {ConstructionState.EMPTY, ConstructionState.BUILDING, ConstructionState.PARTIAL}:
             if bundle is not None or match_result is not None:
                 raise PolicyContractError("incomplete submissions must not load an Evidence Bundle or matcher result")
-            return self._not_evaluated(
-                snapshot, DecisionReasonCodeV2.SUBMISSION_INCOMPLETE
-            )
+            result = self._not_evaluated(snapshot, DecisionReasonCodeV2.SUBMISSION_INCOMPLETE)
+            DecisionValidator().validate(result, snapshot)
+            return result
         if state is ConstructionState.INVALID_STRUCTURE:
             if bundle is not None or match_result is not None:
                 raise PolicyContractError("invalid structure must not load an Evidence Bundle or matcher result")
-            return self._not_evaluated(snapshot, DecisionReasonCodeV2.STRUCTURE_INVALID)
-        if outcome is StructuralOutcome.NOT_EVALUATED:
+            result = self._not_evaluated(snapshot, DecisionReasonCodeV2.STRUCTURE_INVALID)
+            DecisionValidator().validate(result, snapshot)
+            return result
+        if structural is StructuralOutcome.NOT_EVALUATED:
             if bundle is not None or match_result is not None:
                 raise PolicyContractError("unvalidated structure must not load an Evidence Bundle or matcher result")
-            return self._not_evaluated(snapshot, DecisionReasonCodeV2.STRUCTURE_NOT_VALIDATED)
-        if state is not ConstructionState.COMPLETE or outcome is not StructuralOutcome.VALID:
+            result = self._not_evaluated(snapshot, DecisionReasonCodeV2.STRUCTURE_NOT_VALIDATED)
+            DecisionValidator().validate(result, snapshot)
+            return result
+        if state is not ConstructionState.COMPLETE or structural is not StructuralOutcome.VALID:
             raise PolicyContractError("unsupported construction state/outcome combination")
         if not isinstance(bundle, EvidenceBundle) or not isinstance(match_result, MatchResult):
             raise PolicyContractError("COMPLETE/VALID submissions require an Evidence Bundle and MatchResult")
         self._validate_match_binding(snapshot, match_result, bundle)
 
+        if (
+            snapshot.context_completeness.value != "COMPLETE"
+            or snapshot.intent_completeness.value != "COMPLETE"
+        ):
+            result = self._unverified_all(
+                snapshot, bundle, match_result,
+                DecisionReasonCodeV2.CONTEXT_SCOPE_INCOMPLETE, None,
+            )
+            DecisionValidator().validate(result, snapshot, match_result, bundle)
+            return result
+
         if snapshot.source_trust in _TEST_ONLY_TRUST:
-            return self._unverified_all(
+            result = self._unverified_all(
                 snapshot, bundle, match_result, DecisionReasonCodeV2.EVIDENCE_UNVERIFIED,
                 EvidenceExclusionReason.TEST_ONLY_SOURCE,
             )
+            DecisionValidator().validate(result, snapshot, match_result, bundle)
+            return result
 
-        candidate_ids = set(match_result.matched_evidence_ids)
+        candidate_ids = tuple(sorted(set(match_result.matched_evidence_ids)))
         records = {item.evidence_id: item for item in bundle.evidence_collection.records}
-        decisions = {}
-        traces = []
+        decisions, traces = {}, []
         for dimension in DIMENSION_ORDER:
-            dimension_candidates = tuple(sorted(candidate_ids))
-            eligible = []
-            excluded = []
-            outcomes = []
-            for evidence_id in dimension_candidates:
+            eligible, excluded, outcomes = [], [], []
+            for evidence_id in candidate_ids:
                 record = records[evidence_id]
                 reason = self._exclusion_reason(record, dimension, snapshot)
                 if reason is not None:
@@ -290,106 +260,76 @@ class DeterministicEvidencePolicy:
                     continue
                 raw_status = dict(record.dimension_outcomes).get(dimension)
                 if raw_status is None:
-                    excluded.append(EvidenceExclusion(
-                        evidence_id, EvidenceExclusionReason.NO_DIMENSION_OUTCOME
-                    ))
+                    excluded.append(EvidenceExclusion(evidence_id, EvidenceExclusionReason.NO_DIMENSION_OUTCOME))
                     continue
                 try:
                     status = DecisionStatus(raw_status)
                 except ValueError:
-                    excluded.append(EvidenceExclusion(
-                        evidence_id, EvidenceExclusionReason.NON_QUALITY_OUTCOME
-                    ))
+                    excluded.append(EvidenceExclusion(evidence_id, EvidenceExclusionReason.NON_QUALITY_OUTCOME))
                     continue
                 if status not in _QUALITY_STATUSES:
-                    excluded.append(EvidenceExclusion(
-                        evidence_id, EvidenceExclusionReason.NON_QUALITY_OUTCOME
-                    ))
+                    excluded.append(EvidenceExclusion(evidence_id, EvidenceExclusionReason.NON_QUALITY_OUTCOME))
                     continue
                 eligible.append(record)
                 outcomes.append((evidence_id, status.value))
 
-            trace = DimensionPolicyTrace(
-                dimension=dimension,
-                matched_candidate_ids=dimension_candidates,
-                eligible_evidence_ids=tuple(item.evidence_id for item in eligible),
-                supporting_outcomes=tuple(outcomes),
-                excluded_evidence=tuple(excluded),
+            dimension_trace = DimensionPolicyTrace(
+                dimension, candidate_ids, tuple(item.evidence_id for item in eligible),
+                tuple(outcomes), tuple(excluded),
             )
-            traces.append(trace)
-            decisions[dimension] = self._decide_dimension(
-                dimension, trace, tuple(eligible)
-            )
+            traces.append(dimension_trace)
+            decisions[dimension] = self._decide_dimension(dimension, dimension_trace, tuple(eligible))
 
         decision = EvaluationDecisionV2(
-            scenario_id=snapshot.scenario_id,
-            construction=snapshot.construction,
-            dimensions=decisions,
-            snapshot_digest=snapshot.digest,
-            evidence_bundle_id=bundle.bundle_id,
-            evidence_bundle_digest=bundle.digest,
-            evidence_dataset_version=bundle.bundle_version,
-            policy_version=self.version,
+            scenario_id=snapshot.scenario_id, construction=snapshot.construction,
+            dimensions=decisions, snapshot_digest=snapshot.digest,
+            evidence_bundle_id=bundle.bundle_id, evidence_bundle_digest=bundle.digest,
+            evidence_dataset_version=bundle.bundle_version, policy_version=self.version,
             matcher_version=match_result.matcher_version,
         )
         trace = PolicyTrace(
-            snapshot.scenario_id, snapshot.digest, self.version,
-            match_result.matcher_version, bundle.bundle_id, bundle.digest, tuple(traces)
+            snapshot.scenario_id, snapshot.digest, self.version, match_result.matcher_version,
+            bundle.bundle_id, bundle.digest, tuple(traces),
         )
-        return PolicyEvaluationResult(decision, trace)
+        result = PolicyEvaluationResult(decision, trace)
+        DecisionValidator().validate(result, snapshot, match_result, bundle)
+        return result
 
     def _not_evaluated(self, snapshot, reason):
         decisions = {
-            dimension: DimensionDecisionV2(
-                dimension, DecisionStatus.NOT_EVALUATED, (), reason
-            )
-            for dimension in DIMENSION_ORDER
+            d: DimensionDecisionV2(d, DecisionStatus.NOT_EVALUATED, (), reason)
+            for d in DIMENSION_ORDER
         }
         decision = EvaluationDecisionV2(
-            scenario_id=snapshot.scenario_id,
-            construction=snapshot.construction,
-            dimensions=decisions,
-            snapshot_digest=snapshot.digest,
-            evidence_bundle_id=None,
-            evidence_bundle_digest=None,
-            evidence_dataset_version=None,
-            policy_version=self.version,
-            matcher_version=MATCHER_VERSION,
+            snapshot.scenario_id, snapshot.construction, decisions, snapshot.digest,
+            None, None, None, self.version, MATCHER_VERSION,
         )
         trace = PolicyTrace(
-            snapshot.scenario_id, snapshot.digest, self.version,
-            MATCHER_VERSION, None, None,
-            tuple(DimensionPolicyTrace(d, (), (), (), ()) for d in DIMENSION_ORDER),
+            snapshot.scenario_id, snapshot.digest, self.version, MATCHER_VERSION,
+            None, None, tuple(DimensionPolicyTrace(d, (), (), (), ()) for d in DIMENSION_ORDER),
         )
         return PolicyEvaluationResult(decision, trace)
 
     def _unverified_all(self, snapshot, bundle, match_result, reason, exclusion_reason):
-        candidates = tuple(sorted(match_result.matched_evidence_ids))
+        candidates = tuple(sorted(set(match_result.matched_evidence_ids)))
         decisions = {
-            dimension: DimensionDecisionV2(dimension, DecisionStatus.UNVERIFIED, (), reason)
-            for dimension in DIMENSION_ORDER
+            d: DimensionDecisionV2(d, DecisionStatus.UNVERIFIED, (), reason)
+            for d in DIMENSION_ORDER
         }
+        exclusions = tuple(
+            EvidenceExclusion(evidence_id, exclusion_reason) for evidence_id in candidates
+        ) if exclusion_reason is not None else ()
         traces = tuple(
-            DimensionPolicyTrace(
-                dimension, candidates, (), (),
-                tuple(EvidenceExclusion(evidence_id, exclusion_reason) for evidence_id in candidates),
-            )
-            for dimension in DIMENSION_ORDER
+            DimensionPolicyTrace(d, candidates, (), (), exclusions) for d in DIMENSION_ORDER
         )
         decision = EvaluationDecisionV2(
-            scenario_id=snapshot.scenario_id,
-            construction=snapshot.construction,
-            dimensions=decisions,
-            snapshot_digest=snapshot.digest,
-            evidence_bundle_id=bundle.bundle_id,
-            evidence_bundle_digest=bundle.digest,
-            evidence_dataset_version=bundle.bundle_version,
-            policy_version=self.version,
-            matcher_version=match_result.matcher_version,
+            snapshot.scenario_id, snapshot.construction, decisions, snapshot.digest,
+            bundle.bundle_id, bundle.digest, bundle.bundle_version, self.version,
+            match_result.matcher_version,
         )
         trace = PolicyTrace(
-            snapshot.scenario_id, snapshot.digest, self.version,
-            match_result.matcher_version, bundle.bundle_id, bundle.digest, traces
+            snapshot.scenario_id, snapshot.digest, self.version, match_result.matcher_version,
+            bundle.bundle_id, bundle.digest, traces,
         )
         return PolicyEvaluationResult(decision, trace)
 
@@ -412,27 +352,16 @@ class DeterministicEvidencePolicy:
     @staticmethod
     def _decide_dimension(dimension, trace, eligible_records):
         if not trace.matched_candidate_ids:
-            return DimensionDecisionV2(
-                dimension, DecisionStatus.UNVERIFIED, (),
-                DecisionReasonCodeV2.NO_APPLICABLE_EVIDENCE,
-            )
+            return DimensionDecisionV2(dimension, DecisionStatus.UNVERIFIED, (), DecisionReasonCodeV2.NO_APPLICABLE_EVIDENCE)
         if not eligible_records:
-            if any(
-                item.reason in {
-                    EvidenceExclusionReason.REVIEW_NOT_APPROVED,
-                    EvidenceExclusionReason.EVIDENCE_NOT_VERIFIED,
-                    EvidenceExclusionReason.UNVERIFIED_CANDIDATE_TYPE,
-                }
-                for item in trace.excluded_evidence
-            ):
+            reasons = {item.reason for item in trace.excluded_evidence}
+            if reasons & {
+                EvidenceExclusionReason.REVIEW_NOT_APPROVED,
+                EvidenceExclusionReason.EVIDENCE_NOT_VERIFIED,
+                EvidenceExclusionReason.UNVERIFIED_CANDIDATE_TYPE,
+            }:
                 reason = DecisionReasonCodeV2.EVIDENCE_UNVERIFIED
-            elif any(
-                item.reason in {
-                    EvidenceExclusionReason.NO_DIMENSION_OUTCOME,
-                    EvidenceExclusionReason.NON_QUALITY_OUTCOME,
-                }
-                for item in trace.excluded_evidence
-            ):
+            elif reasons & {EvidenceExclusionReason.NO_DIMENSION_OUTCOME, EvidenceExclusionReason.NON_QUALITY_OUTCOME}:
                 reason = DecisionReasonCodeV2.EVIDENCE_INSUFFICIENT
             else:
                 reason = DecisionReasonCodeV2.NO_APPLICABLE_EVIDENCE
@@ -441,19 +370,15 @@ class DeterministicEvidencePolicy:
         statuses = {status for _, status in trace.supporting_outcomes}
         if len(statuses) > 1:
             return DimensionDecisionV2(
-                dimension, DecisionStatus.UNVERIFIED, (),
-                DecisionReasonCodeV2.EVIDENCE_CONFLICT,
+                dimension, DecisionStatus.UNVERIFIED, (), DecisionReasonCodeV2.EVIDENCE_CONFLICT,
                 explanation="Approved verified evidence supports conflicting outcomes.",
                 requires_review=True,
             )
         status = DecisionStatus(next(iter(statuses)))
         evidence_ids = tuple(sorted(item.evidence_id for item in eligible_records))
-        feedback_ids = tuple(sorted({
-            ref for item in eligible_records for ref in item.feedback_refs
-        }))
+        feedback_ids = tuple(sorted({ref for item in eligible_records for ref in item.feedback_refs}))
         return DimensionDecisionV2(
-            dimension, status, evidence_ids,
-            DecisionReasonCodeV2.EVIDENCE_SUPPORTED,
+            dimension, status, evidence_ids, DecisionReasonCodeV2.EVIDENCE_SUPPORTED,
             explanation="Outcome is supported by approved, verified, in-scope evidence.",
             feedback_ids=feedback_ids,
         )
@@ -467,16 +392,13 @@ class DeterministicEvidencePolicy:
             or match_result.evidence_bundle_digest != bundle.digest
             or match_result.matcher_version != bundle.matcher_version
             or match_result.source_trust is not snapshot.source_trust
+            or bundle.scenario_id != snapshot.scenario_id
         ):
             raise PolicyContractError("MatchResult provenance differs from snapshot or Evidence Bundle")
-        if bundle.scenario_id != snapshot.scenario_id:
-            raise PolicyContractError("snapshot and Evidence Bundle scenario differ")
         specs = {(item.evidence_id, item.spec_id): item for item in bundle.match_specs}
         attempts = {(item.evidence_id, item.spec_id): item for item in match_result.attempts}
-        if set(specs) != set(attempts):
+        if set(specs) != set(attempts) or len(attempts) != len(match_result.attempts):
             raise PolicyContractError("MatchResult attempts do not cover the exact Evidence Bundle specifications")
-        if len(attempts) != len(match_result.attempts):
-            raise PolicyContractError("MatchResult contains duplicate evidence/spec attempts")
         for key, attempt in attempts.items():
             spec = specs[key]
             if attempt.match_method != spec.match_method.value:
@@ -489,11 +411,7 @@ class DeterministicEvidencePolicy:
                 expected = _digest(spec.signature.to_dict())
                 observed_signature = snapshot.logical_signature(spec.punctuation_sensitive)
                 observed = _digest(observed_signature.to_dict())
-                if (
-                    observed_signature != spec.signature
-                    or attempt.expected_signature_digest != expected
-                    or attempt.observed_signature_digest != observed
-                ):
+                if observed_signature != spec.signature or attempt.expected_signature_digest != expected or attempt.observed_signature_digest != observed:
                     raise PolicyContractError("matcher claimed MATCHED without an exact signature match")
             elif attempt.outcome is MatchOutcome.SIGNATURE_MISMATCH:
                 try:
@@ -502,23 +420,13 @@ class DeterministicEvidencePolicy:
                     raise PolicyContractError("signature mismatch trace has an invalid scope") from exc
                 expected = _digest(spec.signature.to_dict())
                 observed = _digest(snapshot.logical_signature(spec.punctuation_sensitive).to_dict())
-                if (
-                    expected == observed
-                    or attempt.expected_signature_digest != expected
-                    or attempt.observed_signature_digest != observed
-                ):
+                if expected == observed or attempt.expected_signature_digest != expected or attempt.observed_signature_digest != observed:
                     raise PolicyContractError("signature mismatch trace does not match exact signature comparison")
             elif attempt.outcome is MatchOutcome.CONTEXT_SCOPE_INCOMPLETE:
-                if (
-                    snapshot.context_completeness.value == "COMPLETE"
-                    and snapshot.intent_completeness.value == "COMPLETE"
-                ):
+                if snapshot.context_completeness.value == "COMPLETE" and snapshot.intent_completeness.value == "COMPLETE":
                     raise PolicyContractError("matcher reported incomplete scope for complete profiles")
             elif attempt.outcome is MatchOutcome.SCOPE_MISMATCH:
-                if (
-                    snapshot.context_completeness.value != "COMPLETE"
-                    or snapshot.intent_completeness.value != "COMPLETE"
-                ):
+                if snapshot.context_completeness.value != "COMPLETE" or snapshot.intent_completeness.value != "COMPLETE":
                     raise PolicyContractError("scope mismatch must not replace incomplete-profile outcome")
                 try:
                     spec.validate_scope(snapshot)
@@ -528,9 +436,8 @@ class DeterministicEvidencePolicy:
                     raise PolicyContractError("matcher reported scope mismatch for matching scope")
             elif attempt.outcome is MatchOutcome.SUBMISSION_NOT_EVALUABLE:
                 raise PolicyContractError("COMPLETE/VALID snapshot cannot be marked not evaluable")
-        claimed = tuple(sorted(
-            item.evidence_id for item in match_result.attempts
-            if item.outcome is MatchOutcome.MATCHED
-        ))
+        claimed = tuple(sorted({
+            item.evidence_id for item in match_result.attempts if item.outcome is MatchOutcome.MATCHED
+        }))
         if claimed != match_result.matched_evidence_ids:
             raise PolicyContractError("MatchResult matched_evidence_ids property is inconsistent")
