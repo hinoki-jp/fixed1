@@ -135,7 +135,7 @@ def validate_corpus(data: dict[str, Any]) -> list[str]:
                 _fail(errors, label, f"{dimension} has unsafe runtime status")
             if result.get("review_status") != "needs_review" or result.get("evidence_ids") != []:
                 _fail(errors, label, f"{dimension} is not in unreviewed/no-evidence state")
-        if instance.get("review_status") != "needs_review" or instance.get("linguistic_review_status") != "needs_review":
+        if instance.get("review_status") != "needs_review" or instance.get("linguistic_review_status") != "unreviewed":
             _fail(errors, label, "instance must remain unreviewed")
         if instance.get("evidence_ids") != [] or instance.get("player_facing_eligible") is not False:
             _fail(errors, label, "instance must remain evidence-free and non-player-facing")
