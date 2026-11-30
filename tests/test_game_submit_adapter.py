@@ -442,8 +442,10 @@ class GameSubmitAdapterTests(unittest.TestCase):
         self.assertEqual(len(facts), 2)
         self.assertTrue(all(choice["host_occurrence_id"] for _, choice in facts), facts)
         self.assertNotEqual(facts[0][1]["host_occurrence_id"], facts[1][1]["host_occurrence_id"])
-        self.assertTrue(all(choice["disposition"] == "NOT_EMITTED_BY_STRUCTURAL_MAPPING"
-                            for _, choice in facts), facts)
+        self.assertEqual(
+            sorted(choice["disposition"] for _, choice in facts),
+            ["NOT_EMITTED_BY_STRUCTURAL_MAPPING", "REJECTED_DUPLICATE_SLOT_ASSIGNMENT"],
+        )
 
     def test_stale_intent_digest_rejects_only_intent_binding(self):
         registry = replace(make_registry(self.scenario), intent_digest="stale-intent-digest")
