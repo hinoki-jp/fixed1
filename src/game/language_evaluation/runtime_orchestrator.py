@@ -295,6 +295,8 @@ class RuntimeOrchestrator:
             return RuntimeExecution(
                 snapshot.digest, evaluation, RuntimeEvidencePath.NOT_EVALUABLE,
                 None, None, None, None, None,
+                validator_version=VALIDATOR_VERSION,
+                serializer_version=self.serializer.version,
             )
 
         if snapshot.source_trust in {
@@ -343,6 +345,8 @@ class RuntimeOrchestrator:
             evidence_dataset_version=bundle.bundle_version,
             matcher_result=match_result,
             provider_version=provider_version,
+            validator_version=VALIDATOR_VERSION,
+            serializer_version=self.serializer.version,
         )
 
     def serialize(self, execution: RuntimeExecution) -> str:
