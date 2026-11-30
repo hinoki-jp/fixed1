@@ -359,9 +359,10 @@ For `INVALID_STRUCTURE`:
 - all four dimensions are `NOT_EVALUATED`;
 - each dimension uses the new reason code `STRUCTURE_INVALID`;
 - no evidence IDs or feedback IDs may be attached to those decisions;
+- no Evidence Bundle may be loaded or referenced;
 - the structural issue list is preserved outside the four language dimensions.
 
-For `EMPTY`, `BUILDING`, or `PARTIAL`, all four dimensions are `NOT_EVALUATED` with `SUBMISSION_INCOMPLETE`. For `COMPLETE/NOT_EVALUATED`, all four dimensions are `NOT_EVALUATED` with `STRUCTURE_NOT_VALIDATED` and no Evidence Bundle is loaded. Only `COMPLETE/VALID` may proceed to language evaluation; its dimensions may still be `UNVERIFIED`. The new C2.2 reason code `STRUCTURE_NOT_VALIDATED` does not alter C2.1.
+For `EMPTY`, `BUILDING`, or `PARTIAL`, all four dimensions are `NOT_EVALUATED` with `SUBMISSION_INCOMPLETE`, and no Evidence Bundle may be loaded or referenced. For `COMPLETE/NOT_EVALUATED`, all four dimensions are `NOT_EVALUATED` with `STRUCTURE_NOT_VALIDATED` and no Evidence Bundle is loaded. Only `COMPLETE/VALID` may proceed to language evaluation; its dimensions may still be `UNVERIFIED`. The new C2.2 reason code `STRUCTURE_NOT_VALIDATED` does not alter C2.1.
 
 The C2.1 `EvaluationDecision`, `DecisionReasonCode`, and their validation semantics remain unchanged. A C2.2 decision envelope and dimension-decision type are additive; they must not be implemented by mutating C2.1 classes.
 
