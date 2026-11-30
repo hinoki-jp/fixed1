@@ -148,6 +148,10 @@ class S5ContractTests(unittest.TestCase):
         self.assertEqual(complete_unverified.assessment.structural_outcome, StructuralOutcome.NOT_EVALUATED)
         self.assertEqual(complete_unverified.source_state_code, "COMPLETE_UNVERIFIED")
         self.assertEqual(complete_unverified.source_dataset_version, "variation-pilot-v1.1-s2.0")
+        self.assertEqual(
+            complete_unverified.source_structural_validation_status,
+            "fixture_declared_not_runtime_validated"
+        )
         self.assertEqual(complete_unverified.source_trust, SourceTrust.TEST_ONLY_UNVERIFIED)
         with self.assertRaisesRegex(S5ContractError, "unsupported"):
             map_legacy_construction_state("INVALID_STRUCTURE", "variation-pilot-v1.1-s2.0")
@@ -162,9 +166,14 @@ class S5ContractTests(unittest.TestCase):
             "scenario-a", TileMode.ATTACHED, "", self.construction(), (),
             source_trust=SourceTrust.TEST_ONLY_UNVERIFIED,
             source_state_code="COMPLETE_UNVERIFIED",
-            source_dataset_version="pilot-v1"
+            source_dataset_version="pilot-v1",
+            source_structural_validation_status="fixture_declared_not_runtime_validated"
         )
         self.assertEqual(snapshot.source_dataset_version, "pilot-v1")
+        self.assertEqual(
+            snapshot.source_structural_validation_status,
+            "fixture_declared_not_runtime_validated"
+        )
 
     def test_occurrence_ids_are_unique_and_sequence_indices_contiguous(self):
         with self.assertRaisesRegex(S5ContractError, "unique"):
