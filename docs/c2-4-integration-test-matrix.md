@@ -99,6 +99,7 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 | C25-SCP-04 | Intent digest differs from Scenario | Reject binding; scope incomplete |
 | C25-SCP-05 | ID present but profile version missing | Cannot be COMPLETE |
 | C25-SCP-06 | Profile explicitly marked incomplete | Preserve INCOMPLETE; no wildcard matching |
+| C25-SCP-06A | Context/intent objects have same values but different JSON object-key insertion order | Same canonical digest; array order and exact string code points remain significant |
 | C25-SCP-07 | Challenge display path receives internal intent metadata | Goal text remains hidden before Submit |
 | C25-SCP-08 | Guided hint shown | No runtime invocation; same evaluation contract after Submit |
 
