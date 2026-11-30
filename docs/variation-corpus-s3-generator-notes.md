@@ -20,7 +20,7 @@ For each logical variation, the generator:
 5. Compares the generated row with the explicit SEPARATE row selected by \`variation_id\` and mode, not by guessing its ID suffix.
 6. Preserves the input row order in the output.
 
-For supplemental TF fixtures, each fixture instance ID must be unique, and each \`(tile_mode, variant)\` pair must be unique. Paired SEPARATE rows are derived from the matching ATTACHED variant. A declared SEPARATE-only fixture (TF-02 and TF-04) is retained exactly; no counterpart is synthesized. Declared modes must match the actual fixture rows.
+For supplemental TF fixtures, each fixture instance ID must be unique, and each \`(tile_mode, variant)\` pair must be unique. Paired SEPARATE rows are derived from the matching ATTACHED variant. A declared SEPARATE-only fixture is permitted only for the explicitly specified TF-02 and TF-04 exceptions and is retained exactly; no counterpart is synthesized. Declared modes must match the actual fixture rows.
 
 ## Identity and relationship preservation
 
@@ -31,7 +31,7 @@ The generator preserves token \`occurrence_id\`, \`particle_occurrence_id\`, \`h
 - No random values, timestamps, network access, external linguistic services, or inferred Japanese forms.
 - No accepted answers, evidence IDs, review approvals, negative evidence, quality grades, or player-facing eligibility are created.
 - Logical instances must carry empty evidence IDs, \`player_facing_eligible=false\`, \`review_status=needs_review\`, and \`linguistic_review_status=unreviewed\`. Four dimensions remain separate and runtime-safe statuses remain UNVERIFIED or NOT_EVALUATED.
-- Supplemental TF rows are structural fixtures and do not currently define evidence/review fields or transformation traces in the S2 schema. If optional safety metadata or traces are present, unsafe values are rejected and traces must remain unchanged.
+- Supplemental TF rows are structural fixtures and do not currently define evidence/review fields or transformation traces in the S2 schema. If optional safety metadata is present, unsafe values are rejected. If a fixture family supplies a transformation trace, every row in that family must supply a non-empty trace and materialization must preserve it exactly; the current S2 TF fixture families supply no trace field.
 - Unresolved, wrong-host, missing, and duplicate particle representations are preserved. No host is inferred, repaired, deduplicated, or synthesized.
 - Punctuation and sentence segmentation remain independent from lexical token order.
 - Structural validation is not linguistic evaluation.
