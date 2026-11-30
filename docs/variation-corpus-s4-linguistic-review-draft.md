@@ -48,9 +48,9 @@ All 50 cases remain needs_review / unreviewed for evidence purposes, evidence_id
 |---|---|---|---|
 | WO-01 | 明日、学校に行きます。 | P-G / P-G / P-G / P-G | Canonical control in the explicitly defined student-plan scene: destination marked by に, neutral-polite non-past predicate, and intended tomorrow plan. One shared baseline control, not a separate approval for each group occurrence. |
 | WO-02 | 学校に明日行きます。 | P-G / P-U / P-U / P-G | Grammatically possible and preserves the core proposition. Placing the destination before 明日 can alter information focus and may be natural in suitable discourse, but the baseline profile does not specify that focus. Review naturalness and discourse fit rather than treating the order as intrinsically wrong. |
-| WO-03 | 学校に行きます、明日。 | P-U / P-U / P-U / P-U | Final 明日 may be an afterthought or delayed clarification, but the comma and segmentation are part of the candidate. It cannot be treated as isolated word-order evidence. Review the spoken-style afterthought reading and written punctuation. |
-| WO-04 | 明日行きます、学校に。 | P-U / P-U / P-U / P-U | Final 学校に is detached from its expected predicate relation and may be an afterthought, repair, or fragment. The relation is recoverable only under suitable discourse. Do not call it simply ungrammatical without reviewing the dislocation/repair reading. |
-| WO-05 | 行きます、明日、学校に。 | P-U / P-U / P-U / P-U | Verb-first order with two detached post-verbal elements is highly marked in ordinary neutral prose. A spoken repair or fragment sequence may be possible, but no such discourse is defined. Combined order and comma changes prevent a pure word-order conclusion. |
+| WO-03 | 学校に行きます、明日。 | P-U / P-U / P-U / P-U | Final 明日 may be an afterthought or delayed clarification, but the comma and segmentation are part of the candidate. It cannot be treated as isolated word-order evidence. Review the spoken-style afterthought reading and written punctuation. Background only: elements placed after the predicate are attested in spoken Japanese and are analyzed as discourse-driven (S17, S18, S19). This does not establish that this specific string is natural; it stays P-U. |
+| WO-04 | 明日行きます、学校に。 | P-U / P-U / P-U / P-U | Final 学校に is detached from its expected predicate relation and may be an afterthought, repair, or fragment. The relation is recoverable only under suitable discourse. Do not call it simply ungrammatical without reviewing the dislocation/repair reading. Background only: elements placed after the predicate are attested in spoken Japanese and are analyzed as discourse-driven (S17, S18, S19). This does not establish that this specific string is natural; it stays P-U. |
+| WO-05 | 行きます、明日、学校に。 | P-U / P-U / P-U / P-U | Verb-first order with two detached post-verbal elements is highly marked in ordinary neutral prose. A spoken repair or fragment sequence may be possible, but no such discourse is defined. Combined order and comma changes prevent a pure word-order conclusion. Background only: elements placed after the predicate are attested in spoken Japanese and are analyzed as discourse-driven (S17, S18, S19). This does not establish that this specific string is natural; it stays P-U. The sources show that multiple post-predicate elements can occur; they do not cover this exact verb-first form with two comma-separated trailing elements. |
 | WO-06 | 学校に、明日、行きます。 | P-G / P-U / P-U / P-G | Lexical relations can be parsed and the core proposition is retained. The comma after 学校に and around 明日 create marked pauses; naturalness and discourse organization require review. Comma placement alone is not a grammar error. |
 
 ### 4.2 Particle Mutation
@@ -58,7 +58,7 @@ All 50 cases remain needs_review / unreviewed for evidence purposes, evidence_id
 | ID | Candidate | G/N/C/M | Preliminary linguistic observation |
 |---|---|---|---|
 | PM-01 | 明日、学校に行きます。 | P-G / P-G / P-G / P-G | Same canonical destination construction as the shared baseline. Count only as a reference to BASE-CTRL-01. |
-| PM-02 | 明日、学校へ行きます。 | P-G / P-G / P-U / P-U | へ is a grammatical directional/destination marker with 行く and is ordinarily natural. It foregrounds direction toward the school more than the endpoint-like に reading; equivalence to the exact target nuance requires review. |
+| PM-02 | 明日、学校へ行きます。 | P-G / P-G / P-U / P-U | へ is a grammatical directional/destination marker with 行く and is ordinarily natural. The nuance difference between に and へ is discussed in the literature but not settled; do not apply a fixed endpoint-versus-direction rule. Equivalence to the exact target nuance requires review. |
 | PM-03 | 明日、学校で行きます。 | P-U / P-U / P-U / P-U | で marks a location where an action occurs, not the ordinary destination of 行く. The string may be interpreted with an omitted event/object (do something at school), but that predicate meaning is not supplied. It is not equivalent to 学校に行きます. |
 | PM-04 | 明日、学校を行きます。 | P-U / P-U / P-U / P-U | を can mark a path/route with certain motion predicates, but 学校を行く is not the ordinary way to mark the destination “go to school.” A path or special lexical/discourse reading would need to be established. Do not equate を with destination に. |
 | PM-05 | 明日、学校は行きます。 | P-G / P-U / P-U / P-U | は can mark 学校 as a topic or contrastive frame, with omitted/recoverable material possible. It may be usable in a contrastive discourse (“as for school, [I] will go”), but that reading and omitted arguments are not defined by the current context prompt. |
@@ -71,7 +71,7 @@ All 50 cases remain needs_review / unreviewed for evidence purposes, evidence_id
 | ID | Candidate | G/N/C/M | Preliminary linguistic observation |
 |---|---|---|---|
 | TE-01 | 明日、学校に行きます。 | P-G / P-G / P-G / P-G | Same canonical time expression and baseline proposition. Shared baseline control only. |
-| TE-02 | 明日に学校に行きます。 | P-U / P-U / P-U / P-U | 明日 commonly functions as a time adverb without に, but the presence of に is not universally impossible. This form is more marked and can suggest a specified temporal point or contrastive/deadline-like reading. Avoid a blanket rule that 明日 can never take に. |
+| TE-02 | 明日に学校に行きます。 | P-U / P-U / P-U / P-U | 明日 commonly functions as a time adverb without に, but the presence of に is not universally impossible. This form is more marked and can suggest a specified temporal point or contrastive/deadline-like reading. Avoid a blanket rule that 明日 can never take に. Sources indicate に is not required with relative time words and may be disfavored by deictic properties (S10, S11, S12). This is stated as a tendency, not a prohibition. |
 | TE-03 | 明日は学校に行きます。 | P-G / P-G / P-U / P-U | は can mark tomorrow as topic/contrast and the clause is grammatically well formed. It is natural where tomorrow is contrasted with other days/plans. The contrast set is not fully defined and the focus differs from the baseline. |
 | TE-04 | 明日も学校に行きます。 | P-G / P-G / P-U / P-U | も gives an additive “tomorrow too” reading and is grammatical/natural when a prior day, event, or comparison set is salient. The additive context is only a scope prompt, so Context and Meaning remain unverified. |
 | TE-05 | 明日には学校に行きます。 | P-G / P-U / P-U / P-U | には can carry temporal/topic/contrastive nuance, including a “by tomorrow / at least tomorrow” flavor depending on context. It is not a neutral interchangeable substitute for bare 明日. |
@@ -98,7 +98,7 @@ All 50 cases remain needs_review / unreviewed for evidence purposes, evidence_id
 | VF-04 | 明日、学校に行った。 | P-G / P-U / P-U / P-U | Plain past has the same temporal-reference issue as VF-03 and also changes register. It may be interpretable under a shifted/past narrative viewpoint, but the current context does not establish one. |
 | VF-05 | 明日、学校に行きません。 | P-G / P-G / P-U / P-U | Polite negative is grammatically well formed and natural in a suitable neutral-polite context. It negates the proposition rather than affirming the baseline plan. |
 | VF-06 | 明日、学校に行かない。 | P-G / P-G / P-U / P-U | Plain negative is grammatically well formed and natural in an appropriate casual context. It changes both polarity and register relative to the baseline. |
-| VF-07 | 明日、学校に行きましょう。 | P-G / P-G / P-U / P-U | ましょう is a grammatical proposal/invitation form, not a simple report of the speaker's individual plan. It requires addressee participation and a joint-action intent. |
+| VF-07 | 明日、学校に行きましょう。 | P-G / P-G / P-U / P-U | ましょう is a grammatical proposal/invitation form, not a simple report of the speaker's individual plan. It is typically an invitation or proposal for joint action; some contexts may allow a speaker-intent reading. Reviewer to confirm. |
 | VF-08 | 明日、学校に行けます。 | P-G / P-G / P-U / P-U | Potential form is grammatical and can express ability, permission, or feasibility. It does not simply assert that the speaker will go. |
 | VF-09 | 明日、学校に行って。 | P-G / P-U / P-U / P-U | The te-form can function as a casual request/command or as a connective form awaiting continuation. Punctuation alone does not decide which reading is intended. |
 
@@ -178,3 +178,22 @@ This draft does **not** pass the S4 linguistic-review exit gate yet. The followi
 4. Only after S4 review is accepted, design S5 evaluation regression cases from approved evidence. Do not begin S5 by treating these preliminary hypotheses as runtime decisions.
 
 **Current result:** a first-pass, 50-case linguistic review ledger has been prepared. It is a review aid, not an approved linguistic evidence dataset and not authorization for runtime integration.
+## 8. Wording amendment trace
+
+The following wording-only amendments were applied from **S4 Preliminary Ledger — Wording Amendments v0.1** after comparison with the exact ledger text. They refine the preliminary observations; they do not change any candidate, source fixture, context profile, construction state, or disposition.
+
+| Amendment | Ledger rows | Change recorded | Disposition impact |
+|---|---|---|---|
+| A-1 | VF-07 | Softens the categorical joint-action claim: ましょう is typically an invitation/proposal for joint action, while some contexts may permit a speaker-intent reading; reviewer confirmation remains required. | None; remains P-G / P-G / P-U / P-U. |
+| A-2 | PM-02 | Removes the fixed endpoint-versus-direction characterization of に and へ; records that the nuance distinction is discussed but not settled and requires review for the target nuance. | None; remains P-G / P-G / P-U / P-U. |
+| A-3 | WO-03, WO-04, WO-05 | Adds S17–S19 as background for discourse-driven post-predicate elements in spoken Japanese. Explicitly states that this does not establish the naturalness of the specific candidates; WO-05 also notes that the exact verb-first, two-trailing-element form is not covered. | None; each remains P-U / P-U / P-U / P-U. |
+| A-4 | TE-02 | Retains the existing qualified observation and adds that S10–S12 describe に as not required with relative time words and potentially disfavored by deictic properties, as a tendency rather than a prohibition. | None; remains P-U / P-U / P-U / P-U. |
+
+### Amendment safeguards
+
+- The source-check codes SUP / PART / NSF / PRJ describe source coverage only; they are not linguistic grades or evidence approvals.
+- The companion Source Check v0.1.2 reclassifies PM-03 from SUP to PART. That source-coverage correction is not part of these wording amendments and does not alter this ledger's PM-03 observation or its P-U / P-U / P-U / P-U disposition.
+- No G/N/C/M disposition changed anywhere in the 50-case ledger.
+- No evidence ID, accepted answer, reviewed alternative, corrective case, player-facing eligibility, or runtime outcome was created or approved.
+- The amendments do not resolve the nine blockers in Section 5.2. Those remain open for independent qualified review or explicit retention as unverified.
+- S17–S19 and S10–S12 are cited as source-check references only. Their inclusion here does not imply that the underlying sources have been independently re-reviewed or that they certify the exact candidate strings.
