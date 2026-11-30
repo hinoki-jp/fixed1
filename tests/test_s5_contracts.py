@@ -524,7 +524,7 @@ class S5ContractTests(unittest.TestCase):
             "scenario-a", self.construction(), self.unverified_decisions(), snapshot.digest,
             bundle.bundle_id, "wrong-digest", bundle.bundle_version, "policy-v1", bundle.matcher_version
         )
-        with self.assertRaisesRegex(S5ContractError, "provenance differ"):
+        with self.assertRaisesRegex(S5ContractError, "provenance or matcher version differ"):
             decision.validate_evidence(bundle)
 
     def test_test_fixture_envelope_is_not_an_evidence_collection(self):
