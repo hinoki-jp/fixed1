@@ -20,7 +20,8 @@ MATCHER_VERSION = "exact-structural-v1"
 
 
 def make_snapshot(*, tile_mode=TileMode.ATTACHED, source_trust=SourceTrust.LIVE_SUBMISSION,
-                  construction=None, context_completeness=ProfileCompleteness.COMPLETE):
+                  construction=None, context_completeness=ProfileCompleteness.COMPLETE,
+                  intent_completeness=ProfileCompleteness.COMPLETE):
     prefix = "synthetic"
     kwargs = {}
     if source_trust is SourceTrust.TEST_ONLY_UNVERIFIED:
@@ -56,7 +57,7 @@ def make_snapshot(*, tile_mode=TileMode.ATTACHED, source_trust=SourceTrust.LIVE_
         context_profile_version="context-profile-v1",
         intent_profile_version="intent-profile-v1",
         context_completeness=context_completeness,
-        intent_completeness=ProfileCompleteness.COMPLETE,
+        intent_completeness=intent_completeness,
         source_trust=source_trust,
         **kwargs,
     )
@@ -73,6 +74,7 @@ def make_record(
     context_scope=("context-s5-2",),
     intent_scope=("intent-s5-2",),
     feedback_refs=(),
+    provenance_source_type="synthetic_policy_test",
 ):
     dimensions = tuple(dimensions or outcomes.keys())
     return EvidenceRecord(
@@ -82,7 +84,7 @@ def make_record(
         dimension_scope=dimensions,
         review_status=review_status,
         provenance=EvidenceProvenance(
-            "synthetic_policy_test", "s5-2-fixture-pack", "v1",
+            provenance_source_type, "s5-2-fixture-pack", "v1",
             locator=f"tests/fixtures/synthetic_policy/{evidence_id}",
         ),
         record_version="synthetic-record-v1",
