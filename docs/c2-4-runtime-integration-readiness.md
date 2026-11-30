@@ -122,7 +122,7 @@ S5.0 matching is occurrence-based, not set-of-token-IDs matching.
 
 - Each lexical occurrence must have a unique, deterministic occurrence ID tied to the selected game tile instance, and a contiguous sequence index based on the final reconstructed surface order.
 - Repeated identical lexical text at different positions must remain distinct occurrences.
-- Each particle occurrence must also have its own occurrence ID. If one selected Challenge particle tile explicitly supplies choices for multiple slots, each slot choice must be represented as a distinct particle occurrence while retaining the originating tile ID in adapter trace.
+- Each particle occurrence must also have its own occurrence ID. A composed Challenge particle tile may link to multiple slots, but current `GameSession` requires explicit selection of exactly one linked slot and stores only that selected `ParticleChoice`; one selected tile therefore creates exactly one particle occurrence. Unselected slot alternatives create no occurrence.
 - Each particle assignment must reference exactly one particle occurrence and exactly one lexical host occurrence.
 - Challenge host resolution must be unique. Zero or multiple matching lexical host occurrences is INVALID_STRUCTURE. Do not copy the current reconstructor's "first matching token_id" fallback into the adapter.
 - Guided tile particle choices must map to their explicit slot and the lexical occurrence represented by that same guided tile. The lexical text comes from the captured Scenario vocabulary entry selected by `token_id`; combined `display_text` is checked against lexical text plus the explicit particle choices but is never split heuristically.
