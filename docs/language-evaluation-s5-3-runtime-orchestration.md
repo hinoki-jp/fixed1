@@ -61,7 +61,7 @@ For COMPLETE/VALID live submissions the runtime:
 
 The policy already validates its own result. The second validator call is intentional defense in depth. The runtime envelope rejects inconsistent snapshot, matcher, Evidence Bundle, or dataset provenance.
 
-The canonical serializer includes runtime contract version, snapshot digest, provider version (when used), Evidence Bundle metadata, complete MatchResult trace, policy decision, policy trace, policy version, matcher version, and decision contract version. Repeating the same evaluation with the same snapshot, provider bundle, matcher, policy configuration, and serializer must produce the same payload and digest.
+The canonical serializer includes runtime, validator, serializer, snapshot, provider (when used), Evidence Bundle, matcher, policy, and decision-contract versions/digests, plus the complete MatchResult, policy decision, and policy trace. The initial version identifiers are `language-evaluation-runtime-v1`, `decision-validator-v1`, and `canonical-json-result-v1`. Repeating the same evaluation with the same snapshot, provider bundle, matcher, policy configuration, validator, and serializer must produce the same payload and digest.
 
 No persistence, cache, event bus, background job, network call, fallback provider, or automatic retry is introduced.
 
@@ -79,7 +79,7 @@ No persistence, cache, event bus, background job, network call, fallback provide
 - provider wrong-scenario and invalid return values fail closed without fallback;
 - injected policy and DecisionValidator must match the production configuration fingerprint;
 - incomplete/forged RuntimeExecution envelopes and test-only-to-provider trust promotion are rejected;
-- deterministic serialization and version/digest replay;
+- deterministic serialization and version/digest replay, including explicit validator and serializer versions;
 - independent DecisionValidator is invoked at the runtime boundary;
 - malformed runtime provenance envelope is rejected.
 
