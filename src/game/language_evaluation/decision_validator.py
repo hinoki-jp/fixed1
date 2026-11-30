@@ -55,7 +55,6 @@ class DecisionValidator:
         if len(source_types) != len(set(source_types)):
             raise DecisionValidationError("allowed_source_types must be unique")
         self._allowed_source_types = frozenset(source_types)
-        self._expected_policy_version = None
 
     def validate(self, result, snapshot, match_result=None, bundle=None) -> None:
         from src.game.language_evaluation.c2_contracts import EvidenceBundle
