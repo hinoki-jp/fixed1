@@ -155,6 +155,7 @@ class LegacyConstructionMapping:
     assessment: ConstructionAssessment
     source_state_code: str
     source_dataset_version: str
+    source_structural_validation_status: str
     source_trust: SourceTrust
 
     def __post_init__(self) -> None:
@@ -162,6 +163,7 @@ class LegacyConstructionMapping:
             raise S5ContractError("assessment must be a ConstructionAssessment")
         _required_text(self.source_state_code, "source_state_code")
         _required_text(self.source_dataset_version, "source_dataset_version")
+        _required_text(self.source_structural_validation_status, "source_structural_validation_status")
         object.__setattr__(self, "source_trust", _enum_value(
             self.source_trust, SourceTrust, "source trust"
         ))
@@ -169,9 +171,16 @@ class LegacyConstructionMapping:
             raise S5ContractError("legacy corpus mappings must remain TEST_ONLY_UNVERIFIED")
 
 
-def map_legacy_construction_state(source_state: str, dataset_version: str) -> LegacyConstructionMapping:
-    """Split legacy S2 construction labels from their unverified source trust."""
+def map_legacy_construction_state(
+    source_state: str,
+    dataset_version: str,
+    structural_validation_status: str = "fixture_declared_not_runtime_validated",
+) -> LegacyConstructionMapping:
+    """Split legacy S2 construction labels from source trust and structural-validation state."""
     _required_text(dataset_version, "dataset_version")
+    _required_text(structural_validation_status, "structural_validation_status")
+    if structural_validation_status != "fixture_declared_not_runtime_validated":
+        raise S5ContractError("S2 pilot adapter requires the declared-not-runtime-validated source marker")
     mapping = {
         "COMPLETE": ConstructionAssessment(ConstructionState.COMPLETE, StructuralOutcome.NOT_EVALUATED),
         "INCOMPLETE": ConstructionAssessment(ConstructionState.PARTIAL, StructuralOutcome.NOT_EVALUATED),
@@ -180,7 +189,8 @@ def map_legacy_construction_state(source_state: str, dataset_version: str) -> Le
     if source_state not in mapping:
         raise S5ContractError(f"unsupported legacy construction state: {source_state!r}")
     return LegacyConstructionMapping(
-        mapping[source_state], source_state, dataset_version, SourceTrust.TEST_ONLY_UNVERIFIED
+        mapping[source_state], source_state, dataset_version,
+        structural_validation_status, SourceTrust.TEST_ONLY_UNVERIFIED
     )
 
 
@@ -361,6 +371,7 @@ class SubmissionSnapshot:
     source_trust: SourceTrust = SourceTrust.LIVE_SUBMISSION
     source_state_code: str | None = None
     source_dataset_version: str | None = None
+    source_structural_validation_status: str | None = None
     contract_version: str = "submission-snapshot-v1"
 
     def __post_init__(self) -> None:
@@ -389,11 +400,18 @@ class SubmissionSnapshot:
         if self.source_trust is SourceTrust.TEST_ONLY_UNVERIFIED:
             _required_text(self.source_state_code, "source_state_code")
             _required_text(self.source_dataset_version, "source_dataset_version")
+            _required_text(
+                self.source_structural_validation_status, "source_structural_validation_status"
+            )
         else:
             if self.source_state_code is not None:
                 _required_text(self.source_state_code, "source_state_code")
             if self.source_dataset_version is not None:
                 _required_text(self.source_dataset_version, "source_dataset_version")
+            if self.source_structural_validation_status is not None:
+                _required_text(
+                    self.source_structural_validation_status, "source_structural_validation_status"
+                )
         _required_text(self.contract_version, "contract_version")
 
         occurrences = _tuple_of(self.token_occurrences, TokenOccurrence, "token_occurrences")
@@ -507,6 +525,7 @@ class SubmissionSnapshot:
             "source_trust": self.source_trust.value,
             "source_state_code": self.source_state_code,
             "source_dataset_version": self.source_dataset_version,
+            "source_structural_validation_status": self.source_structural_validation_status,
             "contract_version": self.contract_version,
         }
 
