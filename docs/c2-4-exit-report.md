@@ -1,14 +1,14 @@
 # Phase C2.4 — Design Exit Report
 
 **Phase:** C2.4 — Runtime Integration Contract & Readiness  
-**Status:** DESIGN EXIT PASSED; implementation readiness remains conditional  
+**Status:** DESIGN REVIEW REVISION IN PROGRESS; Design Exit remains pending until the review findings below are incorporated and rechecked.  
 **Branch:** `phase-c2-4-runtime-integration-readiness`  
 **Base:** Acceptance Closure PR #16 head `342a7faf98d81e954e0f68219527e0304f5d461a`  
 **Scope:** Documentation-only; no runtime, tests, workflows, data, or application code changed
 
 ## 1. Outcome
 
-C2.4 has completed its design deliverables. The integration boundary between the existing Game flow and S5.3 Runtime is now specified with explicit mapping rules, non-evaluable behavior, error/lifecycle semantics, mode compatibility, and a staged test matrix.
+The initial C2.4 draft established the integration boundary between the existing Game flow and S5.3 Runtime. The independent document review identified unresolved Guided lexical-source/duplicate-variant semantics, error classification, validation precedence, and missing test cases. Design Exit must remain pending until the revised contracts are internally consistent.
 
 This is a **design exit**, not a runtime integration exit. No Game-to-Snapshot adapter exists as a result of C2.4. No GameSession or UI code was changed. No production Evidence source was approved.
 
@@ -49,7 +49,18 @@ The design preserves the following verified distinctions:
 7. S5.3 consumes immutable SubmissionSnapshot values and does not read GameSession/UI state.
 8. The production Evidence source registry remains empty; S4 Pilot and synthetic fixtures remain test-only.
 
-## 4. Exit criteria
+## 4. Review findings and required revisions
+
+The following items are mandatory before Design Exit can be marked passed:
+
+1. Guided lexical/particle source: derive lexical text from the captured Scenario vocabulary by `token_id`; never split combined `display_text` heuristically; compare the display string against the exact lexical-plus-particle reconstruction.
+2. Guided repeated token ID: distinguish multiple Guided variants for one Blueprint token (invalid duplicate selection) from legitimate repeated surface text represented by distinct token IDs/Blueprint positions.
+3. Deterministic error mapping: missing selected tile IDs and inconsistent source identity are adapter input contract failures; resolvable semantic mapping defects are structural invalidity.
+4. Scenario ID mismatch: classify consistently as `ADAPTER_INPUT_INVALID`, not as a structural issue code.
+5. Validation precedence: source-envelope errors first; structural defects among supplied selections second; then EMPTY, valid PARTIAL, and COMPLETE/VALID.
+6. Test Matrix: add canonical digest determinism, no C1 fallback, provenance preservation, punctuation after particle, and incomplete-plus-invalid precedence cases.
+
+## 5. Revised exit criteria
 
 - [x] Submit-only boundary is explicit.
 - [x] Adapter, structural validator, runtime, and result-consumer responsibilities are separated.
@@ -66,7 +77,7 @@ The design preserves the following verified distinctions:
 - [x] C2.5 and C3 test layers are separated and covered by a test matrix.
 - [x] No implementation or production configuration was changed.
 
-## 5. Outstanding conditions before C2.5
+## 6. Outstanding conditions before C2.5
 
 C2.4 has documented these as work items/guards, not as completed runtime capabilities:
 
@@ -80,7 +91,7 @@ C2.4 has documented these as work items/guards, not as completed runtime capabil
 
 These conditions do not invalidate the C2.4 design exit. They are mandatory constraints for the next design/implementation proposal.
 
-## 6. Validation and limitations
+## 7. Validation and limitations
 
 - C2.4 contains documentation only.
 - No test suite was run because no executable code, tests, or workflow changed.
@@ -88,9 +99,9 @@ These conditions do not invalidate the C2.4 design exit. They are mandatory cons
 - C2.4 does not claim that PR #15 or PR #16 is merged; both remain separate Draft/open work in the project stack.
 - No review or merge action is implied by this report.
 
-## 7. Next-step authorization
+## 8. Next-step authorization
 
-C2.4 design exit is recorded as complete. C2.5 is **not started** by this report. A separate explicit authorization is required before implementing the isolated adapter prototype.
+C2.4 design exit is **not yet passed**. After the five-document revision is complete, the revised branch must be checked for consistency and compared with the review findings. C2.5 is **not started** and still requires separate explicit authorization.
 
 C2.5 should remain limited to immutable Game-like input fixtures, deterministic mapping, structural validation, test-only scope metadata, and S5.3 runtime invocation. It must not change GameSession, GamePlayFlow, UI, C1, Scenario Schema, Sentence Engine, Sentence Reconstructor, or `app.py`.
 
