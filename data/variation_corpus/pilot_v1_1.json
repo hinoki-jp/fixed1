@@ -21601,10 +21601,10 @@
           ],
           "particle_assignments": [
             {
-              "particle_occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-T4",
-              "particle": "行きます",
-              "host_occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-T3",
-              "host_text": "に",
+              "particle_occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-T3",
+              "particle": "に",
+              "host_occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-T2",
+              "host_text": "学校",
               "assignment_status": "explicit"
             }
           ],
@@ -21868,10 +21868,10 @@
           ],
           "particle_assignments": [
             {
-              "particle_occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-T4",
-              "particle": "行きます",
-              "host_occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-T3",
-              "host_text": "に",
+              "particle_occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-T3",
+              "particle": "に",
+              "host_occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-T2",
+              "host_text": "学校",
               "assignment_status": "explicit"
             }
           ],
