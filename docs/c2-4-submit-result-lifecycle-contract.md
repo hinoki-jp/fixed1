@@ -113,8 +113,7 @@ Errors must remain distinct from successful non-evaluable and language-evaluatio
 
 | Error code / category | Trigger | Runtime/provider call? | Result behavior |
 |---|---|---:|---|
-| `SUBMISSION_ADAPTER_INPUT_INVALID` | Wrong input type, missing frozen fields, source objects disagree | No | Operational error; no language grade |
-| `ADAPTER_INPUT_INVALID` | Scenario, session, tile bank, or reconstruction IDs disagree; selected tile ID is absent from the captured bank; duplicate selected tile ID; malformed/missing source envelope | No | Operational adapter/contract failure; no S5 snapshot or language grade |
+| `ADAPTER_INPUT_INVALID` | Wrong input type, missing frozen fields, source objects disagree; Scenario/session/tile-bank/reconstruction IDs mismatch; selected tile ID absent from captured bank; duplicate selected tile ID; malformed/missing source envelope | No | Operational adapter/contract failure; no S5 snapshot or language grade |
 | `SNAPSHOT_MAPPING_INVALID` | Occurrence, host, punctuation, or scope mapping cannot be established from otherwise consistent source objects | No | `INVALID_STRUCTURE / INVALID` with stable issue codes if representable in S5; otherwise adapter/contract error |
 | `SNAPSHOT_CONTRACT_INVALID` | S5.0 constructor/parser rejects the generated snapshot | No | Operational contract error; never repair and retry |
 | `EVIDENCE_PROVIDER_FAILURE` | Provider raises or is unavailable | Provider attempted | Operational error; no fallback bundle |
