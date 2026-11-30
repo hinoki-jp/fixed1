@@ -87,3 +87,17 @@ Project acceptance of S5.2 and S5.3 does **not** change the following constraint
 No S5.4, UI/GameSession integration, Challenge/Guided integration, Production Evidence onboarding, or other subsequent implementation phase is started or implicitly approved. Any such work requires a separate, explicit project decision defining its scope and exit criteria.
 
 Passing CI validates the tested software behavior and regression suites. It does not certify Japanese linguistic correctness, satisfy the S4 Linguistic Review Exit Gate, or establish that player-facing production language evaluation is ready.
+
+
+## 7. Source-boundary spot check at closure
+
+The relevant S5.3 source files were inspected for the trust-boundary assertions recorded above:
+
+- `runtime_orchestrator.py` declares `PRODUCTION_EVIDENCE_SOURCE_TYPES = frozenset()`.
+- `ProductionEvidenceConfig` rejects configured source types outside that registry.
+- `TEST_ONLY_UNVERIFIED` and `SYNTHETIC_POLICY_TEST` take the isolated path; the configured EvidenceProvider is not called and the runtime creates an empty, deterministic Evidence Bundle containing no Evidence records or Match Specifications.
+- The live path requires one validated EvidenceBundle from the injected provider, then calls the matcher, policy, and independent runtime validator.
+- `evaluation_policy.py` excludes source types outside its configured allowlist (with a distinct test-only exclusion for `synthetic_policy_test`). No matched candidate or no eligible evidence returns UNVERIFIED, not NEEDS_IMPROVEMENT.
+- `decision_validator.py` independently checks source allowlist eligibility and rejects test-only evidence represented as eligible for quality decisions.
+
+This is a source-level confirmation of the declared S5.3 trust boundary. It is not a linguistic review, source-data approval, or authorization to populate the production registry.
