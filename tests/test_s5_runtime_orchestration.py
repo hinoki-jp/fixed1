@@ -242,6 +242,18 @@ class S5RuntimeOrchestrationTests(unittest.TestCase):
                 evidence_dataset_version=None,
             )
 
+    def test_test_only_execution_cannot_be_forged_as_production_provider_execution(self):
+        snapshot = make_snapshot(source_trust=SourceTrust.TEST_ONLY_UNVERIFIED)
+        execution = RuntimeOrchestrator(
+            CountingEvidenceProvider(make_bundle(snapshot, ()))
+        ).evaluate(snapshot)
+        with self.assertRaisesRegex(RuntimeOrchestrationError, "test-only trust"):
+            replace(
+                execution,
+                evidence_path=RuntimeEvidencePath.PROVIDER,
+                provider_version="forged-provider-v1",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
