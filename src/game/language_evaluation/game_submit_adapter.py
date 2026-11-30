@@ -222,6 +222,48 @@ class GameLikeSubmission:
 
 
 @dataclass(frozen=True)
+class RawParticleChoiceFact:
+    """One unmodified particle choice from a selected Tile, with its audit disposition."""
+
+    choice_index: int
+    slot_id: str
+    particle: str
+    occurrence_id: str
+    host_occurrence_id: str | None
+    disposition: str
+
+    def to_dict(self) -> dict:
+        return {
+            "choice_index": self.choice_index,
+            "slot_id": self.slot_id,
+            "particle": self.particle,
+            "occurrence_id": self.occurrence_id,
+            "host_occurrence_id": self.host_occurrence_id,
+            "disposition": self.disposition,
+        }
+
+
+@dataclass(frozen=True)
+class RawSelectedAssignmentFact:
+    """Exact selected-Tile assignment facts, separate from normalized S5.0 arrays."""
+
+    tile_id: str
+    token_id: str
+    tile_kind: str
+    assigned_slot_ids: tuple[str, ...]
+    particle_choices: tuple[RawParticleChoiceFact, ...]
+
+    def to_dict(self) -> dict:
+        return {
+            "tile_id": self.tile_id,
+            "token_id": self.token_id,
+            "tile_kind": self.tile_kind,
+            "assigned_slot_ids": list(self.assigned_slot_ids),
+            "particle_choices": [choice.to_dict() for choice in self.particle_choices],
+        }
+
+
+@dataclass(frozen=True)
 class AdapterTrace:
     adapter_version: str
     scenario_digest_version: str
@@ -236,6 +278,8 @@ class AdapterTrace:
     raw_intent_profile_version: str | None
     context_qualified_profile_version: str | None
     intent_qualified_profile_version: str | None
+    raw_selected_assignments: tuple[RawSelectedAssignmentFact, ...]
+    raw_reconstruction_particle_assignments: tuple[tuple[str, str, str, str], ...]
 
     def to_dict(self) -> dict:
         return {
@@ -252,6 +296,12 @@ class AdapterTrace:
             "raw_intent_profile_version": self.raw_intent_profile_version,
             "context_qualified_profile_version": self.context_qualified_profile_version,
             "intent_qualified_profile_version": self.intent_qualified_profile_version,
+            "raw_selected_assignments": [
+                item.to_dict() for item in self.raw_selected_assignments
+            ],
+            "raw_reconstruction_particle_assignments": [
+                list(item) for item in self.raw_reconstruction_particle_assignments
+            ],
         }
 
 
@@ -427,6 +477,8 @@ class GameToSnapshotAdapter:
             scope["registry_provenance"], context_digest, intent_digest,
             scope["raw_context_version"], scope["raw_intent_version"],
             scope["context_version"], scope["intent_version"],
+            self._raw_selected_assignment_facts(captured, snapshot),
+            tuple(captured.reconstruction.particle_assignments),
         )
         try:
             execution = self.runtime.evaluate(snapshot)
@@ -551,6 +603,59 @@ class GameToSnapshotAdapter:
         elif record.intent_digest == intent_digest and record.intent_completeness == "INCOMPLETE":
             result["intent_completeness"] = ProfileCompleteness.INCOMPLETE
         return result
+
+    @staticmethod
+    def _raw_selected_assignment_facts(
+        captured: GameLikeSubmission,
+        snapshot: SubmissionSnapshot,
+    ) -> tuple[RawSelectedAssignmentFact, ...]:
+        """Preserve every raw selected assignment, including facts omitted from S5.0.
+
+        The S5.0 arrays remain contract-safe and normalized. This parallel trace is
+        audit-only: it never feeds the matcher or policy and never repairs input.
+        """
+        host_occurrence_by_token: dict[str, str] = {}
+        for tile in captured.selected_tiles:
+            if tile.kind != "particle":
+                host_occurrence_by_token.setdefault(
+                    tile.token_id, _occurrence_id(tile.tile_id, "lexical")
+                )
+
+        snapshot_assignments = {
+            (item.slot_id, item.occurrence_id, item.particle, item.host_occurrence_id)
+            for item in snapshot.particle_assignments
+        }
+        seen_slot_ids: set[str] = set()
+        facts: list[RawSelectedAssignmentFact] = []
+        for tile in captured.selected_tiles:
+            choices: list[RawParticleChoiceFact] = []
+            for index, choice in enumerate(tile.particle_choices):
+                occurrence_id = _occurrence_id(
+                    tile.tile_id, "particle", choice.slot_id
+                )
+                host_occurrence_id = host_occurrence_by_token.get(tile.token_id)
+                assignment_key = (
+                    choice.slot_id, occurrence_id, choice.particle,
+                    host_occurrence_id,
+                )
+                if choice.slot_id in seen_slot_ids:
+                    disposition = "REJECTED_DUPLICATE_SLOT_ASSIGNMENT"
+                else:
+                    seen_slot_ids.add(choice.slot_id)
+                    disposition = (
+                        "PRESENT_IN_DIAGNOSTIC_SNAPSHOT"
+                        if assignment_key in snapshot_assignments
+                        else "NOT_EMITTED_BY_STRUCTURAL_MAPPING"
+                    )
+                choices.append(RawParticleChoiceFact(
+                    index, choice.slot_id, choice.particle, occurrence_id,
+                    host_occurrence_id, disposition,
+                ))
+            facts.append(RawSelectedAssignmentFact(
+                tile.tile_id, tile.token_id, tile.kind,
+                tuple(tile.assigned_slot_ids), tuple(choices),
+            ))
+        return tuple(facts)
 
     @staticmethod
     def _requirements_complete(captured: GameLikeSubmission) -> bool:
