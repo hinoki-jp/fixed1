@@ -188,6 +188,13 @@ def _validate_fixture_pairing(fixtures: list[dict[str, Any]]) -> None:
             actual_modes.add(mode)
 
         declared_modes = set(fixture.get("modes", []))
+        if declared_modes == {"SEPARATE"} and fixture_id not in {"TF-02", "TF-04"}:
+            raise GenerationError(f"{fixture_id}: SEPARATE-only is not an approved fixture exception")
+        trace_presence = ["transformation_trace" in row for row in rows]
+        if any(trace_presence) and not all(trace_presence):
+            raise GenerationError(f"{fixture_id}: transformation_trace must be present on every row or none")
+        if any("transformation_trace" in row and not row["transformation_trace"] for row in rows):
+            raise GenerationError(f"{fixture_id}: transformation_trace must not be empty when supplied")
         if declared_modes != actual_modes:
             raise GenerationError(
                 f"{fixture_id}: declared modes {sorted(declared_modes)} do not match records {sorted(actual_modes)}"
