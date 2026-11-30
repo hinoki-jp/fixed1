@@ -167,7 +167,9 @@ class S5SnapshotMatcherTests(unittest.TestCase):
     def test_bundle_and_matcher_versions_are_pinned(self):
         snapshot = self.snapshot()
         with self.assertRaisesRegex(ValueError, "version differs"):
-            ExactStructuralMatcher("matcher-v2").match(snapshot, self.bundle(snapshot))
+            ExactStructuralMatcher().match(snapshot, self.bundle(snapshot, matcher_version="matcher-v2"))
+        with self.assertRaises(TypeError):
+            ExactStructuralMatcher("matcher-v2")
         with self.assertRaisesRegex(ValueError, "scenario_id differ"):
             other = replace(snapshot, scenario_id="scenario-b")
             ExactStructuralMatcher().match(other, self.bundle(snapshot))
