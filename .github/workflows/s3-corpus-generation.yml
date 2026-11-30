@@ -6,7 +6,7 @@ on:
       - phase-c2-2-variation-corpus-s3-generator
   pull_request:
     branches:
-      - phase-c2-2-variation-corpus-s3-generator
+      - phase-c2-2-variation-corpus-s2-data-fixture
 
 jobs:
   s3-generator:
