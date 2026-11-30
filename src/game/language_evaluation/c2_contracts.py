@@ -853,7 +853,7 @@ class EvaluationDecisionV2:
 
 
 @dataclass(frozen=True)
-class TestFixtureEnvelope:
+class FixtureEnvelope:
     fixture_id: str
     origin: FixtureOrigin
     dataset_version: str
