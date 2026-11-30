@@ -35,7 +35,7 @@ The adapter must treat these source values as input facts, not as S5 judgments.
 
 | S5.0 field | Source / mapping | Required rule |
 |---|---|---|
-| `scenario_id` | `GamePlayState.scenario.scenario_id` and `GameSession.scenario_id` | Both must be identical; mismatch is an adapter/structure error |
+| `scenario_id` | `GamePlayState.scenario.scenario_id` and `GameSession.scenario_id` | Both must be identical; any disagreement with Scenario, GameSession, tile bank, or reconstruction is `ADAPTER_INPUT_INVALID` before S5 snapshot construction |
 | `tile_mode` | Explicit mapping from play mode and actual tile representation | Challenge → SEPARATE; Guided → ATTACHED for the currently inspected composer only |
 | `surface_text` | `SentenceReconstructor.reconstruct(...).surface_text` | Preserve exact text; do not normalize or rewrite |
 | `construction.state` | selected tiles + completion requirements | EMPTY / PARTIAL / COMPLETE mapping below |
@@ -147,23 +147,26 @@ The current `ParticleComposer` enforces unique `token_ids` within the mode Bluep
 
 ## 8. Structural validation rules
 
-The future adapter validator must check at least:
+The adapter must first validate the source envelope before structural validation:
 
-1. Scenario ID equality across Scenario, GameSession, tile bank, and reconstruction.
-2. Tile bank IDs are unique; every selected tile ID exists in the bank and appears at most once.
-3. Every selected tile kind is valid for the current play mode.
-4. Every selected tile token_id exists in the Scenario vocabulary.
-5. Every selected particle choice references a valid slot and an allowed particle for that slot.
-6. Challenge particle tile links agree with the tile bank and Scenario slot definitions.
-7. Every required token and particle slot is represented before declaring COMPLETE.
-8. Every particle host resolves uniquely to one lexical occurrence.
-9. No duplicate particle slot or particle occurrence is present.
-10. Guided tiles do not create duplicate lexical occurrences or conflicting slot choices.
-11. Punctuation rule IDs are unique and each applied rule references an existing token.
-12. Punctuation is placed at the explicit boundary after its host token and its attached particles; no punctuation is inferred when the Scenario has no rule.
-13. Ordered lexical/particle occurrences plus punctuation reproduce the exact reconstruction surface.
-14. No reconstruction warning that indicates ambiguous or orphaned structure is ignored.
-15. Context and intent scope metadata passes the explicit registry checks below.
+- Scenario ID equality across Scenario, GameSession, tile bank, and reconstruction (when present); mismatch is `ADAPTER_INPUT_INVALID`.
+- Tile bank IDs are unique; every selected tile ID exists in the captured bank and appears at most once; violations are `ADAPTER_INPUT_INVALID`.
+
+Only after that envelope passes, the structural validator must check at least:
+
+1. Every selected tile kind is valid for the current play mode.
+2. Every selected tile token_id exists in the Scenario vocabulary.
+3. Every selected particle choice references a valid slot and an allowed particle for that slot.
+4. Challenge particle tile links agree with the tile bank and Scenario slot definitions.
+5. Every required token and particle slot is represented before declaring COMPLETE.
+6. Every particle host resolves uniquely to one lexical occurrence.
+7. No duplicate particle slot or particle occurrence is present.
+8. Guided tiles do not create duplicate lexical occurrences or conflicting slot choices.
+9. Punctuation rule IDs are unique and each applied rule references an existing token.
+10. Punctuation is placed at the explicit boundary after its host token and its attached particles; no punctuation is inferred when the Scenario has no rule.
+11. Ordered lexical/particle occurrences plus punctuation reproduce the exact reconstruction surface.
+12. No reconstruction warning that indicates ambiguous or orphaned structure is ignored.
+13. Context and intent scope metadata passes the explicit registry checks below.
 
 Stable structural issue codes should include, at minimum:
 
