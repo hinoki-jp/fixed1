@@ -88,7 +88,7 @@ For each selected non-particle tile:
 - retain its exact `tile_id`, `token_id`, `kind`, and `display_text` in adapter trace;
 - create one lexical `TokenOccurrence` with a deterministic ID derived from the canonical tuple `["game-tile-occurrence-v1", tile_id, "lexical"]`;
 - set `text` to the exact lexical display text defined by the Scenario/tile;
-- set `lexical_key` to the stable Scenario `token_id` (not a normalized text guess);
+- set `lexical_key` to the exact lexical surface text; the current Scenario vocabulary has no lemma/normalized-key field, so the adapter must not invent one or use token_id as a substitute linguistic lemma. If a future Evidence Match Specification requires a lemma key, it must be supplied by a separately reviewed, versioned lexical mapping.
 - assign `sequence_index` only after the final reconstructed occurrence order is established.
 
 The adapter must not collapse two tile instances because their text or token_id matches.
@@ -99,7 +99,7 @@ Each explicit `ParticleChoice` becomes one particle occurrence:
 
 - derive its deterministic occurrence ID from the canonical tuple `["game-tile-occurrence-v1", source_tile_id, "particle", slot_id]`;
 - use the exact particle string as `text`;
-- use the explicit `slot_id` as the particle's stable `lexical_key`;
+- set `lexical_key` to the exact particle surface string; the explicit `slot_id` remains separately represented in `ParticleHostAssignment` and the logical particle signature.
 - retain the originating tile ID and slot ID in trace;
 - assign a unique sequence index in final surface order.
 
