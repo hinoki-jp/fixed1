@@ -20,7 +20,7 @@ The runtime accepts an immutable `SubmissionSnapshot`; it does not read or mutat
 
 - `EvidenceProvider` protocol: returns one atomic, version-consistent S5.0 `EvidenceBundle` for the supplied snapshot. It must expose a provider version.
 - `RuntimeOrchestrator`: coordinates provider, exact matcher, replaceable `EvaluationPolicy`, independent `DecisionValidator`, and result serializer through constructor injection.
-- `RuntimeExecution`: immutable envelope binding the decision and trace to the exact snapshot digest, Evidence Bundle ID/digest/dataset version, MatchResult, provider version, and runtime contract version.
+- `RuntimeExecution`: immutable envelope binding the decision and trace to the exact snapshot digest, Evidence Bundle ID/digest/dataset version, MatchResult, provider version, validator version, serializer version, and runtime contract version.
 - `ResultSerializer` protocol and `CanonicalJSONResultSerializer`: stable JSON with sorted keys, compact separators, UTF-8 Japanese text, and no timestamp/random identifiers.
 - `evaluate()`, `serialize()`, and `evaluate_and_serialize()`: independently callable runtime boundary.
 
@@ -97,14 +97,16 @@ The S5.3 workflow runs its focused tests followed by S5.2, S5.1, S5.0, C2.1, and
 
 ## 8. S5.3 technical exit gate
 
-- [ ] Runtime orchestrates only immutable snapshots and atomic Evidence Bundles.
-- [ ] Non-evaluable and test-only paths never call the production provider.
-- [ ] Production source registry remains empty until separately approved.
-- [ ] Provider, matcher, policy, validator, and serializer contracts are version-bound and testable.
-- [ ] Independent validator is invoked at runtime.
-- [ ] Deterministic serialization/replay tests pass.
-- [ ] S5.2, S5.1, S5.0, C2.1, and C1 regressions pass unchanged.
-- [ ] Full Repository Test Suite passes at the latest S5.3 PR head.
-- [ ] No forbidden UI/GameSession/Engine/C1 integration or S4 evidence promotion occurs.
+- [x] Runtime orchestrates only immutable snapshots and atomic Evidence Bundles.
+- [x] Non-evaluable and test-only paths never call the production provider.
+- [x] Production source registry remains empty until separately approved.
+- [x] Provider, matcher, policy, validator, and serializer contracts are version-bound and testable.
+- [x] Independent validator is invoked at runtime.
+- [x] Deterministic serialization/replay tests pass.
+- [x] S5.2, S5.1, S5.0, C2.1, and C1 regressions pass unchanged.
+- [x] Full Repository Test Suite passes at the validated S5.3 PR head.
+- [x] No forbidden UI/GameSession/Engine/C1 integration or S4 evidence promotion occurs.
+
+**Technical validation:** Passed on S5.3 PR head `f4140da6404b24959e9c668391ace57df873f0b7` with 139 focused compatibility tests and 311 full-repository tests. The CI evidence is recorded in PR #15. Project-level S5.3 acceptance remains a separate decision.
 
 Passing S5.3 does not authorize UI/GameSession integration. That requires a separate project decision and phase authorization. This PR remains Draft and unmerged; no merge is requested.
