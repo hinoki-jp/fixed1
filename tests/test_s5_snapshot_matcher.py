@@ -204,6 +204,17 @@ class S5SnapshotMatcherTests(unittest.TestCase):
         with self.assertRaisesRegex(SnapshotSerializationError, "fields differ"):
             snapshot_from_dict(data)
 
+    def test_snapshot_serialization_rejects_unsupported_contract_version(self):
+        data = self.snapshot().to_dict()
+        data["contract_version"] = "submission-snapshot-v2"
+        with self.assertRaisesRegex(SnapshotSerializationError, "unsupported snapshot contract_version"):
+            snapshot_from_dict(data)
+
+    def test_matcher_rejects_unsupported_snapshot_contract_version(self):
+        snapshot = replace(self.snapshot(), contract_version="submission-snapshot-v2")
+        with self.assertRaisesRegex(ValueError, "unsupported snapshot contract_version"):
+            ExactStructuralMatcher().match(snapshot, self.bundle())
+
     def test_snapshot_serialization_rejects_non_array_collection_fields(self):
         valid = self.snapshot().to_dict()
         malformed_values = ("not-an-array", {"not": "an array"}, None, 7)
