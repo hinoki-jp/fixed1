@@ -132,21 +132,26 @@ S5.0 matching is occurrence-based, not set-of-token-IDs matching.
 
 The detailed mapping and failure rules are in `c2-4-game-to-snapshot-mapping.md`.
 
-## 8. Context and intent scope
+## 8. Context/Intent scope is separate from structural validity
 
 Scenario Schema v1 provides descriptive context and communicative-intent data, but the current model does not expose the profile IDs and profile versions required by S5.0.
 
-Therefore:
+Keep these questions separate:
 
-- Do not fabricate `context_id`, `intent_id`, profile versions, or completeness from display text.
-- Do not change strict Scenario Schema v1 as part of C2.4.
-- A later adapter must receive an explicit, separately versioned scope-registry record that binds the exact Scenario context and intent definitions to their IDs, profile versions, and completeness states.
-- The binding must be checked against a canonical digest of the source context/intent objects so a changed Scenario cannot silently reuse an old profile binding.
-- Missing registry entries map to NOT_DEFINED/INCOMPLETE scope; they are not wildcards.
-- The S5.1 matcher/policy must preserve its explicit scope-incomplete behavior. No quality status may be inferred from an incomplete profile.
-- The registry is metadata for evaluation scope; it must not be exposed in Challenge UI in a way that reveals the hidden communicative goal before Submit.
+- **Structural validity:** Are selected tiles, occurrence identities, particle hosts, punctuation, and reconstructed surface internally consistent?
+- **Scope completeness:** Are the Context/Intent profile IDs, profile versions, and exact scope bindings available and current enough for evidence matching?
 
-The absence of this registry is a known integration-readiness limitation, not permission to guess. The isolated adapter may be tested with explicit synthetic scope metadata only.
+A structurally valid complete construction remains `COMPLETE / VALID` when the registry is absent or stale. In that case, scope is `NOT_DEFINED/INCOMPLETE`; it is not a structural defect or an operational error. A defect in occurrence, particle-host, punctuation, or surface mapping remains `INVALID_STRUCTURE / INVALID`, independent of registry state.
+
+Do not fabricate `context_id`, `intent_id`, profile versions, or completeness from display text. Do not change strict Scenario Schema v1. A later adapter must resolve a separately versioned registry against canonical digests of the exact captured Scenario context/intent objects. A missing or stale binding is rejected and represented as incomplete scope, never a wildcard.
+
+The current S5.1/S5.2 behavior is specific: if either profile is incomplete, S5.1 produces `CONTEXT_SCOPE_INCOMPLETE` match attempts and S5.2 returns four independent `UNVERIFIED` decisions with that reason. The runtime path remains valid; this is not `NOT_EVALUATED` and not an operational failure. C2.5 can prove this with a `TEST_ONLY_UNVERIFIED` snapshot and an empty test-isolated Evidence Bundle path, without profile IDs, Evidence Records, or a production-provider call.
+
+S5.0 has no standalone registry-schema-version field. Preserve its contract by placing a deterministic qualified token in each profile-version field:
+`scope-binding-version-v1:` + SHA-256 of canonical JSON `[registry_schema_version, raw_profile_version]`.
+Keep raw registry/profile versions, record identity, digests, and provenance in the adapter trace. A registry version change therefore changes the qualified profile-version token and S5.0 snapshot digest, which is bound into RuntimeExecution. Match Specs must use the same qualified token.
+
+The registry is internal evaluation-scope metadata and must not reveal the hidden communicative goal in Challenge UI before Submit. Synthetic registry records are permitted only in isolated tests and are not production Evidence.
 
 ## 9. Four-dimension result consumption
 
@@ -222,9 +227,10 @@ C2.4 is design-complete only when all of the following are documented and intern
 - [x] Game `COMPLETE` is not conflated with S5 `COMPLETE/VALID`.
 - [x] Challenge/Guided and ATTACHED/SEPARATE are distinguished and their current mapping is explicit.
 - [x] Occurrence identity, particle host identity, punctuation position, and ambiguous mapping failures are specified.
-- [x] Context/intent profile IDs, versions, completeness, and missing-registry behavior are specified without changing Scenario Schema v1.
+- [x] Context/intent profile IDs, qualified versions, completeness, and missing-registry behavior are specified independently from structural validity without changing Scenario Schema v1.
 - [x] Four-dimension statuses and their epistemic meanings are preserved.
 - [x] Operational failures are distinct from non-evaluable results and language decisions.
+- [x] COMPLETE/VALID with incomplete scope is explicitly allowed through S5.3 and remains four UNVERIFIED decisions under the current S5.1/S5.2 contract.
 - [x] Challenge goal secrecy and Guided hint compatibility are specified.
 - [x] C1/C2.1/S5.0–S5.3 compatibility and no-double-evaluation rules are explicit.
 - [x] A test matrix covers positive, negative, parity, lifecycle, isolation, and regression paths.
