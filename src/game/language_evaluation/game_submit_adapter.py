@@ -640,7 +640,14 @@ class GameToSnapshotAdapter:
                 occurrence_id = _occurrence_id(
                     tile.tile_id, "particle", choice.slot_id
                 )
-                host_occurrence_id = host_occurrence_by_token.get(tile.token_id)
+                # Guided tiles carry their own lexical+particle occurrence,
+                # so their host is the exact tile instance. Challenge particle
+                # tiles require a unique lexical Token occurrence.
+                host_occurrence_id = (
+                    _occurrence_id(tile.tile_id, "lexical")
+                    if tile.kind == "guided"
+                    else host_occurrence_by_token.get(tile.token_id)
+                )
                 assignment_key = (
                     choice.slot_id, occurrence_id, choice.particle,
                     host_occurrence_id,
