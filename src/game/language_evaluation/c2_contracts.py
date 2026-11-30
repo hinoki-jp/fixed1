@@ -68,6 +68,7 @@ class DecisionReasonCodeV2(str, Enum):
     EVIDENCE_UNVERIFIED = "EVIDENCE_UNVERIFIED"
     REVIEW_REQUIRED = "REVIEW_REQUIRED"
     SUBMISSION_INCOMPLETE = "SUBMISSION_INCOMPLETE"
+    STRUCTURE_NOT_VALIDATED = "STRUCTURE_NOT_VALIDATED"
     STRUCTURE_INVALID = "STRUCTURE_INVALID"
     NO_APPLICABLE_EVIDENCE = "NO_APPLICABLE_EVIDENCE"
     CONTEXT_SCOPE_INCOMPLETE = "CONTEXT_SCOPE_INCOMPLETE"
@@ -133,8 +134,10 @@ class ConstructionAssessment:
             if self.structural_outcome is not StructuralOutcome.INVALID or not codes:
                 raise S5ContractError("INVALID_STRUCTURE requires INVALID outcome and issue codes")
         elif self.state is ConstructionState.COMPLETE:
-            if self.structural_outcome is not StructuralOutcome.VALID or codes:
-                raise S5ContractError("COMPLETE requires VALID outcome and no issue codes")
+            if self.structural_outcome not in {
+                StructuralOutcome.NOT_EVALUATED, StructuralOutcome.VALID
+            } or codes:
+                raise S5ContractError("COMPLETE requires NOT_EVALUATED or VALID outcome and no issue codes")
         else:
             if self.structural_outcome is not StructuralOutcome.NOT_EVALUATED or codes:
                 raise S5ContractError("incomplete construction requires NOT_EVALUATED and no issue codes")
@@ -170,9 +173,9 @@ def map_legacy_construction_state(source_state: str, dataset_version: str) -> Le
     """Split legacy S2 construction labels from their unverified source trust."""
     _required_text(dataset_version, "dataset_version")
     mapping = {
-        "COMPLETE": ConstructionAssessment(ConstructionState.COMPLETE, StructuralOutcome.VALID),
+        "COMPLETE": ConstructionAssessment(ConstructionState.COMPLETE, StructuralOutcome.NOT_EVALUATED),
         "INCOMPLETE": ConstructionAssessment(ConstructionState.PARTIAL, StructuralOutcome.NOT_EVALUATED),
-        "COMPLETE_UNVERIFIED": ConstructionAssessment(ConstructionState.COMPLETE, StructuralOutcome.VALID),
+        "COMPLETE_UNVERIFIED": ConstructionAssessment(ConstructionState.COMPLETE, StructuralOutcome.NOT_EVALUATED),
     }
     if source_state not in mapping:
         raise S5ContractError(f"unsupported legacy construction state: {source_state!r}")
@@ -703,6 +706,7 @@ class DimensionDecisionV2:
         elif self.status is DecisionStatus.NOT_EVALUATED:
             if self.reason_code not in {
                 DecisionReasonCodeV2.SUBMISSION_INCOMPLETE,
+                DecisionReasonCodeV2.STRUCTURE_NOT_VALIDATED,
                 DecisionReasonCodeV2.STRUCTURE_INVALID,
             } or evidence_ids or feedback_ids:
                 raise S5ContractError("NOT_EVALUATED requires an incomplete/invalid reason and no evidence")
@@ -767,11 +771,20 @@ class EvaluationDecisionV2:
                 for item in copied.values()
             ):
                 raise S5ContractError("invalid structure requires four NOT_EVALUATED/STRUCTURE_INVALID decisions")
+        elif self.construction.structural_outcome is StructuralOutcome.NOT_EVALUATED:
+            if any(
+                item.status is not DecisionStatus.NOT_EVALUATED
+                or item.reason_code is not DecisionReasonCodeV2.STRUCTURE_NOT_VALIDATED
+                for item in copied.values()
+            ):
+                raise S5ContractError("complete but unvalidated structure requires four NOT_EVALUATED/STRUCTURE_NOT_VALIDATED decisions")
+            if self.evidence_bundle_id is not None:
+                raise S5ContractError("unvalidated structure cannot carry an Evidence Bundle")
         else:
             if self.evidence_bundle_id is None:
-                raise S5ContractError("complete submissions require an Evidence Bundle reference")
+                raise S5ContractError("structurally valid complete submissions require an Evidence Bundle reference")
             if any(item.status is DecisionStatus.NOT_EVALUATED for item in copied.values()):
-                raise S5ContractError("complete submissions cannot use NOT_EVALUATED dimensions")
+                raise S5ContractError("structurally valid complete submissions cannot use NOT_EVALUATED dimensions")
         object.__setattr__(self, "dimensions", MappingProxyType(copied))
 
     def validate_snapshot(self, snapshot: SubmissionSnapshot) -> None:
