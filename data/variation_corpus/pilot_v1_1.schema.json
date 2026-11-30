@@ -488,7 +488,7 @@
             ]
           },
           "linguistic_review_status": {
-            "const": "needs_review"
+            "const": "unreviewed"
           },
           "mode_equivalence_key": {
             "type": "string"
