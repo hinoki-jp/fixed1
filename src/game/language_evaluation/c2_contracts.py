@@ -783,6 +783,8 @@ class EvaluationDecisionV2:
                 for item in copied.values()
             ):
                 raise S5ContractError("incomplete construction requires four NOT_EVALUATED/SUBMISSION_INCOMPLETE decisions")
+            if self.evidence_bundle_id is not None:
+                raise S5ContractError("incomplete construction cannot carry an Evidence Bundle")
         elif state is ConstructionState.INVALID_STRUCTURE:
             if any(
                 item.status is not DecisionStatus.NOT_EVALUATED
@@ -790,6 +792,8 @@ class EvaluationDecisionV2:
                 for item in copied.values()
             ):
                 raise S5ContractError("invalid structure requires four NOT_EVALUATED/STRUCTURE_INVALID decisions")
+            if self.evidence_bundle_id is not None:
+                raise S5ContractError("invalid structure cannot carry an Evidence Bundle")
         elif self.construction.structural_outcome is StructuralOutcome.NOT_EVALUATED:
             if any(
                 item.status is not DecisionStatus.NOT_EVALUATED
