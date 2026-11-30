@@ -400,10 +400,13 @@ class GameSubmitAdapterTests(unittest.TestCase):
         )
         payload = json.loads(result.serialized_result)
         self.assertEqual(payload["snapshot_digest"], result.snapshot.digest)
-        self.assertEqual(payload["evaluation"]["decision"]["snapshot_digest"], result.snapshot.digest)
-        self.assertEqual(payload["runtime_contract_version"], result.runtime_execution.runtime_contract_version)
-        self.assertEqual(result.trace.scenario_digest, scenario_digest(self.scenario.data))
-        self.assertIn("raw_registry_schema_version", result.trace.to_dict())
+        self.assertEqual(payload["snapshot"]["construction"]["structural_outcome"], "VALID")
+        self.assertEqual(payload["runtime_execution"]["evaluation"]["decision"]["snapshot_digest"], result.snapshot.digest)
+        self.assertEqual(payload["runtime_execution"]["runtime_contract_version"], result.runtime_execution.runtime_contract_version)
+        self.assertEqual(payload["adapter_trace"]["scenario_digest"], scenario_digest(self.scenario.data))
+        self.assertEqual(payload["adapter_trace"]["raw_registry_schema_version"], "registry-v1")
+        self.assertEqual(payload["adapter_trace"]["raw_context_profile_version"], "context-profile-v1")
+        self.assertEqual(payload["snapshot"]["particle_assignments"], result.snapshot.to_dict()["particle_assignments"])
 
     def test_runtime_failure_is_operational_and_never_falls_back_to_c1(self):
         from unittest.mock import patch
@@ -418,6 +421,107 @@ class GameSubmitAdapterTests(unittest.TestCase):
         with patch.object(self.adapter.runtime, "serialize", side_effect=ValueError("serialize failed")):
             with self.assertRaisesRegex(AdapterRuntimeError, "serialization failed"):
                 self.adapter.submit(base)
+
+
+    def test_one_submit_calls_runtime_once_and_two_submits_are_independent(self):
+        from unittest.mock import patch
+        capture = make_capture(self.scenario, "challenge")
+        original = self.adapter.runtime.evaluate
+        with patch.object(self.adapter.runtime, "evaluate", wraps=original) as spy:
+            first = self.adapter.submit(capture)
+            self.assertEqual(spy.call_count, 1)
+            second = self.adapter.submit(capture)
+            self.assertEqual(spy.call_count, 2)
+        self.assertEqual(first.snapshot.digest, second.snapshot.digest)
+        self.assertEqual(self.provider.calls, [])
+
+    def test_challenge_multi_slot_particle_tile_records_only_the_explicitly_selected_slot(self):
+        raw = self.scenario.to_dict()
+        raw["particle_slots"].append({
+            "slot_id": "optional_destination_alias", "token_id": "school",
+            "allowed_particles": ["に"], "required": False,
+        })
+        raw["challenge_blueprint"]["particle_slot_ids"].append("optional_destination_alias")
+        raw["guided_blueprint"]["particle_slot_ids"].append("optional_destination_alias")
+        scenario = GameScenario.from_dict(raw)
+        capture = make_capture(scenario, "challenge")
+        particle_tile = next(
+            x for x in capture.selected_tiles if x.kind == "particle" and x.token_id == "school"
+        )
+        bank_tile = next(x for x in capture.tile_bank if x.tile_id == particle_tile.tile_id)
+        self.assertEqual(bank_tile.slot_ids, ("destination_particle", "optional_destination_alias"))
+        self.assertEqual(particle_tile.assigned_slot_ids, ("destination_particle",))
+        result = self.adapter.submit(capture)
+        self.assertEqual(
+            [x.slot_id for x in result.snapshot.particle_assignments],
+            ["destination_particle"],
+        )
+
+    def test_identical_surface_text_with_distinct_token_ids_remains_distinct_occurrences(self):
+        raw = self.by_id["n5_with_a_friend"].to_dict()
+        friend_text = next(x["text"] for x in raw["vocabulary"] if x["token_id"] == "friend")
+        next(x for x in raw["vocabulary"] if x["token_id"] == "movie")["text"] = friend_text
+        scenario = GameScenario.from_dict(raw)
+        result = self.adapter.submit(make_capture(scenario, "challenge"))
+        repeated = [x for x in result.snapshot.token_occurrences if x.text == friend_text]
+        self.assertGreaterEqual(len(repeated), 2)
+        self.assertNotEqual(repeated[0].occurrence_id, repeated[1].occurrence_id)
+        self.assertNotEqual(repeated[0].sequence_index, repeated[1].sequence_index)
+
+    def test_duplicate_particle_slot_is_invalid_but_snapshot_contract_remains_valid(self):
+        base = make_capture(self.scenario, "challenge")
+        particle = next(x for x in base.tile_bank if x.kind == "particle" and x.token_id == "school" and
+                        any(c.slot_id == "destination_particle" and c.particle == "へ" for c in x.particle_choices))
+        choice = next(c for c in particle.particle_choices if c.slot_id == "destination_particle")
+        selected = SelectedTileInput(
+            particle.tile_id, particle.display_text, particle.kind, particle.token_id,
+            particle.slot_ids, ("destination_particle",), (choice,),
+        )
+        updated = replace(
+            base,
+            selected_tiles=base.selected_tiles + (selected,),
+            reconstruction=replace(
+                base.reconstruction,
+                selected_tile_ids=base.reconstruction.selected_tile_ids + (particle.tile_id,),
+                particle_assignments=base.reconstruction.particle_assignments + (
+                    (particle.tile_id, particle.token_id, choice.slot_id, choice.particle),
+                ),
+                surface_text=base.reconstruction.surface_text.replace("学校に", "学校にへ"),
+            ),
+        )
+        result = self.adapter.submit(updated)
+        self.assertEqual(result.snapshot.construction.state, ConstructionState.INVALID_STRUCTURE)
+        self.assertIn("DUPLICATE_PARTICLE_SLOT_ASSIGNMENT", result.snapshot.construction.issue_codes)
+        self.assertEqual(len(result.snapshot.particle_assignments), 1)
+
+    def test_incomplete_scope_registry_record_may_omit_profile_id_and_version(self):
+        registry = ScopeRegistryRecord(
+            "registry-v2", "scope-incomplete", self.scenario.scenario_id,
+            scenario_digest(self.scenario.data["context"]),
+            scenario_digest(self.scenario.data["communicative_intent"]),
+            None, None, "INCOMPLETE", None, None, "NOT_DEFINED",
+            "explicit incomplete synthetic registry fixture",
+        )
+        result = self.adapter.submit(make_capture(self.scenario), scope_registry=registry)
+        self.assertEqual(result.snapshot.context_completeness, ProfileCompleteness.INCOMPLETE)
+        self.assertIsNone(result.snapshot.context_id)
+        self.assertEqual(result.snapshot.intent_completeness, ProfileCompleteness.NOT_DEFINED)
+
+    def test_unknown_blueprint_slot_is_structural_not_an_unhandled_exception(self):
+        capture = make_capture(self.scenario, "challenge")
+        raw = json.loads(capture.scenario_json)
+        raw["challenge_blueprint"]["particle_slot_ids"].append("missing-slot")
+        encoded = json.dumps(raw, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        result = self.adapter.submit(replace(capture, scenario_json=encoded))
+        self.assertEqual(result.snapshot.construction.state, ConstructionState.INVALID_STRUCTURE)
+        self.assertIn("UNKNOWN_BLUEPRINT_PARTICLE_SLOT", result.snapshot.construction.issue_codes)
+
+    def test_registry_scenario_mismatch_is_incomplete_and_preserves_registry_trace(self):
+        registry = replace(make_registry(self.scenario), scenario_id="another-scenario")
+        result = self.adapter.submit(make_capture(self.scenario), scope_registry=registry)
+        self.assertEqual(result.snapshot.context_completeness, ProfileCompleteness.NOT_DEFINED)
+        self.assertEqual(result.trace.registry_record_id, "scope-record-1")
+        self.assertEqual(result.trace.raw_registry_schema_version, "registry-v1")
 
     def test_canonical_digest_ignores_object_key_order_but_preserves_unicode_codepoints(self):
         self.assertEqual(scenario_digest({"a": 1, "b": 2}), scenario_digest({"b": 2, "a": 1}))
