@@ -239,6 +239,8 @@ class RuntimeOrchestrator:
             raise RuntimeOrchestrationError("runtime requires the independent S5.2 DecisionValidator or a strict subclass")
         if self.validator._allowed_source_types != frozenset(self.config.allowed_source_types):
             raise RuntimeOrchestrationError("DecisionValidator source allowlist differs from ProductionEvidenceConfig")
+        if self.validator._allowed_source_types != frozenset(self.config.allowed_source_types):
+            raise RuntimeOrchestrationError("DecisionValidator source allowlist differs from ProductionEvidenceConfig")
         if not callable(getattr(self.serializer, "serialize", None)):
             raise RuntimeOrchestrationError("serializer must implement serialize(execution)")
 
