@@ -45,7 +45,23 @@ A future Submit adapter must perform this sequence:
 
 If snapshot construction or source-envelope validation fails before a trustworthy S5.0 envelope can be formed, return `ADAPTER_INPUT_INVALID` or `SNAPSHOT_CONTRACT_INVALID` as appropriate. Do not invent a substitute snapshot. A selected tile ID absent from the captured tile bank is always `ADAPTER_INPUT_INVALID`; a bank tile that exists but contains a semantically invalid token/slot/particle reference is `INVALID_STRUCTURE`.
 
-## 4. Immutable snapshot and stale-result rules
+## 4. Scope completeness is not structural validity
+
+The adapter must resolve Context/Intent scope separately from Game structural validation. Missing registry data or a stale registry digest does not make an otherwise coherent tile/occurrence/particle/punctuation mapping structurally invalid.
+
+| Captured submission | Structural result | Scope result | S5.3 behavior |
+|---|---|---|---|
+| All required elements present; all structural references valid; no registry record | COMPLETE / VALID | NOT_DEFINED / INCOMPLETE | Runtime may run; S5.1 reports `CONTEXT_SCOPE_INCOMPLETE`; S5.2 returns four UNVERIFIED decisions with that reason |
+| All required elements present; structure valid; registry digest stale | COMPLETE / VALID | Old binding rejected; affected scope NOT_DEFINED / INCOMPLETE | Same incomplete-scope decision path; stale IDs/versions are not reused |
+| Occurrence/host/punctuation/surface reference invalid | INVALID_STRUCTURE / INVALID | Scope is not used to repair or mask the defect | Non-evaluable result; provider/matcher not called |
+
+For incomplete scope, the existing S5.1 matcher blocks evidence-spec matching when either profile is incomplete. The existing S5.2 policy therefore returns UNVERIFIED independently for Grammar, Naturalness, Context, and Meaning; it does not infer that only the Context dimension is uncertain. This is the current S5.1/S5.2 contract and must not be silently narrowed by the adapter.
+
+A test-only proof may submit a COMPLETE/VALID snapshot with missing profile IDs and `NOT_DEFINED` completeness under `SourceTrust.TEST_ONLY_UNVERIFIED`. S5.3 bypasses the configured production provider and uses its deterministic empty no-evidence envelope; no profile IDs or Evidence Records are created. The resulting four decisions must be UNVERIFIED / `CONTEXT_SCOPE_INCOMPLETE`, not NOT_EVALUATED, INVALID_STRUCTURE, or an operational error.
+
+The S5.0 snapshot contract has no separate registry-schema-version field. C2.5 must use the qualified profile-version token defined in the Mapping Contract, while retaining raw registry version/provenance in the adapter trace. A registry-version change must change the qualified token and therefore the snapshot digest carried by RuntimeExecution.
+
+## 5. Immutable snapshot and stale-result rules
 
 - Snapshot creation is a point-in-time operation. Later edits must not alter the snapshot or RuntimeExecution.
 - The captured Scenario JSON must be a deep copy. Reconstruction, structural validation, and context/intent digest checks for one Submit must all use that same captured copy; do not reread mutable Scenario data between steps.
@@ -172,7 +188,7 @@ The current `GameSession.is_submitted` field is not sufficient to define this li
 - Exactly one runtime invocation per explicit Submit request.
 - Empty/incomplete/invalid/unvalidated submissions never call the provider or matcher.
 - Source identity/missing-bank failures return `ADAPTER_INPUT_INVALID`; structural defects among supplied selected items take precedence over PARTIAL; otherwise valid missing requirements return PARTIAL.
-- COMPLETE/VALID calls the provider only for LIVE_SUBMISSION trust; test-only/synthetic isolation remains as S5.3 specifies.
+- COMPLETE/VALID enters the runtime regardless of scope completeness; incomplete scope yields four UNVERIFIED decisions under the current S5.1/S5.2 contract. The provider is called only for LIVE_SUBMISSION; test-only/synthetic isolation remains as S5.3 specifies.
 - Provider, matcher, policy, validator, and serializer failures remain operational errors.
 - A valid no-evidence result is UNVERIFIED, never NEEDS_IMPROVEMENT.
 - Four dimensions and all provenance survive serialization and consumption.
