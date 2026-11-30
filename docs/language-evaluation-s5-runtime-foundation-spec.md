@@ -316,3 +316,131 @@ S5 does not implement:
 ## 16. Authorization boundary
 
 This document is an implementation specification only. It is ready for project-level review as the proposed S5 plan. Runtime implementation should begin only after the specification and S5.0 contract decisions are accepted. No pull request is merged by this work.
+
+
+## 17. Review-driven clarifications required before S5.0 approval
+
+The following decisions resolve the review observations. They refine this specification; they do not authorize S5.1 runtime implementation.
+
+### 17.1 Construction state is not language-verification state
+
+S5 uses a C2-specific construction contract and does not expand C1's `ConstructionStatus` or C1 public EvaluationInput.
+
+Canonical C2 construction states:
+
+- `EMPTY`
+- `BUILDING`
+- `PARTIAL`
+- `COMPLETE`
+- `INVALID_STRUCTURE`
+
+`COMPLETE_UNVERIFIED` is not a construction state. It is a legacy/source-corpus label that combines two concerns and must be split by the test-only adapter:
+
+- construction state: `COMPLETE`;
+- source trust: `TEST_ONLY_UNVERIFIED`.
+
+Likewise, a source row labelled `INCOMPLETE` maps only to the broad C2 `PARTIAL` state while retaining its original source-state code. The adapter must not invent whether the player was EMPTY or BUILDING.
+
+The adapter must preserve the original source code and dataset version for diagnostics. Source trust never changes construction state and never creates evidence eligibility.
+
+### 17.2 Invalid structure has a structural result and four non-language decisions
+
+Structural invalidity is not a language-quality status.
+
+The C2 decision envelope is versioned separately from C2.1 `decision-contract-v1`. The new envelope carries a required structural outcome and the four dimension decisions.
+
+For `INVALID_STRUCTURE`:
+
+- structural outcome is `INVALID` with one or more stable structural issue codes;
+- all four dimensions are `NOT_EVALUATED`;
+- each dimension uses the new reason code `STRUCTURE_INVALID`;
+- no evidence IDs or feedback IDs may be attached to those decisions;
+- the structural issue list is preserved outside the four language dimensions.
+
+For `EMPTY`, `BUILDING`, or `PARTIAL`, all four dimensions are `NOT_EVALUATED` with `SUBMISSION_INCOMPLETE`. For `COMPLETE`, structural outcome must be `VALID`; language dimensions may still be `UNVERIFIED`.
+
+The C2.1 `EvaluationDecision`, `DecisionReasonCode`, and their validation semantics remain unchanged. A C2.2 decision envelope and dimension-decision type are additive; they must not be implemented by mutating C2.1 classes.
+
+### 17.3 Mode-independent occurrence signature
+
+Raw occurrence IDs in S2 are mode-specific (for example, `WO-01-ATTACHED-T2` and `WO-01-SEPARATE-T2`). They must not be compared as if they were identical, and suffix stripping or ID guessing is prohibited.
+
+The C2 snapshot retains each raw occurrence ID and assigns a deterministic zero-based `sequence_index` from the normalized submitted token-occurrence order. Particle assignments retain raw particle/host occurrence references and are also represented in the logical signature by the corresponding particle and host sequence indices.
+
+The logical signature therefore contains ordered occurrence facts, not a set of token strings. Two identical tokens at different positions remain distinct. ATTACHED and SEPARATE snapshots are equivalent only when:
+
+- the ordered occurrence facts match position-by-position;
+- token kind and lexical value match at each position;
+- every particle occurrence maps to the same particle sequence index;
+- every particle host maps to the same host sequence index;
+- punctuation facts match when the selected Match Specification is punctuation-sensitive.
+
+Tile mode and raw tile IDs are retained as diagnostics but excluded from the logical language signature. A parity adapter must validate a one-to-one ordered mapping; it must not infer correspondence from ID suffixes.
+
+### 17.4 Evidence bundle version consistency
+
+Evidence records and Match Specifications are loaded atomically as one immutable Evidence Bundle. The bundle has one bundle ID/version and a manifest.
+
+Validation requires:
+
+- collection scenario and dataset version match the manifest;
+- every Match Specification declares the same bundle/dataset version and scenario;
+- every Match Specification references an existing Evidence ID;
+- every matchable evidence record has the required explicit Match Specification;
+- no specification references an absent record;
+- the selected matcher version is compatible with every specification;
+- the serialized manifest digest covers both the Evidence Collection and Match Specifications.
+
+The runtime must not accept separately loaded, mismatched Evidence and Match Specification versions. A partial or inconsistent bundle is a load-time contract error, not a reason to fall back to a different version.
+
+### 17.5 Multiple evidence outcomes and deterministic conflict handling
+
+For each dimension, the policy groups only matched, approved, verified, in-scope evidence.
+
+- If one eligible record supports a status, return that status with its Evidence ID.
+- If multiple eligible records support the same status, they form one coherent outcome; include all supporting Evidence IDs in stable sorted order.
+- If eligible records support different quality statuses for the same dimension, return `UNVERIFIED` with `EVIDENCE_CONFLICT` and `requires_review=true`.
+- No implicit precedence is assigned by evidence type, record order, timestamp, or lexical sorting.
+- Evidence that is draft, needs-review, rejected, unverified, test-only, out-of-scope, or unmatched cannot vote in a quality outcome.
+
+This rule is dimension-local. Agreement in Grammar does not resolve a conflict in Context.
+
+### 17.6 Reviewed-case matching deferred
+
+Although C2.1 defines `REVIEWED_CASE` and `REVIEWED_CASE` match metadata, the first S5 matcher release will support only:
+
+- `EXACT_STRUCTURAL`;
+- `REVIEWED_ALTERNATIVE`, represented by an explicit alternative signature.
+
+Reviewed-case matching is deferred. It will not be silently approximated by broad case IDs, token similarity, or context-only matching. A future version must define a distinct case signature, applicability semantics, tests, and migration/version rules before enabling it.
+
+### 17.7 Context and intent completeness
+
+A non-empty context_id and intent_id are necessary but not sufficient.
+
+The snapshot and Match Specification must identify the exact context and intent profile versions. A profile whose definition state is `scope_prompt_in_spec` or `not_yet_defined` is incomplete and cannot be treated as a wildcard or as a fully specified review context. Such a submission cannot receive a quality decision from evidence that requires a complete context/intent profile; the affected dimension remains `UNVERIFIED` with an explicit scope-incomplete reason.
+
+The S4 pilot's partial context/intent profiles remain test-only. They are not promoted by the existence of IDs.
+
+### 17.8 Required additional contract tests
+
+S5.0 contract tests must cover:
+
+- all construction states and the test-only adapter mapping, including preservation of original source-state codes;
+- INVALID_STRUCTURE with separate structural issue data and four NOT_EVALUATED/STRUCTURE_INVALID dimensions;
+- no quality status or evidence references on incomplete/invalid submissions;
+- repeated identical token occurrences with distinct sequence indices;
+- mode-specific raw IDs mapped by ordered occurrence correspondence, without suffix heuristics;
+- ATTACHED/SEPARATE logical-signature parity and deliberate mismatch rejection;
+- particle host references resolving to the correct occurrence index;
+- punctuation-sensitive and punctuation-insensitive match signatures;
+- context/intent missing, incomplete, wrong-version, and exact-match behavior;
+- atomic Evidence Bundle version and manifest validation;
+- multiple matching Evidence IDs with the same outcome;
+- multiple matching Evidence IDs with conflicting outcomes;
+- deterministic Evidence ID ordering and serialization;
+- rejection/deferment of REVIEWED_CASE matching in the first matcher version;
+- immutable snapshot behavior after source/session objects change;
+- stable serialization/replay using the same snapshot, bundle, matcher, policy, and contract versions.
+
+S5.0 is not complete until these contract decisions are implemented as additive C2.2 contracts and the focused contract tests pass. S5.1 remains blocked until S5.0 is reviewed and explicitly accepted.
