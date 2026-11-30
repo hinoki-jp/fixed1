@@ -1,6 +1,6 @@
 # C2.6-B1 — Local Streamlit Test Lab Implementation
 
-**Status:** B1 implementation and CI validation are recorded on the PR branch. The user completed Batch 01 (Challenge player-flow) and reported all eight checks passed. The app now provides a compact player-action export for subsequent game-focused test batches. Browser/WebSocket payload inspection remains a developer-owned internal gate, not a task for the player tester.
+**Status:** The original B1 baseline CI passed on its recorded commit. Subsequent UI and player-log export changes are awaiting a fresh CI result. The user completed Batch 01 (Challenge player-flow) and reported all eight checks passed. Browser/WebSocket payload inspection remains a developer-owned internal gate, not a task for the player tester.
 **Authorization:** User explicitly accepted C2.6-A Revision 3 and authorized B1 on 2026-11-30.
 **Source baseline:** PR #21 report head b5bf05c1279ae872cb90bab7148d9e5922c4ca2c.
 **Branch:** phase-c2-6-b1-local-streamlit-test-lab.
@@ -129,11 +129,11 @@ The user-facing manual test is limited to playing the game and reporting player-
 
 B1 records a local test trace so the player tester does not need to transcribe every action or send raw internal details.
 
-- A new trace starts when the player changes Scenario or mode.
+- A new trace starts when the player changes Scenario or mode. Multiple traces remain available during the same app visit and are included together in one export.
 - It records the visible Scenario identifier/title, mode, timestamps, and player actions: start, tile selection, particle-slot display choice, reorder, remove, clear, completion check, and Guided Hint show/hide.
 - Each event includes the currently selected visible tile texts and, for completion checks, whether construction is complete and the number of missing components.
 - The player may add a short note about usability or confusing behavior.
-- The **Download play-test log (.json)** control exports the trace locally. It does not upload data or send telemetry to an external service.
+- The **Download play-test log (.json)** control exports all traces from the current app visit locally. It does not upload data or send telemetry to an external service.
 - The export deliberately excludes Accepted Answers, hidden communicative intent, evaluation records, internal Token/Tile/Slot IDs, and reviewer-only fields. It is a record of player interaction, not a technical diagnostic dump or language-evaluation result.
 - For a test batch, the player should focus on playing the requested scenario. If an issue occurs, add a short note and attach the exported JSON; screenshots are optional and only useful when they show a visual problem.
 
