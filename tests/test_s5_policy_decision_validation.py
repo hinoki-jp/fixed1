@@ -3,7 +3,7 @@ from dataclasses import replace
 
 from src.game.language_evaluation.c2_contracts import (
     ConstructionAssessment, ConstructionState, DecisionReasonCodeV2,
-    DimensionDecisionV2, SourceTrust, StructuralOutcome,
+    ProfileCompleteness, S5ContractError, SourceTrust, StructuralOutcome,
 )
 from src.game.language_evaluation.evidence_contracts import (
     DecisionStatus, EvidenceStatus, EvidenceType, ReviewStatus,
@@ -16,10 +16,10 @@ from src.game.language_evaluation.evaluation_policy import (
 from src.game.language_evaluation.decision_validator import (
     DecisionValidationError, DecisionValidator,
 )
-from src.game.language_evaluation.submission_matcher import ExactStructuralMatcher, MatchOutcome
+from src.game.language_evaluation.submission_matcher import MatchOutcome
 
 from fixtures.synthetic_policy.builders import (
-    make_bundle, make_record, make_snapshot, run_match, with_source_trust,
+    make_bundle, make_record, make_snapshot, run_match,
 )
 
 
@@ -229,9 +229,7 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
         )
 
     def test_incomplete_context_or_intent_returns_scope_incomplete_not_wildcard(self):
-        snapshot = make_snapshot(context_completeness=__import__(
-            "src.game.language_evaluation.c2_contracts", fromlist=["ProfileCompleteness"]
-        ).ProfileCompleteness.INCOMPLETE)
+        snapshot = make_snapshot(context_completeness=ProfileCompleteness.INCOMPLETE)
         bundle = make_bundle(snapshot, (make_record("ev-scope", {"grammar": "good"}),))
         match_result = run_match(snapshot, bundle)
         self.assertEqual(match_result.attempts[0].outcome, MatchOutcome.CONTEXT_SCOPE_INCOMPLETE)
@@ -288,16 +286,51 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(DecisionValidationError, "unknown Evidence ID"):
             self.validator.validate(forged_result, snapshot, match_result, bundle)
 
-    def test_decision_validator_rejects_conflict_without_review_flag(self):
-        result, snapshot, match_result, bundle = self.evaluate(records=(
+    def test_decision_contract_rejects_conflict_without_review_flag(self):
+        result, _, _, _ = self.evaluate(records=(
             make_record("ev-a", {"grammar": "good"}),
             make_record("ev-b", {"grammar": "acceptable"}),
         ))
-        dimensions = dict(result.decision.dimensions)
-        dimensions["grammar"] = replace(dimensions["grammar"], requires_review=False)
-        forged = PolicyEvaluationResult(replace(result.decision, dimensions=dimensions), result.trace)
-        with self.assertRaisesRegex(DecisionValidationError, "conflict decision lacks"):
-            self.validator.validate(forged, snapshot, match_result, bundle)
+        with self.assertRaisesRegex(S5ContractError, "EVIDENCE_CONFLICT requires requires_review=true"):
+            replace(result.decision.dimensions["grammar"], requires_review=False)
+
+    def test_approved_evidence_without_explicit_quality_outcome_is_insufficient(self):
+        result, _, _, _ = self.evaluate(records=(
+            make_record("ev-no-outcome", {"grammar": "unverified"}),
+        ))
+        decision = result.decision.dimensions["grammar"]
+        self.assertEqual(decision.status, DecisionStatus.UNVERIFIED)
+        self.assertEqual(decision.reason_code, DecisionReasonCodeV2.EVIDENCE_INSUFFICIENT)
+        self.assertEqual(
+            result.trace.dimensions[0].excluded_evidence[0].reason,
+            EvidenceExclusionReason.NON_QUALITY_OUTCOME,
+        )
+
+    def test_evidence_scoped_to_another_dimension_does_not_fill_this_dimension(self):
+        result, _, _, _ = self.evaluate(records=(
+            make_record("ev-meaning-only", {"meaning": "good"}),
+        ))
+        decision = result.decision.dimensions["grammar"]
+        self.assertEqual(decision.status, DecisionStatus.UNVERIFIED)
+        self.assertEqual(decision.reason_code, DecisionReasonCodeV2.NO_APPLICABLE_EVIDENCE)
+        self.assertEqual(
+            result.trace.dimensions[0].excluded_evidence[0].reason,
+            EvidenceExclusionReason.OUT_OF_DIMENSION_SCOPE,
+        )
+
+    def test_validator_recomputes_exact_match_before_trusting_matched_trace(self):
+        original = make_snapshot()
+        bundle = make_bundle(original, (make_record("ev-exact", {"grammar": "good"}),))
+        tokens = list(original.token_occurrences)
+        tokens[0] = replace(tokens[0], text="学校", lexical_key="学校")
+        tokens[1] = replace(tokens[1], text="明日", lexical_key="明日")
+        changed = replace(original, token_occurrences=tuple(tokens))
+        mismatch = run_match(changed, bundle)
+        result = self.policy.evaluate(changed, mismatch, bundle)
+        forged_attempt = replace(mismatch.attempts[0], outcome=MatchOutcome.MATCHED)
+        forged_match = replace(mismatch, attempts=(forged_attempt,))
+        with self.assertRaisesRegex(DecisionValidationError, "MATCHED attempt does not prove"):
+            self.validator.validate(result, changed, forged_match, bundle)
 
 
 if __name__ == "__main__":
