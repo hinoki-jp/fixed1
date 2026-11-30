@@ -117,6 +117,15 @@ class VariationCorpusS3GeneratorTests(unittest.TestCase):
         broken = copy.deepcopy(self.source)
         tf01 = next(x for x in broken["tile_integrity_fixtures"] if x["fixture_id"] == "TF-01")
         tf01["mode_instances"] = [x for x in tf01["mode_instances"] if x["tile_mode"] != "ATTACHED"]
+        tf01["modes"] = ["SEPARATE"]
+        with self.assertRaises(GenerationError):
+            generate_corpus(broken)
+
+    def test_partial_supplemental_transformation_trace_is_rejected(self):
+        broken = copy.deepcopy(self.source)
+        tf01 = next(x for x in broken["tile_integrity_fixtures"] if x["fixture_id"] == "TF-01")
+        attached = next(x for x in tf01["mode_instances"] if x["tile_mode"] == "ATTACHED")
+        attached["transformation_trace"] = [{"operation": "test"}]
         with self.assertRaises(GenerationError):
             generate_corpus(broken)
 
