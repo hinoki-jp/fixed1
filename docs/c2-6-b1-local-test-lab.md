@@ -1,6 +1,6 @@
 # C2.6-B1 — Local Streamlit Test Lab Implementation
 
-**Status:** Initial implementation committed; GitHub CI passed on its recorded Python 3.12 environment; local Python 3.14.6 runtime and browser/WebSocket payload inspection remain pending.
+**Status:** Initial implementation committed; user reports the local Python 3.14.6 focused and full repository test commands completed successfully and the Streamlit app launched. Browser/WebSocket payload inspection remains pending.
 **Authorization:** User explicitly accepted C2.6-A Revision 3 and authorized B1 on 2026-11-30.
 **Source baseline:** PR #21 report head b5bf05c1279ae872cb90bab7148d9e5922c4ca2c.
 **Branch:** phase-c2-6-b1-local-streamlit-test-lab.
@@ -62,7 +62,8 @@ No accepted-answer, hidden-intent, or answer-derived-hint field is passed to a S
 
 Therefore:
 - B1 source implementation: initial slice committed.
-- GitHub Actions CI: run 46445587412 completed successfully on commit 6009dc155338dd2d8d75c523dc363c0cab7d8535, using Python 3.12. This is not evidence of a Python 3.14.6 local run.
+- GitHub Actions CI: the earlier run 46445587412 completed successfully on commit 6009dc155338dd2d8d75c523dc363c0cab7d8535, using Python 3.12. It is historical evidence only and is not evidence for the updated Python 3.14.6 workflow.
+- Local validation: user reports that the focused B1 tests and full repository test suite completed successfully under the confirmed Python 3.14.6 environment, and that the app launched. Exact logs were not independently collected in this repository record.
 - Browser-visible payload verification: pending local runtime inspection.
 - B2 deployment artifact inspection: not started or authorized.
 - B3 fresh unauthenticated public-session verification: not started or authorized.
@@ -133,4 +134,6 @@ This B1 work does not authorize:
 - AI/API evaluation, dictionary/vocabulary engine, login, persistence, player score/history, multiplayer, or architecture migration;
 - merging PR #16–#21 or any other PR.
 
-B1 remains subject to code review, automated validation on the intended environment, and local manual verification before it can be reported complete.
+A future developer-tools workbench direction is recorded separately in [docs/future-developer-tools-workbench.md](future-developer-tools-workbench.md); this is a planning note only and does not expand B1 scope.
+
+B1 remains subject to code review, browser/WebSocket payload inspection, and local manual verification before it can be reported complete.
