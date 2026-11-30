@@ -233,6 +233,13 @@ class OccurrenceSignature:
     text: str
     lexical_key: str
 
+    def __post_init__(self) -> None:
+        if type(self.sequence_index) is not int or self.sequence_index < 0:
+            raise S5ContractError("signature sequence_index must be non-negative")
+        _required_text(self.kind, "signature token kind")
+        _required_text(self.text, "signature token text")
+        _required_text(self.lexical_key, "signature lexical_key")
+
     def to_dict(self) -> dict:
         return {
             "sequence_index": self.sequence_index,
@@ -249,6 +256,14 @@ class ParticleSignature:
     particle: str
     host_index: int
 
+    def __post_init__(self) -> None:
+        _required_text(self.slot_id, "signature slot_id")
+        _required_text(self.particle, "signature particle")
+        if type(self.particle_index) is not int or self.particle_index < 0:
+            raise S5ContractError("signature particle_index must be non-negative")
+        if type(self.host_index) is not int or self.host_index < 0:
+            raise S5ContractError("signature host_index must be non-negative")
+
     def to_dict(self) -> dict:
         return {
             "slot_id": self.slot_id,
@@ -264,6 +279,13 @@ class PunctuationSignature:
     ordinal: int
     mark: str
 
+    def __post_init__(self) -> None:
+        if type(self.boundary_index) is not int or self.boundary_index < 0:
+            raise S5ContractError("signature punctuation boundary must be non-negative")
+        if type(self.ordinal) is not int or self.ordinal < 0:
+            raise S5ContractError("signature punctuation ordinal must be non-negative")
+        _required_text(self.mark, "signature punctuation mark")
+
     def to_dict(self) -> dict:
         return {
             "boundary_index": self.boundary_index,
@@ -277,6 +299,21 @@ class SubmissionSignature:
     occurrences: tuple[OccurrenceSignature, ...]
     particles: tuple[ParticleSignature, ...]
     punctuation: tuple[PunctuationSignature, ...]
+
+    def __post_init__(self) -> None:
+        occurrences = _tuple_of(self.occurrences, OccurrenceSignature, "signature occurrences")
+        particles = _tuple_of(self.particles, ParticleSignature, "signature particles")
+        punctuation = _tuple_of(self.punctuation, PunctuationSignature, "signature punctuation")
+        object.__setattr__(self, "occurrences", occurrences)
+        object.__setattr__(self, "particles", particles)
+        object.__setattr__(self, "punctuation", punctuation)
+        if [item.sequence_index for item in occurrences] != list(range(len(occurrences))):
+            raise S5ContractError("signature occurrence indices must be contiguous and ordered")
+        if any(item.particle_index >= len(occurrences) or item.host_index >= len(occurrences)
+               for item in particles):
+            raise S5ContractError("signature particle references an unknown occurrence index")
+        if any(item.boundary_index > len(occurrences) for item in punctuation):
+            raise S5ContractError("signature punctuation boundary exceeds occurrence sequence")
 
     def to_dict(self) -> dict:
         return {
@@ -464,6 +501,14 @@ def assert_mode_equivalent(
         raise S5ContractError("mode-equivalence comparison requires different tile modes")
     if left.construction != right.construction:
         raise S5ContractError("mode-equivalent snapshots must share construction assessment")
+    if (
+        left.context_id, left.intent_id, left.context_profile_version, left.intent_profile_version,
+        left.context_completeness, left.intent_completeness,
+    ) != (
+        right.context_id, right.intent_id, right.context_profile_version, right.intent_profile_version,
+        right.context_completeness, right.intent_completeness,
+    ):
+        raise S5ContractError("mode-equivalent snapshots must share context/intent scope")
     if left.logical_signature(punctuation_sensitive) != right.logical_signature(punctuation_sensitive):
         raise S5ContractError("ATTACHED/SEPARATE logical signatures differ")
 
@@ -687,6 +732,47 @@ class EvaluationDecisionV2:
             if any(item.status is DecisionStatus.NOT_EVALUATED for item in copied.values()):
                 raise S5ContractError("complete submissions cannot use NOT_EVALUATED dimensions")
         object.__setattr__(self, "dimensions", MappingProxyType(copied))
+
+    def validate_evidence(self, bundle: EvidenceBundle) -> None:
+        """Validate decision references against the exact immutable Evidence Bundle."""
+        if not isinstance(bundle, EvidenceBundle):
+            raise S5ContractError("bundle must be an EvidenceBundle")
+        if (
+            bundle.scenario_id != self.scenario_id
+            or bundle.bundle_id != self.evidence_bundle_id
+            or bundle.digest != self.evidence_bundle_digest
+            or bundle.bundle_version != self.evidence_dataset_version
+        ):
+            raise S5ContractError("decision and Evidence Bundle provenance differ")
+        records = {item.evidence_id: item for item in bundle.evidence_collection.records}
+        for dimension, decision in self.dimensions.items():
+            for evidence_id in decision.evidence_ids:
+                record = records.get(evidence_id)
+                if record is None:
+                    raise S5ContractError(f"unknown Evidence ID: {evidence_id}")
+                if not record.applies_to(dimension):
+                    raise S5ContractError(f"Evidence ID {evidence_id} is out of scope for {dimension}")
+                if decision.status in _QUALITY_STATUSES:
+                    if (
+                        record.review_status.value != "approved"
+                        or record.evidence_status.value != "verified"
+                        or record.evidence_type.value == "unverified_candidate"
+                        or dict(record.dimension_outcomes).get(dimension) != decision.status.value
+                    ):
+                        raise S5ContractError(
+                            "quality decision requires approved, verified, dimension-matched Evidence"
+                        )
+            if decision.feedback_ids:
+                allowed = {
+                    ref for record in bundle.evidence_collection.records
+                    if record.applies_to(dimension)
+                    and record.review_status.value == "approved"
+                    and record.evidence_status.value == "verified"
+                    and record.evidence_type.value != "unverified_candidate"
+                    for ref in record.feedback_refs
+                }
+                if not set(decision.feedback_ids).issubset(allowed):
+                    raise S5ContractError("feedback IDs are not backed by approved Evidence")
 
     def to_dict(self) -> dict:
         return {
