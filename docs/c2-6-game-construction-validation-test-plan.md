@@ -1,9 +1,17 @@
 # C2.6 — Game Construction Validation & Test Plan
 
-**Revision:** 2 — review corrections incorporated
+**Revision:** 3 — PR #21 Special Validation evidence incorporated
 **Status:** Revised Design & Test Plan for user re-review. C2.6-A is not yet accepted.
 **Parent:** C2.5 Project Acceptance Record
 **Purpose:** Define safe, evidence-based validation of the player-facing game-construction experience before separately authorized Test Lab implementation and deployment.
+
+### Revision 3 change record
+
+Revision 3 incorporates the user's review of `pr-21-only.zip` and the PR #21 Special Validation & Regression Session (C2.6-SVS-01). It updates the Repeated Token / Particle Host requirements, Raw Audit Trail, punctuation ambiguity, Context/Intent regression references, and known limitations.
+
+**Evidence boundary:** PR #21 remains a separate Draft/Open/Unmerged validation branch. Its source fixes and CI evidence are referenced here, but they are not present in this PR #20 branch merely because this document describes them. The exact source baseline for any future B1 work must be selected and verified separately.
+
+**Security boundary:** P0 Challenge Secrecy is specified as a non-negotiable design and deployment gate. This revision closes the design-description gap; it does **not** claim that a Test Lab, UI projection, deployed artifact, fresh-session test, or public URL has been implemented or security-tested.
 
 ## 1. Decision and phase boundaries
 
@@ -120,15 +128,40 @@ The current Streamlit v0.2 prototype is prototype_app_v2.py. The older prototype
 - Guided tiles carry explicit ParticleChoice records. Combined display text must not be parsed heuristically to recover particles.
 - GamePlayFlow._after_edit() clears the prior progress, reconstruction, and C1 evaluation result after a construction edit. The UI must preserve this invalidation behavior.
 - SentenceReconstructor preserves selected Tile IDs, token sequence, particle assignments, surface text, warnings, and applied punctuation-rule IDs.
-- The current SentenceReconstructor resolves Challenge particle hosts by token_id. If multiple selected lexical Tiles share a token_id, it warns and attaches particles to the first occurrence. This is not an acceptable resolved host and must never be treated as verified construction or forwarded to the C2.5 adapter as an unambiguous assignment.
-- Current ParticleComposer rejects duplicate token IDs in a mode blueprint. GameSession and the current Game Tile model do not carry an independent player-selected occurrence ID for repeated lexical occurrences. The current ordinary Game path therefore cannot yet faithfully represent every repeated-token occurrence scenario.
-- C2.5 creates occurrence identifiers from Tile IDs for its isolated Game-like input, but its current mapping also flags duplicate lexical token IDs as a structural issue; its raw trace helper must not be treated as proof that a first-token host guess is semantically correct.
-- **Fail-closed rule:** if repeated token IDs, duplicate lexical occurrences, or any other ambiguity makes the intended particle host unknowable from explicit source facts, preserve the raw attempt for diagnostics, mark the host as unresolved/ambiguous, suppress any authoritative reconstruction/adapter result for that attempt, and do not call the C2.5 adapter. Do not silently choose the first occurrence. Resolving this limitation in the underlying Game Engine or adapter is outside C2.6-A and requires a separately reviewed implementation change.
+- **Pre-PR #21 behavior:** the earlier SentenceReconstructor grouped Challenge particle choices by `token_id` and could append a particle to more than one selected lexical Tile when duplicate lexical Token IDs were present. Its warning did not make the first-occurrence host semantically valid.
+- **PR #21 validated defensive behavior:** the Special Validation branch changes the Reconstructor so that a Challenge particle with no host remains at its selected position with an orphan warning; if more than one selected lexical occurrence shares its Token ID, the particle remains at its selected position and is not attached to either lexical occurrence. The ambiguity is explicitly warned. Punctuation rules keyed only by that ambiguous Token ID are not applied.
+- **PR #21 Adapter defense:** duplicate Challenge and Guided Token occurrences remain structurally invalid. The normalized Snapshot does not emit a guessed particle host assignment for an ambiguous repeated Token ID. Raw Challenge facts retain the selected source facts and use a null `host_occurrence_id` plus a non-emitted disposition where the host cannot be resolved. Guided raw trace uses the exact Guided Tile instance as its host identity, while the duplicate-token construction remains structurally invalid.
+- **Current Scenario/Game limitation:** ParticleComposer rejects duplicate Token IDs in a mode blueprint. GameSession and the current Game Tile model do not carry a separately authored player-selected occurrence identity for repeated lexical appearances. PR #21 is defensive handling of malformed/ambiguous inputs; it does not add normal Scenario support for repeated Token occurrences.
+- **Required Test Lab behavior:** the Game-to-adapter capture gate must still block an ambiguous GameSession construction before invoking the C2.5 adapter. Separately, the Adapter's direct malformed-fixture regression is defense in depth: if such a fixture bypasses the capture gate, it must remain structurally invalid and must not emit a host-resolved normalized particle assignment. Do not confuse this direct Adapter defense test with permission for the future Test Lab to forward ambiguous GameSession input.
+- **Fail-closed rule:** if repeated Token IDs, duplicate lexical occurrences, or any other ambiguity makes the intended particle host unknowable from explicit source facts, preserve the raw attempt for diagnostics, mark the host as unresolved/ambiguous, suppress any authoritative reconstruction/adapter result for that attempt, and do not call the C2.5 adapter from the Game-to-adapter capture path. Do not silently choose the first occurrence. Resolving normal repeated-occurrence support in the underlying Game/Scenario contract is outside C2.6-A and requires a separately reviewed design and implementation change.
 - SentenceReconstructor preserves unusual or incomplete attempts; it does not consult Accepted Answers or judge Japanese.
 - GamePlayFlow.submit() currently invokes the existing C1 evaluation path. C2.5 is not wired into the live Submit flow.
 - The C2.5 adapter accepts an immutable Game-like fixture envelope; it is not a live GameSession or UI adapter.
 - Game Tiles are **not GiNZA Bunsetsu Chunks** and are not derived from Sentence Engine chunk boundaries. The Game Tile Blueprint and explicit Scenario token/slot relationships are authoritative for Game Tiles. Do not import GiNZA/Sudachi chunking to decide tile boundaries or particle hosts.
 - No Test Lab diagnostic or adapter view may convert a software warning into a linguistic judgment.
+
+### 3.3 PR #21 regression evidence and source-baseline dependency
+
+The following evidence is recorded from the Special Validation Session. It is regression evidence for the targeted source paths, not C2.6 UI validation, linguistic certification, or phase acceptance.
+
+| Evidence | Exact reference | Reported result |
+|---|---|---|
+| Validated source/test head | `3b35fd6502c072ced4b9a37594e8d8dc9cac06c8` | Repeated-token, Guided occurrence, punctuation, and independent Intent-scope regression changes |
+| C2.5 Adapter workflow on final PR #21 report head | Run `46434750337`, artifact `15385588105` | 39/39 passed |
+| Full repository workflow on final PR #21 report head | Run `46434750381`, artifact `15385418138` | 351/351 passed |
+| PR #21 report-only head | `b5bf05c1279ae872cb90bab7148d9e5922c4ca2c` | Documentation-only commit after source/test head; both workflows rerun successfully |
+
+The earlier source/test-head runs were also recorded as 39/39 (run `46434427801`, artifact `15387261142`) and 351/351 (run `46434427783`, artifact `15385278034`). For current reporting, prefer the reruns on the final PR #21 report head listed above. These results are GitHub Actions evidence; this C2.6-A document does not claim to have rerun those tests locally.
+
+**Regression mapping to this plan:**
+
+- D-08, D-12, and D-17: repeated Token ID and ambiguous-host fail-closed behavior; see PR #21 Reconstructor and Adapter regression tests.
+- D-13 through D-16: punctuation after particle, movement/reorder, deterministic reconstruction, and Challenge/Guided parity remain required Test Lab coverage. PR #21 adds the ambiguous-Token punctuation case; it does not complete the entire future UI matrix.
+- E-13 and E-17: raw source facts, ambiguous host handling, and the distinction between the Game capture gate and direct Adapter defense.
+- E-24: Context remains bound while a stale Intent digest is rejected. The complementary stale Context / valid Intent case is also covered by the existing Adapter regression suite.
+- E-18 through E-28 remain separate scope requirements. PR #21 expands automated Adapter coverage but does not establish that every listed case has been exercised through a future Streamlit UI.
+
+**Source-baseline dependency:** PR #21 is still a separate Draft/Open/Unmerged branch. PR #20 does not contain its code changes. Before any future B1 implementation, the selected implementation branch must be checked to confirm that the reviewed Repeated Token / Particle Host defensive fixes are actually present in its source ancestry. This document does not merge, cherry-pick, or otherwise authorize importing PR #21 code.
 
 ## 4. C2.6-B1 target: isolated local Streamlit Test Lab
 
@@ -183,6 +216,16 @@ Required security tests:
 - inspecting player-facing data and rendered output finds no hidden goal, hidden player-turn dialogue, Accepted Answer text, or answer-derived hints before Submit;
 - switching modes or rerunning the app does not leak secret fields from a prior mode/session;
 - the deployed artifact is checked to ensure local-only diagnostic code/data is absent or unreachable.
+
+**P0 security gate — design closure is not runtime verification:**
+
+1. **C2.6-A design gate:** this plan must explicitly require an allowlisted Player View projection, omission of answer-bearing fields from all player-facing data, absence of public Tester Diagnostics by default, and rejection of every client-controlled diagnostics bypass. Meeting this requirement means the design/test specification is complete enough for review; it does not mean the software has passed a security test.
+2. **C2.6-B1 local implementation gate:** the local Test Lab must demonstrate through automated tests and inspection of the actual player-facing object/payload that hidden goal, hidden player-turn dialogue, Accepted Answers, answer-derived hints, and tester-only diagnostics are not present before Submit. Local-only diagnostics, if any, must be isolated from the player-facing path and must not be activated by a user-controlled switch.
+3. **C2.6-B2 deployment-preparation gate:** inspect the exact entry point, dependency/build configuration, routes/callbacks, serialized data, and deployment artifact. The artifact must contain no answer-bearing diagnostics capability or data for an unauthenticated public player. B2 is preparation only and must not publish.
+4. **C2.6-B3 publication gate:** requires separate explicit approval. After publication, verify from a fresh unauthenticated browser/session and direct public URL that no secret or diagnostics data is reachable. If any answer-bearing data is exposed, stop the test and disable/unpublish the deployment until corrected. A hidden button or inaccessible-looking panel is never sufficient evidence.
+5. **No security waiver:** if an independently verified server-side authentication/authorization mechanism is not part of the approved design, public Tester Diagnostics remain prohibited. Do not weaken this rule to make a test pass.
+
+**P0 status at Revision 3:** the design requirements and staged verification gates are specified here. Runtime implementation, local payload inspection, deployment artifact inspection, and fresh public-session verification remain NOT TESTED. P0 therefore remains an acceptance blocker for any public deployment; this document does not mark P0 runtime security as passed.
 
 ### 4.4 State and result presentation
 
@@ -267,11 +310,11 @@ Tests should reuse existing real modules and tracked Scenario fixtures wherever 
 | D-05 | Reconstruct an orphan particle | Particle remains observable with a warning; it is not silently discarded |
 | D-06 | Reconstruct punctuation | Only explicit Scenario punctuation rules are applied |
 | D-07 | Move a punctuation-bearing lexical occurrence relative to other tokens | Punctuation remains attached to its explicit lexical occurrence/rule, not a guessed position |
-| D-08 | Reconstruct repeated token IDs | Mark HOST_OCCURRENCE_AMBIGUOUS; preserve raw attempt; never accept first-occurrence fallback as validated |
+| D-08 | Reconstruct repeated token IDs | Keep each selected lexical Tile in player order; leave an ambiguous Challenge particle at its selected position; emit an explicit ambiguous-host warning; do not attach it to the first or any other lexical occurrence; do not apply punctuation keyed only to the ambiguous Token ID |
 | D-09 | Reconstruct with a mismatched Scenario ID | Operational reconstruction error; no substitute Scenario |
 | D-10 | Reconstruct twice from the same immutable inputs | Deterministic result; inputs remain unchanged |
 | D-11 | Inspect warnings and assignments | Tester-only local diagnostics retain raw facts; player UI receives no internal IDs or raw warnings |
-| D-12 | Use different lexical Tile IDs with the same token_id, distinct intended occurrences, and a particle intended for the second occurrence | Preserve the exact host occurrence only if explicit occurrence identity exists end-to-end; otherwise reject/mark unresolved. Never attach to the first occurrence automatically |
+| D-12 | Use different lexical Tile IDs with the same token_id, distinct intended occurrences, and a particle intended for the second occurrence | Preserve the raw selected order and facts; current Game contracts cannot establish the second occurrence host, so mark unresolved/ambiguous and fail closed. PR #21 regression behavior leaves the Challenge particle at its selected position and attaches it to neither occurrence. Never attach to the first occurrence automatically |
 | D-13 | Place punctuation after a lexical occurrence that has an attached particle | Render punctuation after the particle-bearing segment and preserve the correct boundary after both lexical and particle occurrences |
 | D-14 | Move a lexical occurrence with its particle and punctuation | Host and punctuation boundaries continue to reference the same occurrence after reorder |
 | D-15 | Reconstruct the same construction repeatedly | Punctuation is neither duplicated nor dropped |
@@ -300,7 +343,7 @@ Tests should reuse existing real modules and tracked Scenario fixtures wherever 
 | E-14 | Verify the Game-to-GameLike capture envelope | Bind Scenario ID, Session Scenario ID, Tile Bank Scenario ID, Reconstruction Scenario ID, play mode, Tile Bank, selected Tiles, required token/slot IDs, and Reconstruction capture; mismatches fail before Snapshot |
 | E-15 | Verify result-to-Snapshot binding | Adapter result, serialized result, RuntimeExecution, and snapshot.digest agree; is_current_for() becomes false after any construction change |
 | E-16 | Force Runtime or Serializer exception after capture | Preserve the immutable raw input and current GameSession; show operational failure only; never invoke C1 fallback |
-| E-17 | Duplicate token occurrence / ambiguous host at capture boundary | Preserve raw source facts for diagnosis but do not create a host-resolved Snapshot or call the adapter until exact host identity is represented |
+| E-17 | Duplicate token occurrence / ambiguous host at Game-to-adapter capture boundary | Preserve raw Game source facts for diagnosis and block the Game capture path before invoking the C2.5 adapter. Separately, direct malformed-fixture Adapter regression must return INVALID_STRUCTURE and emit no guessed normalized host assignment; this defensive Adapter test does not waive the Game capture gate |
 | E-18 | Context complete / Intent complete with matching digests and versions | Scope is bound to the matching Scenario digests and qualified profile versions; proceed only under TEST_ONLY_UNVERIFIED |
 | E-19 | Context incomplete / Intent complete | Four dimensions remain UNVERIFIED with Context-specific reason; structural validity is unchanged |
 | E-20 | Context complete / Intent incomplete | Four dimensions remain UNVERIFIED with Intent-specific reason; structural validity is unchanged |
@@ -312,6 +355,8 @@ Tests should reuse existing real modules and tracked Scenario fixtures wherever 
 | E-26 | Registry schema version or raw profile version changes | Qualified version changes; stale binding is not silently reused; the exact new record/version must be validated |
 | E-27 | Scope Registry record is malformed or missing required profile identity/version | Reject malformed registry input or leave that scope unbound according to the C2.5 contract; never fabricate completeness |
 | E-28 | Scope complete but bound to a different submission/Scenario context | Do not treat scope as applicable merely because a registry record exists; verify exact digest and Scenario binding |
+| E-29 | Adapter receives a malformed direct fixture with duplicate Challenge or Guided Token occurrences | Construction remains INVALID_STRUCTURE; no guessed normalized Particle Host Assignment is emitted; raw selected facts and rejection dispositions remain inspectable |
+| E-30 | Context digest matches while Intent digest is stale (and the complementary Context-stale / Intent-valid case) | The matching scope remains independently bound; the stale scope is NOT_DEFINED/unbound; no stale scope ID is reused; four language dimensions remain UNVERIFIED with the relevant scope reason |
 
 **Game-to-adapter capture requirements:**
 
@@ -326,6 +371,8 @@ Tests should reuse existing real modules and tracked Scenario fixtures wherever 
 9. Keep this entire path labelled TEST_ONLY_UNVERIFIED; it is not live Submit and not production language evaluation.
 
 **Scope interpretation:** Context and Intent are independently bound to their own exact Scenario digests and versioned Registry provenance. Missing, incomplete, stale, wrong-Scenario, or digest-mismatched scope must never be converted into Structural Invalidity. A complete Context does not compensate for missing Intent, and vice versa.
+
+**PR #21 regression note:** the direct Adapter suite now covers both digest-mismatch directions. In the stale-Intent case, matching Context remains COMPLETE and bound while Intent becomes NOT_DEFINED and its stale ID is not reused. This is Adapter-level regression evidence only; it does not prove Streamlit/UI scope integration.
 
 ### F. Four-dimension and epistemic safety
 
@@ -513,7 +560,7 @@ C2.6-A and the proposed C2.6-B Test Lab do not authorize:
 - changing app.py, prototype_app.py, or prototype_app_v2.py;
 - changing Sentence Engine, SentenceData, Scenario Schema v1, Scenario data, or the existing 17 Grammar IDs;
 - using GiNZA Bunsetsu Chunks as Game Tile boundaries;
-- changing C1 contracts, Hybrid v1, S5.0–S5.3 contracts, or C2.5 adapter behavior;
+- changing C1 contracts, Hybrid v1, S5.0–S5.3 contract schemas, C2.5 trust policy, or production evidence policy; the narrowly scoped defensive implementation changes validated on PR #21 are referenced as regression evidence only and are not imported into this documentation branch;
 - wiring C2.5 into live GamePlayFlow.submit() or replacing the C1 Submit path;
 - creating a second simultaneous grading path in the live game;
 - adding AI/API language evaluation, Dictionary/Vocabulary Engine work, login/player data, persistent scores, multiplayer, or player-history storage;
@@ -525,11 +572,13 @@ C2.6-A and the proposed C2.6-B Test Lab do not authorize:
 - adding public answer-bearing diagnostics without a separate security design and authorization;
 - migrating from Streamlit to React, FastAPI, Phaser, or another application architecture;
 - deploying without separate B2/B3 approvals;
-- merging PR #16–#20 or any other pull request.
+- merging PR #16–#21 or any other pull request.
 
 Any such work requires a separate design decision and explicit authorization.
 
 ## 11. C2.6-A exit criteria — revised review checklist
+
+**Checklist interpretation:** checked items below mean the design requirement is explicitly specified in this document. They do not mean that the corresponding runtime feature, UI, deployment artifact, or privacy test has been implemented or passed. In particular, the P0 Challenge Secrecy runtime checks remain open as stated in §4.3.
 
 C2.6-A is ready for user re-review only when every item below is explicitly addressed in the document:
 
@@ -550,6 +599,8 @@ C2.6-A is ready for user re-review only when every item below is explicitly addr
 - [x] B1 local implementation, B2 deployment preparation, B3 deployment, and C UAT/acceptance have separate gates.
 - [x] Software, Scenario/content, Evaluation/evidence, and Linguistic Review issues are separated.
 - [x] Protected files, contracts, datasets, production allowlist, and non-authorizations remain explicit.
+- [x] PR #21 regression evidence, exact CI references, current limitations, and the separate/unmerged source-baseline dependency are recorded without claiming those code changes are already in this branch.
+- [x] P0 Challenge Secrecy is separated into design-specification closure and still-pending B1/B2/B3 runtime verification.
 - [x] This revision changes documentation only and does not claim tests were run.
 
 ## 12. Next authorization gate
@@ -563,3 +614,5 @@ Until the relevant separate approval:
 - no Streamlit app is created or deployed;
 - no implementation work starts;
 - no PR is merged.
+
+**Current review posture:** Revision 3 is submitted for C2.6-A re-review only. PR #21 regression evidence improves the design/test baseline but does not close P0 runtime security, does not establish unrestricted multiple-valid-construction support, does not add Guided Hint payloads, and does not authorize B1.
