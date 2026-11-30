@@ -43,7 +43,7 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 | C25-STR-01 | Empty selection | EMPTY / NOT_EVALUATED; provider and matcher not called |
 | C25-STR-02 | Missing required lexical token | PARTIAL / NOT_EVALUATED; provider and matcher not called |
 | C25-STR-03 | Missing required particle slot | PARTIAL / NOT_EVALUATED; provider and matcher not called |
-| C25-STR-04 | All required elements present, structural validation not run | COMPLETE / NOT_EVALUATED; no provider/matcher |
+| C25-STR-04 | All required elements present but the adapter's structural validator did not execute | Operational adapter/configuration error; do not construct or submit a COMPLETE snapshot to S5.3 |
 | C25-STR-05 | Fully valid construction | COMPLETE / VALID; may enter runtime |
 | C25-STR-06 | Invalid tile kind for play mode | INVALID_STRUCTURE with stable issue code |
 | C25-STR-07 | Unknown token or particle slot | INVALID_STRUCTURE |
