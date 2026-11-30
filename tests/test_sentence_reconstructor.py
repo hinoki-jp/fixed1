@@ -1,6 +1,7 @@
 import random
 import unittest
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 
 from src.game.construction_state import ConstructionStatus
