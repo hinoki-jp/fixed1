@@ -209,7 +209,8 @@
     "mode_specific_instances": 100,
     "attached_instances": 50,
     "separate_instances": 50,
-    "supplemental_tile_fixtures": 6
+    "supplemental_tile_fixtures": 6,
+    "supplemental_tile_fixture_instances": 12
   },
   "logical_cases": [
     {
@@ -20790,15 +20791,150 @@
   "tile_integrity_fixtures": [
     {
       "fixture_id": "TF-01",
+      "condition": "correct_host_attachment",
       "modes": [
         "ATTACHED",
         "SEPARATE"
       ],
-      "condition": "correct_host_attachment",
-      "surface_examples": {
-        "ATTACHED": "学校に",
-        "SEPARATE": "学校 + に"
-      },
+      "mode_instances": [
+        {
+          "fixture_instance_id": "TF-01-ATTACHED-BASE",
+          "tile_mode": "ATTACHED",
+          "variant": "BASE",
+          "surface_text": "学校に",
+          "token_occurrences": [
+            {
+              "occurrence_id": "TF-01-ATTACHED-BASE-T1",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 0
+            },
+            {
+              "occurrence_id": "TF-01-ATTACHED-BASE-T2",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 1
+            }
+          ],
+          "particle_assignments": [
+            {
+              "particle_occurrence_id": "TF-01-ATTACHED-BASE-T2",
+              "particle": "に",
+              "host_occurrence_id": "TF-01-ATTACHED-BASE-T1",
+              "host_text": "学校",
+              "assignment_status": "explicit"
+            }
+          ],
+          "punctuation": [],
+          "sentence_segments": [
+            {
+              "segment_index": 0,
+              "occurrence_ids": [
+                "TF-01-ATTACHED-BASE-T1",
+                "TF-01-ATTACHED-BASE-T2"
+              ],
+              "terminal_punctuation_id": null
+            }
+          ],
+          "surface_order": [
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-01-ATTACHED-BASE-T1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-01-ATTACHED-BASE-T2"
+            }
+          ],
+          "tile_groups": [
+            {
+              "tile_id": "TF-01-ATTACHED-BASE-TILE1",
+              "occurrence_ids": [
+                "TF-01-ATTACHED-BASE-T1",
+                "TF-01-ATTACHED-BASE-T2"
+              ],
+              "rendered_text": "学校に",
+              "tile_kind": "host_with_particle"
+            }
+          ],
+          "missing_particle_expectation": null,
+          "expected_structural_outcome": "preserve_exact_representation_without_repair"
+        },
+        {
+          "fixture_instance_id": "TF-01-SEPARATE-BASE",
+          "tile_mode": "SEPARATE",
+          "variant": "BASE",
+          "surface_text": "学校に",
+          "token_occurrences": [
+            {
+              "occurrence_id": "TF-01-SEPARATE-BASE-T1",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 0
+            },
+            {
+              "occurrence_id": "TF-01-SEPARATE-BASE-T2",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 1
+            }
+          ],
+          "particle_assignments": [
+            {
+              "particle_occurrence_id": "TF-01-SEPARATE-BASE-T2",
+              "particle": "に",
+              "host_occurrence_id": "TF-01-SEPARATE-BASE-T1",
+              "host_text": "学校",
+              "assignment_status": "explicit"
+            }
+          ],
+          "punctuation": [],
+          "sentence_segments": [
+            {
+              "segment_index": 0,
+              "occurrence_ids": [
+                "TF-01-SEPARATE-BASE-T1",
+                "TF-01-SEPARATE-BASE-T2"
+              ],
+              "terminal_punctuation_id": null
+            }
+          ],
+          "surface_order": [
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-01-SEPARATE-BASE-T1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-01-SEPARATE-BASE-T2"
+            }
+          ],
+          "tile_groups": [
+            {
+              "tile_id": "TF-01-SEPARATE-BASE-TILE1",
+              "occurrence_ids": [
+                "TF-01-SEPARATE-BASE-T1"
+              ],
+              "rendered_text": "学校",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-01-SEPARATE-BASE-TILE2",
+              "occurrence_ids": [
+                "TF-01-SEPARATE-BASE-T2"
+              ],
+              "rendered_text": "に",
+              "tile_kind": "particle"
+            }
+          ],
+          "missing_particle_expectation": null,
+          "expected_structural_outcome": "preserve_exact_representation_without_repair"
+        }
+      ],
       "expected": {
         "host_text": "学校",
         "particle": "に",
@@ -20808,10 +20944,61 @@
     },
     {
       "fixture_id": "TF-02",
+      "condition": "missing_particle",
       "modes": [
         "SEPARATE"
       ],
-      "condition": "missing_particle",
+      "mode_instances": [
+        {
+          "fixture_instance_id": "TF-02-SEPARATE-MISSING_PARTICLE",
+          "tile_mode": "SEPARATE",
+          "variant": "MISSING_PARTICLE",
+          "surface_text": "学校",
+          "token_occurrences": [
+            {
+              "occurrence_id": "TF-02-SEPARATE-MISSING_PARTICLE-T1",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 0
+            }
+          ],
+          "particle_assignments": [],
+          "punctuation": [],
+          "sentence_segments": [
+            {
+              "segment_index": 0,
+              "occurrence_ids": [
+                "TF-02-SEPARATE-MISSING_PARTICLE-T1"
+              ],
+              "terminal_punctuation_id": null
+            }
+          ],
+          "surface_order": [
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-02-SEPARATE-MISSING_PARTICLE-T1"
+            }
+          ],
+          "tile_groups": [
+            {
+              "tile_id": "TF-02-SEPARATE-MISSING_PARTICLE-TILE1",
+              "occurrence_ids": [
+                "TF-02-SEPARATE-MISSING_PARTICLE-T1"
+              ],
+              "rendered_text": "学校",
+              "tile_kind": "lexical"
+            }
+          ],
+          "missing_particle_expectation": {
+            "host_occurrence_id": "TF-02-SEPARATE-MISSING_PARTICLE-T1",
+            "slot_id": "destination",
+            "expected_particle": "に",
+            "synthesize_missing_occurrence": false
+          },
+          "expected_structural_outcome": "preserve_exact_representation_without_repair"
+        }
+      ],
       "surface_examples": {
         "SEPARATE": "学校"
       },
@@ -20822,15 +21009,197 @@
     },
     {
       "fixture_id": "TF-03",
+      "condition": "duplicate_particle",
       "modes": [
         "ATTACHED",
         "SEPARATE"
       ],
-      "condition": "duplicate_particle",
-      "surface_examples": {
-        "ATTACHED": "学校にに",
-        "SEPARATE": "学校 + に + に"
-      },
+      "mode_instances": [
+        {
+          "fixture_instance_id": "TF-03-ATTACHED-DUPLICATE",
+          "tile_mode": "ATTACHED",
+          "variant": "DUPLICATE",
+          "surface_text": "学校にに",
+          "token_occurrences": [
+            {
+              "occurrence_id": "TF-03-ATTACHED-DUPLICATE-T1",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 0
+            },
+            {
+              "occurrence_id": "TF-03-ATTACHED-DUPLICATE-T2",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 1
+            },
+            {
+              "occurrence_id": "TF-03-ATTACHED-DUPLICATE-T3",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 2
+            }
+          ],
+          "particle_assignments": [
+            {
+              "particle_occurrence_id": "TF-03-ATTACHED-DUPLICATE-T2",
+              "particle": "に",
+              "host_occurrence_id": "TF-03-ATTACHED-DUPLICATE-T1",
+              "host_text": "学校",
+              "assignment_status": "explicit"
+            },
+            {
+              "particle_occurrence_id": "TF-03-ATTACHED-DUPLICATE-T3",
+              "particle": "に",
+              "host_occurrence_id": "TF-03-ATTACHED-DUPLICATE-T1",
+              "host_text": "学校",
+              "assignment_status": "duplicate"
+            }
+          ],
+          "punctuation": [],
+          "sentence_segments": [
+            {
+              "segment_index": 0,
+              "occurrence_ids": [
+                "TF-03-ATTACHED-DUPLICATE-T1",
+                "TF-03-ATTACHED-DUPLICATE-T2",
+                "TF-03-ATTACHED-DUPLICATE-T3"
+              ],
+              "terminal_punctuation_id": null
+            }
+          ],
+          "surface_order": [
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-03-ATTACHED-DUPLICATE-T1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-03-ATTACHED-DUPLICATE-T2"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-03-ATTACHED-DUPLICATE-T3"
+            }
+          ],
+          "tile_groups": [
+            {
+              "tile_id": "TF-03-ATTACHED-DUPLICATE-TILE1",
+              "occurrence_ids": [
+                "TF-03-ATTACHED-DUPLICATE-T1",
+                "TF-03-ATTACHED-DUPLICATE-T2",
+                "TF-03-ATTACHED-DUPLICATE-T3"
+              ],
+              "rendered_text": "学校にに",
+              "tile_kind": "host_with_particle"
+            }
+          ],
+          "missing_particle_expectation": null,
+          "expected_structural_outcome": "preserve_exact_representation_without_repair"
+        },
+        {
+          "fixture_instance_id": "TF-03-SEPARATE-DUPLICATE",
+          "tile_mode": "SEPARATE",
+          "variant": "DUPLICATE",
+          "surface_text": "学校にに",
+          "token_occurrences": [
+            {
+              "occurrence_id": "TF-03-SEPARATE-DUPLICATE-T1",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 0
+            },
+            {
+              "occurrence_id": "TF-03-SEPARATE-DUPLICATE-T2",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 1
+            },
+            {
+              "occurrence_id": "TF-03-SEPARATE-DUPLICATE-T3",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 2
+            }
+          ],
+          "particle_assignments": [
+            {
+              "particle_occurrence_id": "TF-03-SEPARATE-DUPLICATE-T2",
+              "particle": "に",
+              "host_occurrence_id": "TF-03-SEPARATE-DUPLICATE-T1",
+              "host_text": "学校",
+              "assignment_status": "explicit"
+            },
+            {
+              "particle_occurrence_id": "TF-03-SEPARATE-DUPLICATE-T3",
+              "particle": "に",
+              "host_occurrence_id": "TF-03-SEPARATE-DUPLICATE-T1",
+              "host_text": "学校",
+              "assignment_status": "duplicate"
+            }
+          ],
+          "punctuation": [],
+          "sentence_segments": [
+            {
+              "segment_index": 0,
+              "occurrence_ids": [
+                "TF-03-SEPARATE-DUPLICATE-T1",
+                "TF-03-SEPARATE-DUPLICATE-T2",
+                "TF-03-SEPARATE-DUPLICATE-T3"
+              ],
+              "terminal_punctuation_id": null
+            }
+          ],
+          "surface_order": [
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-03-SEPARATE-DUPLICATE-T1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-03-SEPARATE-DUPLICATE-T2"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-03-SEPARATE-DUPLICATE-T3"
+            }
+          ],
+          "tile_groups": [
+            {
+              "tile_id": "TF-03-SEPARATE-DUPLICATE-TILE1",
+              "occurrence_ids": [
+                "TF-03-SEPARATE-DUPLICATE-T1"
+              ],
+              "rendered_text": "学校",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-03-SEPARATE-DUPLICATE-TILE2",
+              "occurrence_ids": [
+                "TF-03-SEPARATE-DUPLICATE-T2"
+              ],
+              "rendered_text": "に",
+              "tile_kind": "particle"
+            },
+            {
+              "tile_id": "TF-03-SEPARATE-DUPLICATE-TILE3",
+              "occurrence_ids": [
+                "TF-03-SEPARATE-DUPLICATE-T3"
+              ],
+              "rendered_text": "に",
+              "tile_kind": "particle"
+            }
+          ],
+          "missing_particle_expectation": null,
+          "expected_structural_outcome": "preserve_exact_representation_without_repair"
+        }
+      ],
       "expected": {
         "host_text": "学校",
         "particle": "に",
@@ -20841,13 +21210,105 @@
     },
     {
       "fixture_id": "TF-04",
+      "condition": "wrong_host_assignment",
       "modes": [
         "SEPARATE"
       ],
-      "condition": "wrong_host_assignment",
-      "surface_examples": {
-        "SEPARATE": "学校 + 明日 + に (explicitly assigned to wrong host)"
-      },
+      "mode_instances": [
+        {
+          "fixture_instance_id": "TF-04-SEPARATE-WRONG_HOST",
+          "tile_mode": "SEPARATE",
+          "variant": "WRONG_HOST",
+          "surface_text": "学校明日に",
+          "token_occurrences": [
+            {
+              "occurrence_id": "TF-04-SEPARATE-WRONG_HOST-T1",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 0
+            },
+            {
+              "occurrence_id": "TF-04-SEPARATE-WRONG_HOST-T2",
+              "text": "明日",
+              "lexical_key": "明日",
+              "token_kind": "lexical",
+              "surface_order": 1
+            },
+            {
+              "occurrence_id": "TF-04-SEPARATE-WRONG_HOST-T3",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 2
+            }
+          ],
+          "particle_assignments": [
+            {
+              "particle_occurrence_id": "TF-04-SEPARATE-WRONG_HOST-T3",
+              "particle": "に",
+              "host_occurrence_id": "TF-04-SEPARATE-WRONG_HOST-T2",
+              "host_text": "明日",
+              "assignment_status": "wrong_host",
+              "intended_host_occurrence_id": "TF-04-SEPARATE-WRONG_HOST-T1"
+            }
+          ],
+          "punctuation": [],
+          "sentence_segments": [
+            {
+              "segment_index": 0,
+              "occurrence_ids": [
+                "TF-04-SEPARATE-WRONG_HOST-T1",
+                "TF-04-SEPARATE-WRONG_HOST-T2",
+                "TF-04-SEPARATE-WRONG_HOST-T3"
+              ],
+              "terminal_punctuation_id": null
+            }
+          ],
+          "surface_order": [
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-04-SEPARATE-WRONG_HOST-T1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-04-SEPARATE-WRONG_HOST-T2"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-04-SEPARATE-WRONG_HOST-T3"
+            }
+          ],
+          "tile_groups": [
+            {
+              "tile_id": "TF-04-SEPARATE-WRONG_HOST-TILE1",
+              "occurrence_ids": [
+                "TF-04-SEPARATE-WRONG_HOST-T1"
+              ],
+              "rendered_text": "学校",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-04-SEPARATE-WRONG_HOST-TILE2",
+              "occurrence_ids": [
+                "TF-04-SEPARATE-WRONG_HOST-T2"
+              ],
+              "rendered_text": "明日",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-04-SEPARATE-WRONG_HOST-TILE3",
+              "occurrence_ids": [
+                "TF-04-SEPARATE-WRONG_HOST-T3"
+              ],
+              "rendered_text": "に",
+              "tile_kind": "particle"
+            }
+          ],
+          "missing_particle_expectation": null,
+          "expected_structural_outcome": "preserve_exact_representation_without_repair"
+        }
+      ],
       "expected": {
         "particle": "に",
         "declared_host_text": "明日",
@@ -20858,15 +21319,237 @@
     },
     {
       "fixture_id": "TF-05",
+      "condition": "repeated_identical_occurrences",
       "modes": [
         "ATTACHED",
         "SEPARATE"
       ],
-      "condition": "repeated_identical_occurrences",
-      "surface_examples": {
-        "ATTACHED": "学校に学校に",
-        "SEPARATE": "学校 + に + 学校 + に"
-      },
+      "mode_instances": [
+        {
+          "fixture_instance_id": "TF-05-ATTACHED-REPEATED",
+          "tile_mode": "ATTACHED",
+          "variant": "REPEATED",
+          "surface_text": "学校に学校に",
+          "token_occurrences": [
+            {
+              "occurrence_id": "TF-05-ATTACHED-REPEATED-T1",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 0
+            },
+            {
+              "occurrence_id": "TF-05-ATTACHED-REPEATED-T2",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 1
+            },
+            {
+              "occurrence_id": "TF-05-ATTACHED-REPEATED-T3",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 2
+            },
+            {
+              "occurrence_id": "TF-05-ATTACHED-REPEATED-T4",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 3
+            }
+          ],
+          "particle_assignments": [
+            {
+              "particle_occurrence_id": "TF-05-ATTACHED-REPEATED-T2",
+              "particle": "に",
+              "host_occurrence_id": "TF-05-ATTACHED-REPEATED-T1",
+              "host_text": "学校",
+              "assignment_status": "explicit"
+            },
+            {
+              "particle_occurrence_id": "TF-05-ATTACHED-REPEATED-T4",
+              "particle": "に",
+              "host_occurrence_id": "TF-05-ATTACHED-REPEATED-T3",
+              "host_text": "学校",
+              "assignment_status": "explicit"
+            }
+          ],
+          "punctuation": [],
+          "sentence_segments": [
+            {
+              "segment_index": 0,
+              "occurrence_ids": [
+                "TF-05-ATTACHED-REPEATED-T1",
+                "TF-05-ATTACHED-REPEATED-T2",
+                "TF-05-ATTACHED-REPEATED-T3",
+                "TF-05-ATTACHED-REPEATED-T4"
+              ],
+              "terminal_punctuation_id": null
+            }
+          ],
+          "surface_order": [
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-05-ATTACHED-REPEATED-T1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-05-ATTACHED-REPEATED-T2"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-05-ATTACHED-REPEATED-T3"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-05-ATTACHED-REPEATED-T4"
+            }
+          ],
+          "tile_groups": [
+            {
+              "tile_id": "TF-05-ATTACHED-REPEATED-TILE1",
+              "occurrence_ids": [
+                "TF-05-ATTACHED-REPEATED-T1",
+                "TF-05-ATTACHED-REPEATED-T2"
+              ],
+              "rendered_text": "学校に",
+              "tile_kind": "host_with_particle"
+            },
+            {
+              "tile_id": "TF-05-ATTACHED-REPEATED-TILE2",
+              "occurrence_ids": [
+                "TF-05-ATTACHED-REPEATED-T3",
+                "TF-05-ATTACHED-REPEATED-T4"
+              ],
+              "rendered_text": "学校に",
+              "tile_kind": "host_with_particle"
+            }
+          ],
+          "missing_particle_expectation": null,
+          "expected_structural_outcome": "preserve_exact_representation_without_repair"
+        },
+        {
+          "fixture_instance_id": "TF-05-SEPARATE-REPEATED",
+          "tile_mode": "SEPARATE",
+          "variant": "REPEATED",
+          "surface_text": "学校に学校に",
+          "token_occurrences": [
+            {
+              "occurrence_id": "TF-05-SEPARATE-REPEATED-T1",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 0
+            },
+            {
+              "occurrence_id": "TF-05-SEPARATE-REPEATED-T2",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 1
+            },
+            {
+              "occurrence_id": "TF-05-SEPARATE-REPEATED-T3",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 2
+            },
+            {
+              "occurrence_id": "TF-05-SEPARATE-REPEATED-T4",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 3
+            }
+          ],
+          "particle_assignments": [
+            {
+              "particle_occurrence_id": "TF-05-SEPARATE-REPEATED-T2",
+              "particle": "に",
+              "host_occurrence_id": "TF-05-SEPARATE-REPEATED-T1",
+              "host_text": "学校",
+              "assignment_status": "explicit"
+            },
+            {
+              "particle_occurrence_id": "TF-05-SEPARATE-REPEATED-T4",
+              "particle": "に",
+              "host_occurrence_id": "TF-05-SEPARATE-REPEATED-T3",
+              "host_text": "学校",
+              "assignment_status": "explicit"
+            }
+          ],
+          "punctuation": [],
+          "sentence_segments": [
+            {
+              "segment_index": 0,
+              "occurrence_ids": [
+                "TF-05-SEPARATE-REPEATED-T1",
+                "TF-05-SEPARATE-REPEATED-T2",
+                "TF-05-SEPARATE-REPEATED-T3",
+                "TF-05-SEPARATE-REPEATED-T4"
+              ],
+              "terminal_punctuation_id": null
+            }
+          ],
+          "surface_order": [
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-05-SEPARATE-REPEATED-T1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-05-SEPARATE-REPEATED-T2"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-05-SEPARATE-REPEATED-T3"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-05-SEPARATE-REPEATED-T4"
+            }
+          ],
+          "tile_groups": [
+            {
+              "tile_id": "TF-05-SEPARATE-REPEATED-TILE1",
+              "occurrence_ids": [
+                "TF-05-SEPARATE-REPEATED-T1"
+              ],
+              "rendered_text": "学校",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-05-SEPARATE-REPEATED-TILE2",
+              "occurrence_ids": [
+                "TF-05-SEPARATE-REPEATED-T2"
+              ],
+              "rendered_text": "に",
+              "tile_kind": "particle"
+            },
+            {
+              "tile_id": "TF-05-SEPARATE-REPEATED-TILE3",
+              "occurrence_ids": [
+                "TF-05-SEPARATE-REPEATED-T3"
+              ],
+              "rendered_text": "学校",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-05-SEPARATE-REPEATED-TILE4",
+              "occurrence_ids": [
+                "TF-05-SEPARATE-REPEATED-T4"
+              ],
+              "rendered_text": "に",
+              "tile_kind": "particle"
+            }
+          ],
+          "missing_particle_expectation": null,
+          "expected_structural_outcome": "preserve_exact_representation_without_repair"
+        }
+      ],
       "expected": {
         "occurrence_ids_unique": true,
         "lexical_identity_may_repeat": true,
@@ -20875,17 +21558,556 @@
     },
     {
       "fixture_id": "TF-06",
+      "condition": "punctuation_position_change",
       "modes": [
         "ATTACHED",
         "SEPARATE"
       ],
-      "condition": "punctuation_position_change",
-      "surface_examples": {
-        "ATTACHED": "明日、学校に行きます。",
-        "SEPARATE": "明日、学校 + に + 行きます。"
-      },
+      "mode_instances": [
+        {
+          "fixture_instance_id": "TF-06-ATTACHED-COMMA_AFTER_TIME",
+          "tile_mode": "ATTACHED",
+          "variant": "COMMA_AFTER_TIME",
+          "surface_text": "明日、学校に行きます。",
+          "token_occurrences": [
+            {
+              "occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-T1",
+              "text": "明日",
+              "lexical_key": "明日",
+              "token_kind": "lexical",
+              "surface_order": 0
+            },
+            {
+              "occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-T2",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 2
+            },
+            {
+              "occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-T3",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 3
+            },
+            {
+              "occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-T4",
+              "text": "行きます",
+              "lexical_key": "行きます",
+              "token_kind": "lexical",
+              "surface_order": 4
+            }
+          ],
+          "particle_assignments": [
+            {
+              "particle_occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-T4",
+              "particle": "行きます",
+              "host_occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-T3",
+              "host_text": "に",
+              "assignment_status": "explicit"
+            }
+          ],
+          "punctuation": [
+            {
+              "punctuation_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-P1",
+              "mark": "、",
+              "after_occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-T1",
+              "surface_order": 1,
+              "kind": "comma",
+              "starts_new_segment": false
+            },
+            {
+              "punctuation_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-P2",
+              "mark": "。",
+              "after_occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-T4",
+              "surface_order": 5,
+              "kind": "terminal",
+              "starts_new_segment": true
+            }
+          ],
+          "sentence_segments": [
+            {
+              "segment_index": 0,
+              "occurrence_ids": [
+                "TF-06-ATTACHED-COMMA_AFTER_TIME-T1",
+                "TF-06-ATTACHED-COMMA_AFTER_TIME-T2",
+                "TF-06-ATTACHED-COMMA_AFTER_TIME-T3",
+                "TF-06-ATTACHED-COMMA_AFTER_TIME-T4"
+              ],
+              "terminal_punctuation_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-P2"
+            }
+          ],
+          "surface_order": [
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-ATTACHED-COMMA_AFTER_TIME-T1"
+            },
+            {
+              "kind": "punctuation",
+              "ref": "TF-06-ATTACHED-COMMA_AFTER_TIME-P1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-ATTACHED-COMMA_AFTER_TIME-T2"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-ATTACHED-COMMA_AFTER_TIME-T3"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-ATTACHED-COMMA_AFTER_TIME-T4"
+            },
+            {
+              "kind": "punctuation",
+              "ref": "TF-06-ATTACHED-COMMA_AFTER_TIME-P2"
+            }
+          ],
+          "tile_groups": [
+            {
+              "tile_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-TILE1",
+              "occurrence_ids": [
+                "TF-06-ATTACHED-COMMA_AFTER_TIME-T1"
+              ],
+              "rendered_text": "明日",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-TILE2",
+              "occurrence_ids": [
+                "TF-06-ATTACHED-COMMA_AFTER_TIME-T2"
+              ],
+              "rendered_text": "学校",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-TILE3",
+              "occurrence_ids": [
+                "TF-06-ATTACHED-COMMA_AFTER_TIME-T3"
+              ],
+              "rendered_text": "に",
+              "tile_kind": "particle"
+            },
+            {
+              "tile_id": "TF-06-ATTACHED-COMMA_AFTER_TIME-TILE4",
+              "occurrence_ids": [
+                "TF-06-ATTACHED-COMMA_AFTER_TIME-T4"
+              ],
+              "rendered_text": "行きます",
+              "tile_kind": "lexical"
+            }
+          ],
+          "missing_particle_expectation": null,
+          "expected_structural_outcome": "preserve_exact_representation_without_repair"
+        },
+        {
+          "fixture_instance_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE",
+          "tile_mode": "ATTACHED",
+          "variant": "COMMA_AFTER_PARTICLE",
+          "surface_text": "明日学校に、行きます。",
+          "token_occurrences": [
+            {
+              "occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T1",
+              "text": "明日",
+              "lexical_key": "明日",
+              "token_kind": "lexical",
+              "surface_order": 0
+            },
+            {
+              "occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T2",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 1
+            },
+            {
+              "occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T3",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 2
+            },
+            {
+              "occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T4",
+              "text": "行きます",
+              "lexical_key": "行きます",
+              "token_kind": "lexical",
+              "surface_order": 4
+            }
+          ],
+          "particle_assignments": [
+            {
+              "particle_occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T3",
+              "particle": "に",
+              "host_occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T2",
+              "host_text": "学校",
+              "assignment_status": "explicit"
+            }
+          ],
+          "punctuation": [
+            {
+              "punctuation_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-P1",
+              "mark": "、",
+              "after_occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T3",
+              "surface_order": 3,
+              "kind": "comma",
+              "starts_new_segment": false
+            },
+            {
+              "punctuation_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-P2",
+              "mark": "。",
+              "after_occurrence_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T4",
+              "surface_order": 5,
+              "kind": "terminal",
+              "starts_new_segment": true
+            }
+          ],
+          "sentence_segments": [
+            {
+              "segment_index": 0,
+              "occurrence_ids": [
+                "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T1",
+                "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T2",
+                "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T3",
+                "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T4"
+              ],
+              "terminal_punctuation_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-P2"
+            }
+          ],
+          "surface_order": [
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T2"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T3"
+            },
+            {
+              "kind": "punctuation",
+              "ref": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-P1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T4"
+            },
+            {
+              "kind": "punctuation",
+              "ref": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-P2"
+            }
+          ],
+          "tile_groups": [
+            {
+              "tile_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-TILE1",
+              "occurrence_ids": [
+                "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T1"
+              ],
+              "rendered_text": "明日",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-TILE2",
+              "occurrence_ids": [
+                "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T2",
+                "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T3"
+              ],
+              "rendered_text": "学校に",
+              "tile_kind": "host_with_particle"
+            },
+            {
+              "tile_id": "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-TILE3",
+              "occurrence_ids": [
+                "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T4"
+              ],
+              "rendered_text": "行きます",
+              "tile_kind": "lexical"
+            }
+          ],
+          "missing_particle_expectation": null,
+          "expected_structural_outcome": "preserve_exact_representation_without_repair"
+        },
+        {
+          "fixture_instance_id": "TF-06-SEPARATE-COMMA_AFTER_TIME",
+          "tile_mode": "SEPARATE",
+          "variant": "COMMA_AFTER_TIME",
+          "surface_text": "明日、学校に行きます。",
+          "token_occurrences": [
+            {
+              "occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-T1",
+              "text": "明日",
+              "lexical_key": "明日",
+              "token_kind": "lexical",
+              "surface_order": 0
+            },
+            {
+              "occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-T2",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 2
+            },
+            {
+              "occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-T3",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 3
+            },
+            {
+              "occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-T4",
+              "text": "行きます",
+              "lexical_key": "行きます",
+              "token_kind": "lexical",
+              "surface_order": 4
+            }
+          ],
+          "particle_assignments": [
+            {
+              "particle_occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-T4",
+              "particle": "行きます",
+              "host_occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-T3",
+              "host_text": "に",
+              "assignment_status": "explicit"
+            }
+          ],
+          "punctuation": [
+            {
+              "punctuation_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-P1",
+              "mark": "、",
+              "after_occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-T1",
+              "surface_order": 1,
+              "kind": "comma",
+              "starts_new_segment": false
+            },
+            {
+              "punctuation_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-P2",
+              "mark": "。",
+              "after_occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-T4",
+              "surface_order": 5,
+              "kind": "terminal",
+              "starts_new_segment": true
+            }
+          ],
+          "sentence_segments": [
+            {
+              "segment_index": 0,
+              "occurrence_ids": [
+                "TF-06-SEPARATE-COMMA_AFTER_TIME-T1",
+                "TF-06-SEPARATE-COMMA_AFTER_TIME-T2",
+                "TF-06-SEPARATE-COMMA_AFTER_TIME-T3",
+                "TF-06-SEPARATE-COMMA_AFTER_TIME-T4"
+              ],
+              "terminal_punctuation_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-P2"
+            }
+          ],
+          "surface_order": [
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-SEPARATE-COMMA_AFTER_TIME-T1"
+            },
+            {
+              "kind": "punctuation",
+              "ref": "TF-06-SEPARATE-COMMA_AFTER_TIME-P1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-SEPARATE-COMMA_AFTER_TIME-T2"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-SEPARATE-COMMA_AFTER_TIME-T3"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-SEPARATE-COMMA_AFTER_TIME-T4"
+            },
+            {
+              "kind": "punctuation",
+              "ref": "TF-06-SEPARATE-COMMA_AFTER_TIME-P2"
+            }
+          ],
+          "tile_groups": [
+            {
+              "tile_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-TILE1",
+              "occurrence_ids": [
+                "TF-06-SEPARATE-COMMA_AFTER_TIME-T1"
+              ],
+              "rendered_text": "明日",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-TILE2",
+              "occurrence_ids": [
+                "TF-06-SEPARATE-COMMA_AFTER_TIME-T2"
+              ],
+              "rendered_text": "学校",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-TILE3",
+              "occurrence_ids": [
+                "TF-06-SEPARATE-COMMA_AFTER_TIME-T3"
+              ],
+              "rendered_text": "に",
+              "tile_kind": "particle"
+            },
+            {
+              "tile_id": "TF-06-SEPARATE-COMMA_AFTER_TIME-TILE4",
+              "occurrence_ids": [
+                "TF-06-SEPARATE-COMMA_AFTER_TIME-T4"
+              ],
+              "rendered_text": "行きます",
+              "tile_kind": "lexical"
+            }
+          ],
+          "missing_particle_expectation": null,
+          "expected_structural_outcome": "preserve_exact_representation_without_repair"
+        },
+        {
+          "fixture_instance_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE",
+          "tile_mode": "SEPARATE",
+          "variant": "COMMA_AFTER_PARTICLE",
+          "surface_text": "明日学校に、行きます。",
+          "token_occurrences": [
+            {
+              "occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T1",
+              "text": "明日",
+              "lexical_key": "明日",
+              "token_kind": "lexical",
+              "surface_order": 0
+            },
+            {
+              "occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T2",
+              "text": "学校",
+              "lexical_key": "学校",
+              "token_kind": "lexical",
+              "surface_order": 1
+            },
+            {
+              "occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T3",
+              "text": "に",
+              "lexical_key": "に",
+              "token_kind": "particle",
+              "surface_order": 2
+            },
+            {
+              "occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T4",
+              "text": "行きます",
+              "lexical_key": "行きます",
+              "token_kind": "lexical",
+              "surface_order": 4
+            }
+          ],
+          "particle_assignments": [
+            {
+              "particle_occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T3",
+              "particle": "に",
+              "host_occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T2",
+              "host_text": "学校",
+              "assignment_status": "explicit"
+            }
+          ],
+          "punctuation": [
+            {
+              "punctuation_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-P1",
+              "mark": "、",
+              "after_occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T3",
+              "surface_order": 3,
+              "kind": "comma",
+              "starts_new_segment": false
+            },
+            {
+              "punctuation_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-P2",
+              "mark": "。",
+              "after_occurrence_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T4",
+              "surface_order": 5,
+              "kind": "terminal",
+              "starts_new_segment": true
+            }
+          ],
+          "sentence_segments": [
+            {
+              "segment_index": 0,
+              "occurrence_ids": [
+                "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T1",
+                "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T2",
+                "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T3",
+                "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T4"
+              ],
+              "terminal_punctuation_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-P2"
+            }
+          ],
+          "surface_order": [
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T2"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T3"
+            },
+            {
+              "kind": "punctuation",
+              "ref": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-P1"
+            },
+            {
+              "kind": "token_occurrence",
+              "ref": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T4"
+            },
+            {
+              "kind": "punctuation",
+              "ref": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-P2"
+            }
+          ],
+          "tile_groups": [
+            {
+              "tile_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-TILE1",
+              "occurrence_ids": [
+                "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T1"
+              ],
+              "rendered_text": "明日",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-TILE2",
+              "occurrence_ids": [
+                "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T2"
+              ],
+              "rendered_text": "学校",
+              "tile_kind": "lexical"
+            },
+            {
+              "tile_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-TILE3",
+              "occurrence_ids": [
+                "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T3"
+              ],
+              "rendered_text": "に",
+              "tile_kind": "particle"
+            },
+            {
+              "tile_id": "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-TILE4",
+              "occurrence_ids": [
+                "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T4"
+              ],
+              "rendered_text": "行きます",
+              "tile_kind": "lexical"
+            }
+          ],
+          "missing_particle_expectation": null,
+          "expected_structural_outcome": "preserve_exact_representation_without_repair"
+        }
+      ],
       "expected": {
-        "punctuation_positions_preserved": true,
+        "punctuation_positions_differ": true,
         "lexical_order_unchanged": true,
         "segmentation_preserved": true
       }
