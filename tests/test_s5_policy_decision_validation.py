@@ -415,7 +415,7 @@ class S5PolicyDecisionValidationTests(unittest.TestCase):
             make_record("ev-synthetic-forged", {"grammar": "good"}),
         ))
         with self.assertRaisesRegex(DecisionValidationError, "marks ineligible evidence as eligible"):
-            DecisionValidator(allowed_source_types=(), expected_policy_version=self.policy.version).validate(result, snapshot, match_result, bundle)
+            DecisionValidator().validate(result, snapshot, match_result, bundle)
 
     def test_incomplete_context_and_intent_are_independent_gates(self):
         cases = (
