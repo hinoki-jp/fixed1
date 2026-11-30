@@ -566,6 +566,25 @@ class EvidenceMatchSpec:
         if not self.punctuation_sensitive and self.signature.punctuation:
             raise S5ContractError("punctuation-insensitive Match Specification cannot contain punctuation facts")
 
+    def validate_scope(self, snapshot: SubmissionSnapshot) -> None:
+        """Validate exact context/intent identity and profile versions without matching tokens."""
+        if not isinstance(snapshot, SubmissionSnapshot):
+            raise S5ContractError("snapshot must be a SubmissionSnapshot")
+        if snapshot.scenario_id != self.scenario_id:
+            raise S5ContractError("snapshot scenario differs from Match Specification")
+        if (
+            snapshot.context_completeness is not ProfileCompleteness.COMPLETE
+            or snapshot.intent_completeness is not ProfileCompleteness.COMPLETE
+        ):
+            raise S5ContractError("context/intent profile is incomplete or undefined")
+        if (
+            snapshot.context_id != self.context_id
+            or snapshot.intent_id != self.intent_id
+            or snapshot.context_profile_version != self.context_profile_version
+            or snapshot.intent_profile_version != self.intent_profile_version
+        ):
+            raise S5ContractError("snapshot context/intent profile scope or version differs")
+
     def to_dict(self) -> dict:
         return {
             "spec_id": self.spec_id,
@@ -754,6 +773,17 @@ class EvaluationDecisionV2:
             if any(item.status is DecisionStatus.NOT_EVALUATED for item in copied.values()):
                 raise S5ContractError("complete submissions cannot use NOT_EVALUATED dimensions")
         object.__setattr__(self, "dimensions", MappingProxyType(copied))
+
+    def validate_snapshot(self, snapshot: SubmissionSnapshot) -> None:
+        """Bind this result to the exact immutable submitted snapshot."""
+        if not isinstance(snapshot, SubmissionSnapshot):
+            raise S5ContractError("snapshot must be a SubmissionSnapshot")
+        if (
+            snapshot.scenario_id != self.scenario_id
+            or snapshot.digest != self.snapshot_digest
+            or snapshot.construction != self.construction
+        ):
+            raise S5ContractError("decision and Submission Snapshot provenance differ")
 
     def validate_evidence(self, bundle: EvidenceBundle) -> None:
         """Validate decision references against the exact immutable Evidence Bundle."""
