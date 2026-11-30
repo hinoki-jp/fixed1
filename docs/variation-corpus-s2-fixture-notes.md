@@ -12,7 +12,7 @@
 ## Count and identity rules
 - All 50 logical IDs from the approved v1.1 matrix are retained.
 - Every logical case has one `ATTACHED` and one `SEPARATE` instance.
-- WO-01, PM-01, PM-08, TE-01, TS-01, VF-01, and PU-01 refer to the one canonical `BASE-CTRL-01`.
+- The six shared-baseline rows (WO-01, PM-01, TE-01, TS-01, VF-01, PU-01) carry `SHARED_BASELINE_CONTROL`. PM-08 is separately tagged `REPRESENTATION_EQUIVALENCE_CONTROL` and points to the same `BASE-CTRL-01`, as its matrix row specifies; it is not counted as a seventh shared-baseline case.
 - TF-01–TF-06 are supplemental and do not increase the 50 × 2 count.
 - Every lexical and particle occurrence has a unique occurrence ID, even when surface text repeats.
 - Punctuation is separate from lexical/particle occurrences and retained in surface order and sentence segmentation.
@@ -34,6 +34,10 @@ Inspection of current main contracts found:
 4. `GameScenario` uses strict Scenario Schema v1 key validation; corpus-specific fields cannot be added without a separate compatibility/schema change.
 
 This fixture uses its own occurrence-aware data-only representation. Do not load it into `GameScenario` or pass it to `EvaluationInput` after dropping occurrence IDs. Before S3 or runtime integration, propose the smallest additive adapter/contract that preserves occurrence identity, particle host/slot, context/intent scope, structural state, punctuation, and segmentation. No C1 contract or Scenario Schema change is included here.
+
+## Construction-state and control-row checks
+- IM-01 and IM-04 are recorded as `INCOMPLETE`; IM-02 and IM-03 remain `COMPLETE`; IM-05 through IM-08 are `COMPLETE_UNVERIFIED` as specified.
+- PM-08 is a representation-equivalence control referencing `BASE-CTRL-01`, distinct from the six `SHARED_BASELINE_CONTROL` rows.
 
 ## Preparation-time validation
 The preparation script asserted 50 logical cases, 100 unique instances (50 per mode), all four dimensions on each instance, resolvable particle occurrence and non-null host references, shared baseline references, empty evidence arrays, and non-player-facing state. These assertions ran during fixture preparation; they are not repository tests or linguistic validation.
