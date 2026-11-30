@@ -46,7 +46,7 @@ The S2 pilot combines construction and evidence confidence in one legacy label. 
 | INCOMPLETE | PARTIAL | NOT_EVALUATED | TEST_ONLY_UNVERIFIED |
 | COMPLETE_UNVERIFIED | COMPLETE | NOT_EVALUATED | TEST_ONLY_UNVERIFIED |
 
-The adapter preserves the exact original source-state code and dataset version. It does not infer EMPTY or BUILDING from INCOMPLETE. It does not create an EvidenceRecord, Accepted Answer, or quality decision.
+The adapter preserves the exact original source-state code, dataset version, and structural-validation marker. For the current S2 pilot, that marker is fixture_declared_not_runtime_validated and the adapter rejects other marker values rather than guessing. It does not infer EMPTY or BUILDING from INCOMPLETE. It does not create an EvidenceRecord, Accepted Answer, or quality decision.
 
 INVALID_STRUCTURE is a C2 runtime structural result, not a legacy linguistic status. It requires one or more stable structural issue codes.
 
@@ -203,7 +203,7 @@ STRUCTURE_INVALID and CONTEXT_SCOPE_INCOMPLETE are additive C2.2 semantics. They
 The focused contract tests must cover:
 
 - canonical construction states and all legacy S2 state mappings;
-- original source-state preservation and test-only trust labels;
+- original source-state, source dataset version, and source structural-validation marker preservation;
 - INVALID_STRUCTURE carrying issue codes and four NOT_EVALUATED/STRUCTURE_INVALID dimensions;
 - incomplete submissions carrying four NOT_EVALUATED/SUBMISSION_INCOMPLETE dimensions;
 - complete-but-unvalidated submissions remaining COMPLETE structurally with four NOT_EVALUATED/STRUCTURE_NOT_VALIDATED dimensions;
