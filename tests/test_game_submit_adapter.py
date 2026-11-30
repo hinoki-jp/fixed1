@@ -401,6 +401,15 @@ class GameSubmitAdapterTests(unittest.TestCase):
         self.assertEqual(result.runtime_execution.evaluation.decision.dimensions["context"].reason_code.value,
                          "CONTEXT_SCOPE_INCOMPLETE")
 
+    def test_stale_intent_digest_rejects_only_intent_binding(self):
+        registry = replace(make_registry(self.scenario), intent_digest="stale-intent-digest")
+        result = self.adapter.submit(make_capture(self.scenario), scope_registry=registry)
+
+        self.assertEqual(result.snapshot.context_completeness, ProfileCompleteness.COMPLETE)
+        self.assertEqual(result.snapshot.context_id, "context-test-1")
+        self.assertEqual(result.snapshot.intent_completeness, ProfileCompleteness.NOT_DEFINED)
+        self.assertIsNone(result.snapshot.intent_id)
+
     def test_registry_schema_version_changes_qualified_versions_and_snapshot_digest(self):
         capture = make_capture(self.scenario)
         first = self.adapter.submit(capture, scope_registry=make_registry(self.scenario, registry_version="registry-v1"))
@@ -670,6 +679,10 @@ class GameSubmitAdapterTests(unittest.TestCase):
 
         self.assertEqual(result.snapshot.construction.state, ConstructionState.INVALID_STRUCTURE)
         self.assertIn("DUPLICATE_TOKEN_OCCURRENCE", result.snapshot.construction.issue_codes)
+        self.assertFalse(
+            any(item.slot_id == "destination_particle" for item in result.snapshot.particle_assignments),
+            "an invalid repeated-token snapshot must not retain a guessed particle host",
+        )
         school_particle_facts = [
             choice
             for fact in result.trace.to_dict()["raw_selected_assignments"]
