@@ -4,6 +4,7 @@ import unittest
 from construction_test_app import (
     CHALLENGE_PLAYER_FIELDS, challenge_missing_count, challenge_player_projection,
     guided_hint_payload, guided_missing_labels, hint_has_content, preview_is_safe,
+    particle_slot_options,
 )
 from src.game.play_flow import GamePlayFlow
 from src.game.scenario_repository import ScenarioRepository
@@ -79,6 +80,16 @@ class ConstructionTestAppTests(unittest.TestCase):
         self.assertTrue(set(labels).issubset(visible))
         self.assertFalse(set(progress.missing_token_ids) & set(labels))
         self.assertFalse(set(progress.missing_particle_slot_ids) & set(labels))
+
+    def test_particle_slot_choices_do_not_expose_internal_ids(self):
+        scenario = next(x for x in self.scenarios if x.data["particle_slots"])
+        play = self.flow.start(scenario.scenario_id, "challenge")
+        tile = next(x for x in play.session.tile_bank.tiles
+                    if x.kind == "particle" and len(x.slot_ids) > 1)
+        options = particle_slot_options(tile)
+        self.assertEqual(tuple(options.values()), tile.slot_ids)
+        self.assertTrue(all(label.startswith("ตัวเลือก ") for label in options))
+        self.assertFalse(set(options) & set(tile.slot_ids))
 
     def test_preview_fails_closed_for_ambiguous_or_orphan_particle(self):
         safe = ReconstructionResult("s", "challenge", (), "", (), (), True)
