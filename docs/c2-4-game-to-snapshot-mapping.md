@@ -87,7 +87,9 @@ For each selected non-particle tile:
 
 - retain its exact `tile_id`, `token_id`, `kind`, and `display_text` in adapter trace;
 - create one lexical `TokenOccurrence` with a deterministic ID derived from the canonical tuple `["game-tile-occurrence-v1", tile_id, "lexical"]`;
-- set `text` to the exact lexical display text defined by the Scenario/tile;
+- resolve the unique Scenario `vocabulary` entry by `token_id` and set `text` to that entry's exact `text` value for both Challenge and Guided;
+- require the selected tile's `display_text` to equal that canonical Scenario lexical text exactly. In Challenge, a mismatch is `CHALLENGE_DISPLAY_TEXT_MISMATCH`; in Guided, a mismatch against canonical lexical text plus explicit particle choices is `GUIDED_DISPLAY_TEXT_MISMATCH`;
+- never use a mismatching tile display string as lexical text or as the source for surface reconstruction;
 - set `lexical_key` to the exact lexical surface text; the current Scenario vocabulary has no lemma/normalized-key field, so the adapter must not invent one or use token_id as a substitute linguistic lemma. If a future Evidence Match Specification requires a lemma key, it must be supplied by a separately reviewed, versioned lexical mapping.
 - assign `sequence_index` only after the final reconstructed occurrence order is established.
 
@@ -161,12 +163,12 @@ Only after that envelope passes, the structural validator must check at least:
 5. Every required token and particle slot is represented before declaring COMPLETE.
 6. Every particle host resolves uniquely to one lexical occurrence.
 7. No duplicate particle slot or particle occurrence is present.
-8. Guided tiles do not create duplicate lexical occurrences or conflicting slot choices.
+8. Guided tiles do not create duplicate lexical occurrences or conflicting slot choices; Challenge and Guided lexical display text exactly matches the canonical Scenario vocabulary source.
 9. Punctuation rule IDs are unique and each applied rule references an existing token.
 10. Punctuation is placed at the explicit boundary after its host token and its attached particles; no punctuation is inferred when the Scenario has no rule.
 11. Ordered lexical/particle occurrences plus punctuation reproduce the exact reconstruction surface.
 12. No reconstruction warning that indicates ambiguous or orphaned structure is ignored.
-13. Context and intent scope metadata passes the explicit registry checks below.
+13. Scope-registry payload shape and digest inputs are well-formed for the separate scope-binding step; profile completeness itself is not a structural-validity condition.
 
 Stable structural issue codes should include, at minimum:
 
@@ -180,6 +182,7 @@ Stable structural issue codes should include, at minimum:
 - `DUPLICATE_PARTICLE_OCCURRENCE`
 - `GUIDED_TOKEN_OCCURRENCE_AMBIGUOUS`
 - `GUIDED_DISPLAY_TEXT_MISMATCH`
+- `CHALLENGE_DISPLAY_TEXT_MISMATCH`
 - `PUNCTUATION_REFERENCE_INVALID`
 - `PUNCTUATION_BOUNDARY_INVALID`
 - `SURFACE_RECONSTRUCTION_MISMATCH`
@@ -215,18 +218,41 @@ A later additive scope registry must contain, at minimum:
 - `scenario_id`;
 - canonical digest of the exact Scenario `context` object;
 - canonical digest of the exact Scenario `communicative_intent` object;
-- explicit `context_id`, `context_profile_version`, and completeness;
-- explicit `intent_id`, `intent_profile_version`, and completeness;
+- explicit `context_id`, raw context profile version, and completeness;
+- explicit `intent_id`, raw intent profile version, and completeness;
 - registry schema/version and provenance.
 
-Rules:
+### 10.1 Structural validity is independent from scope completeness
 
-- A registry binding is usable only when both canonical digests match the current Scenario objects.
-- A COMPLETE context/intent profile requires non-empty ID and version.
-- Missing or mismatched binding is NOT_DEFINED/INCOMPLETE; it is never a wildcard.
-- Do not infer profile completeness from the presence of descriptive text.
+Structural validation answers whether the selected tiles, occurrence sequence, particle-host references, punctuation, and reconstructed surface are internally valid. It does **not** require a Context/Intent registry entry and must not convert missing scope metadata into `INVALID_STRUCTURE`.
+
+Scope binding is a separate metadata-resolution step performed against the same captured Scenario copy:
+
+- **COMPLETE / VALID + no registry entry:** retain the structurally valid construction; set the affected profile completeness to `NOT_DEFINED` (or `INCOMPLETE` where a registry record explicitly says incomplete), with no fabricated profile ID or version. This snapshot may enter S5.3.
+- **COMPLETE / VALID + stale/mismatched digest:** reject the old binding; treat the affected profile as `NOT_DEFINED/INCOMPLETE`; do not reuse its ID/version. This snapshot may enter S5.3 with incomplete scope.
+- **Invalid occurrence, particle host, punctuation, or surface mapping:** `INVALID_STRUCTURE / INVALID`, regardless of scope registry availability.
+
+Thus `COMPLETE/VALID` describes Game structure only; it does not assert that Context/Intent scope is complete or that language quality can be decided.
+
+### 10.2 Version binding and deterministic provenance
+
+S5.0 is a fixed contract and has no standalone registry-schema-version fields. Do not change S5.0 for C2.4/C2.5. Instead, qualify each non-empty S5 profile-version field with the registry schema version:
+
+`qualified_profile_version = "scope-binding-version-v1:" + SHA256(UTF8(canonical_json([registry_schema_version, raw_profile_version])))`
+
+Use the existing canonical JSON rules: UTF-8, recursively sorted object keys, compact separators, exact string code points, array order preserved, and non-finite numbers rejected. Keep the raw registry schema version, raw profile version, registry record ID, source digests, and provenance in the adapter trace. The qualified version token is placed in `context_profile_version` / `intent_profile_version`, so a registry schema-version change changes the S5.0 snapshot digest and is visible to S5.1/S5.2/RuntimeExecution provenance without adding S5.0 fields. Evidence Match Specs must use the same qualified version token.
+
+For identical registry values and version inputs, qualification and the resulting snapshot digest are deterministic. Changing only registry schema version while keeping the Context/Intent digests and raw profile versions fixed must change the qualified version token and snapshot digest.
+
+### 10.3 Runtime semantics for incomplete scope
+
+The existing S5.1 matcher returns `CONTEXT_SCOPE_INCOMPLETE` when either Context or Intent profile is not COMPLETE. The existing S5.2 policy maps that condition to four independent `UNVERIFIED` decisions with `CONTEXT_SCOPE_INCOMPLETE`; it does not create a structural error or an operational failure. No Evidence match is accepted under an incomplete scope.
+
+A C2.5 runtime test can use `SourceTrust.TEST_ONLY_UNVERIFIED` with an empty, test-isolated Evidence Bundle path. This proves the decision semantics without creating profile IDs, Evidence Records, or invoking a production provider. The S5.3 runtime may still create its deterministic no-evidence bundle envelope; that envelope is not an Evidence Record and does not confer evidence approval.
+
+- Do not infer profile completeness from descriptive text.
 - Do not expose intent goal text to Challenge presentation before Submit.
-- Test-only fixtures may supply explicit synthetic profiles for boundary tests, but those profiles cannot become production Evidence.
+- Test-only fixtures may supply explicit synthetic profiles for positive binding/version tests, but those profiles cannot become production Evidence.
 
 ## 11. Source trust and dataset provenance
 
