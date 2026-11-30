@@ -1221,7 +1221,10 @@
                   ]
                 },
                 "missing_particle_expectation": {
-                  "type": "object",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
                   "properties": {
                     "expected_particle": {
                       "type": "string",
