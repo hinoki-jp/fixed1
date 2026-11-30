@@ -208,6 +208,23 @@ class S5RuntimeOrchestrationTests(unittest.TestCase):
         self.assertIn('"bundle_digest":"', first_json)
         self.assertEqual(first.evaluation.digest, second.evaluation.digest)
 
+    def test_injected_serializer_version_is_bound_even_for_non_evaluable_results(self):
+        class VersionedSerializer:
+            version = "test-serializer-v2"
+
+            def serialize(self, execution):
+                return "{}"
+
+        snapshot = make_snapshot(construction=ConstructionAssessment(
+            ConstructionState.PARTIAL, StructuralOutcome.NOT_EVALUATED
+        ))
+        provider = CountingEvidenceProvider(make_bundle(snapshot, ()))
+        runtime = RuntimeOrchestrator(provider, serializer=VersionedSerializer())
+        execution = runtime.evaluate(snapshot)
+        self.assertEqual(execution.serializer_version, "test-serializer-v2")
+        self.assertEqual(runtime.serialize(execution), "{}")
+        self.assertEqual(provider.calls, [])
+
     def test_evaluate_and_serialize_uses_injected_serializer(self):
         snapshot = make_snapshot()
         provider = CountingEvidenceProvider(make_bundle(snapshot, ()))
