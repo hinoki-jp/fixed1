@@ -1,0 +1,24 @@
+name: S3 variation corpus generator
+
+on:
+  push:
+    branches:
+      - phase-c2-2-variation-corpus-s3-generator
+  pull_request:
+    branches:
+      - phase-c2-2-variation-corpus-s3-generator
+
+jobs:
+  s3-generator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run S2 structural validator
+        run: python scripts/validate_variation_corpus.py
+      - name: Run S3 generator
+        run: python scripts/generate_variation_corpus.py
+      - name: Run S3 focused tests
+        run: python -m unittest discover -s tests -p "test_variation_corpus_s3.py"
