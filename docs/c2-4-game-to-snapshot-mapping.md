@@ -5,7 +5,7 @@
 
 ## 1. Mapping principles
 
-The adapter converts one immutable, explicit Submit-time view of Game data into one S5.0 `SubmissionSnapshot`.
+The adapter converts one explicit Submit-time capture of Game data into one S5.0 `SubmissionSnapshot`. Although GamePlayState/GameSession are frozen dataclasses, `GameScenario.data` is a nested mutable JSON structure and is not deeply immutable.
 
 It must preserve player choices and traceability. It must not:
 
@@ -16,7 +16,7 @@ It must preserve player choices and traceability. It must not:
 - treat a complete requirement checklist as structural validation;
 - change the source GameSession or SentenceReconstructor behavior.
 
-The adapter must be deterministic: the same frozen Game input and the same versioned mapping metadata produce the same snapshot fields and digest.
+The adapter must be deterministic: the same captured Game input and the same versioned mapping metadata produce the same snapshot fields and digest. At capture, deep-copy `GameScenario.to_dict()`, canonicalize it, and compute a Scenario digest. Use that exact copy for reconstruction, structural validation, and scope binding; do not reread a mutable `scenario.data` object during the same Submit.
 
 ## 2. Source objects inspected
 
@@ -49,7 +49,7 @@ The adapter must treat these source values as input facts, not as S5 judgments.
 | `source_trust` | Live Game Submit | LIVE_SUBMISSION; S4 and synthetic data remain test-only |
 | `contract_version` | Adapter constant | Versioned independently; no implicit mutation of S5.0 |
 
-The source `ReconstructionResult.token_sequence` is a sequence of token IDs without occurrence IDs. It is useful for traceability but is not sufficient as the S5.0 `token_occurrences` array.
+The source `ReconstructionResult.token_sequence` is a sequence of token IDs without occurrence IDs. It is useful for traceability but is not sufficient as the S5.0 `token_occurrences` array. The Scenario digest and the exact captured Scenario JSON must be included in the adapter trace so scope metadata cannot silently bind to a later-mutated Scenario.
 
 ## 4. Construction-state mapping
 
