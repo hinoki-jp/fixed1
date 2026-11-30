@@ -6,7 +6,7 @@ on:
       - phase-c2-6-b1-local-streamlit-test-lab
   pull_request:
     branches:
-      - phase-c2-6-b1-local-streamlit-test-lab
+      - phase-c2-6-special-validation-session
   workflow_dispatch:
 
 permissions:
