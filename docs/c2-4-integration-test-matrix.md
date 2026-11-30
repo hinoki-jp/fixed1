@@ -25,7 +25,7 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 | ID | Case | Expected |
 |---|---|---|
 | C25-SUB-01 | Construct snapshot from one frozen Game-like input | Snapshot fields match the captured input exactly |
-| C25-SUB-02 | Mutate/replace source objects after capture | Snapshot and digest remain unchanged |
+| C25-SUB-02 | Mutate/replace source objects after capture, including nested `GameScenario.data` dict/list values | Snapshot, captured Scenario digest, and scope binding remain unchanged |
 | C25-SUB-03 | Select/reorder/remove/clear fixture without Submit | No adapter/runtime/provider/matcher invocation |
 | C25-SUB-04 | One explicit Submit | Exactly one snapshot and one runtime call on evaluable LIVE input |
 | C25-SUB-05 | Two explicit Submit commands | Two independent invocations; no implicit cache/idempotency assumption |
@@ -84,7 +84,8 @@ C2.5 should use immutable Game-like fixtures and injected dependencies. It must 
 |---|---|---|
 | C25-SCP-01 | Registry contains matching context/intent digests and versions | Snapshot carries exact IDs, versions, COMPLETE profile states |
 | C25-SCP-02 | No registry entry | NOT_DEFINED/INCOMPLETE; never synthesize IDs |
-| C25-SCP-03 | Context digest differs from Scenario | Reject binding; scope incomplete |
+| C25-SCP-03 | Context digest differs from captured Scenario | Reject binding; scope incomplete |
+| C25-SCP-03A | Mutate Scenario context/intent after Submit capture | The captured digest and scope binding remain tied to the original deep copy; no mixed-version snapshot |
 | C25-SCP-04 | Intent digest differs from Scenario | Reject binding; scope incomplete |
 | C25-SCP-05 | ID present but profile version missing | Cannot be COMPLETE |
 | C25-SCP-06 | Profile explicitly marked incomplete | Preserve INCOMPLETE; no wildcard matching |
