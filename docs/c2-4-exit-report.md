@@ -42,11 +42,12 @@ The design preserves the following verified distinctions:
 
 1. Current `GamePlayFlow.submit()` calls C1, not S5.3.
 2. Current Game completion checks required element presence, not S5 structural validity.
-3. Game `challenge/guided` and S5 `SEPARATE/ATTACHED` are separate concepts. For the inspected composer, the representation mapping is Challenge → SEPARATE and Guided → ATTACHED.
-4. Current reconstruction does not expose occurrence IDs and uses a first-match behavior when repeated lexical token IDs make a particle host ambiguous. The new adapter contract rejects ambiguity instead of inheriting that fallback.
-5. Scenario Schema v1 contains context/intent descriptions but not the IDs/profile versions required by S5.0. A separate explicit scope registry is required.
-6. S5.3 consumes immutable SubmissionSnapshot values and does not read GameSession/UI state.
-7. The production Evidence source registry remains empty; S4 Pilot and synthetic fixtures remain test-only.
+3. `GameScenario` is a frozen wrapper around mutable nested JSON data; a future Submit adapter must deep-copy/canonicalize Scenario data at the boundary.
+4. Game `challenge/guided` and S5 `SEPARATE/ATTACHED` are separate concepts. For the inspected composer, the representation mapping is Challenge → SEPARATE and Guided → ATTACHED.
+5. Current reconstruction does not expose occurrence IDs and uses a first-match behavior when repeated lexical token IDs make a particle host ambiguous. The new adapter contract rejects ambiguity instead of inheriting that fallback.
+6. Scenario Schema v1 contains context/intent descriptions but not the IDs/profile versions required by S5.0. A separate explicit scope registry is required.
+7. S5.3 consumes immutable SubmissionSnapshot values and does not read GameSession/UI state.
+8. The production Evidence source registry remains empty; S4 Pilot and synthetic fixtures remain test-only.
 
 ## 4. Exit criteria
 
