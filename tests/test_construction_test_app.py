@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -5,7 +6,7 @@ import unittest
 from construction_test_app import (
     CHALLENGE_PLAYER_FIELDS, challenge_missing_count, challenge_player_projection,
     guided_hint_payload, guided_missing_labels, hint_has_content, preview_is_safe,
-    particle_slot_options,
+    particle_slot_options, new_test_run, record_test_event, serialize_test_run,
 )
 from src.game.play_flow import GamePlayFlow
 from src.game.scenario_repository import ScenarioRepository
@@ -88,6 +89,23 @@ class ConstructionTestAppTests(unittest.TestCase):
         self.assertEqual(tuple(options.values()), tile.slot_ids)
         self.assertEqual(tuple(options), ("ตัวเลือก 1", "ตัวเลือก 2"))
         self.assertFalse(set(options) & set(tile.slot_ids))
+
+    def test_player_test_export_records_actions_without_hidden_scenario_data(self):
+        scenario = next(x for x in self.scenarios if x.data["particle_slots"])
+        play = self.flow.start(scenario.scenario_id, "challenge")
+        test_run = new_test_run(scenario.scenario_id, scenario.title, "challenge")
+        record_test_event(test_run, "start", play)
+        tile = next(x for x in play.session.tile_bank.tiles if x.kind != "particle")
+        updated = self.flow.select_tile(play, tile.tile_id)
+        record_test_event(test_run, "select_tile", updated, tile=tile)
+        exported = json.loads(serialize_test_run(test_run, "ปุ่มอ่านง่าย"))
+        self.assertEqual(exported["schema_version"], "b1-player-test-log-v1")
+        self.assertEqual(exported["tester_notes"], "ปุ่มอ่านง่าย")
+        self.assertEqual([x["action"] for x in exported["events"]], ["start", "select_tile"])
+        self.assertEqual(exported["events"][1]["selected_tiles"][0]["text"], tile.display_text)
+        serialized = json.dumps(exported, ensure_ascii=False)
+        for forbidden in ("accepted_answers", "communicative_intent", "goal", "evaluation", "token_id", "tile_id"):
+            self.assertNotIn(forbidden, serialized)
 
     def test_preview_fails_closed_for_ambiguous_or_orphan_particle(self):
         safe = ReconstructionResult("s", "challenge", (), "", (), (), True)
