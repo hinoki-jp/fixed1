@@ -1,0 +1,1626 @@
+{
+  "type": "object",
+  "properties": {
+    "base_scenario": {
+      "type": "object",
+      "properties": {
+        "canonical_control_id": {
+          "type": "string",
+          "enum": [
+            "BASE-CTRL-01"
+          ]
+        },
+        "context_id": {
+          "type": "string",
+          "enum": [
+            "CTX-SCHOOL-PLAN-01"
+          ]
+        },
+        "intent_id": {
+          "type": "string",
+          "enum": [
+            "INTENT-INFORM-PLAN-01"
+          ]
+        },
+        "scenario_id": {
+          "type": "string",
+          "enum": [
+            "variation-pilot-base-school-plan"
+          ]
+        },
+        "surface_text": {
+          "type": "string",
+          "enum": [
+            "明日、学校に行きます。"
+          ]
+        }
+      },
+      "required": [
+        "canonical_control_id",
+        "context_id",
+        "intent_id",
+        "scenario_id",
+        "surface_text"
+      ],
+      "additionalProperties": false
+    },
+    "context_profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "context_id": {
+            "type": "string",
+            "enum": [
+              "CTX-ABILITY-01",
+              "CTX-ADDITIVE-AGENT-01",
+              "CTX-ADDITIVE-TIME-01",
+              "CTX-FOCUS-IDENTIFY-01",
+              "CTX-INVITATION-01",
+              "CTX-PAST-REFERENCE-01",
+              "CTX-REQUEST-01",
+              "CTX-REVIEW-REQUIRED",
+              "CTX-SCHOOL-PLAN-01",
+              "CTX-TOPIC-CONTRAST-01"
+            ]
+          },
+          "conversation_topic": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "A relevant other day/event",
+              "A shared plan involving another person",
+              "Ability, permission, or feasibility",
+              "Identifying who will go",
+              "Past-tense report or temporal contrast",
+              "Proposal/invitation to joint action",
+              "Request, command, or continuation",
+              "The speaker's plan for the following day",
+              "Topic/contrast involving alternatives",
+              null
+            ]
+          },
+          "definition_status": {
+            "type": "string",
+            "enum": [
+              "defined_in_spec",
+              "not_yet_defined",
+              "scope_prompt_in_spec"
+            ]
+          },
+          "listener": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "A classmate familiar with the school and speaker",
+              null
+            ]
+          },
+          "prior_knowledge": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "A comparison set or another person who will also go is salient",
+              "A prior/other day or event makes additive も interpretable",
+              "A question or discourse gap identifies who will go",
+              "Ability/possibility is at issue",
+              "Addressee and participation are relevant",
+              "Context reconciles or deliberately contrasts temporal reference",
+              "Contrasted time/place/topic and alternatives are recoverable",
+              "Listener knows which school; tomorrow's plan has not yet been stated",
+              "Participant roles and intended reading are known",
+              null
+            ]
+          },
+          "register": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Neutral-polite conversational Japanese",
+              null
+            ]
+          },
+          "scope_note": {
+            "type": "string",
+            "enum": [
+              "Baseline informing-a-plan scene; no invitation, command, question, contrastive correction, additive presupposition, or ability claim is assumed.",
+              "Reviewer must complete and approve the case-specific context before evidence approval."
+            ]
+          },
+          "setting": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Ordinary face-to-face conversation before the relevant day",
+              null
+            ]
+          },
+          "speaker": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "A student speaking about their own plan",
+              null
+            ]
+          },
+          "target_interpretation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Speaker will go to the contextually salient school tomorrow",
+              null
+            ]
+          }
+        },
+        "required": [
+          "context_id",
+          "conversation_topic",
+          "definition_status",
+          "listener",
+          "prior_knowledge",
+          "register",
+          "scope_note",
+          "setting",
+          "speaker",
+          "target_interpretation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "corpus_id": {
+      "type": "string",
+      "enum": [
+        "variation-pilot-v1.1"
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "attached_instances": {
+          "const": 50
+        },
+        "logical_cases": {
+          "const": 50
+        },
+        "mode_specific_instances": {
+          "const": 100
+        },
+        "separate_instances": {
+          "const": 50
+        },
+        "supplemental_tile_fixture_instances": {
+          "const": 12
+        },
+        "supplemental_tile_fixtures": {
+          "const": 6
+        }
+      },
+      "required": [
+        "attached_instances",
+        "logical_cases",
+        "mode_specific_instances",
+        "separate_instances",
+        "supplemental_tile_fixture_instances",
+        "supplemental_tile_fixtures"
+      ],
+      "additionalProperties": false
+    },
+    "dataset_version": {
+      "type": "string",
+      "enum": [
+        "variation-pilot-v1.1-s2.0"
+      ]
+    },
+    "dimension_order": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "context",
+          "grammar",
+          "meaning",
+          "naturalness"
+        ]
+      }
+    },
+    "instances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "base_scenario_id": {
+            "type": "string",
+            "enum": [
+              "variation-pilot-base-school-plan"
+            ]
+          },
+          "canonical_control_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "BASE-CTRL-01",
+              null
+            ]
+          },
+          "case_group": {
+            "type": "string",
+            "enum": [
+              "INCOMPLETE_MALFORMED",
+              "PARTICLE_MUTATION",
+              "PUNCTUATION",
+              "TIME_EXPRESSION",
+              "TOPIC_SUBJECT",
+              "VERB_FORMS",
+              "WORD_ORDER"
+            ]
+          },
+          "case_tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "COMBINED_VARIATION",
+                "INCOMPLETE_MALFORMED",
+                "PARTICLE_MUTATION",
+                "PURE_PUNCTUATION",
+                "PURE_WORD_ORDER",
+                "REPRESENTATION_EQUIVALENCE_CONTROL",
+                "SHARED_BASELINE_CONTROL",
+                "TIME_EXPRESSION",
+                "TOPIC_SUBJECT",
+                "VERB_FORMS"
+              ]
+            }
+          },
+          "construction_state": {
+            "type": "string",
+            "enum": [
+              "COMPLETE",
+              "COMPLETE_UNVERIFIED",
+              "INCOMPLETE"
+            ]
+          },
+          "context_id": {
+            "type": "string",
+            "enum": [
+              "CTX-ABILITY-01",
+              "CTX-ADDITIVE-AGENT-01",
+              "CTX-ADDITIVE-TIME-01",
+              "CTX-FOCUS-IDENTIFY-01",
+              "CTX-INVITATION-01",
+              "CTX-PAST-REFERENCE-01",
+              "CTX-REQUEST-01",
+              "CTX-REVIEW-REQUIRED",
+              "CTX-SCHOOL-PLAN-01",
+              "CTX-TOPIC-CONTRAST-01"
+            ]
+          },
+          "dataset_version": {
+            "type": "string",
+            "enum": [
+              "variation-pilot-v1.1-s2.0"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "maxItems": 0
+          },
+          "expected_dimensions": {
+            "type": "object",
+            "properties": {
+              "grammar": {
+                "type": "object",
+                "properties": {
+                  "evidence_ids": {
+                    "type": "array",
+                    "maxItems": 0
+                  },
+                  "provisional_expectation": {
+                    "type": "string",
+                    "enum": [
+                      "GOOD",
+                      "NOT_EVALUATED",
+                      "UNVERIFIED"
+                    ]
+                  },
+                  "review_status": {
+                    "const": "needs_review"
+                  },
+                  "runtime_safe_status": {
+                    "type": "string",
+                    "enum": [
+                      "NOT_EVALUATED",
+                      "UNVERIFIED"
+                    ]
+                  }
+                },
+                "required": [
+                  "provisional_expectation",
+                  "runtime_safe_status",
+                  "evidence_ids",
+                  "review_status"
+                ],
+                "additionalProperties": false
+              },
+              "naturalness": {
+                "type": "object",
+                "properties": {
+                  "evidence_ids": {
+                    "type": "array",
+                    "maxItems": 0
+                  },
+                  "provisional_expectation": {
+                    "type": "string",
+                    "enum": [
+                      "GOOD",
+                      "NOT_EVALUATED",
+                      "UNVERIFIED"
+                    ]
+                  },
+                  "review_status": {
+                    "const": "needs_review"
+                  },
+                  "runtime_safe_status": {
+                    "type": "string",
+                    "enum": [
+                      "NOT_EVALUATED",
+                      "UNVERIFIED"
+                    ]
+                  }
+                },
+                "required": [
+                  "provisional_expectation",
+                  "runtime_safe_status",
+                  "evidence_ids",
+                  "review_status"
+                ],
+                "additionalProperties": false
+              },
+              "context": {
+                "type": "object",
+                "properties": {
+                  "evidence_ids": {
+                    "type": "array",
+                    "maxItems": 0
+                  },
+                  "provisional_expectation": {
+                    "type": "string",
+                    "enum": [
+                      "GOOD",
+                      "NOT_EVALUATED",
+                      "UNVERIFIED"
+                    ]
+                  },
+                  "review_status": {
+                    "const": "needs_review"
+                  },
+                  "runtime_safe_status": {
+                    "type": "string",
+                    "enum": [
+                      "NOT_EVALUATED",
+                      "UNVERIFIED"
+                    ]
+                  }
+                },
+                "required": [
+                  "provisional_expectation",
+                  "runtime_safe_status",
+                  "evidence_ids",
+                  "review_status"
+                ],
+                "additionalProperties": false
+              },
+              "meaning": {
+                "type": "object",
+                "properties": {
+                  "evidence_ids": {
+                    "type": "array",
+                    "maxItems": 0
+                  },
+                  "provisional_expectation": {
+                    "type": "string",
+                    "enum": [
+                      "GOOD",
+                      "NOT_EVALUATED",
+                      "UNVERIFIED"
+                    ]
+                  },
+                  "review_status": {
+                    "const": "needs_review"
+                  },
+                  "runtime_safe_status": {
+                    "type": "string",
+                    "enum": [
+                      "NOT_EVALUATED",
+                      "UNVERIFIED"
+                    ]
+                  }
+                },
+                "required": [
+                  "provisional_expectation",
+                  "runtime_safe_status",
+                  "evidence_ids",
+                  "review_status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "grammar",
+              "naturalness",
+              "context",
+              "meaning"
+            ],
+            "additionalProperties": false
+          },
+          "instance_id": {
+            "type": "string"
+          },
+          "intent_id": {
+            "type": "string",
+            "enum": [
+              "INTENT-ADD-AGENT-01",
+              "INTENT-ADD-TIME-01",
+              "INTENT-ASSERT-ABILITY-01",
+              "INTENT-CONTRAST-01",
+              "INTENT-IDENTIFY-AGENT-01",
+              "INTENT-INFORM-PLAN-01",
+              "INTENT-INVITE-01",
+              "INTENT-REPORT-PAST-01",
+              "INTENT-REQUEST-01",
+              "INTENT-REVIEW-REQUIRED"
+            ]
+          },
+          "linguistic_review_status": {
+            "const": "unreviewed"
+          },
+          "mode_equivalence_key": {
+            "type": "string"
+          },
+          "particle_assignments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "assignment_status": {
+                  "type": "string",
+                  "enum": [
+                    "duplicate",
+                    "explicit",
+                    "unresolved"
+                  ]
+                },
+                "host_occurrence_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "host_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "学校",
+                    "明日",
+                    "私",
+                    null
+                  ]
+                },
+                "particle": {
+                  "type": "string",
+                  "enum": [
+                    "から",
+                    "が",
+                    "で",
+                    "に",
+                    "は",
+                    "へ",
+                    "も",
+                    "を"
+                  ]
+                },
+                "particle_occurrence_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "assignment_status",
+                "host_occurrence_id",
+                "host_text",
+                "particle",
+                "particle_occurrence_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "player_facing_eligible": {
+            "const": false
+          },
+          "punctuation": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "after_occurrence_id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "comma",
+                    "terminal"
+                  ]
+                },
+                "mark": {
+                  "type": "string",
+                  "enum": [
+                    "、",
+                    "。",
+                    "！",
+                    "？"
+                  ]
+                },
+                "punctuation_id": {
+                  "type": "string"
+                },
+                "starts_new_segment": {
+                  "type": "boolean"
+                },
+                "surface_order": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "after_occurrence_id",
+                "kind",
+                "mark",
+                "punctuation_id",
+                "starts_new_segment",
+                "surface_order"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "review_status": {
+            "const": "needs_review"
+          },
+          "sentence_segments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "occurrence_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "segment_index": {
+                  "type": "integer"
+                },
+                "terminal_punctuation_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "occurrence_ids",
+                "segment_index",
+                "terminal_punctuation_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "source_matrix_row": {
+            "type": "string"
+          },
+          "structural_validation": {
+            "type": "object",
+            "properties": {
+              "diagnostics": {
+                "type": "array",
+                "items": {}
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "fixture_declared_not_runtime_validated"
+                ]
+              }
+            },
+            "required": [
+              "diagnostics",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "surface_order": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "punctuation",
+                    "token_occurrence"
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "ref"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "surface_text": {
+            "type": "string"
+          },
+          "tile_groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "occurrence_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "rendered_text": {
+                  "type": "string"
+                },
+                "tile_id": {
+                  "type": "string"
+                },
+                "tile_kind": {
+                  "type": "string",
+                  "enum": [
+                    "host_with_particle",
+                    "lexical",
+                    "particle"
+                  ]
+                }
+              },
+              "required": [
+                "occurrence_ids",
+                "rendered_text",
+                "tile_id",
+                "tile_kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "tile_mode": {
+            "type": "string",
+            "enum": [
+              "ATTACHED",
+              "SEPARATE"
+            ]
+          },
+          "token_occurrences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "end": {
+                  "type": "integer"
+                },
+                "lexical_key": {
+                  "type": "string"
+                },
+                "occurrence_id": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "integer"
+                },
+                "surface_order": {
+                  "type": "integer"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "token_kind": {
+                  "type": "string",
+                  "enum": [
+                    "lexical",
+                    "particle"
+                  ]
+                }
+              },
+              "required": [
+                "end",
+                "lexical_key",
+                "occurrence_id",
+                "start",
+                "surface_order",
+                "text",
+                "token_kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "transformation_trace": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "case_id": {
+                  "type": "string"
+                },
+                "operation": {
+                  "type": "string",
+                  "enum": [
+                    "matrix_candidate_as_specified",
+                    "shared_baseline_control"
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "variation-matrix-v1.1"
+                  ]
+                },
+                "step": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "case_id",
+                "operation",
+                "source",
+                "step"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "variation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "base_scenario_id",
+          "canonical_control_id",
+          "case_group",
+          "case_tags",
+          "construction_state",
+          "context_id",
+          "dataset_version",
+          "evidence_ids",
+          "expected_dimensions",
+          "instance_id",
+          "intent_id",
+          "linguistic_review_status",
+          "mode_equivalence_key",
+          "particle_assignments",
+          "player_facing_eligible",
+          "punctuation",
+          "review_status",
+          "sentence_segments",
+          "source_matrix_row",
+          "structural_validation",
+          "surface_order",
+          "surface_text",
+          "tile_groups",
+          "tile_mode",
+          "token_occurrences",
+          "transformation_trace",
+          "variation_id"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 100,
+      "maxItems": 100
+    },
+    "intent_profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "definition_status": {
+            "type": "string",
+            "enum": [
+              "defined_in_spec",
+              "not_yet_defined",
+              "scope_prompt_in_spec"
+            ]
+          },
+          "discourse_condition": {
+            "type": "string",
+            "enum": [
+              "A question or discourse gap asks who will go.",
+              "A relevant prior/other day or event is salient.",
+              "Ability/possibility is at issue.",
+              "Addressee participation is relevant.",
+              "Another person or comparison set is salient.",
+              "Participant roles and intended reading are specified.",
+              "Past temporal reference is contextually licensed.",
+              "Relevant alternatives are recoverable from discourse.",
+              "Reviewer must define speech act and discourse condition before evidence approval.",
+              "Speaker reports own plan."
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "enum": [
+              "INTENT-ADD-AGENT-01",
+              "INTENT-ADD-TIME-01",
+              "INTENT-ASSERT-ABILITY-01",
+              "INTENT-CONTRAST-01",
+              "INTENT-IDENTIFY-AGENT-01",
+              "INTENT-INFORM-PLAN-01",
+              "INTENT-INVITE-01",
+              "INTENT-REPORT-PAST-01",
+              "INTENT-REQUEST-01",
+              "INTENT-REVIEW-REQUIRED"
+            ]
+          },
+          "speech_act": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Additive agent/participant reference",
+              "Additive time reference",
+              "Assert ability, permission, or feasibility",
+              "Identify agent/participant",
+              "Inform listener of speaker's plan for tomorrow",
+              "Propose or invite joint action",
+              "Report a past event",
+              "Request, command, or continuation",
+              "Topic or contrast",
+              null
+            ]
+          }
+        },
+        "required": [
+          "definition_status",
+          "discourse_condition",
+          "intent_id",
+          "speech_act"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "logical_cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "case_group": {
+            "type": "string",
+            "enum": [
+              "INCOMPLETE_MALFORMED",
+              "PARTICLE_MUTATION",
+              "PUNCTUATION",
+              "TIME_EXPRESSION",
+              "TOPIC_SUBJECT",
+              "VERB_FORMS",
+              "WORD_ORDER"
+            ]
+          },
+          "construction_classification": {
+            "type": "string",
+            "enum": [
+              "COMPLETE",
+              "COMPLETE_UNVERIFIED",
+              "INCOMPLETE"
+            ]
+          },
+          "context_intent": {
+            "type": "object",
+            "properties": {
+              "context_id": {
+                "type": "string",
+                "enum": [
+                  "CTX-ABILITY-01",
+                  "CTX-ADDITIVE-AGENT-01",
+                  "CTX-ADDITIVE-TIME-01",
+                  "CTX-FOCUS-IDENTIFY-01",
+                  "CTX-INVITATION-01",
+                  "CTX-PAST-REFERENCE-01",
+                  "CTX-REQUEST-01",
+                  "CTX-REVIEW-REQUIRED",
+                  "CTX-SCHOOL-PLAN-01",
+                  "CTX-TOPIC-CONTRAST-01"
+                ]
+              },
+              "intent_id": {
+                "type": "string",
+                "enum": [
+                  "INTENT-ADD-AGENT-01",
+                  "INTENT-ADD-TIME-01",
+                  "INTENT-ASSERT-ABILITY-01",
+                  "INTENT-CONTRAST-01",
+                  "INTENT-IDENTIFY-AGENT-01",
+                  "INTENT-INFORM-PLAN-01",
+                  "INTENT-INVITE-01",
+                  "INTENT-REPORT-PAST-01",
+                  "INTENT-REQUEST-01",
+                  "INTENT-REVIEW-REQUIRED"
+                ]
+              }
+            },
+            "required": [
+              "context_id",
+              "intent_id"
+            ],
+            "additionalProperties": false
+          },
+          "expected_dimension_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "P-G",
+                "P-NE",
+                "P-U"
+              ]
+            }
+          },
+          "review_focus": {
+            "type": "string"
+          },
+          "surface_text": {
+            "type": "string"
+          },
+          "variation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_group",
+          "construction_classification",
+          "context_intent",
+          "expected_dimension_codes",
+          "review_focus",
+          "surface_text",
+          "variation_id"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 50,
+      "maxItems": 50
+    },
+    "safety_contract": {
+      "type": "object",
+      "properties": {
+        "all_expected_outcomes_are_provisional": {
+          "const": true
+        },
+        "c1_contract_modified": {
+          "const": false
+        },
+        "generated_candidates_are_not_evidence": {
+          "const": true
+        },
+        "incomplete_runtime_safe_status": {
+          "type": "string",
+          "enum": [
+            "NOT_EVALUATED"
+          ]
+        },
+        "occurrence_identity_required": {
+          "type": "boolean"
+        },
+        "player_facing_eligible": {
+          "const": false
+        },
+        "structural_validation_is_not_linguistic_evaluation": {
+          "type": "boolean"
+        },
+        "unreviewed_cases_runtime_safe_status": {
+          "type": "string",
+          "enum": [
+            "UNVERIFIED"
+          ]
+        }
+      },
+      "required": [
+        "all_expected_outcomes_are_provisional",
+        "c1_contract_modified",
+        "generated_candidates_are_not_evidence",
+        "incomplete_runtime_safe_status",
+        "occurrence_identity_required",
+        "player_facing_eligible",
+        "structural_validation_is_not_linguistic_evaluation",
+        "unreviewed_cases_runtime_safe_status"
+      ],
+      "additionalProperties": false
+    },
+    "specification": {
+      "type": "object",
+      "properties": {
+        "blob_sha": {
+          "type": "string",
+          "enum": [
+            "19dc73886aa36362bd89ad704f985ca2b114c8a3"
+          ]
+        },
+        "branch": {
+          "type": "string",
+          "enum": [
+            "phase-c2-2-variation-corpus-spec-v1-1"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "enum": [
+            "docs/variation-corpus-specification-pilot-v1.1.md"
+          ]
+        }
+      },
+      "required": [
+        "blob_sha",
+        "branch",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "data_only_fixture_unreviewed"
+      ]
+    },
+    "tile_integrity_fixtures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "condition": {
+            "type": "string",
+            "enum": [
+              "correct_host_attachment",
+              "duplicate_particle",
+              "missing_particle",
+              "punctuation_position_change",
+              "repeated_identical_occurrences",
+              "wrong_host_assignment"
+            ]
+          },
+          "expected": {
+            "type": "object",
+            "properties": {
+              "auto_repair": {
+                "type": "boolean"
+              },
+              "collapse_duplicates": {
+                "type": "boolean"
+              },
+              "declared_host_text": {
+                "type": "string",
+                "enum": [
+                  "明日"
+                ]
+              },
+              "deduplicate": {
+                "type": "boolean"
+              },
+              "host_text": {
+                "type": "string",
+                "enum": [
+                  "学校"
+                ]
+              },
+              "intended_host_text": {
+                "type": "string",
+                "enum": [
+                  "学校"
+                ]
+              },
+              "lexical_identity_may_repeat": {
+                "type": "boolean"
+              },
+              "lexical_order_unchanged": {
+                "type": "boolean"
+              },
+              "missing_particle": {
+                "type": "string",
+                "enum": [
+                  "に"
+                ]
+              },
+              "occurrence_ids_unique": {
+                "type": "boolean"
+              },
+              "particle": {
+                "type": "string",
+                "enum": [
+                  "に"
+                ]
+              },
+              "particle_occurrence_count": {
+                "type": "integer"
+              },
+              "preserve_both_occurrences": {
+                "type": "boolean"
+              },
+              "preserve_declared_relation": {
+                "type": "boolean"
+              },
+              "preserve_host_relation": {
+                "type": "boolean"
+              },
+              "punctuation_positions_differ": {
+                "type": "boolean"
+              },
+              "segmentation_preserved": {
+                "type": "boolean"
+              },
+              "synthesize_missing_occurrence": {
+                "type": "boolean"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "fixture_id": {
+            "type": "string",
+            "enum": [
+              "TF-01",
+              "TF-02",
+              "TF-03",
+              "TF-04",
+              "TF-05",
+              "TF-06"
+            ]
+          },
+          "mode_instances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "expected_structural_outcome": {
+                  "type": "string",
+                  "enum": [
+                    "preserve_exact_representation_without_repair"
+                  ]
+                },
+                "fixture_instance_id": {
+                  "type": "string",
+                  "enum": [
+                    "TF-01-ATTACHED-BASE",
+                    "TF-01-SEPARATE-BASE",
+                    "TF-02-SEPARATE-MISSING_PARTICLE",
+                    "TF-03-ATTACHED-DUPLICATE",
+                    "TF-03-SEPARATE-DUPLICATE",
+                    "TF-04-SEPARATE-WRONG_HOST",
+                    "TF-05-ATTACHED-REPEATED",
+                    "TF-05-SEPARATE-REPEATED",
+                    "TF-06-ATTACHED-COMMA_AFTER_PARTICLE",
+                    "TF-06-ATTACHED-COMMA_AFTER_TIME",
+                    "TF-06-SEPARATE-COMMA_AFTER_PARTICLE",
+                    "TF-06-SEPARATE-COMMA_AFTER_TIME"
+                  ]
+                },
+                "missing_particle_expectation": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "expected_particle": {
+                      "type": "string",
+                      "enum": [
+                        "に"
+                      ]
+                    },
+                    "host_occurrence_id": {
+                      "type": "string",
+                      "enum": [
+                        "TF-02-SEPARATE-MISSING_PARTICLE-T1"
+                      ]
+                    },
+                    "slot_id": {
+                      "type": "string",
+                      "enum": [
+                        "destination"
+                      ]
+                    },
+                    "synthesize_missing_occurrence": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "expected_particle",
+                    "host_occurrence_id",
+                    "slot_id",
+                    "synthesize_missing_occurrence"
+                  ],
+                  "additionalProperties": false
+                },
+                "particle_assignments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "assignment_status": {
+                        "type": "string",
+                        "enum": [
+                          "duplicate",
+                          "explicit",
+                          "wrong_host"
+                        ]
+                      },
+                      "host_occurrence_id": {
+                        "type": "string"
+                      },
+                      "host_text": {
+                        "type": "string",
+                        "enum": [
+                          "学校",
+                          "明日"
+                        ]
+                      },
+                      "intended_host_occurrence_id": {
+                        "type": "string",
+                        "enum": [
+                          "TF-04-SEPARATE-WRONG_HOST-T1"
+                        ]
+                      },
+                      "particle": {
+                        "type": "string",
+                        "enum": [
+                          "に"
+                        ]
+                      },
+                      "particle_occurrence_id": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "assignment_status",
+                      "host_occurrence_id",
+                      "host_text",
+                      "particle",
+                      "particle_occurrence_id"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "punctuation": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "after_occurrence_id": {
+                        "type": "string",
+                        "enum": [
+                          "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T3",
+                          "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-T4",
+                          "TF-06-ATTACHED-COMMA_AFTER_TIME-T1",
+                          "TF-06-ATTACHED-COMMA_AFTER_TIME-T4",
+                          "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T3",
+                          "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-T4",
+                          "TF-06-SEPARATE-COMMA_AFTER_TIME-T1",
+                          "TF-06-SEPARATE-COMMA_AFTER_TIME-T4"
+                        ]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "comma",
+                          "terminal"
+                        ]
+                      },
+                      "mark": {
+                        "type": "string",
+                        "enum": [
+                          "、",
+                          "。"
+                        ]
+                      },
+                      "punctuation_id": {
+                        "type": "string",
+                        "enum": [
+                          "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-P1",
+                          "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-P2",
+                          "TF-06-ATTACHED-COMMA_AFTER_TIME-P1",
+                          "TF-06-ATTACHED-COMMA_AFTER_TIME-P2",
+                          "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-P1",
+                          "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-P2",
+                          "TF-06-SEPARATE-COMMA_AFTER_TIME-P1",
+                          "TF-06-SEPARATE-COMMA_AFTER_TIME-P2"
+                        ]
+                      },
+                      "starts_new_segment": {
+                        "type": "boolean"
+                      },
+                      "surface_order": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "after_occurrence_id",
+                      "kind",
+                      "mark",
+                      "punctuation_id",
+                      "starts_new_segment",
+                      "surface_order"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "sentence_segments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "occurrence_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "segment_index": {
+                        "type": "integer"
+                      },
+                      "terminal_punctuation_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "TF-06-ATTACHED-COMMA_AFTER_PARTICLE-P2",
+                          "TF-06-ATTACHED-COMMA_AFTER_TIME-P2",
+                          "TF-06-SEPARATE-COMMA_AFTER_PARTICLE-P2",
+                          "TF-06-SEPARATE-COMMA_AFTER_TIME-P2",
+                          null
+                        ]
+                      }
+                    },
+                    "required": [
+                      "occurrence_ids",
+                      "segment_index",
+                      "terminal_punctuation_id"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "surface_order": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "punctuation",
+                          "token_occurrence"
+                        ]
+                      },
+                      "ref": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "surface_text": {
+                  "type": "string",
+                  "enum": [
+                    "学校",
+                    "学校に",
+                    "学校にに",
+                    "学校に学校に",
+                    "学校明日に",
+                    "明日、学校に行きます。",
+                    "明日学校に、行きます。"
+                  ]
+                },
+                "tile_groups": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "occurrence_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "rendered_text": {
+                        "type": "string",
+                        "enum": [
+                          "に",
+                          "学校",
+                          "学校に",
+                          "学校にに",
+                          "明日",
+                          "行きます"
+                        ]
+                      },
+                      "tile_id": {
+                        "type": "string"
+                      },
+                      "tile_kind": {
+                        "type": "string",
+                        "enum": [
+                          "host_with_particle",
+                          "lexical",
+                          "particle"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "occurrence_ids",
+                      "rendered_text",
+                      "tile_id",
+                      "tile_kind"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "tile_mode": {
+                  "type": "string",
+                  "enum": [
+                    "ATTACHED",
+                    "SEPARATE"
+                  ]
+                },
+                "token_occurrences": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "lexical_key": {
+                        "type": "string",
+                        "enum": [
+                          "に",
+                          "学校",
+                          "明日",
+                          "行きます"
+                        ]
+                      },
+                      "occurrence_id": {
+                        "type": "string"
+                      },
+                      "surface_order": {
+                        "type": "integer"
+                      },
+                      "text": {
+                        "type": "string",
+                        "enum": [
+                          "に",
+                          "学校",
+                          "明日",
+                          "行きます"
+                        ]
+                      },
+                      "token_kind": {
+                        "type": "string",
+                        "enum": [
+                          "lexical",
+                          "particle"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "lexical_key",
+                      "occurrence_id",
+                      "surface_order",
+                      "text",
+                      "token_kind"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "variant": {
+                  "type": "string",
+                  "enum": [
+                    "BASE",
+                    "COMMA_AFTER_PARTICLE",
+                    "COMMA_AFTER_TIME",
+                    "DUPLICATE",
+                    "MISSING_PARTICLE",
+                    "REPEATED",
+                    "WRONG_HOST"
+                  ]
+                }
+              },
+              "required": [
+                "expected_structural_outcome",
+                "fixture_instance_id",
+                "missing_particle_expectation",
+                "particle_assignments",
+                "punctuation",
+                "sentence_segments",
+                "surface_order",
+                "surface_text",
+                "tile_groups",
+                "tile_mode",
+                "token_occurrences",
+                "variant"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ATTACHED",
+                "SEPARATE"
+              ]
+            }
+          },
+          "surface_examples": {
+            "type": "object",
+            "properties": {
+              "SEPARATE": {
+                "type": "string",
+                "enum": [
+                  "学校"
+                ]
+              }
+            },
+            "required": [
+              "SEPARATE"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "condition",
+          "expected",
+          "fixture_id",
+          "mode_instances",
+          "modes"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 6,
+      "maxItems": 6
+    }
+  },
+  "required": [
+    "base_scenario",
+    "context_profiles",
+    "corpus_id",
+    "counts",
+    "dataset_version",
+    "dimension_order",
+    "instances",
+    "intent_profiles",
+    "logical_cases",
+    "safety_contract",
+    "specification",
+    "status",
+    "tile_integrity_fixtures"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kotoba Lab Variation Corpus Pilot v1.1 S2 Fixture"
+}

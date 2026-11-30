@@ -1,0 +1,30 @@
+name: S2 Variation Corpus Validation
+
+on:
+  push:
+    branches:
+      - phase-c2-2-variation-corpus-s2-data-fixture
+
+permissions:
+  contents: read
+
+jobs:
+  validate-s2-corpus:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out S2 branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validation dependency
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run semantic and referential integrity validation
+        run: python scripts/validate_variation_corpus.py
+
+      - name: Validate JSON against Draft 2020-12 schema and run focused tests
+        run: python -m unittest discover -s tests -p 'test_variation_corpus_s2.py'
