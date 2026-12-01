@@ -74,3 +74,6 @@ Placement retry limits and internal tick terminology are hidden from the player-
 - Player and Token have separate movement updates. Player walks to collect; collection still requires entering the exact Token Cell.
 - **Not yet specified:** behavior when a randomly selected direction would leave the board. Do not implement wrap-around, bounce, reversal, or stay-put behavior without confirming it.
 - **Implementation status:** specification clarified; runtime autonomous movement is still not implemented.
+## Mandatory change-audit rule — added 2026-12-01
+
+Every code, test, documentation, configuration, data, or workflow addition/deletion/modification must be recorded during the same work cycle. The record must include exact file paths, operation type, before/after behavior, technical implementation details (interfaces, functions, state/data flow, timing and validation where relevant), dependencies/boundaries, reason, regression risks, tests actually run and results, and unresolved items. Deletions must include dependency/reference checks. Re-fetch or inspect the resulting diff after each change. Documentation-only updates must not be reported as runtime implementation.
