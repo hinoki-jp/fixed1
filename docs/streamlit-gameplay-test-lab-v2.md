@@ -64,3 +64,13 @@ Placement retry limits and internal tick terminology are hidden from the player-
 - No login, database, cross-session persistence, telemetry, or persistent score.
 - No obstacle model or claim that Q27 restricted-terrain safety is fully implemented.
 - Current known gap: autonomous non-pursuit Token movement is required but not yet implemented; do not describe stationary Tokens as the intended design. This remains a World/Token gameplay test prototype, not the complete Challenge/Guided sentence-construction game.
+
+## Token autonomous movement — clarified 2026-12-01
+
+- At each movement event, choose a random cardinal direction: Up, Down, Left, or Right.
+- Each movement event moves the Token by one Cell. Token movement is independent of Player position, direction, and input; no chasing, homing, following, attraction, or pathfinding.
+- Initial default cadence: **one Cell every 2 seconds** (0.5 Cell/second), half the previous prototype rate of one Cell per second. This is a provisional 5×5 Test Lab default, not a final value for a larger world.
+- Current Test Lab remains a bounded 5×5 discrete grid. A future 2D/3D open-world movement model is a separate system and must not be conflated with Cell-based movement.
+- Player and Token have separate movement updates. Player walks to collect; collection still requires entering the exact Token Cell.
+- **Not yet specified:** behavior when a randomly selected direction would leave the board. Do not implement wrap-around, bounce, reversal, or stay-put behavior without confirming it.
+- **Implementation status:** specification clarified; runtime autonomous movement is still not implemented.
