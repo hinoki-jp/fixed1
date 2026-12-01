@@ -12,7 +12,6 @@ import streamlit as st
 
 from src.game.scenario_repository import ScenarioRepository
 from src.game.world_core import Cell, Direction, GridSize, WorldState
-from src.game.token_motion import move_tokens_toward_player
 from src.game.token_lifecycle import (
     EncounterConfig, SpawnRuntimeState, SpawnSide,
     advance_spawn_runtime, move_player_in_runtime,
@@ -122,14 +121,6 @@ def _advance_real_time(config: EncounterConfig, word_texts: list[str]) -> None:
         runtime = tick.state
         if tick.spawned_token:
             cursor += 1
-        moved_world = move_tokens_toward_player(runtime.world)
-        runtime = SpawnRuntimeState(
-            world=moved_world,
-            ticks_since_spawn=runtime.ticks_since_spawn,
-            pending_spawn=runtime.pending_spawn,
-            active_token_age_ticks=runtime.active_token_age_ticks,
-            next_token_number=runtime.next_token_number,
-        )
         st.session_state.game_events.append({
             "sequence": len(st.session_state.game_events) + 1,
             "at": datetime.now(timezone.utc).isoformat(),
