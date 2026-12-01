@@ -133,7 +133,10 @@ Every code, test, documentation, configuration, data, or workflow addition/delet
 - **Q31=B:** the Token does not have to choose Up, Down, Left, and Right with equal 25% probabilities. The probability of choosing each direction may differ.
 - “Probability” here means the chance that a direction is selected for one movement event. It does not change the 2-second movement cadence, one-Cell distance, or autonomous/non-pursuit rule.
 - Exact percentages and the factor that owns/changes the profile (fixed Encounter, Scenario, Difficulty, etc.) are not yet decided. Do not hard-code example values or infer Scenario/Difficulty weighting from Q31 alone.
-- The detailed technical proposal is in [Token Autonomous Movement — Weighted Direction Design](token-autonomous-movement-design.md).
+- Initial 5×5 Test Lab profile: choose a preferred axis once per Encounter using the seeded RNG. The two directions on that axis are 30% each; the perpendicular pair are 20% each. Thus vertical profile = Up 30%, Down 30%, Left 20%, Right 20%; horizontal profile = Up 20%, Down 20%, Left 30%, Right 30%. Keep it fixed for the Encounter; all four directions remain possible and opposite directions are balanced.
+- This is a bounded Test Lab experiment, not production balance for larger Worlds. Do not change profile mid-Encounter, tie it to Scenario/Difficulty, add UI sliders, or alter probabilities based on Player position or World boundaries.
+- Record preferred axis/seed, direction counts, in-bounds moves, Q29 blocks, Q5 exits by direction/prior Cell, walk-over collections, and active duration for later balance review.
+- - The detailed technical proposal is in [Token Autonomous Movement — Weighted Direction Design](token-autonomous-movement-design.md).
 - Selection order: select one direction from the complete configured distribution first; then apply Q5 (outside World → despawn/replacement handling) or Q29 (Player Cell → block this movement event, retain Token and Lifetime), otherwise move one Cell. Do not filter blocked/out-of-bounds directions before selection and renormalize.
 - Proposed configuration is a separate movement profile, not an extension of the existing Spawn/Lifetime `EncounterConfig`. Exact data representation and validation are described in the design document.
 - **Runtime status remains unchanged:** `world_core.py` still has stationary Token behavior; `token_lifecycle.py` still has no autonomous movement event; `gameplay_test_app.py` has no Token movement loop. This is design/documentation, not implementation.
@@ -147,3 +150,12 @@ Every code, test, documentation, configuration, data, or workflow addition/delet
 - No runtime code, tests, Scenario Schema, data, dependencies, `app.py`, deployment configuration, branch, main file, or PR base changed.
 - No Python tests run; documentation-only.
 - Remaining: select actual percentages and profile ownership/variation policy; then implement in staged, test-backed changes.
+
+
+### Initial 5×5 movement profile scope — 2026-12-02
+
+- This section aligns the Test Lab with the initial profile in the detailed design and canonical Section 19.
+- The preferred axis is chosen once per Encounter with injected seeded randomness; the two directions on that axis have 30% each and the perpendicular directions have 20% each.
+- Profile remains immutable during the Encounter. Q5/Q29 outcomes are applied after direction selection; no boundary/Player-aware filtering or renormalization.
+- The profile is experimental for the current 5×5 Test Lab only. No runtime behavior has changed in this documentation update.
+- Change audit: modified `docs/streamlit-gameplay-test-lab-v2.md` to add the initial profile, scope limits, and evidence to collect. No code/tests/UI/schema/dependencies changed; no Python tests run.
