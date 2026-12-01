@@ -98,7 +98,28 @@ This section deliberately distinguishes directly retained user decisions from as
 | Q26 | A | Wait if no safe position exists; Safety Gate can veto unsafe spawn; preserve Player walkability and support larger Worlds. |
 | Q27 | B primary; C additional for larger Worlds | Local Escape Path is primary; World Connectivity is an additional future/global check. |
 
-Q1–Q17 are not used to redefine this World/Token contract. Historical retrieval did not provide a complete, reliable question-and-answer transcript for that range. If those decisions become relevant to a later feature, retrieve the original conversation or its approved decision record first; do not reconstruct them from assistant summaries.
+### Related high-level gameplay answers retained from Q1–Q10
+
+These are retained as short answer records, but the full wording of every original question was not recovered. They are recorded here for continuity and must not be reinterpreted as permission to add Token pursuit/movement:
+
+| Question | Retained user choice | Safe interpretation boundary |
+|---|---|---|
+| Q1 | A: all four directions; begin testing with B | Retain the selected direction coverage and initial test scope. Do not infer a new Token movement rule from this shorthand. |
+| Q2 | C: hybrid of continuous animation and Cell-based calculation/collection | The original question wording is unavailable. This does not override the explicit 2026-12-01 correction that Tokens remain stationary. Any animation must not move/chase Tokens. |
+| Q3 | B + C: small group of 2–3, adjustable by difficulty; start with A | Preserve as a staged/tunable design decision; do not hard-code a permanent token count beyond the prototype's explicit one-active-Token lifecycle constraint. |
+| Q4 | Start with A, then consider B/C later | Staged implementation; no later stage is automatically authorized. |
+| Q5 | C: replacement Token according to Scenario | Replacement word selection must be Scenario-supplied; lifecycle must not invent vocabulary. |
+| Q6 | C: use both Encounter Timer and Token Risk | Timers/risk may govern lifecycle; they do not authorize Token pursuit or movement. |
+| Q7 | C: optional on/off; Challenge uses acquisition order and progressive construction without backward editing; Guided allows limited rearrangement through Inventory and can be enabled/disabled | This is a later construction/workflow rule, not a World movement rule. |
+| Q8 | Not recovered | Do not guess. |
+| Q9 | C: Hybrid Trigger; after enough collected words, consider evidence from selected words and context before adding them to Workspace | No immediate automatic insertion; preserve evidence/context gate. |
+| Q10 | C: group according to evidence; a word the system does not understand is not automatically unsuitable; let the player decide where evidence is incomplete | Do not create a new word merely because the system has not understood an existing contextual word. |
+
+Q11–Q17: the individual question wording and direct user answers were not recovered in the available history. Do not fill this gap from assistant-authored summaries.
+
+Q18–Q24: the individual question wording and direct user answers were also not fully recovered. The retained user-confirmed constraints are four-direction Player movement, non-blocking Tokens, and exact-Cell walk-over collection. The explicit correction on 2026-12-01 resolves the disputed behavior: Tokens are stationary; the Player moves to them.
+
+If a missing historical decision becomes relevant to a later feature, retrieve the original conversation or its approved decision record first. Do not reconstruct missing answers from assistant summaries.
 
 ## 8. Known implementation regression being corrected
 
