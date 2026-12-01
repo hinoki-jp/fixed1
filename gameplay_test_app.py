@@ -273,17 +273,17 @@ def main() -> None:
         opacity: 1 !important;
         cursor: default !important;
     }
-    div[data-testid="stButton"] > button[kind="primary"]:disabled {
+    div[data-testid="stButton"] > button[data-testid="stBaseButton-primary"]:disabled {
         background: #1558a6 !important;
         border: 2px solid #8fc5ff !important;
         color: #ffffff !important;
     }
-    div[data-testid="stButton"] > button[kind="secondary"]:disabled {
+    div[data-testid="stButton"] > button[data-testid="stBaseButton-secondary"]:disabled {
         background: #ffd43b !important;
         border: 2px solid #8a5a00 !important;
         color: #17202a !important;
     }
-    div[data-testid="stButton"] > button[kind="tertiary"]:disabled {
+    div[data-testid="stButton"] > button[data-testid="stBaseButton-tertiary"]:disabled {
         color: #64748b !important;
         opacity: 0.72 !important;
     }
