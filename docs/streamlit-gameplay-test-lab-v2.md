@@ -15,7 +15,7 @@
 
 Read [World / Token Gameplay — Canonical Rules and Change-Control Record](world-token-gameplay-invariants.md) before every change to World, Player, Token, Encounter, spawning, or this UI.
 
-- Tokens are stationary after spawning. They never chase, approach, follow, or move toward the Player.
+- Tokens must move autonomously, but must not chase, follow, home in on, or deliberately move toward the Player. The exact approved autonomous route and cadence must be recovered from the original Q&A before implementation.
 - The Player must move to the vocabulary Token.
 - Collection occurs only when the Player enters the exact Token Cell.
 - Tokens do not block Player movement.
@@ -29,7 +29,7 @@ Read [World / Token Gameplay — Canonical Rules and Change-Control Record](worl
 
 - One Token spawns immediately when a new game starts.
 - The board refreshes automatically. The gameplay adapter advances one logical lifecycle step per elapsed wall-clock second.
-- Lifecycle updates control Spawn Interval, Token Lifetime, expiry, and pending replacement only. They do not move Tokens.
+- Lifecycle updates control Spawn Interval, Token Lifetime, expiry, and pending replacement. Token autonomous movement is a separate runtime responsibility and is not currently implemented in this Test Lab.
 - Spawn Interval and Token Lifetime are displayed in seconds. The adapter maps one engine tick to one elapsed second; the engine's internal tick-based contract remains unchanged.
 - Initial Token Lifetime is 30 seconds and initial Spawn Interval is 5 seconds. These are Test Lab fixture values, not approved production balance values.
 - The current Top/Bottom opposite spawn pair is provisional and is not a final product decision.
@@ -63,4 +63,4 @@ Placement retry limits and internal tick terminology are hidden from the player-
 - No Sentence Engine, SentenceData, Scenario Schema v1, C1/S5, or Dictionary Engine changes.
 - No login, database, cross-session persistence, telemetry, or persistent score.
 - No obstacle model or claim that Q27 restricted-terrain safety is fully implemented.
-- This remains a World/Token gameplay test prototype, not the complete Challenge/Guided sentence-construction game.
+- Current known gap: autonomous non-pursuit Token movement is required but not yet implemented; do not describe stationary Tokens as the intended design. This remains a World/Token gameplay test prototype, not the complete Challenge/Guided sentence-construction game.
