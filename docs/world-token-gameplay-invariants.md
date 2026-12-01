@@ -175,6 +175,7 @@ Before changing code, tests, docs, settings, or deployment behavior:
 - Do not merge PR #30 or change the deployment target/main file without explicit authorization.
 - After editing, run focused gameplay tests and the repository's applicable full test suite/CI. Report actual results, not assumed results.
 - Update this decision record whenever the user explicitly changes a rule. Record the source/date and explain which previous rule is superseded.
+- **Mandatory technical change audit:** Every addition, deletion, or modification to code, tests, documentation, configuration, data, or workflow must be recorded in the relevant project document in the same work cycle. Each entry must state: date/source; exact file/path; operation (add/delete/modify); previous behavior/content; new behavior/content; technical mechanism (functions/classes/interfaces/state/data-flow/timing/validation affected); dependencies and architecture boundaries; reason; expected side effects/regression risks; tests run and exact outcomes; and any unresolved items. For deletion, record what was removed and confirm references/dependencies were checked. Never report an unrun test as passed.
 - If the historical answer is unavailable or ambiguous, label it as unavailable; do not ask the user to repeat a settled decision and do not invent an answer.
 
 ## 11. Scope boundaries
@@ -214,3 +215,19 @@ The Streamlit Test Lab remains a World/Token gameplay test surface, not the comp
 - Before implementation, define and test boundary handling and ensure movement timing is independent from spawn/lifetime ticks where appropriate.
 - Keep Token motion separate from advance_spawn_runtime() responsibilities unless the architecture is explicitly revised; lifecycle remains responsible for spawn, age, expiry, and pending replacement.
 - Required future tests include: deterministic injected RNG; only cardinal one-Cell moves; no Player-targeting inputs; no movement faster than one Cell per 2 seconds at default; boundary safety; exact-Cell collection; Token non-blocking behavior; expiration and spawning remain unaffected by motion updates.
+## 13. Mandatory technical change-audit protocol — added 2026-12-01
+
+Every future implementation or documentation operation (add, delete, or modify) must have a traceable record in this canonical document or the directly relevant detailed project document during the same work cycle. The record must include all of the following:
+
+1. Date and source of the instruction/decision.
+2. Exact paths of every file changed.
+3. Operation per file: added, deleted, or modified.
+4. Before/after behavior or content, including the specific requirement being implemented or corrected.
+5. Technical detail: affected functions, classes, method signatures, data structures, state transitions, timing units, event loop, interfaces, validation, and data flow, as applicable.
+6. Architecture boundaries and dependencies checked; explicitly identify what was intentionally not changed.
+7. Reason for the change and expected user-visible effect.
+8. Regression risks and how they are mitigated.
+9. Exact tests/commands executed and actual pass/fail/skip results. If tests were not run, state that plainly.
+10. Remaining questions, assumptions, and work not yet implemented.
+
+Deletion records must explain why the item was removed, what behavior it previously supplied, and how references/imports/tests/dependencies were checked. A documentation-only change must never be described as a runtime implementation. After each change, inspect the resulting diff or re-fetch the exact files to verify the recorded result. Preserve the existing Test Lab branch and PR workflow.
