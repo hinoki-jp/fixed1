@@ -42,9 +42,11 @@ class TokenLifecycleTests(unittest.TestCase):
         self.assertTrue(due.spawn_deferred)
         self.assertTrue(due.state.pending_spawn)
         self.assertEqual(len(due.state.world.active_tokens), 1)
+        self.assertEqual(due.state.world.active_tokens[0].cell, Cell(0, 0))
         again = advance_spawn_runtime(due.state, make_config(), "明日", self.rng)
         self.assertTrue(again.state.pending_spawn)
         self.assertEqual(len(again.state.world.active_tokens), 1)
+        self.assertEqual(again.state.world.active_tokens[0].cell, Cell(0, 0))
 
     def test_expiry_immediately_attempts_safe_replacement(self):
         world = add_token(self.world, WordToken("old", "学校", Cell(0, 0)))
