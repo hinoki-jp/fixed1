@@ -59,7 +59,7 @@ class WorldCoreTests(unittest.TestCase):
 
     def test_acquisition_order_is_independent_and_monotonic(self):
         state = add_token(self.state, WordToken("tok-1", "学校", Cell(3, 2)))
-        state = add_token(state, WordToken("tok-2", "明日", Cell(2, 3)))
+        state = add_token(state, WordToken("tok-2", "明日", Cell(3, 3)))
         first = move_player(state, Direction.RIGHT)
         second = move_player(first.state, Direction.DOWN)
         self.assertEqual(
