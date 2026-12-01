@@ -36,15 +36,37 @@ The purpose is not to make Tokens pursue the Player. The Player remains responsi
 - Player movement onto the Token's exact Cell remains the only walk-over collection action.
 - A Token does not block Player movement.
 
-### 2.2 Not decided by Q31
+### 2.2 Decisions made for the first 5×5 Test Lab profile
 
-Q31 confirms unequal direction probabilities, but does **not** specify:
-- exact percentages for Up, Down, Left, and Right;
-- whether the profile changes by Scenario, Difficulty, Token identity, or game phase;
-- whether a profile can change while a Token is already active; or
-- production balance values for larger Worlds.
+The user authorized the assistant to define a clear initial scope and recommended starting values after Q31=B. The following is the **proposed initial Test Lab profile**, not a permanent production balance rule:
 
-Do not infer those details from the letter B. This design proposes an explicit, configurable profile and keeps its exact values unresolved until separately approved.
+- Each Token Encounter uses one preferred axis: vertical or horizontal.
+- The preferred axis is selected uniformly at Encounter initialization using the injected seeded RNG, then remains fixed for that Encounter.
+- The two directions along the preferred axis each receive **30%**.
+- The two directions along the perpendicular axis each receive **20%**.
+- Therefore, for a vertical-preferred Encounter: Up 30%, Down 30%, Left 20%, Right 20%.
+- For a horizontal-preferred Encounter: Up 20%, Down 20%, Left 30%, Right 30%.
+- All four directions remain possible. Opposite directions have equal probability, so this profile creates an axis preference without a constant north/south/east/west drift.
+- The profile is fixed for the Encounter and is not changed while its Token is active.
+- This profile applies only to the current bounded 5×5 Test Lab experiment. It is not a final value for larger Worlds, production Scenarios, or future 2D/3D movement.
+
+Why this starting profile:
+1. It satisfies Q31=B with visibly unequal per-direction probabilities.
+2. Equal probabilities within each opposite pair avoid a persistent one-way compass drift.
+3. Randomly choosing the preferred axis per Encounter avoids always privileging the same world axis across repeated test sessions.
+4. The modest 60% / 40% axis split is a controlled experiment rather than an extreme directional bias.
+5. It preserves the approved Q5 rule: a selected out-of-bounds destination still despawns the Token. The selector must not secretly avoid edges by filtering or renormalizing directions.
+
+This is an initial experiment to collect evidence, not a claim that 30/20 is mathematically optimal for Q5. The Test Lab must record Q5 exits by direction, Token active duration, successful collections, Q29 blocked moves, and total movement events so the profile can be evaluated rather than guessed.
+
+### 2.3 Still not decided
+
+- Whether later Scenario/Difficulty systems should choose among multiple approved profiles.
+- Whether larger Worlds should use a different profile or a different movement model.
+- Whether future context or Player Intent should ever influence movement probabilities. This is not implied by the current decision.
+- Final production balance values.
+
+Do not infer any of these from Q31=B.
 
 ## 3. Recommended model
 
@@ -231,16 +253,16 @@ World Core may inspect Player Cell only after direction selection to apply Q29's
 
 Do not implement all stages as one opaque change. Each stage must preserve the existing PR/branch and receive a file-by-file change audit.
 
-## 11. Open decisions before final balance or broader Scenario integration
+## 11. Remaining decisions before final balance or broader Scenario integration
 
-- Exact four direction percentages for the first Test Lab profile.
-- Whether all four directions must always have a non-zero probability.
-- Whether a profile is fixed for an Encounter, can vary by Difficulty, or can be supplied by Scenario.
-- Whether the profile may change while a Token is active.
-- How the 5×5 prototype should balance the increased chance of Q5 despawn when a selected direction points outside the World.
-- How future Scenario context and Player intent may influence Token content and, separately, whether they should ever influence movement probabilities.
+The initial Test Lab profile is now defined in Section 2.2. The following remain open and must not be invented during implementation:
 
-These are not reasons to delay the architecture-level design. They are explicit boundaries that prevent a developer from inventing balance values or future Scenario behavior.
+- Whether later Scenario/Difficulty systems should select from multiple profiles.
+- Whether larger Worlds need a different profile or movement model.
+- Whether future Scenario context or Player Intent should ever influence movement probabilities.
+- Final production balance values after enough Test Lab evidence has been collected.
+
+The first Test Lab implementation must use the Section 2.2 profile exactly, keep it fixed during an Encounter, and record Q5/Q29/collection outcomes. Do not add user-facing sliders or profile editors in this first implementation unless separately requested.
 
 ## 12. Change status
 
@@ -251,3 +273,59 @@ This document records a design decision and proposed technical architecture only
 - no movement-profile schema, movement clock, or interpolation engine has been added.
 
 Any later code implementation must update this status and the canonical change audit in the same work cycle.
+
+
+## 13. Initial 5×5 Test Lab profile scope — 2026-12-02
+
+**Instruction source:** User agreed that the assistant should make a reasoned recommendation and define the boundaries clearly.
+
+### 13.1 Initial profile
+
+Use an axis-balanced, non-uniform profile:
+- Select preferred axis (vertical or horizontal) uniformly once at Encounter initialization using the injected seeded RNG.
+- Keep the selected axis fixed for the entire Encounter.
+- Preferred-axis directions: 30% each.
+- Perpendicular-axis directions: 20% each.
+- Vertical profile: Up 30%, Down 30%, Left 20%, Right 20%.
+- Horizontal profile: Up 20%, Down 20%, Left 30%, Right 30%.
+- All four directions remain non-zero and possible.
+- Opposite directions have equal probabilities. This avoids a fixed compass-direction drift.
+- Do not change the profile while a Token is active.
+
+### 13.2 Scope and rationale
+
+This is a controlled first experiment for the bounded 5×5 Test Lab only. It is not a production balance decision and must not be copied automatically to larger Worlds or future 2D/3D movement.
+
+The 60% / 40% axis split gives Q31=B a meaningful but moderate effect. Randomly choosing the preferred axis per Encounter avoids a permanent global preference for vertical or horizontal movement. Equal opposite-direction weights avoid a constant directional drift along one compass direction.
+
+This is not claimed to minimize Q5 exits mathematically. Q5 remains authoritative: after direction selection, an out-of-bounds candidate despawns the Token. Do not filter or renormalize directions to avoid an exit.
+
+### 13.3 Required evidence collection
+
+For each Encounter/Test Lab run, record enough aggregate telemetry to evaluate the profile:
+- selected direction counts;
+- successful in-bounds movement counts;
+- Q29 blocked movement counts;
+- Q5 exits, including exit direction and Token Cell before exit;
+- Player walk-over collections;
+- Token active duration and number of movement events before removal/collection/expiry;
+- selected preferred axis and deterministic seed (where available).
+
+Use these observations to assess whether the profile causes undesirable early exits or makes Tokens too difficult/easy to collect. Do not expose telemetry containing hidden intent/evaluation evidence in the player-facing JSON export.
+
+### 13.4 Implementation constraints
+
+- Preferred axis is selected once per Encounter, not once per movement event.
+- The profile is immutable during the Encounter.
+- The same seed and initial state must reproduce preferred axis and movement sequence.
+- Keep profile configuration separate from Spawn/Lifetime `EncounterConfig`.
+- No Scenario Schema, Difficulty model, Player Intent, or Dictionary dependency is added.
+- No sliders or arbitrary profile controls in the first Test Lab implementation.
+- The movement selector still selects from the full four-direction profile before Q5/Q29 outcome handling.
+
+### 13.5 Change audit — 2026-12-02
+
+- Modified `docs/token-autonomous-movement-design.md`: replaced unresolved initial percentage/profile scope with the bounded 5×5 starting experiment; documented 30/30/20/20 or 20/20/30/30 according to an Encounter-seeded preferred axis; fixed the profile for the Encounter; added rationale, telemetry requirements, and explicit non-goals.
+- No runtime code, tests, Scenario Schema, UI, dependencies, or deployment settings changed.
+- No Python tests run; documentation-only.
+- Remaining: implement the exact profile selection/configuration contract and telemetry in staged runtime work, then evaluate measured Q5 exit and collection rates before changing balance.
