@@ -124,3 +124,24 @@ Every code, test, documentation, configuration, data, or workflow addition/delet
 - Validation: re-fetch both documents and verify corrected Q29, Q30 source boundary, Q31 clarification, and removal of stale current-rule claims. No Python tests run; documentation-only.
 - Remaining design work: replacement selection against current fixed-sentence material and game/Player status; future Scenario context + Player intent integration; Q31 clarification.
 
+
+
+## Q31 confirmed — unequal direction probabilities and design status — 2026-12-02
+
+- **Q31=B:** the Token does not have to choose Up, Down, Left, and Right with equal 25% probabilities. The probability of choosing each direction may differ.
+- “Probability” here means the chance that a direction is selected for one movement event. It does not change the 2-second movement cadence, one-Cell distance, or autonomous/non-pursuit rule.
+- Exact percentages and the factor that owns/changes the profile (fixed Encounter, Scenario, Difficulty, etc.) are not yet decided. Do not hard-code example values or infer Scenario/Difficulty weighting from Q31 alone.
+- The detailed technical proposal is in [Token Autonomous Movement — Weighted Direction Design](token-autonomous-movement-design.md).
+- Selection order: select one direction from the complete configured distribution first; then apply Q5 (outside World → despawn/replacement handling) or Q29 (Player Cell → block this movement event, retain Token and Lifetime), otherwise move one Cell. Do not filter blocked/out-of-bounds directions before selection and renormalize.
+- Proposed configuration is a separate movement profile, not an extension of the existing Spawn/Lifetime `EncounterConfig`. Exact data representation and validation are described in the design document.
+- **Runtime status remains unchanged:** `world_core.py` still has stationary Token behavior; `token_lifecycle.py` still has no autonomous movement event; `gameplay_test_app.py` has no Token movement loop. This is design/documentation, not implementation.
+- Q5, Q29, Q30, the 2-second initial cadence, Q2 interpolation model, one-active-Token/one-pending-spawn limits, and all architecture boundaries remain in force.
+
+### Change audit — Q31 confirmation, 2026-12-02
+
+- Added `docs/token-autonomous-movement-design.md`: detailed design proposal for unequal direction probabilities, explicit profile validation, injected RNG, event ordering, World outcomes, timing, interpolation, responsibilities, tests, and unresolved balance decisions.
+- Modified `docs/world-token-gameplay-invariants.md`: Section 18 records Q31=B as the current binding decision and supersedes the former “not confirmed” text in Section 17.3.
+- Modified `docs/streamlit-gameplay-test-lab-v2.md`: added this Q31 decision and links the detailed design.
+- No runtime code, tests, Scenario Schema, data, dependencies, `app.py`, deployment configuration, branch, main file, or PR base changed.
+- No Python tests run; documentation-only.
+- Remaining: select actual percentages and profile ownership/variation policy; then implement in staged, test-backed changes.
