@@ -38,16 +38,20 @@ X X X
 ### Token — confirmed requirements
 - Moves autonomously; it is not stationary.
 - Must not target, chase, follow, or home in on the Player.
-- Moves only in the four cardinal directions; no diagonal movement.
+- At each movement event, choose a direction randomly from Up, Down, Left, Right. Movement is independent of Player position, Player direction, and Player input.
+- The Token moves one grid Cell per movement event. No diagonal movement.
+- **Initial default cadence: one Cell every 2 seconds** (0.5 Cell/second). This is half the previous prototype's one-Cell-per-second movement rate. It is a starting default for the current 5×5 board, not a final balance value for larger worlds.
+- Player movement and Token movement are separate systems: Player input changes the Player Cell; the Token's own timed/random update changes the Token Cell. Their state updates must not be coupled by pursuit, attraction, or pathfinding.
+- The current prototype is a bounded, discrete 5×5 grid: both entities occupy Cells. This is distinct from a future 2D/3D open space where entities may move freely through continuous or larger spatial coordinates. Do not merge these models or treat the current Cell movement as evidence that the future world is grid-bound.
 - Does not block Player movement.
 - Does not collect itself. Collection remains Player-driven: the Player must enter the exact Cell occupied by the Token.
 - Merely being adjacent to a Token does not collect it.
 - Token Lifetime may expire/remove it; expiration is separate from movement.
 
-### Token — unresolved source detail
-- The exact autonomous route/trajectory, direction-selection algorithm, and movement cadence are not present in the conversation records currently retrievable.
+### Token — remaining technical detail to confirm
+- Boundary behavior when a random direction would leave the 5×5 World is not yet specified. Do not silently choose bounce, wrap-around, stay-in-place, or retry behavior.
+- Whether the random choice is uniform across the four directions or weighted is not separately specified; do not add weighting until confirmed.
 - Do not infer that it moves toward the Player from the old token_motion.py; that module was an assistant-authored implementation and is not evidence of user approval.
-- Do not invent a random walk, fixed lane, straight-line crossing, edge-to-edge path, speed, or animation cadence without source-backed approval.
 
 ### Player
 
@@ -186,3 +190,27 @@ This specification does not authorize changes to:
 - Production balancing values for Spawn Interval, Token Lifetime, spawn-side pair, or position-attempt count
 
 The Streamlit Test Lab remains a World/Token gameplay test surface, not the complete Challenge/Guided sentence-construction game.
+
+## 12. Change record — 2026-12-01 (Token autonomous movement clarified)
+
+**Source:** Direct user instruction in the project conversation on 2026-12-01.
+
+### Added / clarified decisions
+1. **Autonomous direction selection:** At each Token movement event, randomly select one of the four cardinal directions: Up, Down, Left, or Right.
+2. **No Player coupling:** Token movement is independent of Player location, movement direction, input, or pursuit. The Player and Token are separate moving systems within the current World.
+3. **Movement unit:** One Token movement event changes its position by one Cell, subject to the still-unconfirmed World-boundary rule.
+4. **Initial cadence:** Set the intended default to one Cell per 2 seconds (0.5 Cell/second), i.e. half the previous prototype's one-Cell-per-second rate. This is an initial 5×5 Test Lab default, not a final tuning value for a larger environment.
+5. **World-model separation:** The present prototype is a bounded 5×5 discrete Cell board. A future 2D/3D open-world model is a separate spatial model in which Player and Token may move freely through the environment. The current Cell-based implementation must not be mistaken for, or used to constrain, that future model.
+6. **Unchanged collection rule:** Player must still enter the exact Cell occupied by the Token. Proximity does not collect; Token never moves toward the Player to deliver itself.
+
+### Superseded / refined text
+- The earlier statement that the exact autonomous direction-selection rule and cadence were unrecovered is now superseded by the decisions above.
+- The boundary behavior remains unresolved. No wrap, bounce, reversal, or blocked-step behavior is approved yet.
+- The earlier pursuit/pathfinding implementation remains explicitly rejected.
+
+### Implementation impact
+- This update changes the binding specification only. It does **not** claim runtime movement is implemented.
+- gameplay_test_app.py currently advances lifecycle time but does not move an active Token autonomously.
+- Before implementation, define and test boundary handling and ensure movement timing is independent from spawn/lifetime ticks where appropriate.
+- Keep Token motion separate from advance_spawn_runtime() responsibilities unless the architecture is explicitly revised; lifecycle remains responsible for spawn, age, expiry, and pending replacement.
+- Required future tests include: deterministic injected RNG; only cardinal one-Cell moves; no Player-targeting inputs; no movement faster than one Cell per 2 seconds at default; boundary safety; exact-Cell collection; Token non-blocking behavior; expiration and spawning remain unaffected by motion updates.
