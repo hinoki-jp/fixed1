@@ -15,7 +15,7 @@
 
 Read [World / Token Gameplay — Canonical Rules and Change-Control Record](world-token-gameplay-invariants.md) before every change to World, Player, Token, Encounter, spawning, or this UI.
 
-- Tokens must move autonomously, but must not chase, follow, home in on, or deliberately move toward the Player. The exact approved autonomous route and cadence must be recovered from the original Q&A before implementation.
+- Tokens must move autonomously, but must not chase, follow, home in on, or deliberately move toward the Player. Q31=B confirms unequal probabilities among Up/Down/Left/Right; the initial 5×5 cadence is one Cell every 2 seconds. Exact percentages/profile ownership remain open; see [Token Autonomous Movement — Weighted Direction Design](token-autonomous-movement-design.md).
 - The Player must move to the vocabulary Token.
 - Collection occurs only when the Player enters the exact Token Cell.
 - Tokens do not block Player movement.
@@ -127,6 +127,8 @@ Every code, test, documentation, configuration, data, or workflow addition/delet
 
 
 ## Q31 confirmed — unequal direction probabilities and design status — 2026-12-02
+
+**Supersedes:** earlier text in this document that described direction selection as unspecified or merely uniform/random without a probability profile. The historical records remain for provenance; this section is current.
 
 - **Q31=B:** the Token does not have to choose Up, Down, Left, and Right with equal 25% probabilities. The probability of choosing each direction may differ.
 - “Probability” here means the chance that a direction is selected for one movement event. It does not change the 2-second movement cadence, one-Cell distance, or autonomous/non-pursuit rule.
