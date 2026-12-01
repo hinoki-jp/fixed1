@@ -1,6 +1,7 @@
 streamlit
 pandas
-sudachipy
-sudachidict_core
-ginza
-ja_ginza
+spacy==3.8.18
+sudachipy==0.6.11
+sudachidict_core==20260723
+ginza==5.3.1
+ja_ginza==5.3.0

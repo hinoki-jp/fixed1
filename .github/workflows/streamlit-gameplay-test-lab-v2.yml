@@ -1,0 +1,34 @@
+name: Streamlit Gameplay Test Lab v2
+
+on:
+  push:
+    branches:
+      - streamlit-cloud-test-lab-v2
+  pull_request:
+    branches:
+      - gameplay-token-lifecycle
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: streamlit-gameplay-test-lab-v2-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gameplay-test-lab:
+    name: Gameplay Test Lab Checks (Python 3.14.6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.6"
+      - name: Compile application and gameplay modules
+        run: python -m compileall -q gameplay_test_app.py src/game
+      - name: Run gameplay unit tests
+        run: python -m unittest discover -s tests/gameplay -p "test_*.py" -v
