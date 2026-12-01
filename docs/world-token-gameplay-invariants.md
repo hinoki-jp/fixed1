@@ -7,11 +7,11 @@
 ## 1. Non-negotiable gameplay loop
 
 1. A Token represents a word supplied by the active Scenario.
-2. A spawned Token stays at its spawn Cell. **It does not move, chase, approach, follow, or steer toward the Player.**
-3. The Player moves around the World and must deliberately walk to the word.
+2. **A Token must move autonomously. It must not chase, home in on, follow, or deliberately move toward the Player.** The previous implementation that moved Tokens toward the Player was not an approved interpretation.
+3. The Player must move deliberately to the moving word Token; the Token must not deliver itself to the Player.
 4. A Token is collected only when the Player enters the exact same Cell as that Token (walk-over collection).
 5. The Token is not a wall, obstacle, enemy, or collision object. It does not block Player movement.
-6. The Player moves one Cell at a time in the four cardinal directions only: Up, Down, Left, Right. Diagonal Player movement is not supported.
+6. Both Player and Token movement are limited to the four cardinal directions: Up, Down, Left, Right. Diagonal movement is not supported.
 7. Acquisition order records the order in which the Player collected words. It is not sentence/construction order.
 
 ## 2. Eight-cell spawn exclusion zone
@@ -35,13 +35,21 @@ X X X
 
 ## 3. Token and Player movement
 
-### Token
-- Stationary after spawn.
-- No Token movement tick.
-- No Token pathfinding.
-- No Token velocity, pursuit, approach, or stop-zone movement.
-- Token Lifetime may expire/remove a Token, but expiration is not movement.
-- Spawn scheduling may create a later Token; it must not move an existing one.
+### Token — confirmed requirements
+- Moves autonomously; it is not stationary.
+- Must not target, chase, follow, or home in on the Player.
+- Moves only in the four cardinal directions; no diagonal movement.
+- Does not block Player movement.
+- Does not collect itself. Collection remains Player-driven: the Player must enter the exact Cell occupied by the Token.
+- Merely being adjacent to a Token does not collect it.
+- Token Lifetime may expire/remove it; expiration is separate from movement.
+
+### Token — unresolved source detail
+- The exact autonomous route/trajectory, direction-selection algorithm, and movement cadence are not present in the conversation records currently retrievable.
+- Do not infer that it moves toward the Player from the old token_motion.py; that module was an assistant-authored implementation and is not evidence of user approval.
+- Do not invent a random walk, fixed lane, straight-line crossing, edge-to-edge path, speed, or animation cadence without source-backed approval.
+
+### Player
 
 ### Player
 - Four cardinal directions only.
@@ -92,7 +100,7 @@ This section deliberately distinguishes directly retained user decisions from as
 | Decision | Retained record | Implementation rule |
 |---|---|---|
 | Q18–Q24 | The original individual user replies are not fully present in the retrievable history. The retained project constraints say Player movement is four-directional, Token is non-blocking, and collection is by entering the exact Cell. | Preserve those confirmed rules. Do not claim a missing individual option/answer as user-approved. |
-| Token movement correction | User explicitly corrected the current implementation on 2026-12-01: Token must not run toward the Player; the Player must walk to the vocabulary. | Stationary Token. Remove the chase/approach behavior and its use from the gameplay loop. This correction supersedes any prior assistant-authored statement that Tokens approach the Player. |
+| Token movement correction | User corrected the prior interpretation: Token must move autonomously, but must not run toward/chase the Player; Player must go to the moving word and collect by exact-Cell walk-over. Both Player and Token are four-directional, without diagonals. | Autonomous non-pursuit movement is required. Exact route/direction selection/cadence are not recovered in the available source; do not guess. The prior pursuit module was assistant-authored and not evidence of user approval. |
 | Eight-cell rule | User explicitly restated on 2026-12-01 that the eight Cells around the Player must not contain a Token. | Enforce at spawn selection. Preserve the ability to approach and collect an already-spawned Token. |
 | Q25 | A | Retry suitable positions on the initially randomized side/direction before choosing another side/direction. |
 | Q26 | A | Wait if no safe position exists; Safety Gate can veto unsafe spawn; preserve Player walkability and support larger Worlds. |
@@ -100,12 +108,12 @@ This section deliberately distinguishes directly retained user decisions from as
 
 ### Related high-level gameplay answers retained from Q1–Q10
 
-These are retained as short answer records, but the full wording of every original question was not recovered. They are recorded here for continuity and must not be reinterpreted as permission to add Token pursuit/movement:
+These are retained as short answer records, but the full wording of every original question was not recovered. Token movement must follow the confirmed requirements in Section 3; missing trajectory details must not be invented:
 
 | Question | Retained user choice | Safe interpretation boundary |
 |---|---|---|
-| Q1 | A: all four directions; begin testing with B | Retain the selected direction coverage and initial test scope. Do not infer a new Token movement rule from this shorthand. |
-| Q2 | C: hybrid of continuous animation and Cell-based calculation/collection | The original question wording is unavailable. This does not override the explicit 2026-12-01 correction that Tokens remain stationary. Any animation must not move/chase Tokens. |
+| Q1 | A: all four directions; begin testing with B | Retain the selected direction coverage and initial test scope. Both Player and Token use four cardinal directions only; no diagonals. |
+| Q2 | C: hybrid of continuous animation and Cell-based calculation/collection | The original question wording is unavailable. Retain the hybrid presentation/calculation distinction; it does not authorize Token pursuit of the Player. Exact autonomous route and cadence still require the original detailed answer. |
 | Q3 | B + C: small group of 2–3, adjustable by difficulty; start with A | Preserve as a staged/tunable design decision; do not hard-code a permanent token count beyond the prototype's explicit one-active-Token lifecycle constraint. |
 | Q4 | Start with A, then consider B/C later | Staged implementation; no later stage is automatically authorized. |
 | Q5 | C: replacement Token according to Scenario | Replacement word selection must be Scenario-supplied; lifecycle must not invent vocabulary. |
@@ -117,7 +125,7 @@ These are retained as short answer records, but the full wording of every origin
 
 Q11–Q17: the individual question wording and direct user answers were not recovered in the available history. Do not fill this gap from assistant-authored summaries.
 
-Q18–Q24: the individual question wording and direct user answers were also not fully recovered. The retained user-confirmed constraints are four-direction Player movement, non-blocking Tokens, and exact-Cell walk-over collection. The explicit correction on 2026-12-01 resolves the disputed behavior: Tokens are stationary; the Player moves to them.
+Q18–Q24: the individual question wording and direct user answers were also not fully recovered. The retained user-confirmed constraints are four-direction Player movement, non-blocking Tokens, and exact-Cell walk-over collection. The correction on 2026-12-01 establishes that Tokens move autonomously without pursuing the Player; the Player moves to collect them.
 
 If a missing historical decision becomes relevant to a later feature, retrieve the original conversation or its approved decision record first. Do not reconstruct missing answers from assistant summaries.
 
