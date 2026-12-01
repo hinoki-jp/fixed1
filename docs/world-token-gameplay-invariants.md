@@ -49,12 +49,15 @@ X X X
 - Merely being adjacent to a Token does not collect it.
 - Token Lifetime may expire/remove it; expiration is separate from movement.
 
-### Token — remaining technical detail to confirm
-- **Q29 = C (confirmed 2026-12-02):** if an autonomous Token movement event selects the Player's exact current Cell as its destination, that Token disappears/despawns and a replacement is requested from the active Scenario. This is not a Player collection event: the Player did not move onto the Token Cell. Do not award the Token to Inventory or treat the overlap as successful walk-over collection.
-- **Q30 = C (confirmed 2026-12-02):** the active Scenario/Encounter decides when the replacement is supplied. Do not hard-code immediate replacement or force replacement to wait for the ordinary Spawn Interval unless the applicable Scenario/Encounter rule says so. The lifecycle must represent the replacement request without inventing its schedule.
-- **Q31 = B (confirmed 2026-12-02):** direction probabilities are weighted according to Scenario/Difficulty rather than universally equal. The user described A (uniform/equal probability) as the current-level baseline and authorized moving to B as the intended model. Treat A as the superseded baseline, not a simultaneous rule. Exact numeric weights, normalization, and fallback behavior are not yet specified; they must be explicit Scenario/Difficulty configuration rather than hidden constants.
-- Q5 establishes that a Token leaving the World disappears and is replaced according to the Scenario. Q30 now confirms that the Scenario/Encounter owns the replacement timing; it does not define one global fixed timing.
-- Do not infer that it moves toward the Player from the old token_motion.py; that module was an assistant-authored implementation and is not evidence of user approval.
+### Token — confirmed interaction and remaining technical detail
+- **Q29 = B (corrected by the user on 2026-12-02; supersedes the earlier mistaken record of C):** if an autonomous Token movement event selects the Player's exact current Cell as its destination, the Token does not enter that Cell. Cancel that movement event and keep the Token at its current Cell for that event. Do not despawn it, do not create a replacement, and do not award it to Inventory. This preserves the Token's remaining Lifetime and avoids removing a collectible merely because its random movement crossed the Player's Cell.
+- This is distinct from Player walk-over collection: Player enters Token Cell → collect; Token's attempted move into Player Cell → movement is blocked for that event and Token remains where it was.
+- **Q30 = C (confirmed 2026-12-02):** Scenario/Encounter controls when a replacement Token is supplied after a Token is removed through its Lifetime/other applicable lifecycle causes. Do not impose one universal immediate-respawn or fixed-Spawn-Interval rule. In the current fixed-sentence stage, replacement content must come from the sentence/Scenario already supplied by the game and be selected according to the existing Token-age/lifecycle rules; do not generate arbitrary vocabulary.
+- Current-stage source boundary: the game currently supplies fixed sentences. Use those supplied sentences as the available language material and plan their integration with the intent/context processing path; do not describe the future context-based Scenario generator as already implemented.
+- Future direction: a Scenario is intended to represent an in-game situation with context/context-based information. In that later system, newly available Tokens must also be derived in relation to the Player's intent together with the Scenario context. This requires further study and design; it is not part of the current fixed-sentence implementation.
+- **Q31 is not confirmed as a technical requirement yet.** The earlier assistant interpretation of B as Scenario/Difficulty-weighted direction probabilities is withdrawn. In that earlier question, “weight” meant the probability assigned to each direction (for example, Up 40%, Down 20%, Left 20%, Right 20%); it did not mean movement speed or how quickly the Token walks. The user has said this framing is unclear, so do not implement or document weighted direction selection as approved. Reframe the question with a concrete example before deciding.
+- Q5 remains the separately recorded World-exit rule: if a Token's selected destination is outside the bounded World, it despawns and replacement is Scenario-supplied. This concerns the Token, not the Player; Player movement beyond the World boundary is rejected and the Player remains at the edge.
+- Do not infer that the Token moves toward the Player from the old token_motion.py; that module was an assistant-authored implementation and is not evidence of user approval.
 
 ### Player
 - Four cardinal directions only.
@@ -155,7 +158,7 @@ Every future change touching World, Player, Token, Encounter, spawning, or gamep
 4. Continuous visual interpolation does not alter the authoritative Cell or collection rules.
 5. A move that exits the World removes the moving Token and emits a deterministic despawn/exit result; it does not bounce, wrap, or reroll to preserve that Token.
 6. The exit/despawn result is handed to Encounter/Scenario replacement handling; replacement content is Scenario-supplied.
-7. If Token Motion selects the Player's exact Cell, the Token despawns, a Scenario replacement request is emitted, and the Player receives no collection credit or Inventory item. Test this separately from Player walk-over collection.
+7. If Token Motion selects the Player's exact Cell, that movement event is blocked: Token remains in its previous Cell, stays active, retains its Lifetime, and generates neither a despawn nor a replacement request. Test this separately from Player walk-over collection.
 8. All eight neighboring Cells are rejected as spawn candidates.
 9. The Player Cell is rejected as a spawn candidate.
 10. Moving adjacent to an existing Token does not collect it.
@@ -164,7 +167,7 @@ Every future change touching World, Player, Token, Encounter, spawning, or gamep
 13. Player movement is cardinal only and respects World boundaries.
 14. No safe candidate leaves exactly one Pending Spawn; it does not force an unsafe spawn.
 15. At most one active Token and one Pending Spawn are maintained in the current prototype.
-16. Expiration, World-exit despawn, and Scenario replacement remain distinct lifecycle causes and do not corrupt each other's state.
+16. Lifetime expiry, World-exit despawn (Q5), and other approved removal causes remain distinct lifecycle causes. A blocked move into the Player's Cell (Q29) is not a removal cause and must not trigger replacement.
 17. Q27 safety is not reported as implemented beyond the actual obstacle/connectivity model and tests available.
 
 ## 10. Mandatory pre-change checklist for every future instruction
@@ -264,11 +267,11 @@ Deletion records must explain why the item was removed, what behavior it previou
 - Streamlit adapter owns elapsed wall-clock accumulation and presentation interpolation. It translates the 2.0-second default into movement events without changing the engine's deterministic logical contract.
 - Do not call `advance_spawn_runtime()` as a substitute for Token movement. Do not move Tokens inside `move_player()` or make Token motion depend on Player input.
 
-### 14.5 Decisions now confirmed; implementation details still bounded
-- Q29 = C: when a Token's randomly selected destination is the Player's exact Cell, despawn that Token and request a Scenario-supplied replacement. This is not collection because the Player did not enter the Token's Cell. The current WorldState invariant that disallows a live Token on the Player Cell can remain intact: the motion transition must remove the Token rather than commit an overlapping live state.
-- Q30 = C: replacement timing is controlled by Scenario/Encounter. Do not assume immediate replacement or a fixed Spawn Interval delay globally. The Scenario/Encounter contract must provide the scheduling decision.
-- Q31 = B: direction selection uses Scenario/Difficulty-weighted probabilities. A (uniform 25% per direction) describes the previous/current baseline and is superseded as the chosen design direction. Exact weights, normalization, and fallback rules remain configuration details to be designed; do not invent numerical weights or bury them in code constants.
-- Q5 remains the source of truth for World-exit behavior. Q28 was a duplicate and must not be asked again.
+### 14.5 Decisions and remaining clarification
+- Q29 = B: if a Token's randomly selected destination is the Player's exact Cell, block that movement event and retain the Token in its previous Cell. Do not despawn, collect, or request a replacement. This preserves the existing no-live-overlap invariant and the Token's remaining Lifetime.
+- Q30 = C: Scenario/Encounter controls replacement timing for Tokens removed by Lifetime or other applicable lifecycle causes. At the current fixed-sentence stage, replacement material comes from the sentence already supplied by the game and is selected according to the existing age/lifecycle rules. The future context-based Scenario model should combine Scenario context with Player intent when determining new Token material; this is a future research/design task, not current functionality.
+- Q31 is not yet confirmed. The assistant's previous reading of B as weighted direction probabilities was not understood/approved by the user and is withdrawn. “Weight” in that question meant probability per cardinal direction, not movement speed. No weighted movement requirement may be implemented until the question is reframed and answered.
+- Q5 remains the source of truth for Token World-exit behavior. Player movement beyond the World boundary is rejected; the Player remains at the edge. Q28 was a duplicate and must not be asked again.
 
 ## 15. Retrospective recovery and provenance — 2026-12-02
 
@@ -294,9 +297,9 @@ Deletion records must explain why the item was removed, what behavior it previou
 - No Python tests were run in this documentation-only recovery cycle.
 - Runtime code, tests, dependencies, workflow, `app.py`, deployment configuration, branch name, and PR base were not changed.
 
-## 16. Confirmed decisions Q29–Q31 — 2026-12-02
+## 16. Historical decision record Q29–Q31 — 2026-12-02 (partially superseded)
 
-**Source:** Direct user answers in the project conversation on 2026-12-02. These answers resolve the three open questions listed in the previous revision. They are design decisions for the prototype's ongoing test and review; they do not by themselves authorize an unreviewed runtime implementation or claim that the behavior is already present.
+**Source:** Direct user answers in the project conversation on 2026-12-02. This section preserves what was recorded at that time. The user's later correction supersedes the Q29=C interpretation, and the later clarification withdraws the assistant's interpretation of Q31=B as weighted direction probabilities. See Section 17 for the current binding rules.
 
 ### 16.1 Q29 = C — Token enters the Player's Cell
 
@@ -341,7 +344,7 @@ Deletion records must explain why the item was removed, what behavior it previou
 5. Invalid/missing weights, all-zero weights, and unsupported direction keys are validated explicitly; the chosen fallback/error policy must be specified before implementation.
 6. The selected direction still produces at most one cardinal Cell transition; no diagonal movement, pursuit, or Player-targeted pathfinding is introduced.
 
-### 16.6 Change audit — 2026-12-02
+### 16.6 Historical change audit — 2026-12-02 (superseded in part by Section 17)
 
 **Instruction source:** Direct user answers Q29=C, Q30=C, Q31=B, with clarification that A describes the current-level baseline and B is the intended direction to adopt.
 
@@ -360,3 +363,59 @@ Deletion records must explain why the item was removed, what behavior it previou
 **Validation:** Re-fetched both updated documents from `streamlit-gameplay-realtime-v3` and inspected the changed sections. No Python tests were run because this work cycle changes documentation only. Runtime autonomous movement, Q29 despawn handling, Scenario replacement scheduling, and weighted direction selection remain unimplemented until the design is reviewed and the runtime work is explicitly undertaken.
 
 **Remaining design work:** Define the Scenario/Encounter replacement timing schema/API; define direction weight representation, validation and fallback behavior; inspect current WorldState and lifecycle APIs before implementation; determine how the current single-active-Token/pending-spawn lifecycle represents both kinds of despawn request without losing or duplicating a pending Scenario replacement.
+
+
+## 17. User correction and design clarification — 2026-12-02
+
+**Source:** Direct user correction and explanatory follow-up in the project conversation on 2026-12-02. This section is the current source of truth wherever earlier entries conflict.
+
+### 17.1 Q29 corrected from C to B
+
+- The earlier answer Q29=C was a user correction of their own answer; it is not treated as a fault by either party. The corrected answer is **Q29=B**.
+- If a Token's autonomous movement would enter the Player's exact Cell, that Token movement is blocked for that movement event. The Token remains in its previous Cell.
+- The Token does not despawn, is not collected, does not enter Inventory, and does not request a replacement because of this blocked movement.
+- The Token's Lifetime continues according to its own lifecycle clock; blocking a movement event does not reset, extend, or prematurely consume its Lifetime.
+- Player boundary behavior is separate: the Player cannot move beyond the World boundary and remains at the edge. Do not confuse Player boundary blocking with Token World-exit behavior.
+
+### 17.2 Q30 clarified — current fixed-sentence source and future Scenario/context design
+
+- Q30=C remains accepted: Scenario/Encounter controls when replacement Tokens are supplied, subject to the lifecycle and current game state.
+- **Current implementation stage:** the game uses fixed sentences supplied by the existing game data. When a Token disappears because its Lifetime expires (or another already-approved lifecycle cause applies), replacement Token material must be drawn from the sentence the game has already supplied, following the existing age/lifecycle rules. Do not generate arbitrary new vocabulary or treat a future Scenario generator as present functionality.
+- The current fixed-sentence material is intended to be used together with the planned intent/context processing path. This integration is not yet implemented; it remains work to study and develop.
+- **Future design direction:** Scenario represents an in-game situation and carries context/context-based information. New Token material in that future system must be determined using both the Scenario context and the Player's intent. This relationship is important and must not be dropped from future design. It requires further study before implementation.
+- Replacement must always consider the current game/Player status. A Token becoming available again is not an unconditional reset: selection and timing must respect current lifecycle state, remaining sentence material, active Scenario, and relevant Player intent/context when those systems exist.
+- The exact replacement-selection algorithm and API are not defined by this clarification. Do not invent them; design them collaboratively after inspecting current runtime and data structures.
+
+### 17.3 Q31 — previous interpretation withdrawn; ask a better-defined question
+
+- The user said “อย่างอื่นตกลงตามเดิม” but also explained that the term “น้ำหนัก” and the assistant's explanation about Token walking/direction were not understood.
+- The assistant had used “weight” to mean **probability assigned to each cardinal direction at a Token movement event** (e.g. Up 40%, Down 20%, Left 20%, Right 20%). It did not mean movement speed, walking rate, or distance per event.
+- This meaning was not clear to the user. Therefore, the previous assertion that Q31=B approved Scenario/Difficulty-weighted direction probabilities is withdrawn pending clarification.
+- Do not implement weighted directions or encode per-direction weights in Scenario/Difficulty until the user has agreed to a clearly explained question and example.
+- The already-confirmed movement facts remain: autonomous Token movement, cardinal directions only, one Cell per movement event, no Player pursuit, and initial cadence one Cell every 2 seconds for the current 5×5 prototype. Q31 clarification does not change those facts.
+
+### 17.4 Q5 and World boundary distinction retained
+
+- Q5 remains the previously recovered answer for a Token whose selected destination lies outside the bounded World: that Token leaves/disappears and a Scenario-supplied replacement is scheduled according to the applicable Scenario/Encounter rule.
+- The Player is not allowed to move outside the World; a Player move beyond the edge is rejected and the Player stays at the boundary.
+- Q29=B does not alter Q5. Token-to-Player-cell movement is blocked; Token-to-outside-World remains the separate Q5 outcome unless the user later revises Q5 explicitly.
+
+### 17.5 Change audit — 2026-12-02 correction
+
+**Instruction source:** User corrected Q29 from C to B; retained Q30=C with detailed clarification of fixed-sentence replacement and future context/intent direction; challenged the unclear meaning of “weight” used to interpret Q31=B.
+
+**Files modified:**
+- `docs/world-token-gameplay-invariants.md` — modified. Previous current rule incorrectly said Token despawns when its movement selects the Player's Cell and requested a replacement. New rule blocks that movement event, leaves Token in its previous Cell, preserves its Lifetime, and triggers no collection/replacement. The document now distinguishes current fixed-sentence replacement from future context-based Scenario/Player-intent Token generation; marks Q31's weighted-direction interpretation as withdrawn pending clarification; and clarifies Player boundary behavior separately from Token World exit.
+- `docs/streamlit-gameplay-test-lab-v2.md` — modified. Replaces Q29=C and weighted-direction assertions with the corrected B rule and Q31 clarification; adds the fixed-sentence current-stage source and future Scenario/context/intent direction.
+
+**Technical scope:** Documentation only. No runtime function, class, signature, data structure, WorldState transition, Token Motion update, Lifecycle clock, Spawn Interval, Token Lifetime, Streamlit fragment, UI, Scenario schema, or tests were changed. The documented Q29 transition is: calculate candidate Cell → if candidate equals Player Cell, reject this Token move and retain current Cell/state; do not emit despawn or replacement. Q30 documents Lifecycle/Encounter replacement selection as dependent on current game/Player status and current fixed-sentence material, while preserving future Scenario-context + Player-intent integration as unimplemented research/design work.
+
+**Architecture boundaries checked:** World Core remains authoritative for valid Cells and state transitions; Token Motion remains independent of Player steering; Token Lifecycle remains owner of Lifetime/expiry and pending replacement; current sentence data remains the source of Token material; future Scenario/context/intent logic is not falsely marked implemented. No changes to `app.py`, Sentence Engine, SentenceData, Scenario Schema v1, C1/S5, Dictionary Engine, dependencies, deployment settings, branch name, main file, or PR base.
+
+**Reason and expected effect:** Restore the user's intended Token-lifetime preservation rule and prevent an accidental loss/replacement when a Token merely attempts to enter the Player's Cell. Preserve the distinction between the current fixed-sentence prototype and the future context-based, intent-aware Scenario system.
+
+**Regression risks and mitigation:** Risks include stale Q29=C text causing a future developer to despawn the Token; treating current fixed sentences as a generated Scenario; losing Player intent from future Token selection; and prematurely implementing weighted direction probabilities. Mitigation: mark Section 17 as the current source of truth, update Test Lab summary and PR body, and explicitly prohibit weighted-direction implementation until Q31 is clarified.
+
+**Validation:** Re-fetch both updated documents and PR #30 after the edits; verify Q29=B, Q30=C, the current fixed-sentence/future intent-context distinction, Q31's withdrawn interpretation, and absence of stale current-rule claims. No Python tests are run because this is documentation-only. Runtime behavior remains unchanged.
+
+**Remaining design work:** Clarify Q31 using a plain-language example; inspect current fixed-sentence and lifecycle selection flow; define how remaining words/tokens are selected by age while considering current game/Player status; study the future Scenario-context + Player-intent integration; preserve Q5 World-exit behavior unless separately revised.
