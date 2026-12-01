@@ -419,3 +419,72 @@ Deletion records must explain why the item was removed, what behavior it previou
 **Validation:** Re-fetch both updated documents and PR #30 after the edits; verify Q29=B, Q30=C, the current fixed-sentence/future intent-context distinction, Q31's withdrawn interpretation, and absence of stale current-rule claims. No Python tests are run because this is documentation-only. Runtime behavior remains unchanged.
 
 **Remaining design work:** Clarify Q31 using a plain-language example; inspect current fixed-sentence and lifecycle selection flow; define how remaining words/tokens are selected by age while considering current game/Player status; study the future Scenario-context + Player-intent integration; preserve Q5 World-exit behavior unless separately revised.
+
+
+## 18. Q31 confirmed — unequal cardinal direction probabilities and movement design — 2026-12-02
+
+**Source:** User answered “B” after the assistant restated the choice in plain language: A = equal 25% probability for each direction; B = unequal probabilities between Up, Down, Left, and Right. The user explicitly asked that the design proceed on that basis with detailed documentation.
+
+### 18.1 Current binding decision
+
+- **Q31 = B: the four cardinal directions do not need equal selection probabilities.** Token direction selection uses an explicitly configured non-uniform probability distribution.
+- This means probability of selecting a direction at a movement event. It does not mean movement speed, movement distance, movement interval, or a tendency to chase the Player.
+- The existing movement constraints remain unchanged: autonomous, independent of Player position/input, cardinal-only, one Cell per movement event, initial 2-second cadence for the current 5×5 prototype, and Q2's Cell-authoritative/interpolated-presentation model.
+- The user's answer confirms unequal probabilities, but does not itself specify exact percentages, which direction is more likely, whether probabilities vary by Scenario/Difficulty, or whether they can change during an active Token's lifetime. Do not invent these values or dependencies.
+
+### 18.2 Design rule
+
+- Use a complete four-direction probability profile for every movement event.
+- Select one direction using injected randomness, then apply the candidate destination to the authoritative World.
+- Do not filter out-of-bounds or Player-occupied directions before random selection and renormalize the remaining probabilities. The configured probability profile must remain the actual selection distribution; Q5 and Q29 are applied as outcomes after direction selection.
+- Proposed configuration boundary: a separate immutable `TokenMotionConfig` / direction-probability profile, distinct from `EncounterConfig`'s Spawn Interval, Token Lifetime, spawn sides, and placement retry settings.
+- Proposed representation: integer basis points totaling 10,000 (100%). This is a technical design recommendation, not an approved numeric gameplay profile.
+- Reject invalid profiles explicitly; do not silently fall back to equal 25% probabilities.
+- Whether each direction must have a non-zero probability remains open; the design recommends positive values for all four until the user decides otherwise.
+- Scenario/Difficulty ownership is not assumed by this answer. A future adapter may connect Scenario/Difficulty to profiles only after a separate decision and schema review.
+
+### 18.3 Outcome ordering and preservation of prior rules
+
+1. Movement clock becomes due.
+2. Select exactly one direction from the complete configured probability profile.
+3. Calculate one-Cell candidate destination.
+4. Candidate outside World → Q5: remove/despawn this Token and hand a World-exit cause to Lifecycle/Scenario replacement handling. Do not bounce, wrap, reverse, or reroll.
+5. Candidate equals Player Cell → Q29=B: block this movement event; keep Token in its prior Cell; do not collect, despawn, or request replacement; Lifetime continues normally.
+6. Otherwise move the Token one Cell.
+7. Player entering the exact Token Cell remains the only walk-over collection path.
+
+Direction selection must not inspect Player position or use pathfinding. World Core may compare the selected candidate with Player Cell only to apply Q29 after direction selection.
+
+### 18.4 Architecture boundary
+
+- Proposed new component: `src/game/token_autonomous_motion.py`, owning probability profile validation, injected-RNG direction selection, and typed movement outcomes. This is a proposed new name; do not restore the rejected Manhattan pursuit implementation formerly associated with `token_motion.py`.
+- `src/game/world_core.py` remains authoritative for legal Cell transitions, Q29 blocked movement, Q5 World exit, and the live-Token/Player non-overlap invariant.
+- `src/game/token_lifecycle.py` remains responsible for Lifetime, Spawn Interval, Pending Spawn, expiry, and Scenario-supplied replacement. Q29 blocked movement is not a lifecycle removal cause.
+- `gameplay_test_app.py` remains the adapter for wall-clock accumulation and visual interpolation; movement clock stays separate from Spawn Interval and Token Lifetime.
+- Current fixed-sentence material remains the source of replacement word content. Future Scenario context + Player intent integration remains unimplemented research/design work.
+- No Scenario Schema, Sentence Engine, SentenceData, C1/S5, Dictionary Engine, or Player Data change is authorized by Q31.
+
+### 18.5 Implementation status
+
+This is a design/documentation decision only. The current runtime still has stationary Token behavior in `world_core.py`, no autonomous movement component, and no Token movement clock in the Streamlit adapter. Do not describe the runtime as moving until code and tests prove it.
+
+### 18.6 Change audit — 2026-12-02
+
+**Instruction source:** User confirmed Q31=B (unequal probabilities) and instructed that the design and detailed documentation proceed on that basis.
+
+**Files modified/added:**
+- Added `docs/token-autonomous-movement-design.md`: detailed design for probability representation, configuration ownership, selection/outcome ordering, Q5/Q29 interactions, module boundaries, timing/interpolation, injected randomness, test matrix, implementation sequence, and unresolved balance decisions.
+- Modified `docs/world-token-gameplay-invariants.md`: added this Section 18 as the current authoritative Q31 decision, superseding Section 17.3's former “withdrawn pending clarification” status and any older unresolved Q31 statements.
+- Modified `docs/streamlit-gameplay-test-lab-v2.md`: aligned the Test Lab binding rules and current implementation status with Q31=B and linked the detailed movement design.
+
+**Technical scope:** Documentation only. No Python module, class, function, signature, data structure, state transition, timer, RNG behavior, Streamlit fragment, UI control, Scenario data/schema, test, dependency, or deployment setting was changed.
+
+**Architecture boundaries checked:** World Core, autonomous movement, Lifecycle/Encounter, Streamlit adapter, and future Scenario/context + Player-intent responsibilities are separately documented. The rejected pursuit implementation is not restored. No changes to `app.py`, Sentence Engine, SentenceData, Scenario Schema, C1/S5, Dictionary Engine, Player Data, branch name, PR base, deployment target, or main file.
+
+**Reason and expected effect:** Turn the user's now-clear Q31=B choice into a precise implementation contract while preventing developers from guessing numeric probabilities or coupling movement to Player position, spawn timing, or Token Lifetime.
+
+**Regression risks and mitigation:** Risks include treating unequal probabilities as movement speed, silently applying hidden percentages, changing the distribution by filtering boundary/Player cells before selection, conflating Q5 despawn with Q29 block, merging movement and lifecycle clocks, or accidentally restoring pursuit. Mitigation: explicit profile validation, fixed selection/outcome order, distinct outcome contracts, deterministic RNG tests, and the new design document.
+
+**Validation:** Re-fetched the existing runtime files and confirmed that `world_core.py` still implements stationary Tokens and `token_lifecycle.py` has no autonomous movement loop. Documentation updates must be re-fetched and checked after commit. No Python tests are run because this cycle is documentation-only; no runtime behavior changed.
+
+**Remaining decisions/work:** Choose exact probability percentages; confirm whether zero-probability directions are allowed; decide whether the profile is fixed per Encounter or varies by Scenario/Difficulty; decide whether it can change while a Token is active; then implement the movement component, World transitions, independent movement clock, interpolation, and tests in staged commits.
