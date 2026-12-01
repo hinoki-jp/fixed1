@@ -488,3 +488,58 @@ This is a design/documentation decision only. The current runtime still has stat
 **Validation:** Re-fetched the existing runtime files and confirmed that `world_core.py` still implements stationary Tokens and `token_lifecycle.py` has no autonomous movement loop. Documentation updates must be re-fetched and checked after commit. No Python tests are run because this cycle is documentation-only; no runtime behavior changed.
 
 **Remaining decisions/work:** Choose exact probability percentages; confirm whether zero-probability directions are allowed; decide whether the profile is fixed per Encounter or varies by Scenario/Difficulty; decide whether it can change while a Token is active; then implement the movement component, World transitions, independent movement clock, interpolation, and tests in staged commits.
+
+
+## 19. Initial 5×5 Test Lab movement profile scope — 2026-12-02
+
+**Source:** User authorized a reasoned recommendation and asked for the boundaries to be made clear.
+
+### 19.1 Initial profile for the current Test Lab
+
+- Choose one preferred axis (vertical or horizontal) uniformly at Encounter initialization using the injected seeded RNG.
+- Keep that preferred axis fixed for the entire Encounter; do not change it while the Token is active.
+- The two directions on the preferred axis each have 30% probability.
+- The two directions on the perpendicular axis each have 20% probability.
+- Vertical-preferred profile: Up 30%, Down 30%, Left 20%, Right 20%.
+- Horizontal-preferred profile: Up 20%, Down 20%, Left 30%, Right 30%.
+- All four directions remain possible. Opposite directions have equal probabilities, so there is no persistent north/south/east/west drift.
+- The profile is separate from Spawn/Lifetime `EncounterConfig`.
+
+### 19.2 Scope and rationale
+
+This is the initial controlled experiment for the bounded 5×5 Test Lab only. It is not a production balance decision and must not be automatically reused for larger Worlds or future 2D/3D movement.
+
+The 60% / 40% axis split makes Q31=B observable while remaining moderate. Choosing the preferred axis once per Encounter avoids always favoring the same global axis across repeated test runs. Equal probabilities for opposite directions avoid a constant one-way compass drift.
+
+This profile is not claimed to mathematically minimize Q5 exits. Q5 remains authoritative: select a direction from the full distribution first; if the candidate is outside World, despawn that Token and pass the World-exit cause to Lifecycle/Scenario. Never filter or renormalize directions to avoid the boundary.
+
+### 19.3 Required Test Lab evidence
+
+Record per Encounter:
+- preferred axis and deterministic seed (where available);
+- selected direction counts;
+- successful in-bounds moves;
+- Q29 blocked moves;
+- Q5 exits, including direction and prior Token Cell;
+- Player walk-over collections;
+- Token active duration and number of movement events before removal/collection/expiry.
+
+Use this evidence to assess early exits and collection difficulty before changing the profile. Do not expose hidden intent/evaluation evidence in player-facing exports.
+
+### 19.4 Explicit boundaries
+
+- Fixed profile for one Encounter; no mid-Encounter changes.
+- No Scenario/Difficulty ownership or automatic profile switching in this first implementation.
+- No Player-position-aware weighting, pursuit, pathfinding, boundary avoidance, filtering, or probability renormalization.
+- No user-facing sliders or arbitrary profile editor in the first Test Lab implementation.
+- No changes to Scenario Schema, Sentence Engine, SentenceData, C1/S5, Dictionary Engine, Player Data, or future Player Intent integration.
+- The profile and its selection must be deterministic under the same seed and initial state.
+
+### 19.5 Change audit — 2026-12-02
+
+- Modified `docs/token-autonomous-movement-design.md`: defined the first 5×5 profile as 30/30/20/20 on a preferred axis selected once per Encounter, with the perpendicular axis at 20/20; documented evidence collection and non-goals.
+- Modified `docs/world-token-gameplay-invariants.md`: added this Section 19 as the bounded initial profile rule, retaining Section 18 as the Q31 decision and the source of the general weighted-direction contract.
+- The Test Lab summary is aligned in `docs/streamlit-gameplay-test-lab-v2.md`.
+- Documentation only. No runtime code, tests, UI, Scenario Schema, dependencies, or deployment configuration changed.
+- No Python tests run.
+- Remaining: implement the immutable profile, Encounter-seeded axis selection, movement outcomes, and telemetry in staged commits; evaluate observed Q5 exit and collection rates before any balance revision.
