@@ -50,9 +50,10 @@ X X X
 - Token Lifetime may expire/remove it; expiration is separate from movement.
 
 ### Token — remaining technical detail to confirm
-- The behavior when a random move would enter the Player's exact Cell is not yet specified. This is distinct from the already-decided World-exit rule. The World model currently rejects a live Token on the Player Cell, so the motion engine must not silently violate that invariant.
-- The random choice is known to be among four cardinal directions; whether the distribution is uniform or weighted has not been explicitly recovered. Do not introduce weighting without approval.
-- Q5 establishes that a Token leaving the World disappears and is replaced according to the Scenario. The precise scheduling point for that replacement must follow the existing Encounter/Scenario contract; do not assume immediate respawn unless that contract says so.
+- **Q29 = C (confirmed 2026-12-02):** if an autonomous Token movement event selects the Player's exact current Cell as its destination, that Token disappears/despawns and a replacement is requested from the active Scenario. This is not a Player collection event: the Player did not move onto the Token Cell. Do not award the Token to Inventory or treat the overlap as successful walk-over collection.
+- **Q30 = C (confirmed 2026-12-02):** the active Scenario/Encounter decides when the replacement is supplied. Do not hard-code immediate replacement or force replacement to wait for the ordinary Spawn Interval unless the applicable Scenario/Encounter rule says so. The lifecycle must represent the replacement request without inventing its schedule.
+- **Q31 = B (confirmed 2026-12-02):** direction probabilities are weighted according to Scenario/Difficulty rather than universally equal. The user described A (uniform/equal probability) as the current-level baseline and authorized moving to B as the intended model. Treat A as the superseded baseline, not a simultaneous rule. Exact numeric weights, normalization, and fallback behavior are not yet specified; they must be explicit Scenario/Difficulty configuration rather than hidden constants.
+- Q5 establishes that a Token leaving the World disappears and is replaced according to the Scenario. Q30 now confirms that the Scenario/Encounter owns the replacement timing; it does not define one global fixed timing.
 - Do not infer that it moves toward the Player from the old token_motion.py; that module was an assistant-authored implementation and is not evidence of user approval.
 
 ### Player
@@ -154,7 +155,7 @@ Every future change touching World, Player, Token, Encounter, spawning, or gamep
 4. Continuous visual interpolation does not alter the authoritative Cell or collection rules.
 5. A move that exits the World removes the moving Token and emits a deterministic despawn/exit result; it does not bounce, wrap, or reroll to preserve that Token.
 6. The exit/despawn result is handed to Encounter/Scenario replacement handling; replacement content is Scenario-supplied.
-7. The unresolved Player-cell interaction is tested only after Q29 is decided; do not silently allow overlapping live state.
+7. If Token Motion selects the Player's exact Cell, the Token despawns, a Scenario replacement request is emitted, and the Player receives no collection credit or Inventory item. Test this separately from Player walk-over collection.
 8. All eight neighboring Cells are rejected as spawn candidates.
 9. The Player Cell is rejected as a spawn candidate.
 10. Moving adjacent to an existing Token does not collect it.
@@ -263,11 +264,11 @@ Deletion records must explain why the item was removed, what behavior it previou
 - Streamlit adapter owns elapsed wall-clock accumulation and presentation interpolation. It translates the 2.0-second default into movement events without changing the engine's deterministic logical contract.
 - Do not call `advance_spawn_runtime()` as a substitute for Token movement. Do not move Tokens inside `move_player()` or make Token motion depend on Player input.
 
-### 14.5 Outstanding decisions (do not silently implement)
-- Q29: behavior if the Token's randomly selected destination is the Player's exact Cell. Current `WorldState` rejects a live Token on the Player Cell; the intended gameplay outcome must be explicitly selected.
-- Replacement timing after Q5 World-exit despawn: immediate Scenario replacement vs Encounter Spawn Interval/Scenario event. Preserve the existing lifecycle contract until clarified.
-- Random direction distribution: equal probability vs weighted probability. Do not introduce weights without approval.
-- Do not ask Q28 again. Q5 is the source of truth for World-exit behavior.
+### 14.5 Decisions now confirmed; implementation details still bounded
+- Q29 = C: when a Token's randomly selected destination is the Player's exact Cell, despawn that Token and request a Scenario-supplied replacement. This is not collection because the Player did not enter the Token's Cell. The current WorldState invariant that disallows a live Token on the Player Cell can remain intact: the motion transition must remove the Token rather than commit an overlapping live state.
+- Q30 = C: replacement timing is controlled by Scenario/Encounter. Do not assume immediate replacement or a fixed Spawn Interval delay globally. The Scenario/Encounter contract must provide the scheduling decision.
+- Q31 = B: direction selection uses Scenario/Difficulty-weighted probabilities. A (uniform 25% per direction) describes the previous/current baseline and is superseded as the chosen design direction. Exact weights, normalization, and fallback rules remain configuration details to be designed; do not invent numerical weights or bury them in code constants.
+- Q5 remains the source of truth for World-exit behavior. Q28 was a duplicate and must not be asked again.
 
 ## 15. Retrospective recovery and provenance — 2026-12-02
 
@@ -292,3 +293,70 @@ Deletion records must explain why the item was removed, what behavior it previou
 - Documentation was re-fetched from the target branch after update and checked for the recovered Q5 rule, Q28 withdrawal, technical movement contract, and change-audit entry.
 - No Python tests were run in this documentation-only recovery cycle.
 - Runtime code, tests, dependencies, workflow, `app.py`, deployment configuration, branch name, and PR base were not changed.
+
+## 16. Confirmed decisions Q29–Q31 — 2026-12-02
+
+**Source:** Direct user answers in the project conversation on 2026-12-02. These answers resolve the three open questions listed in the previous revision. They are design decisions for the prototype's ongoing test and review; they do not by themselves authorize an unreviewed runtime implementation or claim that the behavior is already present.
+
+### 16.1 Q29 = C — Token enters the Player's Cell
+
+- If a Token's autonomous one-Cell movement selects the Player's exact current Cell, the Token disappears/despawns.
+- The event requests a replacement Token supplied by the active Scenario.
+- This is explicitly **not** a Player collection event. The Player did not move onto the Token's Cell, so no Inventory item is added and no acquisition-order entry is recorded.
+- This outcome preserves the existing World invariant that a live Token cannot occupy the Player's Cell: the transition removes the Token instead of committing an overlapping live state.
+- Keep this distinct from Player walk-over collection: Player enters Token Cell → collect; Token enters Player Cell → Token despawns and Scenario replacement is requested.
+- The replacement timing is not specified by Q29; use Q30.
+
+### 16.2 Q30 = C — Scenario/Encounter owns replacement timing
+
+- For both a Token leaving the World (Q5) and a Token entering the Player's Cell (Q29), the active Scenario/Encounter decides when a replacement is supplied.
+- Do not impose one universal timing rule such as immediate respawn or always waiting for the ordinary Spawn Interval.
+- The lifecycle should receive/record a replacement request or explicit despawn outcome and defer scheduling to the Scenario/Encounter rule.
+- The Scenario/Encounter must supply the replacement content. World Core and Token Motion must not generate vocabulary.
+- The exact Scenario data shape/API for expressing replacement timing remains to be designed and reviewed before implementation.
+
+### 16.3 Q31 = B — Scenario/Difficulty-weighted direction probability
+
+- Direction choice remains limited to Up, Down, Left, and Right, one logical Cell per movement event.
+- Probability is weighted according to the active Scenario/Difficulty; it is not required to be uniformly 25% per direction.
+- The user identified A (uniform probability) as the baseline at the current level and selected B as the intended model, authorizing the design direction to move to B. A is therefore recorded as the superseded baseline, not a second concurrent requirement.
+- This decision does not provide numeric weights, a weight schema, normalization rules, zero-weight handling, or fallback behavior. Those details must be explicit and reviewable Scenario/Difficulty configuration; do not invent values or embed unexplained constants.
+- Injected randomness remains required so tests can deterministically verify the selected weighted distribution and edge cases.
+
+### 16.4 Relationship to established rules
+
+- Q29 does not change the Player-driven exact-Cell collection rule or the eight-cell spawn exclusion rule.
+- Q29 does not make Token a wall, obstacle, enemy, or collision blocker.
+- Q30 refines Q5: Q5 defines what happens to the departing Token and that Scenario supplies its replacement; Q30 assigns replacement scheduling to Scenario/Encounter.
+- Q31 refines the previously unresolved direction distribution. It does not change cardinal-only movement, one-Cell movement events, non-pursuit autonomy, or the 2.0-second initial movement cadence.
+- Q2 continues to govern presentation vs simulation: interpolation may be visual, while authoritative state transitions remain Cell-based.
+- The current prototype's one-active-Token / one-pending-spawn limits remain the current test fixture unless a separate approved decision changes them.
+
+### 16.5 Test requirements added by these decisions
+
+1. Token destination equals Player Cell → Token is removed; no Inventory addition, no acquisition-order addition, and a Scenario replacement request/outcome is produced.
+2. Player enters Token Cell → normal collection still occurs; do not conflate it with Q29.
+3. Both Q5 World exit and Q29 Player-cell entry route through Scenario/Encounter replacement scheduling, without hard-coded global timing.
+4. Scenario/Difficulty weights are used for direction selection; deterministic injected RNG supports reproducible tests.
+5. Invalid/missing weights, all-zero weights, and unsupported direction keys are validated explicitly; the chosen fallback/error policy must be specified before implementation.
+6. The selected direction still produces at most one cardinal Cell transition; no diagonal movement, pursuit, or Player-targeted pathfinding is introduced.
+
+### 16.6 Change audit — 2026-12-02
+
+**Instruction source:** Direct user answers Q29=C, Q30=C, Q31=B, with clarification that A describes the current-level baseline and B is the intended direction to adopt.
+
+**Files modified:**
+- `docs/world-token-gameplay-invariants.md` — modified. Before: Q29 collision outcome, replacement scheduling, and direction distribution were listed as unresolved. After: records Token despawn on Player-cell destination, Scenario/Encounter-controlled replacement timing, and Scenario/Difficulty-weighted direction selection; updates test requirements and marks A as the superseded uniform baseline.
+- `docs/streamlit-gameplay-test-lab-v2.md` — modified. Before: the same three decisions were unresolved or described as unspecified. After: records the confirmed decisions and their current prototype/implementation boundaries.
+
+**Technical scope:** Documentation only. No Python function, class, method signature, runtime data structure, state transition implementation, timer, Streamlit fragment, UI control, or Scenario schema was changed. The document specifies the future transition contract: Token Motion emits a typed despawn outcome for either World exit or Player-cell destination; Token Lifecycle/Encounter delegates replacement scheduling to Scenario/Encounter; direction selection consumes Scenario/Difficulty weights through injected RNG.
+
+**Architecture boundaries checked:** World Core remains responsible for valid Cell state and Token removal; Token Motion remains independent of Player steering and lifecycle timers; Token Lifecycle/Encounter remains responsible for expiry, pending spawn, and replacement coordination; Scenario supplies replacement content and timing policy; Streamlit remains an adapter. No changes to `app.py`, Sentence Engine, SentenceData, Scenario Schema v1, C1/S5, Dictionary Engine, dependencies, deployment settings, branch name, or PR base.
+
+**Reason and expected effect:** Prevent three previously open decisions from being guessed differently by future implementers/reviewers. Make the rule distinction between Player collecting a Token and Token entering the Player's Cell explicit. Make Scenario/Difficulty control direction tendencies without inventing numeric balance values.
+
+**Regression risks and mitigation:** Risks include accidentally awarding a Token on Q29, creating a live Token/Player overlap, hard-coding replacement timing, or implementing weighted movement with hidden/unvalidated constants. Mitigation: explicit transition/test requirements above; keep the current World invariant; require Scenario configuration validation and deterministic RNG tests before runtime work.
+
+**Validation:** Re-fetched both updated documents from `streamlit-gameplay-realtime-v3` and inspected the changed sections. No Python tests were run because this work cycle changes documentation only. Runtime autonomous movement, Q29 despawn handling, Scenario replacement scheduling, and weighted direction selection remain unimplemented until the design is reviewed and the runtime work is explicitly undertaken.
+
+**Remaining design work:** Define the Scenario/Encounter replacement timing schema/API; define direction weight representation, validation and fallback behavior; inspect current WorldState and lifecycle APIs before implementation; determine how the current single-active-Token/pending-spawn lifecycle represents both kinds of despawn request without losing or duplicating a pending Scenario replacement.
