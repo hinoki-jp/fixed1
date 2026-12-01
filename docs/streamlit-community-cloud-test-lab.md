@@ -74,3 +74,8 @@ If the requirement is to retain play history across browser visits, app restarts
 - a migration and deletion strategy.
 
 Until those decisions are made, the safe first-test workflow is JSON export followed by uploading the file here.
+
+
+## What this build lets you test
+
+This is the C2.6-B1 **sentence-construction** Test Lab for Challenge and Guided. It is not yet the 2D 5×5 character-and-moving-word-token gameplay described in the separate Gameplay design / World Core branches. Character movement, token spawning, and the integrated 2D encounter loop are not part of this Streamlit app yet.
