@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - phase-c2-6-b1-local-streamlit-test-lab
+      - streamlit-cloud-test-lab
   pull_request:
     branches:
       - phase-c2-6-special-validation-session

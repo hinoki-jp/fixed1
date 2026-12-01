@@ -1,4 +1,4 @@
-"""Local-only Streamlit construction Test Lab for C2.6-B1."""
+"""Streamlit construction Test Lab for C2.6-B1."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -212,7 +212,7 @@ def _render_hints(st, scenario: GameScenario, test_run: dict[str, Any], play: Ga
 def main() -> None:
     import streamlit as st
 
-    st.set_page_config(page_title="ことばの使い方ラボ | C2.6 Local Test Lab", page_icon="🇯🇵", layout="wide")
+    st.set_page_config(page_title="ことばの使い方ラボ | C2.6 Test Lab", page_icon="🇯🇵", layout="wide")
     st.markdown("""
     <style>
     div[data-testid="stHorizontalBlock"] { gap: 0.55rem !important; }
@@ -232,7 +232,7 @@ def main() -> None:
     </style>
     """, unsafe_allow_html=True)
     st.title("ことばの使い方ラボ")
-    st.caption("C2.6-B1 · Local Construction Test Lab · พื้นที่ทดสอบในเครื่อง")
+    st.caption("C2.6-B1 · Construction Test Lab · บันทึกและส่งออกผลการเล่นได้")
 
     if "c26_b1_test_runs" not in st.session_state:
         st.session_state.c26_b1_test_runs = []
