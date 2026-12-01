@@ -41,6 +41,7 @@ X X X
 - At each movement event, choose a direction randomly from Up, Down, Left, Right. Movement is independent of Player position, Player direction, and Player input.
 - The Token moves one grid Cell per movement event. No diagonal movement.
 - **Initial default cadence: one Cell every 2 seconds** (0.5 Cell/second). This is half the previous prototype's one-Cell-per-second movement rate. It is a starting default for the current 5×5 board, not a final balance value for larger worlds.
+- **World-boundary behavior is already decided by Q5 (2026-11-30):** when a Token leaves/falls out of the World, that Token disappears; a replacement Token is supplied according to the active Scenario. Do not bounce, wrap, reverse, or reroll the direction to keep the same Token alive. Replacement timing/selection must follow Scenario/Encounter rules and must not be invented from this answer alone.
 - Player movement and Token movement are separate systems: Player input changes the Player Cell; the Token's own timed/random update changes the Token Cell. Their state updates must not be coupled by pursuit, attraction, or pathfinding.
 - The current prototype is a bounded, discrete 5×5 grid: both entities occupy Cells. This is distinct from a future 2D/3D open space where entities may move freely through continuous or larger spatial coordinates. Do not merge these models or treat the current Cell movement as evidence that the future world is grid-bound.
 - Does not block Player movement.
@@ -49,11 +50,10 @@ X X X
 - Token Lifetime may expire/remove it; expiration is separate from movement.
 
 ### Token — remaining technical detail to confirm
-- Boundary behavior when a random direction would leave the 5×5 World is not yet specified. Do not silently choose bounce, wrap-around, stay-in-place, or retry behavior.
-- Whether the random choice is uniform across the four directions or weighted is not separately specified; do not add weighting until confirmed.
+- The behavior when a random move would enter the Player's exact Cell is not yet specified. This is distinct from the already-decided World-exit rule. The World model currently rejects a live Token on the Player Cell, so the motion engine must not silently violate that invariant.
+- The random choice is known to be among four cardinal directions; whether the distribution is uniform or weighted has not been explicitly recovered. Do not introduce weighting without approval.
+- Q5 establishes that a Token leaving the World disappears and is replaced according to the Scenario. The precise scheduling point for that replacement must follow the existing Encounter/Scenario contract; do not assume immediate respawn unless that contract says so.
 - Do not infer that it moves toward the Player from the old token_motion.py; that module was an assistant-authored implementation and is not evidence of user approval.
-
-### Player
 
 ### Player
 - Four cardinal directions only.
@@ -117,10 +117,10 @@ These are retained as short answer records, but the full wording of every origin
 | Question | Retained user choice | Safe interpretation boundary |
 |---|---|---|
 | Q1 | A: all four directions; begin testing with B | Retain the selected direction coverage and initial test scope. Both Player and Token use four cardinal directions only; no diagonals. |
-| Q2 | C: hybrid of continuous animation and Cell-based calculation/collection | The original question wording is unavailable. Retain the hybrid presentation/calculation distinction; it does not authorize Token pursuit of the Player. Exact autonomous route and cadence still require the original detailed answer. |
+| Q2 | C: hybrid of continuous animation and Cell-based calculation/collection | Render movement continuously/interpolated for presentation while authoritative position, collision, collection, and World validity remain Cell-based. This is a presentation-vs-simulation separation, not free movement in the current 5×5 World. |
 | Q3 | B + C: small group of 2–3, adjustable by difficulty; start with A | Preserve as a staged/tunable design decision; do not hard-code a permanent token count beyond the prototype's explicit one-active-Token lifecycle constraint. |
 | Q4 | Start with A, then consider B/C later | Staged implementation; no later stage is automatically authorized. |
-| Q5 | C: replacement Token according to Scenario | Replacement word selection must be Scenario-supplied; lifecycle must not invent vocabulary. |
+| Q5 | **C — “หายไป แต่มี Token ทดแทนตาม Scenario”** (direct user answer, 2026-11-30 18:01:48 +07). Original question: what happens when a Token leaves/falls out of the World; options included disappearance, return in a later Wave, or disappearance plus Scenario replacement. | The Token instance that leaves the World is removed/despawned. A new Token's content/source comes from the active Scenario. Do not keep the same Token by bouncing/wrapping/rerolling. Exact replacement timing remains governed by Encounter/Scenario rules. |
 | Q6 | C: use both Encounter Timer and Token Risk | Timers/risk may govern lifecycle; they do not authorize Token pursuit or movement. |
 | Q7 | C: optional on/off; Challenge uses acquisition order and progressive construction without backward editing; Guided allows limited rearrangement through Inventory and can be enabled/disabled | This is a later construction/workflow rule, not a World movement rule. |
 | Q8 | Not recovered | Do not guess. |
@@ -148,19 +148,23 @@ These were implementation errors, not approved changes to the game design. The T
 
 Every future change touching World, Player, Token, Encounter, spawning, or gameplay UI must run tests proving:
 
-1. Token Cell is unchanged by elapsed-time updates.
-2. No Token pursuit/pathfinding function is called by the gameplay app.
-3. All eight neighboring Cells are rejected as spawn candidates.
-4. The Player Cell is rejected as a spawn candidate.
-5. A Token at a safe distance can remain stationary while the Player approaches.
-6. Moving adjacent to an existing Token does not collect it.
-7. Moving onto the exact Token Cell collects it.
-8. Token does not block Player movement.
-9. Player movement is cardinal only and respects World boundaries.
-10. No safe candidate leaves exactly one Pending Spawn; it does not force an unsafe spawn.
-11. At most one active Token and one Pending Spawn are maintained.
-12. Expiration/replacement behavior remains deterministic and does not move Tokens.
-13. Q27 safety is not reported as implemented beyond the actual obstacle/connectivity model and tests available.
+1. Token movement is autonomous and independent of Player position/input; no pursuit/pathfinding dependency exists.
+2. Each logical movement event selects one cardinal direction and changes the Token by at most one Cell.
+3. The default logical movement interval is 2.0 seconds per Cell; no faster logical movement is allowed at the default.
+4. Continuous visual interpolation does not alter the authoritative Cell or collection rules.
+5. A move that exits the World removes the moving Token and emits a deterministic despawn/exit result; it does not bounce, wrap, or reroll to preserve that Token.
+6. The exit/despawn result is handed to Encounter/Scenario replacement handling; replacement content is Scenario-supplied.
+7. The unresolved Player-cell interaction is tested only after Q29 is decided; do not silently allow overlapping live state.
+8. All eight neighboring Cells are rejected as spawn candidates.
+9. The Player Cell is rejected as a spawn candidate.
+10. Moving adjacent to an existing Token does not collect it.
+11. Moving onto the exact Token Cell collects it.
+12. Token does not block Player movement.
+13. Player movement is cardinal only and respects World boundaries.
+14. No safe candidate leaves exactly one Pending Spawn; it does not force an unsafe spawn.
+15. At most one active Token and one Pending Spawn are maintained in the current prototype.
+16. Expiration, World-exit despawn, and Scenario replacement remain distinct lifecycle causes and do not corrupt each other's state.
+17. Q27 safety is not reported as implemented beyond the actual obstacle/connectivity model and tests available.
 
 ## 10. Mandatory pre-change checklist for every future instruction
 
@@ -205,8 +209,8 @@ The Streamlit Test Lab remains a World/Token gameplay test surface, not the comp
 6. **Unchanged collection rule:** Player must still enter the exact Cell occupied by the Token. Proximity does not collect; Token never moves toward the Player to deliver itself.
 
 ### Superseded / refined text
-- The earlier statement that the exact autonomous direction-selection rule and cadence were unrecovered is now superseded by the decisions above.
-- The boundary behavior remains unresolved. No wrap, bounce, reversal, or blocked-step behavior is approved yet.
+- The earlier statement that the exact autonomous direction-selection rule and cadence were unrecovered is superseded by the user's 2026-12-01 instruction.
+- The earlier statement that World-boundary behavior was unresolved is superseded by the recovered Q5 answer from 2026-11-30: the Token disappears when it leaves the World and is replaced according to Scenario.
 - The earlier pursuit/pathfinding implementation remains explicitly rejected.
 
 ### Implementation impact
@@ -231,3 +235,60 @@ Every future implementation or documentation operation (add, delete, or modify) 
 10. Remaining questions, assumptions, and work not yet implemented.
 
 Deletion records must explain why the item was removed, what behavior it previously supplied, and how references/imports/tests/dependencies were checked. A documentation-only change must never be described as a runtime implementation. After each change, inspect the resulting diff or re-fetch the exact files to verify the recorded result. Preserve the existing Test Lab branch and PR workflow.
+## 14. Technical movement contract — recovered and consolidated 2026-12-02
+
+### 14.1 Terms and ownership
+- In the historical Q&A, the user's Thai word **“คำ” means a Word Token** in the World. It does not mean a linguistic token/chunk from Sentence Engine or GiNZA.
+- `Player` and `WordToken` are separate moving entities with separate update causes. Player position changes only from Player input. Token position changes only from its autonomous movement scheduler.
+- Board coordinates are authoritative discrete `Cell` values. The current Test Lab is a bounded 5×5 grid. Future unrestricted 2D/3D spatial movement is a separate World model and must not inherit the current Cell constraint.
+
+### 14.2 Logical movement and presentation
+- At each Token movement event, obtain one direction from the four cardinal directions and calculate a one-Cell destination.
+- The initial default movement interval is 2.0 seconds per one-Cell movement event (0.5 Cell/second). It is a 5×5 prototype default, not a universal speed for future Worlds.
+- Q2=C retains a hybrid model: presentation may interpolate the Token sprite continuously between source and destination Cells, while simulation remains Cell-based. The authoritative logical Cell changes only through a valid movement event; collision, collection, boundary checks, and inventory updates use logical Cells, never interpolated pixel coordinates.
+- Token motion scheduling must be independent of Spawn Interval and Token Lifetime scheduling. These are three separate clocks/causes: movement cadence, spawn cadence, and lifetime/expiry.
+- Randomness must be injectable for deterministic unit tests. The movement function must not receive Player coordinates as a steering target or call pathfinding toward Player.
+
+### 14.3 World-exit transition (Q5)
+- If the selected one-Cell destination lies outside `GridSize`, the active Token exits the World and is removed from `WorldState.active_tokens`.
+- The same Token identity must not be wrapped to the opposite edge, bounced, reversed, or retained by re-rolling another direction.
+- The removal must produce an explicit movement outcome (for example, an exit/despawn identifier) so the Encounter/Scenario layer can request the replacement Token supplied by the Scenario.
+- Replacement lexical text must be supplied by Scenario/Encounter input; World Core and Token Motion must not generate vocabulary.
+- Q5 does not by itself specify whether replacement appears immediately, at the next Spawn Interval, or at a Scenario-defined event. That timing must use the existing lifecycle/Scenario rule and remains a separate clarification.
+
+### 14.4 State and API separation required for implementation
+- World Core owns immutable World state, valid Cell coordinates, Player walk-over collection, and adding/removing Token instances. It must not own timers or random scheduling.
+- Token Motion owns direction selection, one-Cell destination calculation, World-boundary exit detection, and a typed movement result. It must not own Spawn Interval, Token Lifetime, Scenario word selection, or Player pursuit.
+- Token Lifecycle owns Spawn Interval, Token Lifetime, Pending Spawn, expiry, and requesting Scenario-provided replacement content. It consumes Token Motion's explicit exit outcome without conflating World exit with lifetime expiry.
+- Streamlit adapter owns elapsed wall-clock accumulation and presentation interpolation. It translates the 2.0-second default into movement events without changing the engine's deterministic logical contract.
+- Do not call `advance_spawn_runtime()` as a substitute for Token movement. Do not move Tokens inside `move_player()` or make Token motion depend on Player input.
+
+### 14.5 Outstanding decisions (do not silently implement)
+- Q29: behavior if the Token's randomly selected destination is the Player's exact Cell. Current `WorldState` rejects a live Token on the Player Cell; the intended gameplay outcome must be explicitly selected.
+- Replacement timing after Q5 World-exit despawn: immediate Scenario replacement vs Encounter Spawn Interval/Scenario event. Preserve the existing lifecycle contract until clarified.
+- Random direction distribution: equal probability vs weighted probability. Do not introduce weights without approval.
+- Do not ask Q28 again. Q5 is the source of truth for World-exit behavior.
+
+## 15. Retrospective recovery and provenance — 2026-12-02
+
+### Direct user evidence recovered
+- 2026-11-30 18:01:48 +07, Q5: **“C. หายไป แต่มี Token ทดแทนตาม Scenario”**. The original question concerned a Token leaving/falling out of the World. This resolves the edge-exit behavior; Q28 is withdrawn as a duplicate question.
+- 2026-11-30 18:01:48 +07, Q6: **“C. ใช้ทั้งสองอย่าง”** — Encounter Timer and Token Risk are both used. This does not itself define exact numeric timing values.
+- 2026-12-01 14:35:45 +07: user confirmed four-direction movement for Player and Token, no diagonals, and clarified that “คำ” means Token.
+- 2026-12-01 16:45:03 +07: Token moves autonomously by random Up/Down/Left/Right selection on the 5×5 board; default cadence is half the prior speed; future unrestricted 2D/3D movement is a separate model.
+
+### Historical-source reconciliation performed
+- Searched retrievable prior-conversation context for Q28, Q18–Q27, Token boundary behavior, and Thai phrases related to Token disappearance/exit/replacement.
+- Inspected GitHub PRs #23–#30, their changed-file lists, PR #24's `docs/gameplay-vertical-slice-2d-design.md`, PR #23's `docs/communication-driven-gameplay-principles.md`, and PR #30's current branch documents/code.
+- PR #24's detailed design identifies unresolved design topics including Token entry paths, Cell-vs-continuous movement, Token count/Wave interval, Timer/Resource/Penalty, and Inventory/Workspace layout. Q2 and Q5 now resolve two of those points at the historical decision level.
+- GitHub PR conversation comments #23–#30 contained no additional user comments; the prior Q5 answer was recovered from conversation history, not inferred from GitHub code.
+- Where the original full question wording was not available, this record preserves the recovered direct answer and marks interpretation boundaries instead of inventing detail.
+
+### Files changed in this recovery cycle
+- `docs/world-token-gameplay-invariants.md` — modified: corrected boundary rule/provenance, replaced stationary-token test expectations with autonomous-motion requirements, added technical movement contract, and recorded source recovery.
+- `docs/streamlit-gameplay-test-lab-v2.md` — modified: add Q5 exit behavior and distinguish movement/despawn/replacement; record that runtime motion remains unimplemented until Q29 collision and timing details are resolved.
+
+### Validation
+- Documentation was re-fetched from the target branch after update and checked for the recovered Q5 rule, Q28 withdrawal, technical movement contract, and change-audit entry.
+- No Python tests were run in this documentation-only recovery cycle.
+- Runtime code, tests, dependencies, workflow, `app.py`, deployment configuration, branch name, and PR base were not changed.
