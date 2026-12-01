@@ -1,0 +1,42 @@
+name: Gameplay World Core Tests
+
+on:
+  push:
+    branches:
+      - gameplay-world-core-prototype
+  pull_request:
+    branches:
+      - gameplay-vertical-slice-2d-design
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gameplay-world-core-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  world-core-tests:
+    name: World Core Unit Tests (Python 3.14.6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.6"
+
+      - name: Record source revision
+        run: |
+          echo "Commit: $(git rev-parse HEAD)"
+          echo "Ref: ${GITHUB_REF}"
+          python --version
+
+      - name: Run focused World core tests
+        run: python -m unittest discover -s tests/gameplay -p "test_*.py" -v
