@@ -77,3 +77,27 @@ Placement retry limits and internal tick terminology are hidden from the player-
 ## Mandatory change-audit rule — added 2026-12-01
 
 Every code, test, documentation, configuration, data, or workflow addition/deletion/modification must be recorded during the same work cycle. The record must include exact file paths, operation type, before/after behavior, technical implementation details (interfaces, functions, state/data flow, timing and validation where relevant), dependencies/boundaries, reason, regression risks, tests actually run and results, and unresolved items. Deletions must include dependency/reference checks. Re-fetch or inspect the resulting diff after each change. Documentation-only updates must not be reported as runtime implementation.
+## Recovered Token boundary rule and technical separation — 2026-12-02
+
+### Historical decision (Q5, 2026-11-30)
+- The user's direct answer was: **“C. หายไป แต่มี Token ทดแทนตาม Scenario”** when a Token leaves/falls out of the World.
+- Therefore, when autonomous movement selects a destination outside the bounded 5×5 World, the current Token disappears/despawns. It does not bounce, wrap, reverse, or reroll to remain active. A replacement Token is supplied according to the Scenario.
+- Q5 does not define exact replacement timing. Do not assume immediate respawn; use the Encounter/Scenario lifecycle contract.
+- Q28 was a duplicate question and is withdrawn. Do not ask it again.
+
+### Technical movement contract
+- Token direction is independently randomized among Up/Down/Left/Right; one logical movement event changes one Cell.
+- Initial default cadence: one Cell per 2.0 seconds (0.5 Cell/second), specific to the current 5×5 Test Lab.
+- Q2=C: render continuous/interpolated movement while keeping logical position, collision, collection, and World validity Cell-based.
+- Token movement, Spawn Interval, and Token Lifetime are separate update clocks. Do not merge their counters or make Token movement depend on Player input.
+- World Core owns valid Cells and Token removal; Token Motion owns direction/destination/boundary outcome; Lifecycle owns expiry, pending spawn, and Scenario-supplied replacement; Streamlit adapter owns wall-clock accumulation and visual interpolation.
+- The Token's destination being the Player's exact Cell remains unresolved and must not be guessed because `WorldState` currently disallows that overlap.
+
+### Current implementation status
+- This section records recovered design requirements only. It does not claim autonomous Token movement or World-exit replacement is implemented in the Test Lab.
+- The current v3 runtime still has no autonomous Token-motion engine; the previous pursuit implementation remains rejected.
+
+### Change audit — 2026-12-02
+- Modified `docs/streamlit-gameplay-test-lab-v2.md`: added exact Q5 source answer, clarified World-exit despawn/replacement semantics, recorded Q28 withdrawal, and separated movement/spawn/lifetime responsibilities.
+- No runtime code, tests, configuration, dependencies, workflows, `app.py`, branch, or PR base changed.
+- No tests run; documentation-only change.
