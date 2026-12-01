@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - gameplay-world-core-prototype
+      - gameplay-token-runtime
   pull_request:
     branches:
       - gameplay-vertical-slice-2d-design
+      - gameplay-world-core-prototype
   workflow_dispatch:
 
 permissions:
@@ -18,7 +20,7 @@ concurrency:
 
 jobs:
   world-core-tests:
-    name: World Core Unit Tests (Python 3.14.6)
+    name: World and Token Motion Tests (Python 3.14.6)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -38,5 +40,5 @@ jobs:
           echo "Ref: ${GITHUB_REF}"
           python --version
 
-      - name: Run focused World core tests
+      - name: Run focused gameplay tests
         run: python -m unittest discover -s tests/gameplay -p "test_*.py" -v
