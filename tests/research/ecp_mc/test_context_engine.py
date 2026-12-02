@@ -337,7 +337,7 @@ class ContextEngineTests(unittest.TestCase):
             state = register_context_item(
                 state, value,
                 event(
-                    f"e{index}", index, "speaker-a", "PROPOSE",
+                    f"e{index}", len(state.events), "speaker-a", "PROPOSE",
                     context_item_id=context_item_id, target_id=f"target-{index}",
                     recipient_id="speaker-b", source_turn_id=None,
                     evidence_refs=(f"source:item-{index}",),
