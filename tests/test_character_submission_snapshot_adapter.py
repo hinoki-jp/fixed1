@@ -16,7 +16,7 @@ from src.game.character_construction.scope_binding import (
 )
 from src.game.character_construction.snapshot_adapter import (
     CharacterSnapshotAssemblyError,
-    CharacterSnapshotAssemblyStatus if False else SnapshotAssemblyStatus,
+    SnapshotAssemblyStatus,
     CharacterSubmissionSnapshotAdapter,
 )
 from src.game.language_evaluation.c2_contracts import (
@@ -77,7 +77,7 @@ class CharacterSubmissionSnapshotAdapterTests(unittest.TestCase):
         self.assertIs(snapshot.tile_mode, TileMode.SEPARATE)
         self.assertEqual(snapshot.construction.state.value, "COMPLETE")
         self.assertEqual(snapshot.construction.structural_outcome.value, "VALID")
-        self.assertIs(snapshot.source_trust.value, "LIVE_SUBMISSION")
+        self.assertEqual(snapshot.source_trust.value, "LIVE_SUBMISSION")
 
     def test_snapshot_uses_constructed_surface_not_source_composition_text(self):
         changed = CharacterConstructionOutput(
