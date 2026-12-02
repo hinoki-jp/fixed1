@@ -3,7 +3,7 @@
 **Policy ID:** ECP-MC-SHORT-ARTICLE-LENGTH  
 **Version:** 1.0  
 **Owner decision date:** 2026-12-03  
-**Status:** OWNER-APPROVED POLICY VALUE — implementation and runtime enforcement not yet verified  
+**Status:** OWNER-APPROVED POLICY VALUE — runtime enforcement implemented and CI-verified on 2026-12-03  
 **Applies to:** ECP-MC-3E Short Article  
 **Normative unit:** Unicode extended grapheme clusters
 
@@ -40,7 +40,7 @@ A failure must report the measured length, maximum (400), counting unit and poli
 
 **System integration:** Editorial Brief declares this policy ID/version → Short Article Composer measures the assembled body using the defined grapheme-cluster unit → Acceptance Tests verify the 400/401 boundary. Any downstream internal Engine/Adapter receiving the Article must preserve the policy ID/version and measured-length metadata when those fields are part of the exchange contract.
 
-**Current status:** This document records the Project Owner's policy decision. No 3E runtime validator, Composer integration or automated boundary test has been implemented or executed yet. The examples above are expected outcomes, not test results.
+**Verified implementation status (2026-12-03):** `ShortArticleComposer` measures the assembled plain-text body with the pinned `segment_graphemes` adapter (Unicode EGC segmentation) and rejects values above 400 with `LENGTH_LIMIT_EXCEEDED`. The exception retains the unmodified ShortArticle candidate, measured count, maximum, counting unit and policy version. CI tests verified 400 EGC → PASS, 401 EGC → FAIL with the original 401-cluster body preserved, and a base character plus combining mark → one EGC. These tests passed as part of the 282-test ECP-MC Research Core run on commit `934faacfdc7d2b8d03f65735b11ec36bda938940`. The policy still does not establish factual, linguistic, human-review or publication approval.
 
 ## 5. Change control
 
