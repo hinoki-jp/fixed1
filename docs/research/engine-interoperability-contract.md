@@ -89,7 +89,19 @@ Mapping record ต้องระบุ:
 
 Local ID ของ Engine หนึ่งห้ามใช้แทน canonical_id ใน package ที่ส่งต่อไป Engine อื่น
 
-### 3.3 References และ Dependency Closure
+### 3.3 Scoped Instance Identity
+
+Canonical identity ใช้กับ Entity ที่ต้องอ้างอิงข้าม Engine/Package ส่วน Instance ID บางชนิดมีขอบเขตจำกัดและห้ามยกระดับเป็น global canonical identity โดยอัตโนมัติ ตัวอย่างสำคัญคือ Character Token Instance ใน MC-2D:
+
+- `character_instance_id` เป็น instance identity ที่ไม่ซ้ำภายใน session + fixture revision ตาม MC-2D
+- `source_blueprint_id` และ `source_item_id` ระบุแหล่งกำเนิดที่มีความหมายคงที่กว่า instance ที่ถูกสร้างขึ้นใน session
+- เมื่อ export session snapshot ให้เก็บ instance IDs เป็น scoped IDs พร้อม scope descriptor และ mapping กลับไปยัง blueprint/source item; ห้ามอ้างว่า instance ID เดิมเป็น canonical ID ข้าม session
+- Grapheme ที่มองเห็นเหมือนกันแต่เป็นคนละ instance ต้องคงเป็นคนละ mapping record ห้าม deduplicate ด้วย text
+- เมื่อนำเข้าอีก Engine/Session ปลายทางอาจสร้าง local instance IDs ใหม่ได้ แต่ต้องเก็บ source scoped ID, source scope, canonical/source mapping และ provenance เพื่อให้ตรวจสอบย้อนกลับได้
+
+กฎนี้ไม่จำกัดเฉพาะ Character Token; entity ประเภท session-local อื่นต้องประกาศ scope และ mapping semantics เช่นเดียวกัน
+
+### 3.4 References และ Dependency Closure
 
 Export ต้องแยก:
 - entities ที่ผู้ใช้เลือกโดยตรง
@@ -137,7 +149,7 @@ Adapter ต้องประกาศอย่างน้อย:
 - `import_replace_scoped`
 - `preserve_provenance`
 - `preserve_revisions`
-- `preserve_relations)
+- `preserve_relations`
 
 Capability ต้องประกาศเป็นราย entity type ได้ด้วย เช่น Adapter อาจ export Dialogue ได้ แต่ import Dialogue ไม่ได้
 
@@ -234,6 +246,7 @@ Manifest ต้องมี:
 - producer_engine / adapter / version
 - export_scope
 - included_entity_ids
+- scoped_instance_ids และ scope descriptors เมื่อ package มี session-local instances
 - dependency_closure
 - external_references
 - required_capabilities (ถ้ามี)
@@ -375,7 +388,7 @@ PARTIAL ต้องบอกชัดว่า entity ใดสำเร็จ/
 | MC-30 | Disconnect Engine ระหว่างมีข้อมูล canonical อยู่ | Canonical data, package และ mappings ยังคงอยู่; in-flight outcomes ถูกระบุ |
 | MC-31 | Replace Adapter ด้วย version/capabilities ต่างกัน | Mapping เดิมคงอยู่; limitations และ migration plan ถูกแสดงก่อน switch |
 | MC-32 | Import package ที่มี canonical/local ID collision | Validate-only รายงาน conflict; write mode abort ตาม default |
-| MC-33 | Export แล้ว import กลับผ่าน Adapter ที่สอง | Structural/semantic equivalence ตรวจได้ตาม preservation contract; loss report ครบ |
+| MC-33 | Export แล้ว import กลับผ่าน Adapter ที่สอง | Structural/semantic equivalence ตรวจได้ตาม preservation contract; scoped instance IDs, multiplicity และ source mappings คงอยู่หรือมี loss report ชัดเจน |
 | MC-34 | Import field/extension ที่ Adapter ปลายทางไม่รองรับ | ไม่ทิ้งเงียบ; preserve opaque หรือรายงาน loss ตาม contract |
 
 ### Additional interoperability invariants
