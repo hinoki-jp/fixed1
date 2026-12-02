@@ -158,6 +158,40 @@ def reorder(ws, ordered_refs, expected_revision):
                    "group_order":tuple(a.split(":",1)[1] for a in requested if a.startswith("group:"))}
     return _finish(ws, expected_revision, construction_status="IN_PROGRESS", **changes)
 
+def place_punctuation(ws, punctuation_id, position, expected_revision):
+    _check(ws, expected_revision)
+    if not isinstance(position, int) or isinstance(position, bool) or not 0 <= position <= len(ws.ordered_instance_ids()):
+        raise IndexError("punctuation position outside construction")
+    found, items = False, []
+    for item in ws.punctuation:
+        if item.punctuation_instance_id == punctuation_id:
+            if item.current_location != "PUNCTUATION_POOL":
+                raise ValueError("punctuation must be in PUNCTUATION_POOL before placement")
+            found = True
+            items.append(replace(item, position=position, current_location="PUNCTUATION_SEQUENCE",
+                                 revision=item.revision+1))
+        else:
+            items.append(item)
+    if not found:
+        raise KeyError(punctuation_id)
+    return _finish(ws, expected_revision, punctuation=tuple(items))
+
+def remove_punctuation(ws, punctuation_id, expected_revision):
+    _check(ws, expected_revision)
+    found, items = False, []
+    for item in ws.punctuation:
+        if item.punctuation_instance_id == punctuation_id:
+            if item.current_location != "PUNCTUATION_SEQUENCE":
+                raise ValueError("punctuation is not currently placed")
+            found = True
+            items.append(replace(item, position=0, current_location="PUNCTUATION_POOL",
+                                 revision=item.revision+1))
+        else:
+            items.append(item)
+    if not found:
+        raise KeyError(punctuation_id)
+    return _finish(ws, expected_revision, punctuation=tuple(items))
+
 def move_punctuation(ws, punctuation_id, position, expected_revision):
     _check(ws, expected_revision)
     if not isinstance(position, int) or isinstance(position, bool) or not 0 <= position <= len(ws.ordered_instance_ids()):
@@ -166,7 +200,7 @@ def move_punctuation(ws, punctuation_id, position, expected_revision):
     for item in ws.punctuation:
         if item.punctuation_instance_id == punctuation_id:
             found = True
-            items.append(replace(item, position=position))
+            if item.current_location != "PUNCTUATION_SEQUENCE":\n                raise ValueError("punctuation must be placed before it can be moved")\n            items.append(replace(item, position=position, revision=item.revision+1))
         else:
             items.append(item)
     if not found:
