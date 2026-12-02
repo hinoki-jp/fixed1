@@ -20,7 +20,7 @@
 |---|---|---|---|---|
 | RG-01 | ขอบเขตของ Turn | Turn คือ communicative contribution หนึ่งครั้ง; อนุญาตหลาย Utterance Segments เมื่อ Fixture ระบุแยกชัด | รองรับคำตอบที่มีการตอบและถามต่อใน contribution เดียว โดยไม่บังคับให้ทุก Turn เป็นประโยคเดียว | APPROVED |
 | RG-02 | ภาษาญี่ปุ่น D01–D03 | AI review ราย Turn/Pattern/Segment และ 4 มิติได้ใน research-only scope; dimension statuses ยังคง Unverified; Human Review ไม่ได้ทำ | เดินหน้าวิจัยได้โดยไม่อ้างการรับรองภาษา | AI_REVIEWED_RESEARCH_ONLY |
-| RG-03 | Character Token inventory | สร้าง provisional blueprint จาก AI-reviewed research fixture ได้; ต้องตรวจ reconstruction, multiplicity, punctuation, provenance และ EGC conformance; source roles ยังไม่กำหนด | อนุญาตเฉพาะ blueprint research-only; ไม่ใช่ runtime token bank | AI_RESEARCH_BLUEPRINT_DRAFT_READY — OWNER APPROVAL PENDING |
+| RG-03 | Character Token inventory | Blueprint ผ่าน structural validation; source roles ยังไม่กำหนด; Unicode conformance ยัง pending | Project Owner อนุมัติ 2026-12-02 เฉพาะ research-only; runtime/player-facing use ไม่อนุมัติ | APPROVED_FOR_RESEARCH_ONLY |
 | RG-04 | การแก้ Turn ก่อนหน้า | ใช้ dependency-intersection invalidation; stale เฉพาะ downstream ที่พึ่งข้อมูลเปลี่ยน; ผลกระทบไม่ชัดให้ STALE_REVIEW_REQUIRED | ลดการ invalidate เกินจำเป็น แต่ไม่ปล่อยให้ dependency เก่าผ่านโดยเงียบ | APPROVED |
 | RG-05 | Persistence ของ Pilot | In-memory/transient เท่านั้น; อนุญาต export research snapshot เฉพาะเมื่อระบุใน test scope แยก | ไม่สร้าง Player Data หรือ persistent progress โดยไม่จำเป็น | APPROVED |
 | RG-06 | Mode switching | อนุญาตสลับ Word-first/Sentence-first ระหว่าง Turn ที่ยังไม่ LEARNER_CONFIRMED; ต้องรักษา instance IDs, multiplicity, order และ punctuation | พิสูจน์ว่า Mode เป็น presentation/workflow ไม่ใช่ inventory หรือ output คนละชุด | APPROVED |
@@ -178,7 +178,7 @@ Project Owner explicitly approved the proposed defaults for **RG-01 and RG-04–
 
 **Approval provenance:** explicit user instruction in the project conversation, 2026-12-02. No GitHub account identity is asserted as the approver. The GitHub commit records only the repository author/committer.
 
-**Remaining gates:** RG-02 AI_REVIEWED_RESEARCH_ONLY; RG-03 research Blueprint draft ready with Project Owner approval pending; RG-10 source/license gate remains non-negotiable. MC-1 and MC-2A/B/C/D still require explicit design approval before ECP-MC-3 implementation.
+**Remaining gates (updated 2026-12-02):** RG-02 AI_REVIEWED_RESEARCH_ONLY; RG-03 APPROVED_FOR_RESEARCH_ONLY; RG-10 source/license gate remains non-negotiable. MC-1 and MC-2A/B/C/D are APPROVED_WITH_CONDITIONS; ECP-MC-3 implementation still requires separate explicit authorization.
 
 
 ## 7. AI-Assisted Review Completion Record — 2026-12-02
@@ -289,11 +289,11 @@ A provisional [Character Token Blueprint v0.1](fixtures/multi-sentence-character
 - source role assignments remain unassigned
 - EGC generation is provisional; Unicode version and conformance suite are not yet pinned/passed
 
-**RG-03 status:** AI research blueprint draft ready; Project Owner approval remains pending. No runtime generation or implementation is authorized.
+**RG-03 status (updated 2026-12-02):** APPROVED_FOR_RESEARCH_ONLY by Project Owner. No runtime generation or player-facing use is approved; implementation remains unauthorized.
 
 ### 10.4 Remaining boundaries
 
-F-01–F-07 remain explicit findings; no original utterance was silently rewritten and no missing context fact was invented. MC-1/MC-2A/B/C/D design approval remains pending. ECP-1 external source/license clearance remains separate. RG-10 remains NON-NEGOTIABLE. ECP-MC-3 implementation remains unauthorized.
+F-01–F-07 remain explicit findings; no original utterance was silently rewritten and no missing context fact was invented. MC-1/MC-2A/B/C/D are now APPROVED_WITH_CONDITIONS. ECP-1 external source/license clearance remains separate. RG-10 remains NON-NEGOTIABLE. ECP-MC-3 implementation remains unauthorized.
 
 **Historical gate snapshot (superseded 2026-12-02):** RG-03 and MC design approval were pending at the time of the earlier AI review. The current decision is recorded in Section 12.
 
@@ -315,7 +315,7 @@ It separates two decisions:
 
 The package consolidates the MC-01–MC-52 coverage audit, cross-contract invariants, contract responsibilities, outstanding design/implementation risks O-01–O-15, current gate statuses, and explicit approval boundaries.
 
-**Status remains pending:** no MC design contract has been marked approved by this package; the Blueprint remains not approved for runtime/player-facing use; Human Review has not been performed; all four linguistic dimensions remain Unverified; ECP-1 remains open; ECP-MC-3 implementation remains NOT AUTHORIZED.
+**Historical status at package preparation:** approval had not yet been inferred at that point. The subsequent Project Owner approval is recorded in Section 12. Blueprint runtime/player-facing use remains not approved; Human Review has not been performed; all four linguistic dimensions remain Unverified; ECP-1 remains open; ECP-MC-3 implementation remains NOT AUTHORIZED.
 
 Project Owner decision is required. Any later implementation authorization must be separate and explicit.
 
