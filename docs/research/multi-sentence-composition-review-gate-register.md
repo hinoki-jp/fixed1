@@ -1,0 +1,137 @@
+# ECP-MC Review Gate Decision Register
+
+**สถานะ:** Proposed decisions for explicit review — ยังไม่ใช่การอนุมัติ  
+**Workstream:** ECP Multi-Sentence Composition  
+**Branch:** `study/japanese-example-corpus-pipeline`  
+**ใช้ร่วมกับ:** MC-1 Test Contract, Pilot Fixture v0.1, MC-2A/B/C/D, Cross-Contract Consistency Review
+
+---
+
+## 1. วัตถุประสงค์
+
+เอกสารนี้รวบรวมคำถามที่ยังเปิดอยู่ก่อน ECP-MC-3 พร้อมค่าเริ่มต้นที่เสนอ เหตุผล ผลกระทบ และสิ่งที่ต้องตรวจให้เสร็จ เพื่อไม่ให้ประเด็นที่ยังไม่ตัดสินใจถูกลืมหรือถูกตีความว่าอนุมัติแล้ว
+
+**หลักสำคัญ:** ทุกค่าด้านล่างเป็นข้อเสนอสำหรับการ review เท่านั้น การมีค่าเริ่มต้นในเอกสารไม่ได้หมายถึงผู้ใช้อนุมัติ และไม่อนุญาตให้เริ่ม implementation
+
+## 2. Decision Register
+
+| ID | ประเด็น | ค่าเริ่มต้นที่เสนอ | เหตุผล / ผลกระทบ | สถานะ |
+|---|---|---|---|---|
+| RG-01 | ขอบเขตของ Turn | Turn คือ communicative contribution หนึ่งครั้ง; อนุญาตหลาย Utterance Segments เมื่อ Fixture ระบุแยกชัด | รองรับคำตอบที่มีการตอบและถามต่อใน contribution เดียว โดยไม่บังคับให้ทุก Turn เป็นประโยคเดียว | PROPOSED |
+| RG-02 | ภาษาญี่ปุ่น D01–D03 | ต้อง Human review ราย Turn และรายมิติ Grammar, Naturalness, Context, Meaning; ยังไม่เปลี่ยนสถานะใดเป็น Approved จากการตรวจเอกสาร | ป้องกันการใช้ตัวอย่างที่ยังไม่ผ่านการตรวจเป็น benchmark หรือ Accepted Answer | PENDING HUMAN REVIEW |
+| RG-03 | Character Token inventory | สร้างจาก reviewed/approved pattern blueprint เท่านั้น; สร้างแบบ deterministic แล้วตรวจ multiplicity, punctuation, source roles และ EGC ด้วยคน/ชุดทดสอบ | ไม่สร้าง Token จากข้อความ draft หรือ raw corpus โดยตรง และรักษา source provenance | PROPOSED |
+| RG-04 | การแก้ Turn ก่อนหน้า | ใช้ dependency-intersection invalidation; stale เฉพาะ downstream ที่พึ่งข้อมูลเปลี่ยน; ผลกระทบไม่ชัดให้ STALE_REVIEW_REQUIRED | ลดการ invalidate เกินจำเป็น แต่ไม่ปล่อยให้ dependency เก่าผ่านโดยเงียบ | PROPOSED |
+| RG-05 | Persistence ของ Pilot | In-memory/transient เท่านั้น; อนุญาต export research snapshot เฉพาะเมื่อระบุใน test scope แยก | ไม่สร้าง Player Data หรือ persistent progress โดยไม่จำเป็น | PROPOSED |
+| RG-06 | Mode switching | อนุญาตสลับ Word-first/Sentence-first ระหว่าง Turn ที่ยังไม่ LEARNER_CONFIRMED; ต้องรักษา instance IDs, multiplicity, order และ punctuation | พิสูจน์ว่า Mode เป็น presentation/workflow ไม่ใช่ inventory หรือ output คนละชุด | PROPOSED |
+| RG-07 | Unicode segmentation | ใช้ Unicode Extended Grapheme Cluster ตาม UAX #29; implementation ต้อง pin Unicode/segmentation version และผ่าน Japanese-focused golden tests | ป้องกันการตัด combining marks หรือ visible unit ผิดขอบเขต; ยังไม่เลือก library ในเอกสารนี้ | PROPOSED |
+| RG-08 | ภาษา Prompt | สำหรับ Pilot ให้พิจารณา Thai instruction/prompt เป็นหลัก และคง Japanese utterance เป็นสิ่งที่ผู้เรียนสร้าง; English gloss เป็นตัวเลือก ไม่ใช่ dependency | ลดภาระการอ่านคำสั่งโดยไม่เปลี่ยนเป้าหมายการสร้างภาษาญี่ปุ่น | NEEDS PRODUCT REVIEW |
+| RG-09 | UI / Entry Point | หากอนุมัติ prototype ให้เริ่มจาก isolated research entry point; ห้ามแก้หน้า/entry point เดิม; เลือกเทคโนโลยีใน implementation plan แยก | ลดความเสี่ยงต่อ Gameplay Test Lab และ production app | PROPOSED |
+| RG-10 | Source/license gate | Human-authored pilot ใช้ได้ใน research หลัง review; external corpus acquisition/import ต้องรอ ECP-1 license/source gate | ไม่ให้การทดสอบ composition กลายเป็นช่องทาง bypass สิทธิ์ข้อมูล | NON-NEGOTIABLE |
+
+## 3. รายละเอียดการตัดสินใจที่สำคัญ
+
+### RG-01 — Turn และ Utterance Segment
+
+นิยามที่เสนอ:
+
+- **Turn:** หนึ่ง communicative contribution จาก Speaker หนึ่งคนในลำดับ Dialogue
+- **Utterance Segment:** หน่วยข้อความภายใน Turn; หนึ่ง Turn อาจมีหนึ่งหรือหลาย Segment ตาม Fixture
+- **Reply/Dependency:** อ้างอิงได้ทั้ง Turn และ Segment เมื่อความหมายต้องการความละเอียดระดับนั้น
+
+ผลต่อ Fixture:
+- ต้องตรวจ D01-T02 เป็นพิเศษ เพราะ Candidate utterance มีการตอบรับและถามเวลาในข้อความเดียวกัน
+- ห้าม split หรือรวม Segment โดยเปลี่ยน communicative intent โดยไม่ review
+- Context Delta ต้องผูกกับ segment/event ที่สร้างข้อมูล ไม่ใช่ผูกกับข้อความรวมเพียงอย่างเดียว
+
+### RG-02 — Human Linguistic and Context Review
+
+สำหรับแต่ละ Turn ผู้ตรวจควรพิจารณาแยก:
+
+1. **Grammar:** โครงสร้างและรูปผันถูกต้องตาม intended reading หรือไม่
+2. **Naturalness:** เป็นธรรมชาติใน register และสถานการณ์หรือไม่
+3. **Context:** ตอบสนองบริบท ผู้พูด ผู้ฟัง และ state ก่อนหน้าได้หรือไม่
+4. **Meaning:** สื่อความหมาย/intent ที่กำหนดได้ครบหรือมีนัยต่างออกไปหรือไม่
+5. **Punctuation:** เครื่องหมายและตำแหน่งเหมาะกับ style/segment หรือไม่
+6. **Level:** เหมาะกับระดับผู้เรียนที่กำหนดหรือไม่
+
+การผ่านมิติหนึ่งไม่ทำให้มิติอื่นผ่านตาม และการตรวจภาษาไม่ใช่การอนุมัติ license หรือสิทธิ์เผยแพร่
+
+### RG-03 — Blueprint-to-Token Generation
+
+ลำดับที่เสนอ:
+
+`Draft utterance → Human-reviewed pattern → Approved-for-experiment blueprint → deterministic token inventory → workspace instances`
+
+ข้อห้าม:
+- ห้ามสร้าง Character Token instances จาก raw corpus โดยตรง
+- ห้ามสร้าง inventory จาก pattern ที่ยัง NEEDS_REVIEW
+- ห้าม deduplicate grapheme ซ้ำ
+- ห้ามฝัง punctuation เข้า Character Token
+- Required / Alternative / Decoy ต้องมี scope และ rationale ต่อ pattern/turn
+
+### RG-04 — Revision and Staleness
+
+ค่าเริ่มต้นที่เสนอให้ใช้ร่วมกันทั้ง MC-2A, MC-2C และ MC-2D:
+
+- แก้ไข source Turn/Context Event แล้วสร้าง revision ใหม่ ไม่เขียนทับประวัติเดิม
+- คำนวณ dependency descendants จาก declared references
+- เฉพาะ descendants ที่ได้รับผลเป็น STALE
+- หากพิสูจน์ผลกระทบไม่ได้ ให้ STALE_REVIEW_REQUIRED
+- Article claim/paragraph ที่ไม่พึ่ง revision ที่เปลี่ยนยังคง CURRENT
+- RECONFIRMED ต้องบันทึก evidence/reviewer และ revision ที่ตรวจใหม่
+
+### RG-06 — Mode Switching
+
+Mode switching ใน Pilot ควรทำเฉพาะก่อน `LEARNER_CONFIRMED` เพื่อไม่ให้เปลี่ยน representation ของ submission ที่ถูกบันทึกแล้ว
+
+ต้องผ่าน:
+- Word-first → Sentence-first
+- Sentence-first → Word-first
+- duplicate graphemes
+- punctuation placement
+- incomplete construction
+- ambiguous grouping ที่ต้องให้ผู้เรียนเลือก ไม่ silently discard
+
+การ replay fixture เดียวกันในอีก Mode ใช้เป็น test เพิ่มเติมได้ แต่ไม่ทดแทน mid-draft switch test ใน MC-45 หากอนุมัติ scope นี้
+
+## 4. Human Review Worksheet — Pilot Fixture v0.1
+
+ตารางนี้เป็น checklist เปล่าสำหรับผู้ตรวจ ไม่ใช่ผลการประเมินภาษาหรือการอนุมัติ
+
+| Dialogue / Turn | Grammar | Naturalness | Context | Meaning | Punctuation / Level | Overall review |
+|---|---|---|---|---|---|---|
+| MC-D01 / D01-T01 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D01 / D01-T02 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D01 / D01-T03 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D02 / D02-T01 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D02 / D02-T02 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D02 / D02-T03 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D03 / D03-T01 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D03 / D03-T02 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D03 / D03-T03 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+
+ผู้ตรวจควรแนบ:
+- reviewer identity/role และวันที่ตรวจ
+- intended learner level และ register ที่ใช้เป็นเกณฑ์
+- เหตุผล/หลักฐานต่อมิติที่ไม่ผ่านหรือยังไม่แน่ใจ
+- accepted pattern IDs และ alternative pattern IDs ที่อนุมัติเป็นราย Turn
+- punctuation decisions และ segment boundaries
+- ข้อจำกัด/บริบทที่คำตอบนั้นใช้ได้
+
+หากผู้ตรวจไม่มั่นใจ ให้คง Unverified/Needs Review ไม่บังคับตัดสิน Good หรือ Wrong
+
+## 5. Review Sequence ก่อน ECP-MC-3
+
+1. ตรวจรายงาน Cross-Contract Consistency Review และยืนยันว่าการแก้ semantics ใน MC-2A/B/C/D ตรงตามเป้าหมาย
+2. ตัดสิน RG-01 และ RG-04–RG-09 หรืออนุมัติค่าเริ่มต้นเป็นรายข้อ
+3. ทำ Human review D01–D03 ตาม RG-02; อย่าแก้ review status ด้วยการคาดเดา
+4. หลัง pattern review จึงสร้าง/ตรวจ Character Token blueprint ตาม RG-03
+5. ตรวจ MC-01–MC-50 กับ fixture และ contract ที่ได้รับอนุมัติ
+6. จัดทำ ECP-MC-3 implementation plan พร้อม isolated file allowlist และ test plan
+7. ขอ explicit approval ก่อนเริ่ม code/UI
+
+ECP-1 license research ยังคงเป็น workstream แยกและต้องเสร็จก่อนนำ external corpus เข้ามา
+
+---
+
+**Exit condition:** Review gates จะถือว่าพร้อมเมื่อมี decision record ที่ระบุผู้อนุมัติ/วันที่/ขอบเขต และ Human review ของ pilot ที่จำเป็นเสร็จครบ การมีเอกสารนี้เพียงอย่างเดียวไม่ถือว่าผ่าน gate และไม่อนุญาตให้เริ่ม implementation.
