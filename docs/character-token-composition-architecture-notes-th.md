@@ -162,3 +162,13 @@ Guided สามารถแสดง Hint ที่ Scenario อนุมัต
 สิ่งที่ยังไม่ได้ทำ: Character Occurrence, Text Span, Composition, Output Serialization, Workspace UI, World Pickup Adapter และ Construction Integration
 
 การเพิ่ม CT-1 นี้เป็นการเพิ่มระบบใหม่แบบแยกส่วน ไม่ได้แก้ World Core, GameSession, Construction, Sentence Engine, Scenario Schema v1, C1/S5 หรือ app.py
+
+
+## 14. ผลทดสอบ CT-1 และสถานะส่งมอบ — 2026-12-02
+
+- CT-1 เพิ่มแพ็กเกจแยกและทดสอบผ่าน GitHub Actions บน CPython 3.14.10 จำนวน 17 tests
+- Gameplay Test Lab regression test step ผ่าน 21 tests บน Python 3.14.6; Workflow ถูกยกเลิกภายหลังจากขั้นตอนทดสอบสำเร็จเนื่องจากมี Commit ใหม่และระบบ concurrency
+- ยังไม่ได้อ้างว่ารัน Full Repository Test Suite ทั้งหมด
+- ยังต้องตรวจสอบการติดตั้งบน Windows ของผู้ใช้และ Streamlit deployment target
+- รายงาน Audit ฉบับเต็ม: docs/character-token-ct1-foundation-implementation.md
+- CT-2 ยังไม่เริ่ม: ยังไม่มี Character Occurrence, Text Span, Composition, Output Contract runtime หรือ Workspace UI
