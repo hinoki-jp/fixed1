@@ -42,6 +42,22 @@ class EcpMcUiTests(unittest.TestCase):
         self.assertEqual(workspace.revision, 1)
         self.assertEqual(sum(t.current_location == "SOURCE_POOL" for t in workspace.tokens), len(workspace.tokens) - 1)
 
+    def test_context_panel_uses_core_snapshot_and_keeps_delivery_distinct_from_knowledge(self):
+        at = self.app()
+        at.selectbox(key="turn_picker").select("D01-T02 · B → A").run()
+        self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
+        snapshot = at.session_state["context_snapshot"]
+        proposal = next(item for item in snapshot.items if item.context_item_id == "plan-proposal-1")
+        self.assertEqual(proposal.status, "PROPOSED")
+        self.assertEqual(proposal.review_status, "NEEDS_REVIEW")
+        knowledge = next(
+            row for row in snapshot.participant_knowledge
+            if row.context_item_id == "plan-proposal-1" and row.participant_id == "B"
+        )
+        self.assertEqual(knowledge.delivery_status, "DELIVERED")
+        self.assertEqual(knowledge.acknowledgement_status, "NOT_ACKNOWLEDGED")
+        self.assertEqual(knowledge.knowledge_status, "UNKNOWN_TO")
+
     def test_reset_creates_an_empty_transient_session(self):
         at = self.app()
         at.button(key="reset_session").click().run()
