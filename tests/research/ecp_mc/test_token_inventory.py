@@ -36,7 +36,7 @@ class TokenInventoryTests(unittest.TestCase):
                 grapheme="かな", source_blueprint_id="bp", source_item_id="item")
 
     def test_character_token_model_accepts_combining_japanese_egc_without_normalizing(self):
-        value="か\\u3099"
+        value="か\u3099"
         token=CharacterTokenInstance(
             character_instance_id="ok", instance_scope="fixture@r1",
             grapheme=value, source_blueprint_id="bp", source_item_id="item")
