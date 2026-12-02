@@ -12,7 +12,7 @@ Latest CI run: [Run #332](https://github.com/hinoki-jp/fixed1/actions/runs/46916
 | Item | Verified result |
 |---|---|
 | Branch | `study/japanese-example-corpus-pipeline` |
-| Commit | `27caa038b82b8a7e0feef337cb1716f0fa35d01f` |
+| Commit | `aae49416dc68d56d737d3e1bd67ac4d26bb31109` |
 | Python | CPython 3.13.18 |
 | Research dependency | exact `regex==2026.11.30` |
 | Dependency check | PASS |
@@ -22,9 +22,9 @@ Latest CI run: [Run #332](https://github.com/hinoki-jp/fixed1/actions/runs/46916
 | Runtime dependencies for full suite | `regex==2026.11.30`, `SudachiPy==0.7.0`, `sudachidict-core==20261015` |
 | Research artifact | ID `15625346113`; `sha256:8f276895d245d7738b050258570432fe4bf4ca76160e53ed286a40a105dfc219` |
 | Full-suite artifact | ID `15623404153`; `sha256:33757894b70708c11ae0677702285c5ff61bfe4dcb66b5592e9a7a17acf70567` |
-| Artifact inspection | Both artifacts downloaded; all 153 research results and full-suite summary/runtime/dependency records inspected |
+| Artifact inspection | Both artifacts downloaded; all 156 research results and full-suite summary/runtime/dependency records inspected |
 
-The earlier 144-test result was an intermediate checkpoint only. Final 3B closure is based on the complete MC-08–MC-25/MC-52 matrix, O-01/O-02 invariant evidence and both successful Run #330 jobs.
+The earlier 144-test result was an intermediate checkpoint only. Final 3B closure is based on the complete MC-08–MC-25/MC-52 matrix, O-01/O-02 invariant evidence and both successful Run #332 jobs.
 
 ## 2. Implemented 3B capabilities
 
@@ -130,7 +130,7 @@ Prepare the ECP-MC-3C scope/authorization package for Project Owner review. Do n
 - Both Run #332 artifacts were downloaded and inspected; exact IDs and digests are listed in Section 1.
 - Additional guards verified: stale/superseded Turn submissions cannot be learner-confirmed; Context Items require source Turn provenance or explicit initial-context designation; non-current referents are not returned as current values; duplicate Context Status Event replay is idempotent and conflicting replay is rejected.
 
-### Full-repository regression attempt #293 (historical; superseded by Run #330)
+### Full-repository regression attempt #293 (historical; superseded by Run #332)
 
 - ECP-MC isolated job: PASS (144/144).
 - Full repository job: BLOCKED during `pip install -r requirements.txt`, before compile or test execution.
