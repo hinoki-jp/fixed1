@@ -18,11 +18,14 @@ class DialogueSession:
     submissions: tuple[LearnerSubmission, ...] = ()
     learner_confirmation_events: tuple[LearnerConfirmationEvent, ...] = ()
     revision: int = 0
+    dialogue_revision: str = "r1"
     transient: bool = True
 
     def __post_init__(self) -> None:
         if not self.session_id or not self.dialogue_id:
             raise ValueError("session_id and dialogue_id are required")
+        if not self.dialogue_revision or self.revision < 0:
+            raise ValueError("dialogue revision is required and session revision must be non-negative")
         if not self.transient:
             raise ValueError("ECP-MC 3B Dialogue Session must remain transient")
         turn_ids = [turn.turn_id for turn in self.turns]
@@ -38,10 +41,28 @@ class DialogueSession:
         confirmation_ids = [item.event_id for item in self.learner_confirmation_events]
         if len(confirmation_ids) != len(set(confirmation_ids)):
             raise ValueError("learner confirmation event IDs must be unique")
+        if [item.sequence_index for item in self.learner_confirmation_events] != list(range(len(self.learner_confirmation_events))):
+            raise ValueError("learner confirmation event sequence indexes must be contiguous")
+        submissions_by_id = {item.submission_id: item for item in self.submissions}
+        turns_by_id = {item.turn_id: item for item in self.turns}
+        for item in self.submissions:
+            if item.session_id != self.session_id or item.dialogue_id != self.dialogue_id:
+                raise ValueError("submission belongs to another Dialogue Session")
+            if item.turn_id not in turns_by_id:
+                raise ValueError("submission references a Turn absent from this Dialogue Session")
+        for event in self.learner_confirmation_events:
+            submission = submissions_by_id.get(event.submission_id)
+            if submission is None or submission.speaker_id != event.learner_id:
+                raise ValueError("learner confirmation must reference the submitting learner's own submission")
 
 
-def create_dialogue_session(session_id: str, dialogue_id: str) -> DialogueSession:
-    return DialogueSession(session_id=session_id, dialogue_id=dialogue_id)
+def create_dialogue_session(
+    session_id: str, dialogue_id: str, dialogue_revision: str = "r1"
+) -> DialogueSession:
+    return DialogueSession(
+        session_id=session_id, dialogue_id=dialogue_id,
+        dialogue_revision=dialogue_revision,
+    )
 
 
 def append_turn(
@@ -76,6 +97,10 @@ def record_submission(
         raise ValueError("submitted Turn must already exist in the Dialogue Session")
     if turn.speaker_id != data.get("speaker_id"):
         raise ValueError("Reconstruction speaker does not match the explicit Turn speaker")
+    if data.get("dialogue_revision", session.dialogue_revision) != session.dialogue_revision:
+        raise ValueError("Reconstruction Dialogue revision does not match the Session revision")
+    if data.get("turn_revision", turn.turn_revision) != turn.turn_revision:
+        raise ValueError("Reconstruction Turn revision does not match the explicit Turn revision")
     if data.get("submission_status") not in {"SUBMITTED", "LEARNER_CONFIRMED"}:
         raise ValueError("only an explicitly submitted Composition Core revision can enter submission history")
     canonical = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
@@ -110,8 +135,11 @@ def confirm_submission(
 ) -> DialogueSession:
     """Record learner confirmation only; never changes Context Item status or evaluation."""
     _check_revision(session, expected_revision)
-    if not any(item.submission_id == submission_id for item in session.submissions):
+    submission = next((item for item in session.submissions if item.submission_id == submission_id), None)
+    if submission is None:
         raise ValueError("cannot confirm an unknown learner submission")
+    if learner_id != submission.speaker_id:
+        raise PermissionError("only the submitting learner may confirm their submission")
     if any(item.event_id == event_id for item in session.learner_confirmation_events):
         raise ValueError(f"duplicate learner confirmation event ID: {event_id}")
     event = LearnerConfirmationEvent(
