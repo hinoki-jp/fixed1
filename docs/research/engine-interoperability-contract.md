@@ -9,6 +9,18 @@
 
 ---
 
+## ตัวอย่างการทำงานของเครื่องมือแลกเปลี่ยนข้อมูล
+
+เครื่องมือ Interoperability ทำหน้าที่เป็นตัวกลางระหว่าง Engine ต้นทางกับ Engine ปลายทาง โดยทั้งสองฝั่งตกลงรูปแบบ Canonical Contract และความสามารถผ่าน Adapter Manifest ก่อนส่งข้อมูล
+
+**ตัวอย่างเส้นทาง:** 3A/3B สร้างข้อมูล Composition และ Dialogue → Source Adapter สร้าง Canonical Package → Target Adapter ตรวจสอบ Package → ออกรายงานผล
+
+ข้อมูลที่ส่งอาจประกอบด้วย Character Token instances, Reconstruction/Submission, Dialogue Turns, Context Items, Status Events และ provenance ตาม Entity types ที่ Adapter ประกาศรองรับ
+
+**ผลลัพธ์ที่คาดหวัง:** Engine ปลายทางรับข้อมูลได้โดยไม่ต้องรู้โครงสร้างภายในของ Engine ต้นทาง และยังตรวจกลับได้ว่าแต่ละ Entity มาจากที่ใด ใช้ revision ใด และมีสถานะ Review/Evaluation อย่างไร หากปลายทางรองรับข้อมูลบางชนิดไม่ได้ ต้องรายงาน Loss หรือปฏิเสธการนำเข้า ไม่ทิ้งข้อมูลเงียบ ๆ
+
+**สถานะตัวอย่างในปัจจุบัน:** 3D มี In-memory research adapters ที่ทดสอบ export, validate-only และ append-as-new แล้ว ตัวอย่างนี้ยังไม่ใช่การเชื่อมต่อ Engine จริงผ่าน Network หรือฐานข้อมูลถาวร รายชื่อ Engine ในเอกสารนี้เป็นตัวอย่างของขอบเขตที่อาจเชื่อมได้ ไม่ได้ยืนยันว่าทุกตัวมี implementation หรือ Adapter พร้อมใช้งาน
+
 ## 1. เป้าหมายและหลักการ
 
 ระบบต้องนำข้อมูลจาก Engine หนึ่งไปใช้อีก Engine ได้โดยไม่ต้องให้ Engine ปลายทางรู้ internal class, database schema, file layout หรือ runtime ของ Engine ต้นทาง
