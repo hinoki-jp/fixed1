@@ -318,3 +318,124 @@ World Pickup Entity ยังไม่ถูกแปลงเป็น Characte
 - CT-5 เชื่อม Challenge/Guided และข้อกำหนด Hint
 - CT-6 เชื่อม World Pickup กับการสร้าง Character Instance
 - ตรวจติดตั้งบน Windows และ Streamlit deployment
+
+
+---
+
+# ภาคผนวก CT-4 — การออกแบบตัวเชื่อม Character Composition กับ Construction (2026-12-02)
+
+**สถานะ: Design Review เท่านั้น ยังไม่มีการเขียน Adapter Runtime**
+
+## 1. เหตุผลที่ต้องแยก Adapter ใหม่
+
+จากการตรวจ Repository พบว่า Construction ปัจจุบันยังทำงานกับ Game Tile / SelectedTile / token_id ไม่ได้ทำงานกับ Character Occurrence ID โดยตรง ส่วน SentenceReconstructor ก็สร้างผลจาก Game Tile ไม่ใช่จาก Character Composition
+
+ขณะที่ S5.0 SubmissionSnapshot ต้องการ TokenOccurrence ที่มี ID, ลำดับ, text, lexical_key และชนิด LEXICAL หรือ PARTICLE พร้อม ParticleHostAssignment ที่อ้างอิง occurrence ID อย่างชัดเจน
+
+ดังนั้นห้ามนำ Character Composition Output ไปแปลงเป็น GameSession หรือ SelectedTile แบบฝืนโครงสร้างเดิม และห้ามนำ C2.4 Game-to-Snapshot Adapter เดิมมาใช้โดยตรง เพราะ Adapter เดิมอาศัย Scenario vocabulary และ token_id
+
+## 2. หลักการสำคัญ: Text Span ไม่ใช่ Lexical Occurrence
+
+Text Span เป็นเพียงกลุ่มข้อความที่ผู้เล่นสร้างขึ้นเอง
+
+แม้ผู้เล่นจะรวม 学校 เป็น Text Span แล้ว ระบบก็ยังห้ามสรุปว่าเป็น Lexical Occurrence โดยอัตโนมัติ
+
+ต้องมีการกระทำใน Construction แยกต่างหากเพื่อระบุว่า Character Occurrences ชุดใดเป็น:
+- Lexical Occurrence
+- Particle Occurrence
+- Punctuation
+
+การระบุบทบาทนี้เป็นการสร้างโครงสร้างสำหรับประโยค ไม่ใช่การรับรองว่าคำหรือคำช่วยนั้นถูกต้องทางภาษา
+
+## 3. ข้อมูลที่ Adapter ต้องรับ
+
+Adapter ในอนาคตจะรับข้อมูลอย่างน้อยสามส่วน:
+
+1. Composition Output v1.0 ซึ่งมี Character Occurrences, Text Spans, raw_text, punctuation และ provenance
+2. Construction Mapping Draft ซึ่งผู้เล่นระบุช่วง Character Occurrences ที่จะใช้เป็น lexical หรือ particle พร้อม slot และ host
+3. Scenario / Encounter / Scope Binding ที่ผ่านการจับภาพข้อมูลและตรวจสอบ identity แล้ว
+
+จากนั้นจึงตรวจความถูกต้องเชิงโครงสร้างและสร้างผลลัพธ์ที่สามารถ map ไปยัง S5.0 ได้
+
+## 4. Lexical Occurrence
+
+ข้อมูลที่เสนอ:
+- lexical_occurrence_id
+- character_occurrence_ids ตามลำดับ
+- surface ที่ได้จากการต่อข้อความต้นฉบับ
+- lexical_key ซึ่งในสัญญา S5 ปัจจุบันใช้ exact surface text
+- source_text_span_id เป็นข้อมูล provenance แบบ optional
+
+ข้อกำหนด:
+- ต้องอ้างถึง Character Occurrences ที่มีจริง
+- ต้องเป็นช่วงต่อเนื่องและเรียงตาม Composition
+- ห้ามมี punctuation หรือ Character Occurrence ที่ถูกกำหนดเป็น Particle อยู่ในช่วงเดียวกัน
+- ไม่ใช้ Dictionary หรือ GiNZA มายืนยันการแบ่งคำ
+- ห้ามสร้าง lemma หรือ normalized key เอง
+
+## 5. Particle Occurrence และ Host
+
+ผู้เล่นต้องกำหนดอย่างชัดเจนว่า Character Occurrences ชุดใดเป็น Particle และต้องระบุ:
+- particle_occurrence_id
+- character_occurrence_ids
+- slot_id ที่มีอยู่จริงและได้รับอนุญาต
+- host_lexical_occurrence_id
+
+ระบบห้ามหา Host จากข้อความที่อยู่ใกล้ที่สุด การเทียบ surface หรือ token_id
+
+Host ต้องเป็น Lexical Occurrence ที่มี ID ชัดเจน และ Particle หนึ่งชุดต้องไม่ถูกนำไปใช้ซ้ำกับ Host หรือ Slot อื่นโดยอัตโนมัติ
+
+## 6. Punctuation
+
+เครื่องหมายวรรคตอนยังเป็น Character Occurrence ประเภทแยก
+
+เมื่อต้องแปลงเป็น S5 PunctuationMark:
+- รักษา punctuation ID และเครื่องหมายเดิม
+- boundary_index นับจำนวน Lexical/Particle Construction Occurrences ที่อยู่ก่อนหน้า
+- ordinal รักษาลำดับเครื่องหมายหลายตัวที่อยู่ตำแหน่งเดียวกัน
+- ห้ามแทรก ย้าย หรือเดาเครื่องหมายวรรคตอน
+
+## 7. การจัดการ Draft ที่ยังไม่สมบูรณ์
+
+ต้องแยกสามกรณี:
+
+- **Valid Complete Mapping:** ตัวอักษรที่นำมาสร้างประโยคถูกกำหนดเป็น Lexical หรือ Particle ครบและไม่มี reference ผิด
+- **Incomplete Mapping:** ยังมีตัวอักษรที่ผู้เล่นเลือกมาแต่ยังไม่ได้กำหนดบทบาท ให้คง Draft ไว้แก้ไข และยังไม่เรียก S5.3
+- **Invalid Mapping:** มี ID หาย ซ้ำ ซ้อนทับ ไม่ต่อเนื่อง หรือ Host กำกวม ให้รายงาน structural issue และไม่เรียก S5.3
+
+Incomplete ไม่ได้แปลว่าภาษาผิด และ Decoy/Alternative ก็ไม่ใช่ผลประเมินภาษา
+
+## 8. ข้อควรระวังเรื่อง TileMode
+
+ต้องแยกสามแกน:
+- Word-first / Sentence-first = วิธีประกอบข้อความ
+- Challenge / Guided = รูปแบบการฝึก
+- S5 TileMode SEPARATE / ATTACHED = วิธีแทนความสัมพันธ์ระหว่าง Lexical กับ Particle ในข้อมูลที่ส่งประเมิน
+
+ห้ามใช้ Word-first หรือ Sentence-first ไปกำหนด TileMode โดยตรง
+
+ในแบบจำลองที่เสนอ Particle จะถูกแสดงเป็น Construction Occurrence แยกจาก Lexical จึงมีแนวโน้มใช้ SEPARATE แต่ต้องยืนยันก่อนเขียน Runtime
+
+## 9. จุดที่ต้องตัดสินใจก่อน CT-4 Implementation
+
+1. Character particle-slot จะมาจาก Scenario/Encounter หรือแหล่งข้อมูลใด โดยไม่เปลี่ยน Scenario Schema v1
+2. ยืนยันการ map เป็น S5 TileMode SEPARATE หรือ ATTACHED
+3. ผู้เล่นจะระบุช่วงตัวอักษรให้เป็น Lexical/Particle อย่างไร โดยเฉพาะ Text Span ที่อาจครอบหลายหน่วยภาษา
+4. หากมีตัวอักษรที่ยังไม่ถูกกำหนดบทบาท จะ Block Submit หรืออนุญาตบางส่วน ค่าเริ่มต้นที่ปลอดภัยคือ Block การส่งเข้า S5.3 จน mapping ครบ
+5. เครื่องหมายวรรคตอนภายในกลุ่ม Lexical/Particle จะไม่รองรับในระยะแรก
+6. การใช้ Particle ซ้ำและ Slot ซ้ำต้องยึด uniqueness ของ S5.0 และมี occurrence ID แยกกัน
+
+## 10. ขอบเขตที่ยังไม่เปลี่ยน
+
+CT-4 เอกสารนี้ไม่แก้ GameSession, SelectedTile, ConstructionState, SentenceReconstructor, ParticleComposer, Scenario Schema v1, Sentence Engine, SentenceData, C1/S5 contracts, Dictionary Engine, app.py หรือ gameplay_test_app.py
+
+ยังไม่มีการเชื่อม Character Composition กับ Evaluation และไม่มีการเรียก S5.3 จากการแก้ไข Draft
+
+## 11. สถานะทดสอบ CT-3
+
+CT-3 ผ่าน CI บน code commit 43c2cf1ce6a8b0fb5f59262d6a39fccd705fb5a9:
+- Character Token Foundation: 41 tests ผ่านบน CPython 3.14.10
+- Gameplay Test Lab: 21 tests ผ่านบน Python 3.14.6
+- Full Repository: 392 tests ผ่านบน Python 3.12 พร้อมตรวจ dependency และโหลด ja_ginza 5.3.0 จริงสำเร็จ
+
+CT-4 ยังเป็น Design Review และต้องปิดประเด็น 6 ข้อก่อนเริ่ม Adapter Runtime
