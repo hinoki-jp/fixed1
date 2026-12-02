@@ -25,10 +25,6 @@ class DimensionAssessment:
         if not isinstance(self.evidence_refs, tuple) or any(
             not isinstance(value, str) or not value for value in self.evidence_refs
         ):
-            raise ValueError("evaluation evidence references must be immutable non-empty strings")
-        if not isinstance(self.evidence_refs, tuple) or any(
-            not isinstance(value, str) or not value for value in self.evidence_refs
-        ):
             raise ValueError("evaluation evidence_refs must be an immutable tuple of non-empty references")
         if self.status != "Unverified":
             if self.reviewer_status != "HUMAN_REVIEWED" or not self.reviewer_id or not self.evidence_refs:
