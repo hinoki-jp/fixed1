@@ -19,6 +19,8 @@ permissions:
 jobs:
   ecp-mc-3c-ui:
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: src
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
