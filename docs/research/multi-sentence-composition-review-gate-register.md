@@ -337,3 +337,17 @@ Project Owner decision is required. Any later implementation authorization must 
 The approval permits continued design-level research and documentation within the approved baseline. Any implementation requires a separate explicit Project Owner authorization.
 
 Source: Project Owner instruction, 2026-12-02.
+
+
+## 13. O-01–O-15 Design Closure — 2026-12-02
+
+The Project Owner instructed completion of all O-01–O-15 items to the level required to proceed. The resulting normative decisions and boundaries are recorded in [O-01–O-15 Design Closure Decision Register](ecp-mc-o01-o15-closure-decision-register-2026-12-02.md).
+
+- O-01–O-15: **CLOSED_FOR_DESIGN**.
+- This does not mean runtime acceptance; O-01–O-10 tests remain unexecuted.
+- RG-07 target for design is Unicode 18.0.0 / UAX #29 Revision 49 EGC. Library/runtime selection and official GraphemeBreakTest conformance remain a separate implementation gate.
+- Blueprint source roles remain UNASSIGNED. D02 route accuracy remains UNVERIFIED. Punctuation scoring requires human editorial approval. N5-compatible remains an internal provisional label only.
+- RG-10 / ECP-1 remains OPEN and NON-NEGOTIABLE.
+- No change to RG-01–RG-10 approvals, protected-system boundaries or implementation authorization. ECP-MC-3 remains NOT AUTHORIZED.
+
+This section is the current O-item status record and supersedes earlier references in this register that describe O-01–O-15 as open or awaiting design resolution.
