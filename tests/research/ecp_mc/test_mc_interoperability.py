@@ -176,7 +176,9 @@ class InteroperabilityInvariantTests(unittest.TestCase):
         package=make_package((EntityRecord("c","Note","src","r1",{}),))
         report=plan_migration(package,"ecp-mc-canonical-v2",migration_policy_version="migration-policy-v1",
                               supported_targets=("ecp-mc-canonical-v2",),changes=("map legacy field",))
-        before=serialize_package(package)\n        self.assertEqual(report.status,"PLANNED"); self.assertTrue(report.source_immutable)\n        self.assertEqual(serialize_package(package),before)
+        before=serialize_package(package)
+        self.assertEqual(report.status,"PLANNED"); self.assertTrue(report.source_immutable)
+        self.assertEqual(serialize_package(package),before)
         rejected=plan_migration(package,"unknown-major",migration_policy_version="migration-policy-v1")
         self.assertEqual(rejected.status,"REJECTED")
 
