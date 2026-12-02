@@ -176,24 +176,28 @@ def load_character_token_blueprint(
         if set(segment_by_element) != set(element_ids):
             raise ValueError(f"Pattern {pattern_id!r} Segment records do not cover every ordered element")
 
-        utf16_offset = 0
-        for sequence_index, element in enumerate(ordered_elements, start=1):
-            element_id = element["element_id"]
-            text = element["text"]
-            record = char_by_id.get(element_id) or punct_by_id.get(element_id)
-            if record is None:
-                raise ValueError(f"Pattern {pattern_id!r} ordered element {element_id!r} has no source instance")
-            if record.get("sequence_index") != sequence_index:
-                raise ValueError(f"Pattern {pattern_id!r} element {element_id!r} sequence index mismatch")
-            expected_end = utf16_offset + len(text.encode("utf-16-le")) // 2
-            if record.get("utf16_start") != utf16_offset or record.get("utf16_end") != expected_end:
-                raise ValueError(f"Pattern {pattern_id!r} element {element_id!r} UTF-16 source offsets mismatch")
-            if record.get("source_segment_id") != segment_by_element.get(element_id):
-                raise ValueError(f"Pattern {pattern_id!r} element {element_id!r} source Segment provenance mismatch")
-            expected_text = record.get("grapheme_cluster") if element.get("element_type") == "CHARACTER_TOKEN" else record.get("text")
-            if expected_text != text:
-                raise ValueError(f"Pattern {pattern_id!r} element {element_id!r} text differs from source instance")
-            utf16_offset = expected_end
+        element_by_id = {element["element_id"]: element for element in ordered_elements}
+        global_sequence_index = {element["element_id"]: index
+                                 for index, element in enumerate(ordered_elements, start=1)}
+        for segment in enriched_segments:
+            utf16_offset = 0
+            for element_id in segment["ordered_element_ids"]:
+                element = element_by_id[element_id]
+                text = element["text"]
+                record = char_by_id.get(element_id) or punct_by_id.get(element_id)
+                if record is None:
+                    raise ValueError(f"Pattern {pattern_id!r} ordered element {element_id!r} has no source instance")
+                if record.get("sequence_index") != global_sequence_index[element_id]:
+                    raise ValueError(f"Pattern {pattern_id!r} element {element_id!r} sequence index mismatch")
+                expected_end = utf16_offset + len(text.encode("utf-16-le")) // 2
+                if record.get("utf16_start") != utf16_offset or record.get("utf16_end") != expected_end:
+                    raise ValueError(f"Pattern {pattern_id!r} element {element_id!r} segment-local UTF-16 offsets mismatch")
+                if record.get("source_segment_id") != segment_by_element.get(element_id):
+                    raise ValueError(f"Pattern {pattern_id!r} element {element_id!r} source Segment provenance mismatch")
+                expected_text = record.get("grapheme_cluster") if element.get("element_type") == "CHARACTER_TOKEN" else record.get("text")
+                if expected_text != text:
+                    raise ValueError(f"Pattern {pattern_id!r} element {element_id!r} text differs from source instance")
+                utf16_offset = expected_end
 
         character_items = []
         for token in character_tokens:
@@ -228,6 +232,7 @@ def load_character_token_blueprint(
                     "source_turn_id": turn_id,
                     "source_pattern_relation": source_pattern.get("relation"),
                     "offset_coordinate_system": "UTF-16_CODE_UNITS",
+                    "offset_scope": "SEGMENT_LOCAL",
                     "source_segmentation_generator": raw.get("segmentation", {}).get("draft_generator"),
                     "source_runtime_unicode_version": raw.get("segmentation", {}).get("runtime_unicode_version"),
                     "source_conformance_status": raw.get("segmentation", {}).get("conformance_status"),
