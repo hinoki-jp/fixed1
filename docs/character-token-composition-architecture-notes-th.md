@@ -620,3 +620,66 @@ Resolver นี้ยังไม่ใช่ Scope Registry Repository แล�
 3. แยกกรณี structurally valid แต่ requirement ยัง PARTIAL ออกจาก READY/COMPLETE
 4. ทำ immutable Submit-time capture และ trace envelope
 5. ค่อยออกแบบ Workspace UI และ Challenge/Guided integration โดยไม่เปลี่ยน GameSession/C1 Submit เดิม
+
+
+## บันทึกความคืบหน้า CT-4: Scope Registry Repository และ S5 Snapshot Assembly (2026-12-02)
+
+### 1. Scope Registry Repository
+
+เพิ่ม Repository สำหรับอ่านข้อมูล Context/Intent Scope Registry แบบ JSON แยกจาก Scenario Schema v1
+
+ไฟล์ที่เพิ่ม:
+- `src/game/character_construction/scope_registry_repository.py`
+- `data/evaluation_scope_registry/registry.json`
+- `tests/test_character_scope_registry_repository.py`
+
+กติกา:
+- schema version ของ Registry แยกจาก Scenario Schema v1
+- Scenario หนึ่งรายการมี active registry record ได้ไม่เกินหนึ่งรายการใน catalog นี้
+- record ID และ Scenario ID ซ้ำไม่ได้
+- ปฏิเสธ field ที่ไม่รู้จัก
+- COMPLETE ต้องมี profile ID และ raw profile version
+- ไม่มี record ให้คืน None ห้าม fallback
+- catalog เริ่มต้นว่างโดยตั้งใจ เพราะยังไม่มีข้อมูล Context/Intent จริงที่ผ่านการตรวจสอบ
+
+### 2. Snapshot Assembly Adapter
+
+เพิ่ม `src/game/character_construction/snapshot_adapter.py` และ `tests/test_character_submission_snapshot_adapter.py`
+
+Adapter นี้รับ CharacterConstructionResult และ ResolvedScopeBinding แล้วสร้าง immutable S5.0 SubmissionSnapshot พร้อม trace แยกต่างหาก
+
+- Character mapping ที่ INCOMPLETE จะได้ NOT_READY และไม่มี Snapshot
+- READY ที่ครบ required slots จะได้ ConstructionAssessment COMPLETE / VALID
+- READY ที่ยังขาด required particle slots จะได้ PARTIAL / NOT_EVALUATED และห้ามส่งเข้า S5.3
+- Scope ที่ไม่มี registry หรือ digest ไม่ตรงจะไม่ถูกเดา แต่แสดงเป็น NOT_DEFINED ตามขอบเขตที่เกี่ยวข้อง
+- surface_text มาจาก Construction Order ที่ผู้เล่นกำหนด ไม่ใช่ source Composition raw text
+- TileMode เป็น SEPARATE ตาม CT-4 v1
+- trace เก็บ source raw text, Composition Order, Construction Order, Character provenance, raw profile versions, registry metadata, scope digests และ snapshot digest
+- Adapter ไม่เรียก S5.3, C1, Evidence provider หรือ UI
+
+### 3. ไฟล์ที่เปลี่ยน
+
+| Path | Operation |
+|---|---|
+| `src/game/character_construction/scope_registry_repository.py` | Add |
+| `data/evaluation_scope_registry/registry.json` | Add |
+| `tests/test_character_scope_registry_repository.py` | Add |
+| `src/game/character_construction/snapshot_adapter.py` | Add |
+| `tests/test_character_submission_snapshot_adapter.py` | Add |
+| `src/game/character_construction/__init__.py` | Modify |
+
+### 4. ผลทดสอบ
+
+Character Token Foundation CI บน commit `808f1b8a815fc338ae3df8a4fe57b40210ba81d8` ผ่าน 99 tests และ Gameplay Test Lab CI ผ่านแล้ว ส่วน Full Repository Test Suite ต้องตรวจผลสุดท้ายของ PR head ล่าสุดก่อนสรุปว่าผ่าน
+
+### 5. ขอบเขตที่ยังไม่เปลี่ยน
+
+ไม่แก้ Scenario Schema v1, Scenario JSON เดิม, Sentence Engine, SentenceData, GameSession, SentenceReconstructor, C1 public contract, S5 implementation, Submit path เดิม, gameplay_test_app.py, app.py หรือ deployment config
+
+### 6. Remaining Work
+
+1. สร้าง CharacterConstructionProfile และ Scope Registry records จริงสำหรับ Scenario ที่ผ่านการทบทวนแล้ว
+2. กำหนด immutable Submit-time capture และ revision lifecycle
+3. ทำ Workspace UI ให้ผู้เล่นเลือกตัวอักษร จัดกลุ่ม กำหนด particle role/host จัด Construction Order และ Submit เอง
+4. กำหนดการแสดงผล Challenge/Guided และการป้องกัน hidden intent leakage
+5. พิจารณา S5.3 integration เป็นการอนุมัติแยก ห้ามเปลี่ยน GameSession/C1 Submit path เดิมโดยปริยาย
