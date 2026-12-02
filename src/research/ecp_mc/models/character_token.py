@@ -13,7 +13,7 @@ class CharacterTokenInstance:
     source_role: str = "UNASSIGNED"
     applicable_pattern_ids: tuple[str, ...] = ()
     origin_ref: str | None = None
-    provenance: tuple[tuple[str, str], ...] = ()
+    provenance: tuple[tuple[str, Any], ...] = ()
     review_status: str = "AI_REVIEWED_RESEARCH_ONLY"
     current_location: str = "SOURCE_POOL"
     instance_revision: int = 1
