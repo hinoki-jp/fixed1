@@ -113,6 +113,22 @@ The current allocation is non-overlapping and intentionally grouped by behavior:
 
 The numerical order is not the implementation order. MC-2C's test group is intentionally split around MC-2B's interoperability tests.
 
+### Structural verification of Pilot Fixture v0.1
+
+The fixture was parsed and its references checked after the context-state updates:
+
+- 3 Dialogues and 9 Turns;
+- 14 Context state updates and 14 unique Status Event IDs;
+- 12 versioned Context Snapshots (initial + after each Turn);
+- 14 Participant Knowledge records, limited to `COMMUNICATED_TO` evidence;
+- all Turn and transition snapshot references resolve;
+- all snapshot Status Event and Participant Knowledge references resolve;
+- no duplicate or missing MC-01–MC-50 test IDs;
+- all Turn review statuses remain `NEEDS_REVIEW`;
+- all four evaluation dimensions remain `Unverified`.
+
+This is structural consistency verification only. It does not certify Japanese grammar, naturalness, context suitability, meaning, or release rights.
+
 ## 4. Cross-contract invariants now made explicit
 
 1. Transcript, Dialogue State, and Participant Knowledge remain separate.
