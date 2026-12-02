@@ -79,13 +79,19 @@ Context Item ต้องแยก identity ออกจากข้อควา
 - `event_type`: เช่น PROPOSAL_MADE, PROPOSAL_ACCEPTED, PROPOSAL_DECLINED, QUESTION_RAISED, QUESTION_ANSWERED, INFORMATION_PROVIDED, CONSTRAINT_ASSERTED, ACKNOWLEDGEMENT
 - `previous_status` และ `new_status` โดย `new_status` ต้องใช้ taxonomy ในข้อ 3.2
 - `actor_participant_ids`: ผู้กระทำ/ผู้กล่าวที่มีหลักฐาน
-- `source_turn_id` และ `source_utterance_segment_id` เมื่อมี
+- `source_turn_id`, `source_pattern_id`, and `source_utterance_segment_id` เมื่อมี; หาก candidate มี Segment ที่ระบุชัด ต้องอ้าง Segment ที่รองรับ Event โดยตรง
 - `status_scope`: PARTICIPANT_SPECIFIC / COLLECTIVE / SYSTEM_VERIFIED
 - `recipient_participant_ids` และ `delivery_status` (NOT_DELIVERED / DELIVERED / ACKNOWLEDGED) เมื่อเป็นการสื่อสาร
 - `evidence_refs` และ `policy_version`
 - `review_status` เมื่อการตีความต้องผ่านการ review
 
 หาก Status Event เกิดจาก Utterance ให้ actor เริ่มต้นได้จาก Speaker ของ Turn นั้นเท่านั้น; ห้ามอนุมานว่า Addressee หรือ Participant คนอื่นยอมรับ/รับทราบตามไปด้วย การระบุ Addressee เป็น recipient พร้อม delivery evidence อาจบันทึก `communicated_to` ได้ แต่ไม่ยืนยัน `believed_by`; `known_by` ต้องมีหลักฐานตาม policy/Fixture ว่าข้อมูลนั้นรับรู้ได้จริง
+
+หาก Turn มีหลาย Utterance Segments:
+- Status Event ที่เกิดจาก Segment ใดต้องระบุ `source_utterance_segment_id` ของ Segment นั้น ไม่ใช่อ้างเพียง Turn รวม
+- ต้องระบุ `source_pattern_id` เพื่อให้ Segment ID resolve กลับไปยัง candidate pattern revision ได้
+- Segment ที่ตอบรับคำเชิญ, ตั้งคำถาม, ปฏิเสธ หรือเสนอทางเลือกคนละ Segment ต้องสร้าง Event แยกตาม Context Item/intent ที่เปลี่ยน
+- การแบ่ง Segment เป็น draft evidence จนกว่าจะ Human review; ระบบห้ามอนุมาน boundary จาก punctuation เพียงอย่างเดียว
 
 `ACCEPTED` แบบ PARTICIPANT_SPECIFIC หมายถึงมีหลักฐานว่าผู้กระทำที่ระบุยอมรับเท่านั้น ไม่ใช่ collective agreement โดยอัตโนมัติ หาก Fixture ต้องการสถานะข้อตกลงร่วม ต้องระบุผู้เกี่ยวข้องที่ต้องยอมรับและมี evidence ครบตามเงื่อนไขนั้น ส่วน `CONFIRMED` ต้องอ้างกติกา/หลักฐานการยืนยันที่ Fixture ระบุ ไม่ใช่เพียงการยืนยันส่งคำตอบของผู้เรียน
 
