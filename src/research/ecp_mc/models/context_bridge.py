@@ -49,6 +49,8 @@ class ContextBridge:
     source_snapshot_sha256: str
     target_dialogue_id: str
     target_dialogue_revision: str
+    target_snapshot_id: str
+    target_snapshot_sha256: str
     selected_context_item_ids: tuple[str, ...]
     excluded_context_item_ids: tuple[str, ...]
     selected_items: tuple[ContextItem, ...]
