@@ -194,3 +194,22 @@ Guided สามารถแสดง Hint ที่ Scenario อนุมัต
 ยังไม่ทำ: JSON serialization/canonical digest, Workspace UI, Undo/Redo UI, Construction Adapter, Scenario integration, World Pickup conversion และ Challenge/Guided integration
 
 รายงาน Audit ฉบับเต็ม: docs/character-token-ct2-composition-implementation.md
+
+
+## 16. JSON Contract และ Full Regression Test — 2026-12-02
+
+เพิ่มการแปลง CompositionOutput v1.0:
+- to_dict / from_dict
+- to_json / from_json
+- JSON เรียง Key คงที่และใช้รูปแบบกระชับ
+- ไม่ Escape ตัวอักษรญี่ปุ่นเป็น ASCII
+- ปฏิเสธ Field ที่หายไปหรือไม่รู้จัก
+- ตรวจสอบ Identity, ลำดับ, Span, Provenance, Raw Text และ Punctuation ตอนอ่านกลับ
+
+ผล CI ล่าสุด:
+- Character Token + Composition: 33 tests ผ่านบน CPython 3.14.10
+- Gameplay Test Lab เดิม: 21 tests ผ่านบน Python 3.14.6
+- Full Repository Test Suite: 384 tests ผ่านบน Python 3.12 รวมการโหลด ja_ginza จริงและตรวจสอบ Dependency
+- ทั้งสาม PR workflows สำเร็จ
+
+ยังเหลือ Canonical Digest, Workspace UI, Undo/Redo, Construction Adapter, World Integration และการทดสอบ Windows/Deployment
