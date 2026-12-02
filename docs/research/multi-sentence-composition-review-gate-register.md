@@ -318,3 +318,22 @@ The package consolidates the MC-01–MC-52 coverage audit, cross-contract invari
 **Status remains pending:** no MC design contract has been marked approved by this package; the Blueprint remains not approved for runtime/player-facing use; Human Review has not been performed; all four linguistic dimensions remain Unverified; ECP-1 remains open; ECP-MC-3 implementation remains NOT AUTHORIZED.
 
 Project Owner decision is required. Any later implementation authorization must be separate and explicit.
+
+
+## 12. Project Owner Approval — MC Design Baseline and Research Blueprint — 2026-12-02
+
+**Decision:** Explicit Project Owner approval recorded.
+
+- **MC-1 and MC-2A/B/C/D:** `APPROVED_WITH_CONDITIONS` as the MC Design Baseline.
+- **Conditions:** O-01–O-15 remain open and must be closed before their respective milestone/acceptance gates. All contract invariants, RG-10 and protected-system boundaries remain in force.
+- **Character Token Blueprint v0.1:** `APPROVED_FOR_RESEARCH_ONLY`.
+- **Blueprint limits:** `fixture_release_status=AI_REVIEWED_RESEARCH_ONLY`; Human Review remains `NOT_PERFORMED`; all four language dimensions remain `Unverified`; source roles remain unassigned; Unicode conformance remains pending.
+- **RG-03:** `APPROVED_FOR_RESEARCH_ONLY`; runtime/player-facing use is NOT APPROVED.
+- **RG-02:** remains `AI_REVIEWED_RESEARCH_ONLY`, not Human Review or linguistic approval.
+- **ECP-1:** remains OPEN; external corpus acquisition/import NOT AUTHORIZED.
+- **ECP-MC-3:** implementation NOT AUTHORIZED.
+- No code/UI/runtime/importer/exporter/article engine/game integration, protected game file changes, merge or deployment is authorized by this decision.
+
+The approval permits continued design-level research and documentation within the approved baseline. Any implementation requires a separate explicit Project Owner authorization.
+
+Source: Project Owner instruction, 2026-12-02.
