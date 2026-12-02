@@ -77,8 +77,8 @@ def audit_article_traceability(
             continue
         if evidence.source_revision != selection.source_revision:
             issues.append(f"{evidence_id}: source revision differs from selected fixture")
-        if evidence.source_review_status != selection.fixture_review_status:
-            issues.append(f"{evidence_id}: source review status differs from pinned fixture classification")
+        if evidence.review_status != "NEEDS_REVIEW" or evidence.source_review_status != selection.fixture_review_status:
+            issues.append(f"{evidence_id}: Evidence/source review status differs from pinned fixture classification")
         evidence_provenance = json.loads(evidence.provenance_json)
         if (evidence_provenance.get("fixture_origin") != selection.fixture_origin
                 or evidence_provenance.get("fixture_creator_agent", selection.fixture_creator_agent) != selection.fixture_creator_agent
