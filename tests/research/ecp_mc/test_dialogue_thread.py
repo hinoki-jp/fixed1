@@ -1,10 +1,13 @@
 import unittest
 
-from research.ecp_mc.context_bridge import create_context_bridge, review_context_bridge
+from research.ecp_mc.context_bridge import (
+    create_context_bridge, record_context_bridge_delivery, review_context_bridge,
+)
 from research.ecp_mc.context_engine import build_context_snapshot, create_context_state
 from research.ecp_mc.dialogue_thread import (
     create_dialogue_branch, create_dialogue_thread,
     get_dialogue_branch_context_bridge_id, revise_dialogue_thread_node,
+    validate_dialogue_branch_context_bridge,
 )
 from research.ecp_mc.models.context import ContextPolicy
 from research.ecp_mc.models.dialogue_thread import DialogueThreadNode
@@ -20,11 +23,11 @@ def reviewed_reference_bridge(source_dialogue_id, source_revision, target_dialog
     bridge = create_context_bridge(
         source, target,
         context_bridge_id=f"bridge:{source_dialogue_id}:{target_dialogue_id}",
-        bridge_type="REFERENCE_ONLY",
+        bridge_type="HANDOFF",
         selected_context_item_ids=(),
         excluded_context_item_ids=(),
-        transformation="REFERENCE_ONLY",
-        recipient_scope=(),
+        transformation="EXACT_CARRY",
+        recipient_scope=("participant-b",),
         reason="Pin the source Dialogue revision without carrying Local Context",
     )
     return review_context_bridge(
@@ -83,6 +86,32 @@ class DialogueThreadTests(unittest.TestCase):
         )
         branch = next(node for node in thread.nodes if node.dialogue_id == "dialogue-b")
         self.assertEqual(branch.inherited_local_context_ids, ())
+
+    def test_branch_pins_exact_bridge_revision_and_hash(self):
+        thread = create_dialogue_thread("thread-1", "dialogue-a", "r1")
+        bridge = reviewed_reference_bridge("dialogue-a", "r1", "dialogue-b", "r1")
+        thread = create_dialogue_branch(
+            thread,
+            dialogue_id="dialogue-b", dialogue_revision="r1",
+            branch_id="branch-b", parent_dialogue_id="dialogue-a",
+            parent_revision="r1", expected_revision=1,
+            context_bridge=bridge,
+        )
+        branch = next(node for node in thread.nodes if node.dialogue_id == "dialogue-b")
+        self.assertEqual(branch.context_bridge_revision, bridge.revision)
+        self.assertEqual(branch.context_bridge_sha256, bridge.content_sha256)
+        self.assertTrue(validate_dialogue_branch_context_bridge(
+            thread, "dialogue-b", bridge,
+        ))
+
+        delivered = record_context_bridge_delivery(
+            bridge, actor_id="speaker-a", recipient_id="participant-b",
+            evidence_refs=("delivery:bridge-revision",),
+        )
+        with self.assertRaises(ValueError):
+            validate_dialogue_branch_context_bridge(
+                thread, "dialogue-b", delivered,
+            )
 
     def test_branch_rejects_bridge_with_wrong_target_revision(self):
         thread = create_dialogue_thread("thread-1", "dialogue-a", "r1")
