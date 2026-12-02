@@ -152,6 +152,10 @@ class ContextIntegrationTests(unittest.TestCase):
         self.assertEqual(snapshot.items[0].source_pattern_id, pattern["pattern_id"])
         self.assertEqual(snapshot.items[0].source_segment_ids, segment_ids)
         self.assertEqual(snapshot.items[0].source_turn_id, blueprint.turn_id)
+        self.assertEqual(context.events[0].source_turn_id, blueprint.turn_id)
+        self.assertEqual(context.events[0].source_pattern_id, pattern["pattern_id"])
+        self.assertEqual(context.events[0].source_segment_id, segment_ids[0])
+        self.assertEqual(context.events[0].source_segment_ids, (segment_ids[0],))
 
         evaluation = create_unverified_evaluation("pilot-evaluation-1", "pilot-submission-1")
         self.assertEqual(
