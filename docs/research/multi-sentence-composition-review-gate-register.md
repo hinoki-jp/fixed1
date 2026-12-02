@@ -98,17 +98,17 @@ Mode switching ใน Pilot ควรทำเฉพาะก่อน `LEARNER_
 
 ตารางนี้เป็น checklist เปล่าสำหรับผู้ตรวจ ไม่ใช่ผลการประเมินภาษาหรือการอนุมัติ
 
-| Dialogue / Turn | Grammar | Naturalness | Context | Meaning | Punctuation / Level | Overall review |
-|---|---|---|---|---|---|---|
-| MC-D01 / D01-T01 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
-| MC-D01 / D01-T02 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
-| MC-D01 / D01-T03 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
-| MC-D02 / D02-T01 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
-| MC-D02 / D02-T02 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
-| MC-D02 / D02-T03 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
-| MC-D03 / D03-T01 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
-| MC-D03 / D03-T02 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
-| MC-D03 / D03-T03 | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| Dialogue / Turn | Grammar | Naturalness | Context | Context event / actor scope | Meaning | Punctuation / Level | Overall review |
+|---|---|---|---|---|---|---|---|
+| MC-D01 / D01-T01 | Pending | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D01 / D01-T02 | Pending | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D01 / D01-T03 | Pending | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D02 / D02-T01 | Pending | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D02 / D02-T02 | Pending | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D02 / D02-T03 | Pending | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D03 / D03-T01 | Pending | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D03 / D03-T02 | Pending | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
+| MC-D03 / D03-T03 | Pending | Pending | Pending | Pending | Pending | Pending | NEEDS_REVIEW |
 
 ผู้ตรวจควรแนบ:
 - reviewer identity/role และวันที่ตรวจ
