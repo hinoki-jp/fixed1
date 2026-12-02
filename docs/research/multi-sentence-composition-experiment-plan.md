@@ -549,11 +549,13 @@ This workstream is named **ECP-MC** and runs beside ECP source research. It does
 - specify Unicode grapheme segmentation test strategy;
 - specify deterministic test strategy.
 
-**Deliverable:** reviewed contracts for continuity, interoperability, article transformation and composition core/workspace, plus cross-contract consistency review and explicit design approval.
+**Deliverable:** reviewed contracts for continuity, interoperability, article transformation and composition core/workspace, plus cross-contract consistency review, Segment-level provenance tests (MC-51/MC-52), pilot linguistic/context review, and explicit design approval.
 
 **Consistency review record:** [Multi-Sentence Composition Cross-Contract Consistency Review](multi-sentence-composition-contract-review.md). Findings recorded there are documentation corrections, not automatic approval of the contracts or fixture.
 
 **Open decision register:** [ECP-MC Review Gate Decision Register](multi-sentence-composition-review-gate-register.md). Proposed defaults and human-review requirements are tracked separately from implementation authorization.
+
+**AI-assisted linguistic pre-review:** [Pilot Linguistic Pre-Review](multi-sentence-pilot-linguistic-pre-review.md). This is a review aid only; it does not pass the human-review gate or approve any pattern.
 
 **Exit gate:** MC-2A/B/C/D contracts are internally consistent and reviewed; core composition can be tested without dependency on the current UI or CTF World. This gate does not itself authorize implementation.
 
@@ -572,6 +574,7 @@ Only after ECP-MC-1 and all ECP-MC-2 contracts/designs are reviewed and explicit
 ### ECP-MC-4 — Manual learning/gameplay validation
 
 - test complete multi-turn construction;
+- test multi-segment Turn reconstruction and Segment-level Context Status Event provenance (MC-51/MC-52);
 - test both composition modes;
 - observe learner confusion and correction behavior;
 - verify context dependence and turn history;
