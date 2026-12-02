@@ -429,3 +429,8 @@ Important limitations:
 - all four language dimensions remain Unverified; no Human Review or player-facing approval is claimed.
 
 **Current status:** RG-02 = AI_REVIEWED_RESEARCH_ONLY; RG-03 = AI research Blueprint draft ready, owner approval pending; MC-1/MC-2A/B/C/D design approval remains pending; ECP-1 external source/license clearance remains a separate gate; ECP-MC-3 implementation is NOT AUTHORIZED.
+
+
+### Blueprint validation evidence
+
+The [Character Token Blueprint Structural Validation Report](character-token-blueprint-validation-report-2026-12-02.md) records unique IDs, source provenance, separate punctuation, and exact reconstruction of all 13 Patterns and 15 Segments. It also keeps Unicode 18.0.0 conformance, role assignment and approval as open requirements.
