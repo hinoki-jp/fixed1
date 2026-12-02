@@ -179,8 +179,6 @@ def add_dependency_node(
         raise ValueError("dependency node ID must be a non-empty string")
     if any(item.node_id == node_id for item in state.statuses):
         return state
-    if state.history or state.review_history:
-        raise ValueError("dependency graph topology is frozen after invalidation/review history begins")
     return replace(
         state,
         statuses=tuple(sorted(
@@ -202,8 +200,6 @@ def add_dependency(
     edge = DependencyEdge(source_id, dependent_id)
     if edge in state.edges:
         return state
-    if state.history or state.review_history:
-        raise ValueError("dependency graph topology is frozen after invalidation/review history begins")
     statuses = {item.node_id: item for item in state.statuses}
     stale_endpoints = [
         node_id for node_id in (source_id, dependent_id)
