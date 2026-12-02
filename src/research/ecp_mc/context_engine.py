@@ -541,7 +541,6 @@ def resolve_context_dependency_review(
         evidence_refs=tuple(evidence_refs),
         previous_staleness_status=item.staleness_status,
         new_staleness_status="RECONFIRMED",
-        status_scope="SYSTEM_VERIFIED",
         policy_version="dependency-review-v1",
         review_status="REVIEWED", reviewer_id=reviewer_id,
         source_turn_id=item.source_turn_id,
