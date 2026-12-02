@@ -23,6 +23,10 @@ def validate_blueprint(blueprint: TurnBlueprint) -> list[str]:
         if not isinstance(text, str) or not text:
             issues.append(f"character item {item_id!r} has empty/non-string text")
             continue
+        if not isinstance(item.get("provenance", {}), dict):
+            issues.append(f"character item {item_id!r} provenance must be an object")
+        if item.get("origin_ref") is not None and not isinstance(item.get("origin_ref"), str):
+            issues.append(f"character item {item_id!r} origin_ref must be a string")
         try:
             clusters = segment_graphemes(text)
         except Exception as exc:
@@ -59,6 +63,8 @@ def validate_blueprint(blueprint: TurnBlueprint) -> list[str]:
             issues.append(f"punctuation item {item_id!r} has invalid position")
         if not isinstance(item.get("applicable_pattern_ids", []), list):
             issues.append(f"punctuation item {item_id!r} applicable_pattern_ids must be a list")
+        if item.get("provenance_ref") is not None and not isinstance(item.get("provenance_ref"), str):
+            issues.append(f"punctuation item {item_id!r} provenance_ref must be a string")
 
     pattern_ids: set[str] = set()
     for pattern in blueprint.patterns:
@@ -83,12 +89,12 @@ def validate_blueprint(blueprint: TurnBlueprint) -> list[str]:
             issues.append(f"pattern {pattern_id!r} references unknown punctuation items: {sorted(missing_p)}")
 
     for item in blueprint.character_items:
-        if isinstance(item, dict):
+        if isinstance(item, dict) and isinstance(item.get("applicable_pattern_ids", []), list):
             for pattern_id in item.get("applicable_pattern_ids", []):
                 if pattern_id not in pattern_ids:
                     issues.append(f"character item {item.get('item_id')!r} references unknown pattern {pattern_id!r}")
     for item in blueprint.punctuation_items:
-        if isinstance(item, dict):
+        if isinstance(item, dict) and isinstance(item.get("applicable_pattern_ids", []), list):
             for pattern_id in item.get("applicable_pattern_ids", []):
                 if pattern_id not in pattern_ids:
                     issues.append(f"punctuation item {item.get('item_id')!r} references unknown pattern {pattern_id!r}")
