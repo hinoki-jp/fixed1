@@ -1,7 +1,7 @@
 from __future__ import annotations
 import unittest
 from fixtures import sample_inventory
-from research.ecp_mc.composition_operations import create_workspace, place_instance, switch_mode, move_punctuation
+from research.ecp_mc.composition_operations import create_workspace, place_instance, switch_mode, place_punctuation, move_punctuation
 from research.ecp_mc.utterance_reconstructor import reconstruct_utterance
 
 class UtteranceReconstructorTests(unittest.TestCase):
@@ -11,6 +11,8 @@ class UtteranceReconstructorTests(unittest.TestCase):
         for item in ids:
             index=len(ws.sentence_order) if mode=="SENTENCE_FIRST" else len(ws.word_order)
             ws=place_instance(ws, item, index, ws.revision)
+        for punctuation in ws.punctuation:
+            ws=place_punctuation(ws, punctuation.punctuation_instance_id, len(ids), ws.revision)
         return ws
 
     def test_reconstructs_japanese_and_punctuation_without_identity_loss(self):
