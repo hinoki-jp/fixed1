@@ -15,6 +15,7 @@ class PunctuationInstance:
     revision: int = 1
     review_status: str = "AI_REVIEWED_RESEARCH_ONLY"
     provenance_ref: str | None = None
+    provenance: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
         if not self.punctuation_instance_id or not self.source_blueprint_id:
