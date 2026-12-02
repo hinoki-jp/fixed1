@@ -340,7 +340,7 @@ class ContextEngineTests(unittest.TestCase):
                     f"e{index}", len(state.events), "speaker-a", "PROPOSE",
                     context_item_id=context_item_id, target_id=f"target-{index}",
                     recipient_id="speaker-b", source_turn_id=None,
-                    evidence_refs=(f"source:item-{index}",), initial_context=True,
+                    evidence_refs=(f"source:item-{index}",),
                 ),
                 expected_revision=state.revision,
             )
