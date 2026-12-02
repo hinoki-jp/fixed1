@@ -153,6 +153,10 @@ def invalidate_dependents(
 ) -> DependencyState:
     """Invalidate only the transitive dependent closure of changed source nodes."""
     _check_revision(state, expected_revision)
+    if type(impact_known) is not bool:
+        raise ValueError("impact_known must be an explicit boolean")
+    if not isinstance(changed_node_ids, tuple) or any(not isinstance(value, str) or not value for value in changed_node_ids):
+        raise ValueError("changed_node_ids must be a tuple of non-empty IDs")
     changed = tuple(dict.fromkeys(changed_node_ids))
     if not changed:
         raise ValueError("at least one changed node ID is required")
@@ -279,6 +283,8 @@ def _assert_acyclic(edges: tuple[DependencyEdge, ...]) -> None:
 
 
 def _check_revision(state: DependencyState, expected_revision: int) -> None:
+    if isinstance(expected_revision, bool) or not isinstance(expected_revision, int):
+        raise ValueError("expected dependency revision must be an integer")
     if expected_revision != state.revision:
         raise ValueError(
             f"stale dependency revision: expected {expected_revision}, current {state.revision}"
