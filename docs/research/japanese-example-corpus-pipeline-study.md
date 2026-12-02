@@ -697,3 +697,17 @@ MC-2D กำหนด Character Token instance identity และ Unicode EGC, i
 ทะเบียนนี้รวบรวมคำถามที่ยังเปิดอยู่ก่อน ECP-MC-3 พร้อมค่าเริ่มต้นที่เสนอ เหตุผล ผลกระทบ และ Human Review Worksheet สำหรับ Pilot Fixture ทั้ง 9 Turns โดยทุกข้อยังเป็น Proposed/Pending จนกว่าจะได้รับการ review และบันทึกการอนุมัติอย่างชัดเจน
 
 **สถานะ:** Research contract / Draft for review เท่านั้น ยังไม่มี Workspace runtime หรือ UI
+
+
+## 10. ECP-1 Official Source / License Audit Update — 2026-12-02
+
+A refreshed official-source audit is recorded in [ECP-1 Source and License Audit](ecp-1-source-license-audit-2026-12-02.md).
+
+Key updates:
+- Tatoeba's official downloads separate CC0 sentences from the broader sentence data; Japanese is included in the CC0 export language list. CC BY 2.0 FR remains the default for textual sentences; translations and audio retain separate license considerations.
+- JESC's official page still identifies only a generic Creative Commons license without a precise subtype in the page reviewed. It remains HOLD / research-only.
+- BCCWJ official FAQ explicitly says extracted corpus text cannot be incorporated into product development; commercial use is limited to corpus-derived statistical information. BCCWJ remains reference-only for ECP player-facing text.
+- CSJ contracts distinguish Derivative Works from “Analog of CSJ”; the latter includes extracted partial sentences/texts, translations, summaries and reconstructable processed data. CSJ remains reference-only unless NINJAL grants written permission for the exact proposed output and use.
+- Human-authored examples remain the preferred source for the initial Multi-Sentence Composition Pilot.
+
+**ECP-1 status:** Source landscape research is updated for the sources listed. External corpus acquisition/import remains NOT AUTHORIZED. The initial ECP-MC Pilot should continue using only human-authored fixture content with recorded provenance and separate linguistic review.
