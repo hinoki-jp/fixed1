@@ -96,7 +96,7 @@ class DependencyState:
         node_ids = [item.node_id for item in self.statuses]
         if len(node_ids) != len(set(node_ids)):
             raise ValueError("duplicate dependency node statuses")
-        if set(node_ids) != {value for edge in self.edges for value in (edge.source_id, edge.dependent_id)} and self.edges:
+        if not {value for edge in self.edges for value in (edge.source_id, edge.dependent_id)}.issubset(set(node_ids)):
             raise ValueError("every dependency edge endpoint must have an explicit node status")
         history_revisions = [record.revision for record in self.history]
         review_revisions = [record.revision for record in self.review_history]
