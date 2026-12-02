@@ -58,6 +58,8 @@ class DialogueSession:
             if hashlib.sha256(item.snapshot_json.encode("utf-8")).hexdigest() != item.snapshot_sha256:
                 raise ValueError("learner submission snapshot hash mismatch")
             snapshot = json.loads(item.snapshot_json)
+            if not isinstance(snapshot, dict):
+                raise ValueError("learner submission snapshot must be a canonical JSON object")
             turn = turns_by_id[item.turn_id]
             if (snapshot.get("session_id") != self.session_id
                     or snapshot.get("dialogue_id") != self.dialogue_id
