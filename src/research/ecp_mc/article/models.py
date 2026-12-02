@@ -925,3 +925,31 @@ class ShortArticle:
             json.loads(self.provenance_json)
         except json.JSONDecodeError as exc:
             raise ValueError("ShortArticle provenance must be valid JSON") from exc
+
+
+@dataclass(frozen=True, slots=True)
+class TraceabilityAuditReport:
+    report_id: str
+    selection_id: str
+    article_id: str
+    checked_sentence_ids: tuple[str, ...]
+    checked_claim_ids: tuple[str, ...]
+    checked_evidence_ids: tuple[str, ...]
+    issues: tuple[str, ...]
+    valid: bool
+
+    def __post_init__(self) -> None:
+        if not all(isinstance(value, str) and value for value in (
+            self.report_id, self.selection_id, self.article_id,
+        )):
+            raise ValueError("TraceabilityAuditReport identity is required")
+        for name, values in (
+            ("checked_sentence_ids", self.checked_sentence_ids),
+            ("checked_claim_ids", self.checked_claim_ids),
+            ("checked_evidence_ids", self.checked_evidence_ids),
+            ("issues", self.issues),
+        ):
+            if not isinstance(values, tuple) or len(values) != len(set(values)):
+                raise ValueError(f"TraceabilityAuditReport {name} must be immutable and unique")
+        if type(self.valid) is not bool or self.valid != (not self.issues):
+            raise ValueError("TraceabilityAuditReport valid flag must match its issues")
