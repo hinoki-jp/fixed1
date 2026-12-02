@@ -42,8 +42,11 @@ class ContextItem:
             raise ValueError("unsupported Context Item status")
         if self.speech_act not in {"INFORMATION", "WILLINGNESS", "PROPOSAL", "ANSWER", "ACCEPTANCE", "CONFIRMATION", "COMMITMENT", "REQUEST", "QUESTION", "OTHER"}:
             raise ValueError("unsupported speech-act distinction")
-        if not isinstance(self.evidence_refs, tuple) or not isinstance(self.source_segment_ids, tuple):
-            raise ValueError("Context Item evidence and Segment provenance must be immutable tuples")
+        if (not isinstance(self.evidence_refs, tuple) or not isinstance(self.source_segment_ids, tuple)
+                or any(not isinstance(value, str) or not value for value in self.evidence_refs + self.source_segment_ids)):
+            raise ValueError("Context Item evidence and Segment provenance must be immutable non-empty string tuples")
+        if self.source_segment_ids and not self.source_turn_id:
+            raise ValueError("Segment provenance requires an explicit source Turn ID")
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,8 +79,17 @@ class ContextStatusEvent:
         if (not isinstance(self.evidence_refs, tuple) or not isinstance(self.policy_inputs, tuple)
                 or not isinstance(self.source_segment_ids, tuple)):
             raise ValueError("Context event evidence, policy inputs and Segment provenance must be immutable tuples")
-        if any(not isinstance(pair, tuple) or len(pair) != 2 for pair in self.policy_inputs):
-            raise ValueError("Context event policy inputs must be key/value tuples")
+        if any(not isinstance(pair, tuple) or len(pair) != 2
+               or any(not isinstance(value, str) or not value for value in pair)
+               for pair in self.policy_inputs):
+            raise ValueError("Context event policy inputs must be non-empty string key/value tuples")
+        policy_keys = [pair[0] for pair in self.policy_inputs]
+        if len(policy_keys) != len(set(policy_keys)):
+            raise ValueError("Context event policy input keys must be unique")
+        if any(not isinstance(value, str) or not value for value in self.evidence_refs + self.source_segment_ids):
+            raise ValueError("Context event evidence and Segment provenance must be non-empty strings")
+        if self.source_segment_ids and not self.source_turn_id:
+            raise ValueError("Context event Segment provenance requires a source Turn ID")
         if self.action == "DELIVER" and not self.recipient_id:
             raise ValueError("DELIVER events require an explicit recipient_id")
         if self.action == "BELIEVE" and self.belief_value not in {"BELIEVES", "DOUBTS", "REJECTS"}:
@@ -102,10 +114,14 @@ class ContextPolicy:
     def __post_init__(self) -> None:
         if not self.policy_version:
             raise ValueError("policy_version is required")
-        if not isinstance(self.authorized_confirmers, tuple):
-            raise ValueError("authorized_confirmers must be an immutable tuple")
+        if (not isinstance(self.authorized_confirmers, tuple)
+                or any(not isinstance(value, str) or not value for value in self.authorized_confirmers)):
+            raise ValueError("authorized_confirmers must be a tuple of non-empty participant IDs")
         if len(self.authorized_confirmers) != len(set(self.authorized_confirmers)):
             raise ValueError("authorized confirmer IDs must be unique")
+        if (type(self.require_evidence_for_confirmation) is not bool
+                or type(self.require_delivery_before_acknowledgement) is not bool):
+            raise ValueError("Context Policy switches must be explicit booleans")
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,6 +138,13 @@ class ParticipantKnowledge:
     commitment_status: str = "UNKNOWN"
     evidence_refs: tuple[str, ...] = ()
     latest_event_ids: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.context_item_id or not self.participant_id:
+            raise ValueError("Participant Knowledge requires Context Item and participant IDs")
+        if (not isinstance(self.evidence_refs, tuple) or not isinstance(self.latest_event_ids, tuple)
+                or any(not isinstance(value, str) or not value for value in self.evidence_refs + self.latest_event_ids)):
+            raise ValueError("Participant Knowledge evidence and event IDs must be immutable string tuples")
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,3 +203,17 @@ class ContextDelta:
     event_order_changed: bool
     policy_version_changed: bool
     policy_inputs_changed: bool
+
+    def __post_init__(self) -> None:
+        if not self.from_snapshot_id or not self.to_snapshot_id:
+            raise ValueError("Context Delta requires source and target Snapshot IDs")
+        collections = (
+            self.added_item_ids, self.removed_item_ids, self.changed_item_ids,
+            self.changed_participant_knowledge, self.added_event_ids, self.removed_event_ids,
+        )
+        if not all(isinstance(value, tuple) for value in collections):
+            raise ValueError("Context Delta collections must be immutable tuples")
+        if any(type(value) is not bool for value in (
+            self.event_order_changed, self.policy_version_changed, self.policy_inputs_changed
+        )):
+            raise ValueError("Context Delta change flags must be booleans")
