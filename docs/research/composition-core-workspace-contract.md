@@ -383,3 +383,21 @@ A session snapshot, if exported, must use the research exchange contract and ret
 - [ ] ไม่มี CTF, production app หรือ protected Engine ถูกแก้
 
 **Exit condition:** MC-2D พร้อม review เมื่อ token/workspace lifecycle, mode parity, state transitions, output contract และ deterministic tests ครบ; การผ่านเอกสารนี้ยังไม่อนุญาตให้สร้าง implementation.
+
+
+## 19. AI-Reviewed Research Blueprint Boundary — 2026-12-02
+
+The Project Owner has authorized the AI-Only Research Review Policy (ai-only-research-review-policy.md). The Pilot fixture and provisional Character Token Blueprint (fixtures/multi-sentence-character-token-blueprint-v0.1.json) may now be used for isolated structural research under AI_REVIEWED_RESEARCH_ONLY.
+
+This does not change the MC-2D invariants:
+- Character Token instances are distinct even when grapheme values match.
+- punctuation remains separate and ordered;
+- each instance retains Pattern/Segment provenance;
+- source roles REQUIRED / ALTERNATIVE / DECOY are not inferred from linguistic review or Candidate Pattern relation;
+- Word-first groups remain temporary references over the same source inventory;
+- Sentence-first uses the same inventory;
+- no token bank is created for production/player-facing use.
+
+The current Blueprint contains 177 Character Token instances and 24 punctuation instances; all 13 Pattern and 15 Segment strings reconstruct exactly. Its role assignments remain unassigned. Unicode 18.0.0 is only a proposed target and GraphemeBreakTest conformance is not yet complete.
+
+The Blueprint is an AI-reviewed research artifact, not an approved implementation specification. MC-2D design approval and ECP-MC-3 implementation authorization remain separate.
