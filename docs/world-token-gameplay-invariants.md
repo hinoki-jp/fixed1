@@ -543,3 +543,39 @@ Use this evidence to assess early exits and collection difficulty before changin
 - Documentation only. No runtime code, tests, UI, Scenario Schema, dependencies, or deployment configuration changed.
 - No Python tests run.
 - Remaining: implement the immutable profile, Encounter-seeded axis selection, movement outcomes, and telemetry in staged commits; evaluate observed Q5 exit and collection rates before any balance revision.
+
+
+## 20. Character Token & Composition architecture boundary — 2026-12-02
+
+A new Character Token & Composition Architecture Specification v1 has been added for future design and staged implementation:
+- [English Specification](character-token-composition-architecture-v1.md)
+- [Thai explanatory notes](character-token-composition-architecture-notes-th.md)
+
+### 20.1 Current World Core versus future model
+
+The current runtime remains unchanged. The inspected implementation in src/game/world_core.py defines WordToken(token_id, text, cell), stores WordToken in WorldState.active_tokens, and creates InventoryEntry(token_id, text, acquisition_order) when Player enters the exact Token Cell. The current implementation is stationary; no autonomous Token movement event is implemented in world_core.py or token_lifecycle.py.
+
+The future Character Token model MUST distinguish:
+1. World Pickup Entity — temporary spatial/gameplay object with location and lifecycle.
+2. Character Definition — reusable visible grapheme definition.
+3. Character Instance — uniquely identified acquired character.
+4. Character Occurrence — use of one acquired instance in one composition.
+
+Do not retrofit these concepts into current WordToken/InventoryEntry runtime as part of the architecture document update. Any future integration requires an explicit adapter/migration and regression tests.
+
+### 20.2 Protected boundaries
+
+- World movement/lifecycle design continues independently; the new architecture does not redefine Q5, Q29, Q30, Q31, the 5×5 profile, or Token movement cadence.
+- Character Composition occurs in a separate Workspace, not in World.
+- Required / Alternative / Decoy belongs to Scenario/Encounter-specific source records, not reusable Character Definitions.
+- Character Composition does not infer words, grammatical roles, particle hosts, or correctness.
+- Text Span is player-authored grouping, not Lexical Occurrence or GiNZA Chunk.
+- Both composition modes share one output contract and a future explicit Construction adapter.
+- Sentence Engine, SentenceData, Scenario Schema v1, Construction contracts, C1/S5, Dictionary Engine, Player Data, protected app.py, deployment target, and Streamlit main file remain unchanged.
+
+### 20.3 Change audit — 2026-12-02
+
+- Added this Section 20 to record the new architecture boundary and distinguish current WordToken runtime facts from future Character Token concepts.
+- No runtime code, tests, dependencies, Scenario Schema, SentenceData, Construction, C1/S5, app.py, or deployment configuration changed.
+- No Python tests run; documentation-only.
+- Remaining: CT-0 compatibility review; CT-1 Unicode policy and contracts; isolated implementation only after its tests and review are ready.
