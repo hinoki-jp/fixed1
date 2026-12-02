@@ -13,7 +13,7 @@ ContextItemStatus = Literal[
 StalenessStatus = Literal["CURRENT", "STALE", "STALE_REVIEW_REQUIRED", "RECONFIRMED"]
 ReviewStatus = Literal[
     "NEEDS_REVIEW", "REVIEWED", "APPROVED", "UNVERIFIED",
-    "AI_REVIEWED_RESEARCH_ONLY", "HUMAN_REVIEWED",
+    "AI_REVIEWED_RESEARCH_ONLY",
 ]
 ContextScopeType = Literal[
     "UTTERANCE_LOCAL", "TURN_LOCAL", "DIALOGUE_LOCAL",
@@ -81,7 +81,7 @@ class ContextItem:
             raise ValueError("unsupported Context Item dependency staleness status")
         if self.review_status not in {
             "NEEDS_REVIEW", "REVIEWED", "APPROVED", "UNVERIFIED",
-            "AI_REVIEWED_RESEARCH_ONLY", "HUMAN_REVIEWED",
+            "AI_REVIEWED_RESEARCH_ONLY",
         }:
             raise ValueError("unsupported Context Item review status")
         if self.status_scope not in {"PARTICIPANT_SPECIFIC", "COLLECTIVE", "SYSTEM_VERIFIED"}:
@@ -176,7 +176,7 @@ class ContextStatusEvent:
             raise ValueError("Context Status Events require an explicit policy version")
         if self.review_status not in {
             "NEEDS_REVIEW", "REVIEWED", "APPROVED", "UNVERIFIED",
-            "AI_REVIEWED_RESEARCH_ONLY", "HUMAN_REVIEWED",
+            "AI_REVIEWED_RESEARCH_ONLY",
         }:
             raise ValueError("unsupported Context Status Event review status")
         if self.review_status == "APPROVED" and (not self.reviewer_id or not self.evidence_refs):
