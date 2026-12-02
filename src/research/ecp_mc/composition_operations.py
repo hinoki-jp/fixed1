@@ -1,6 +1,7 @@
 """Atomic, immutable and revision-guarded Composition Workspace operations."""
 from __future__ import annotations
 from dataclasses import replace
+import json
 from uuid import uuid4
 from .composition_workspace import CompositionWorkspace, WordGroup
 from .validation import require_valid_workspace
@@ -29,8 +30,8 @@ def create_workspace(inventory, mode="WORD_FIRST"):
         dialogue_revision=inventory.dialogue_revision, turn_id=inventory.turn_id,
         turn_revision=inventory.turn_revision, speaker_id=inventory.speaker_id,
         addressee_id=inventory.addressee_id, selected_pattern_id=inventory.selected_pattern_id,
-        source_refs=inventory.source_refs,
-        construction_history_ref=inventory.construction_history_ref)
+        source_refs=inventory.source_refs, construction_history_ref=inventory.construction_history_ref,
+        patterns=inventory.patterns)
     require_valid_workspace(ws)
     return ws
 
@@ -73,8 +74,7 @@ def remove_instance(ws, instance_id, expected_revision):
     if ws.mode == "SENTENCE_FIRST":
         changes = {"sentence_order":tuple(x for x in ws.sentence_order if x != instance_id)}
     else:
-        atoms = list(ws.word_order)
-        groups = []
+        atoms, groups = list(ws.word_order), []
         for group in ws.groups:
             if instance_id not in group.member_instance_ids:
                 groups.append(group)
@@ -120,8 +120,7 @@ def create_group(ws, member_instance_ids, expected_revision, group_id=None):
     atoms.insert(index, "group:" + gid)
     tokens = tuple(t.with_location("WORD_GROUP:" + gid) if t.character_instance_id in members else t
                    for t in ws.tokens)
-    group = WordGroup(gid, members)
-    groups = ws.groups + (group,)
+    groups = ws.groups + (WordGroup(gid, members),)
     group_order = tuple(a.split(":",1)[1] for a in atoms if a.startswith("group:"))
     return _finish(ws, expected_revision, tokens=tokens, groups=groups,
                    group_order=group_order, word_order=tuple(atoms),
@@ -161,7 +160,7 @@ def reorder(ws, ordered_refs, expected_revision):
 
 def move_punctuation(ws, punctuation_id, position, expected_revision):
     _check(ws, expected_revision)
-    if not isinstance(position, int) or not 0 <= position <= len(ws.ordered_instance_ids()):
+    if not isinstance(position, int) or isinstance(position, bool) or not 0 <= position <= len(ws.ordered_instance_ids()):
         raise IndexError("punctuation position outside construction")
     found, items = False, []
     for item in ws.punctuation:
@@ -183,17 +182,24 @@ def switch_mode(ws, target_mode, expected_revision):
     ordered = ws.ordered_instance_ids()
     placed = set(ordered)
     if target_mode == "SENTENCE_FIRST":
+        snapshot = json.dumps({
+            "groups":[{"group_id":g.group_id,"members":list(g.member_instance_ids),"revision":g.revision}
+                      for g in ws.groups],
+            "word_order":list(ws.word_order)
+        }, ensure_ascii=False, sort_keys=True, separators=(",",":"))
         tokens = tuple(t.with_location("SENTENCE_SEQUENCE") if t.character_instance_id in placed else t
                        for t in ws.tokens)
         return _finish(ws, expected_revision, mode=target_mode, tokens=tokens,
             sentence_order=ordered, groups=(), group_order=(), word_order=(),
-            mode_history=ws.mode_history+("WORD_FIRST_GROUPS_RETAINED_IN_HISTORY",))
+            mode_history=ws.mode_history+("WORD_FIRST_SNAPSHOT:"+snapshot,))
+    snapshot = json.dumps({"sentence_order":list(ws.sentence_order)},
+                          ensure_ascii=False, sort_keys=True, separators=(",",":"))
     tokens = tuple(t.with_location("WORD_SEQUENCE") if t.character_instance_id in placed else t
                    for t in ws.tokens)
     return _finish(ws, expected_revision, mode=target_mode, tokens=tokens,
         sentence_order=(), groups=(), group_order=(),
         word_order=tuple("token:"+item for item in ordered),
-        mode_history=ws.mode_history+("SENTENCE_FIRST_FLATTENED_TO_UNGROUPED_TOKENS",))
+        mode_history=ws.mode_history+("SENTENCE_FIRST_SNAPSHOT:"+snapshot,))
 
 def mark_incomplete(ws, expected_revision):
     return _finish(ws, expected_revision, construction_status="INCOMPLETE",
