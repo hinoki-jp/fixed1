@@ -167,6 +167,30 @@ def create_dependency_state(node_ids: tuple[str, ...] = ()) -> DependencyState:
     return DependencyState(statuses=tuple(DependencyStatus(node_id=value) for value in node_ids))
 
 
+def add_dependency_node(
+    state: DependencyState,
+    node_id: str,
+    *,
+    expected_revision: int,
+) -> DependencyState:
+    """Add a new graph node before invalidation history begins."""
+    _check_revision(state, expected_revision)
+    if not isinstance(node_id, str) or not node_id:
+        raise ValueError("dependency node ID must be a non-empty string")
+    if any(item.node_id == node_id for item in state.statuses):
+        return state
+    if state.history or state.review_history:
+        raise ValueError("dependency graph topology is frozen after invalidation/review history begins")
+    return replace(
+        state,
+        statuses=tuple(sorted(
+            state.statuses + (DependencyStatus(node_id=node_id),),
+            key=lambda item: item.node_id,
+        )),
+        revision=state.revision + 1,
+    )
+
+
 def add_dependency(
     state: DependencyState,
     source_id: str,
