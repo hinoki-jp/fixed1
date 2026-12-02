@@ -27,10 +27,12 @@ from src.game.character_tokens.composition_models import (
     TextSpan,
 )
 from src.game.character_tokens.composition_engine import CharacterCompositionEngine, CompositionEngineError
+from src.game.character_tokens.composition_workflows import CharacterCompositionWorkflow, CompositionWorkflowError
 
 __all__ = [
     "CharacterCategory",
     "CharacterCompositionEngine",
+    "CharacterCompositionWorkflow",
     "CharacterCompositionError",
     "CharacterOccurrence",
     "CharacterDefinition",
@@ -42,6 +44,7 @@ __all__ = [
     "Composition",
     "CompositionEdit",
     "CompositionEngineError",
+    "CompositionWorkflowError",
     "CompositionMode",
     "CompositionOutput",
     "COMPOSITION_OUTPUT_CONTRACT_VERSION",
