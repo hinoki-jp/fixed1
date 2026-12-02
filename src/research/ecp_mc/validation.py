@@ -22,6 +22,14 @@ def validate_workspace(workspace: CompositionWorkspace) -> list[str]:
         issues.append("a character instance occurs more than once in the construction")
     if set(ordered) - set(token_map):
         issues.append("composition references unknown character instances")
+    group_membership: dict[str, str] = {}
+    for group in workspace.groups:
+        if len(group.member_instance_ids) < 2 or len(group.member_instance_ids) != len(set(group.member_instance_ids)):
+            issues.append(f"group {group.group_id} must contain at least two distinct instances")
+        for member_id in group.member_instance_ids:
+            if member_id in group_membership:
+                issues.append(f"instance belongs to more than one group: {member_id}")
+            group_membership[member_id] = group.group_id
     if workspace.mode == "SENTENCE_FIRST":
         if set(workspace.sentence_order) != {
             t.character_instance_id for t in workspace.tokens
@@ -59,9 +67,12 @@ def validate_workspace(workspace: CompositionWorkspace) -> list[str]:
                   if t.current_location != "SOURCE_POOL"}
         if flattened != placed:
             issues.append("word order, group membership and token locations disagree")
-        if any(t.current_location.startswith("WORD_GROUP:") and
-               t.current_location.split(":", 1)[1] not in group_map for t in workspace.tokens):
-            issues.append("token points to a missing group")
+        for token in workspace.tokens:
+            member_group = group_membership.get(token.character_instance_id)
+            if member_group and token.current_location != "WORD_GROUP:" + member_group:
+                issues.append(f"group member location mismatch: {token.character_instance_id}")
+            if not member_group and token.current_location.startswith("WORD_GROUP:"):
+                issues.append(f"token claims group membership without group relation: {token.character_instance_id}")
     for token in workspace.tokens:
         loc = token.current_location
         if loc == "SOURCE_POOL":
