@@ -539,3 +539,49 @@ PR head ที่ตรวจสอบคือ 1ac4763f47815a5a6ef28b3a5818cf68
 - Full Repository Test Suite run 46780930573: ผ่าน 410 tests และโหลด ja_ginza 5.3.0 สำเร็จ
 
 ทั้งสาม workflow ผ่านทั้งหมด โค้ด Implementation ไม่มีการเปลี่ยนหลัง commit 2c3fd2274a7a156e65d74b71af40a0cfb8a4dd34 หลังจากนั้นเป็นการอัปเดตเอกสารและ PR metadata เท่านั้น
+
+
+## บันทึกความคืบหน้า CT-4: Character Construction Profile Repository (2026-12-02)
+
+### สิ่งที่เพิ่ม
+
+เพิ่มระบบอ่าน Character Construction Profile แบบ JSON sidecar แยกจาก Scenario Schema v1 เพื่อให้แต่ละ Scenario มีชุด Particle Slots และเวอร์ชันของตนเอง โดยไม่แก้โครงสร้าง Scenario เดิม
+
+ไฟล์ที่เปลี่ยน:
+- `src/game/character_construction/profile_repository.py` — เพิ่ม Repository สำหรับโหลดและตรวจสอบ Profile
+- `src/game/character_construction/__init__.py` — เพิ่ม public exports
+- `tests/test_character_construction_profile_repository.py` — เพิ่มชุดทดสอบ Repository
+- `data/character_construction_profiles/profiles.json` — เพิ่ม catalog schema v1 ที่ยังว่างโดยตั้งใจ
+
+### กติกาที่ Repository บังคับใช้
+
+1. ต้องระบุ `scenario_id` และ `profile_version` ตรงกันแบบ exact match
+2. ห้าม fallback ไปใช้เวอร์ชันอื่นหรือ Scenario อื่นเมื่อหาไม่พบ
+3. ปฏิเสธ profile identity ซ้ำ และ slot ID ซ้ำ
+4. ปฏิเสธ field ที่ไม่อยู่ใน schema เพื่อป้องกันการแอบใส่ Context/Intent scope metadata ลงผิดขอบเขต
+5. ไม่ตีความว่ารายการเวอร์ชันท้ายสุดคือเวอร์ชันล่าสุด
+6. catalog ว่างได้ และไม่ได้หมายความว่ามี Character Profile สำหรับ Scenario ใดแล้ว
+
+### สิ่งที่ยังไม่ทำ
+
+- ยังไม่ได้สร้าง Profile จริงให้ Scenario ใด เพราะต้องใช้ข้อมูลที่ผ่านการทบทวน ไม่เดาจาก Scenario Schema v1
+- ยังไม่ได้ทำ C2.4 Scope Registry binding หรือสร้าง S5 SubmissionSnapshot
+- ยังไม่ได้ทำ Workspace UI
+- ไม่ได้เชื่อม Character Composition เข้ากับ GameSession หรือเส้นทาง Submit เดิม
+
+### ขอบเขตที่ตรวจรักษา
+
+ไม่แก้ Scenario Schema v1, Scenario JSON เดิม, Sentence Engine, SentenceData, GameSession, SentenceReconstructor, C1/S5 contracts, evaluation runtime, `gameplay_test_app.py`, `app.py`, deployment configuration หรือ PR base
+
+### การทดสอบ
+
+เพิ่มกรณีทดสอบ exact lookup, no fallback, duplicate profile/slot, strict schema fields, invalid particle surface และ empty catalog ผล CI จะบันทึกเมื่อ workflow ของ commit ล่าสุดเสร็จสมบูรณ์เท่านั้น
+
+### งานที่เหลือ
+
+1. กำหนด Profile ที่ผ่านการทบทวนสำหรับ Scenario จริง
+2. ทำ canonical Scenario capture และ Scope Registry binding ตาม C2.4
+3. สร้าง S5 Snapshot หลัง resolve scope ได้เท่านั้น
+4. ทำ Workspace สำหรับผู้เล่น
+5. กำหนด Challenge/Guided behavior และการปกปิด hidden goal
+6. แยกการอนุมัติการเชื่อมกับ GameSession / Submit เดิมออกจากงาน CT-4
