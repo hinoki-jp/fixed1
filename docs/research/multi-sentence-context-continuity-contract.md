@@ -375,3 +375,25 @@ Bridge ต้องไม่ส่งข้อมูลที่ไม่มี�
 - [ ] ไม่มี production/gameplay/CTF files ถูกแก้
 
 **Exit condition:** ECP-MC-2A พร้อมให้ review เมื่อ Context Contract, dependency semantics, bridge semantics และ test cases ครบถ้วน; การผ่านเอกสารนี้ยังไม่อนุญาตให้สร้าง runtime implementation.
+
+
+## 15. O-01 / O-02 Design Closure — 2026-12-02
+
+**Status:** O-01 and O-02 CLOSED_FOR_DESIGN. Runtime acceptance remains pending.
+
+### O-01 — Normative Context Snapshot rules
+- Snapshot is an immutable, revisioned derived artifact.
+- Deterministic inputs are ordered event IDs/revisions, parent Snapshot revision where applicable, explicit policy version and explicit parameters only. Clock time, hidden ambient state and unordered iteration MUST NOT affect semantic output.
+- Event order uses stable sequence/causal order. Duplicate event IDs are idempotent. Missing, malformed, unknown or causally inconsistent events yield incomplete/error, never silent repair.
+- A late event creates a new Snapshot revision; prior revisions remain immutable. RG-04 controls selective staleness.
+- Retain last valid Snapshot on failed recomputation. Uncertain downstream impact becomes STALE_REVIEW_REQUIRED.
+
+### O-02 — Normative actor and scope rules
+- Every state-changing Status Event identifies actor, action, target, scope, evidence, source Turn/Segment and resulting transition.
+- Authored/uttered, addressed, delivered, acknowledged, known, believed, accepted and confirmed are distinct relations.
+- Knowledge is participant-specific. Dialogue membership does not imply shared knowledge.
+- Delivery does not imply acknowledgement/knowledge/belief/acceptance; acknowledgement does not imply belief/acceptance; learner confirmation does not imply linguistic approval.
+- Missing actor/target/scope/evidence prevents transition. Dialogue/thread-wide propagation requires an explicit Context Bridge with selected items, recipients, evidence and revision.
+- Failure preserves the source event and reports validation issues; it never promotes a global knowledge flag.
+
+**Verification boundary:** O01/O02 tests remain specified, not executed. MC-2A runtime acceptance requires deterministic replay, malformed/late event tests, multi-participant scope tests and recovery evidence.
