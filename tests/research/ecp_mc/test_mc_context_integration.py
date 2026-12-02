@@ -141,6 +141,9 @@ class ContextIntegrationTests(unittest.TestCase):
             source_turn_id=blueprint.turn_id,
             source_pattern_id=pattern["pattern_id"],
             source_segment_ids=segment_ids,
+            previous_status=None,
+            new_status="PROPOSED",
+            status_scope="PARTICIPANT_SPECIFIC",
         )
         context = register_context_item(context, context_item, proposal, expected_revision=0)
         snapshot = build_context_snapshot(context, ContextPolicy())
