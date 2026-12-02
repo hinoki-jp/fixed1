@@ -46,10 +46,12 @@ def audit_article_traceability(
 
     fixture = json.loads(selection.source_snapshot_json)
     source_segments = {}
+    turn_order = {}
     for dialogue in fixture["dialogues"]:
         if dialogue["dialogue_id"] not in selection.dialogue_ids:
             continue
-        for turn in dialogue["turns"]:
+        for turn_index, turn in enumerate(dialogue["turns"]):
+            turn_order[(dialogue["dialogue_id"], turn["turn_id"])] = turn_index
             for pattern in turn["candidate_patterns"]:
                 cursor = 0
                 for segment in pattern["utterance_segments"]:
@@ -115,7 +117,10 @@ def audit_article_traceability(
     transformation_by_output = {}
     for record in transformations:
         if (not record.deterministic or record.inference_used
-                or record.editorial_status != "NEEDS_REVIEW"):
+                or record.editorial_status != "NEEDS_REVIEW"
+                or record.transformation_type not in {
+                    "DIRECT", "PARAPHRASE", "SYNTHESIS", "EDITORIAL_CONNECTIVE"
+                }):
             issues.append(f"{record.transformation_id}: transformation determinism/inference/review status is invalid")
         for output_id in record.output_entity_ids:
             if output_id in transformation_by_output:
@@ -147,9 +152,38 @@ def audit_article_traceability(
         record = transformation_by_output.get(sentence.sentence_id)
         if record is None:
             issues.append(f"{sentence.sentence_id}: TransformationRecord is missing")
-        elif record.input_claim_ids != sentence.claim_ids or record.input_evidence_ids != sentence.evidence_ids:
-            issues.append(f"{sentence.sentence_id}: TransformationRecord inputs differ")
+        elif (record.input_claim_ids != sentence.claim_ids
+              or record.input_evidence_ids != sentence.evidence_ids
+              or record.transformation_type != sentence.transformation_type):
+            issues.append(f"{sentence.sentence_id}: TransformationRecord inputs/type differ")
         provenance = json.loads(sentence.provenance_json)
+        slots = json.loads(record.slot_values_json) if record is not None else {}
+        if provenance.get("slot_values") != slots:
+            issues.append(f"{sentence.sentence_id}: transformation slot provenance differs")
+        if record is not None and record.transformation_type == "DIRECT":
+            exact_quote = slots.get("exact_quote")
+            source_segment_id = slots.get("source_segment_id")
+            exact_matches = []
+            for evidence_id in sentence.evidence_ids:
+                evidence = evidence_by_id.get(evidence_id)
+                if evidence is None or evidence.evidence_kind != "UTTERANCE_SEGMENT":
+                    continue
+                locator = json.loads(evidence.source_locator_json)
+                if evidence.source_text == exact_quote and locator.get("segment_id") == source_segment_id:
+                    exact_matches.append(evidence_id)
+            if not isinstance(exact_quote, str) or not exact_quote or not exact_matches:
+                issues.append(f"{sentence.sentence_id}: DIRECT quote is not an exact cited source Segment")
+        if record is not None and record.transformation_type == "EDITORIAL_CONNECTIVE":
+            connector = slots.get("connector")
+            sequence = slots.get("source_turn_order")
+            if (connector not in {"そして", "その後", "一方", "また"}
+                    or not isinstance(sequence, list) or len(sequence) != 2
+                    or (sentence.dialogue_id, sequence[0]) not in turn_order
+                    or (sentence.dialogue_id, sequence[1]) not in turn_order
+                    or turn_order[(sentence.dialogue_id, sequence[0])]
+                       >= turn_order[(sentence.dialogue_id, sequence[1])]
+                    or sequence[1] not in sentence.source_turn_ids):
+                issues.append(f"{sentence.sentence_id}: EDITORIAL_CONNECTIVE is not grounded in ordered source Turns")
         if (tuple(provenance.get("claim_ids", ())) != sentence.claim_ids
                 or tuple(provenance.get("evidence_ids", ())) != sentence.evidence_ids
                 or tuple(provenance.get("participant_knowledge_refs", ())) != sentence.participant_knowledge_refs
