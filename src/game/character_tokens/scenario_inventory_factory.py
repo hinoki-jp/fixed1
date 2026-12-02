@@ -69,6 +69,9 @@ class ScenarioCharacterInventoryFactory:
         punctuation_rules = scenario.get("punctuation_rules", [])
         if not isinstance(punctuation_rules, list):
             raise ScenarioCharacterInventoryError("punctuation_rules must be an array")
+        particle_slots = scenario.get("particle_slots", [])
+        if not isinstance(particle_slots, list):
+            raise ScenarioCharacterInventoryError("particle_slots must be an array")
 
         definitions: dict[str, CharacterDefinition] = {}
         sources: dict[str, CharacterSourceRecord] = {}
@@ -118,6 +121,28 @@ class ScenarioCharacterInventoryFactory:
                 raise ScenarioCharacterInventoryError(f"vocabulary[{entry_index}].required must be bool")
             source_type = TokenSourceType.REQUIRED if required else TokenSourceType.ALTERNATIVE
             add_surface(text, f"vocabulary:{token_id}", source_type)
+
+        for slot_index, slot in enumerate(particle_slots):
+            if not isinstance(slot, Mapping):
+                raise ScenarioCharacterInventoryError(f"particle_slots[{slot_index}] must be an object")
+            slot_id = slot.get("slot_id")
+            allowed_particles = slot.get("allowed_particles")
+            if not isinstance(slot_id, str) or not slot_id.strip():
+                raise ScenarioCharacterInventoryError(f"particle_slots[{slot_index}].slot_id is required")
+            if not isinstance(allowed_particles, list) or not allowed_particles:
+                raise ScenarioCharacterInventoryError(
+                    f"particle_slots[{slot_index}].allowed_particles must be a non-empty array"
+                )
+            for choice_index, particle_surface in enumerate(allowed_particles):
+                if not isinstance(particle_surface, str) or not particle_surface:
+                    raise ScenarioCharacterInventoryError(
+                        f"particle slot {slot_id!r} contains an invalid particle surface"
+                    )
+                add_surface(
+                    particle_surface,
+                    f"particle-slot:{slot_id}:choice:{choice_index}",
+                    TokenSourceType.ALTERNATIVE,
+                )
 
         for rule_index, rule in enumerate(punctuation_rules):
             if not isinstance(rule, Mapping):
