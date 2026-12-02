@@ -378,10 +378,17 @@ def context_delta(before: ContextSnapshot, after: ContextSnapshot) -> ContextDel
         key for key in set(old_knowledge) | set(new_knowledge)
         if old_knowledge.get(key) != new_knowledge.get(key)
     ))
+    before_events = before.ordered_event_ids
+    after_events = after.ordered_event_ids
+    added_events = tuple(event_id for event_id in after_events if event_id not in set(before_events))
+    removed_events = tuple(event_id for event_id in before_events if event_id not in set(after_events))
     return ContextDelta(
         from_snapshot_id=before.snapshot_id, to_snapshot_id=after.snapshot_id,
         added_item_ids=added, removed_item_ids=removed, changed_item_ids=changed,
         changed_participant_knowledge=changed_knowledge,
+        added_event_ids=added_events, removed_event_ids=removed_events,
+        event_order_changed=before_events != after_events,
+        policy_version_changed=before.policy_version != after.policy_version,
     )
 
 
