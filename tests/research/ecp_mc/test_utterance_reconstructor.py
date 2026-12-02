@@ -43,6 +43,15 @@ class UtteranceReconstructorTests(unittest.TestCase):
             "Context":"Unverified","Meaning":"Unverified"
         })
 
+    def test_punctuation_identity_and_position_survive_mode_round_trip(self):
+        sentence=self._filled("SENTENCE_FIRST")
+        original=reconstruct_utterance(sentence).to_dict()
+        word=switch_mode(sentence, "WORD_FIRST", sentence.revision)
+        returned=switch_mode(word, "SENTENCE_FIRST", word.revision)
+        round_trip=reconstruct_utterance(returned).to_dict()
+        for key in ("ordered_character_instance_ids","punctuation_instances","assembled_utterance"):
+            self.assertEqual(round_trip[key], original[key])
+
     def test_punctuation_identity_and_position_are_preserved(self):
         ws=self._filled("SENTENCE_FIRST")
         item=ws.punctuation[0]
