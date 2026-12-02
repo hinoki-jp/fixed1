@@ -40,6 +40,8 @@ class ContextItem:
             raise ValueError("unsupported Context Item status")
         if self.speech_act not in {"INFORMATION", "WILLINGNESS", "PROPOSAL", "ANSWER", "ACCEPTANCE", "CONFIRMATION", "COMMITMENT", "REQUEST", "QUESTION", "OTHER"}:
             raise ValueError("unsupported speech-act distinction")
+        if not isinstance(self.evidence_refs, tuple) or not isinstance(self.source_segment_ids, tuple):
+            raise ValueError("Context Item evidence and Segment provenance must be immutable tuples")
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +71,11 @@ class ContextStatusEvent:
             raise ValueError("event sequence_index must be a non-negative integer")
         if not self.scope or not self.target_id:
             raise ValueError("Context events require explicit target_id and scope")
+        if (not isinstance(self.evidence_refs, tuple) or not isinstance(self.policy_inputs, tuple)
+                or not isinstance(self.source_segment_ids, tuple)):
+            raise ValueError("Context event evidence, policy inputs and Segment provenance must be immutable tuples")
+        if any(not isinstance(pair, tuple) or len(pair) != 2 for pair in self.policy_inputs):
+            raise ValueError("Context event policy inputs must be key/value tuples")
         if self.action == "DELIVER" and not self.recipient_id:
             raise ValueError("DELIVER events require an explicit recipient_id")
         if self.action == "BELIEVE" and self.belief_value not in {"BELIEVES", "DOUBTS", "REJECTS"}:
@@ -93,6 +100,8 @@ class ContextPolicy:
     def __post_init__(self) -> None:
         if not self.policy_version:
             raise ValueError("policy_version is required")
+        if not isinstance(self.authorized_confirmers, tuple):
+            raise ValueError("authorized_confirmers must be an immutable tuple")
         if len(self.authorized_confirmers) != len(set(self.authorized_confirmers)):
             raise ValueError("authorized confirmer IDs must be unique")
 
