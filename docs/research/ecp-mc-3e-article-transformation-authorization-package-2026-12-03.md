@@ -3,7 +3,7 @@
 **Date:** 2026-12-03  
 **Repository:** `hinoki-jp/fixed1`  
 **Branch:** `study/japanese-example-corpus-pipeline`  
-**Design baseline HEAD:** `d0191ce38bf3800ae98e9bd154d73052f84269a4`  
+**Design baseline HEAD:** `412462b98b69a9fb84950b541d04fe8dde9d16f2`  
 **Normative design contract:** `docs/research/dialogue-to-article-transformation-contract.md` (ECP-MC-2C)  
 **Related contracts:** ECP-MC-2A Context; ECP-MC-2B Engine Interoperability  
 **Predecessors:** ECP-MC-3A/3B ACCEPTED_FOR_RESEARCH_ONLY; 3C isolated Research Lab implemented and verified; 3D ACCEPTED_FOR_RESEARCH_ONLY  
@@ -163,7 +163,7 @@ Support the 2C distinctions:
 - `INFERENCE`
 - `EDITORIAL_CONNECTIVE`
 
-Each output claim/sentence must declare its transformation type and policy/template version. In the initial deterministic release:
+Each output claim/sentence must declare its transformation type and policy/template version. In the initial deterministic prototype baseline:
 - DIRECT extraction is permitted when source span and attribution are retained.
 - PARAPHRASE is permitted only where a deterministic, explicitly tested rule preserves the complete proposition.
 - SYNTHESIS is permitted only when every component claim and their relationship are explicit and evidenced; synthesis across independent dialogues must remain topic-level and must not imply event continuity.
@@ -201,7 +201,7 @@ A Short Article must have an explicit Editorial Brief, source scope and determin
 
 Not included:
 - books, chapters, long-form essays, serialized publications or editorial CMS;
-- translation products and learner-friendly rewrite variants as separate release artifacts;
+- translation products and learner-friendly rewrite variants as separate internal derived artifacts;
 - player-facing learning content, scenarios, accepted answers or benchmark gold data;
 - end-user delivery, downloadable article files, user-facing export, publication, public distribution or production approval.
 
@@ -497,7 +497,7 @@ If an essential requirement needs a path outside this allowlist, a protected API
 - No changes to fixtures, source dialogue text, source review files or protected app/gameplay paths.
 - No Sentence Engine, Dictionary Engine, Player Data, Scenario, login, score or gameplay integration.
 - No external corpus import, license bypass or external data acquisition.
-- No merge to main, deployment, production integration or public release.
+- No merge to main, deployment, production integration or public release. CI/test evidence remains internal project evidence.
 
 ### Protected/read-only areas
 
@@ -524,7 +524,7 @@ A separately authorized implementation must:
 - map every MC-26–MC-28 and MC-35–MC-39 requirement and O-07/O-08 invariant to tests/evidence;
 - include deterministic repeatability, source immutability, stale propagation and fault-case results;
 - report all skips, failures, limitations and unresolved findings;
-- use a branch-scoped workflow and publish CI artifacts for audit.
+- use a branch-scoped workflow and retain CI artifacts for internal audit.
 
 No test count or CI success may be claimed before the corresponding workflow actually runs and is inspected.
 
