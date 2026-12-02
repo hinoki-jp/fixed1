@@ -149,7 +149,7 @@ The Composition package depends only on the new Character Token models, inventor
 2. Define explicit Composition state and completeness mapping without conflating structural state with language evaluation.
 3. Design Character-to-Construction Adapter against existing C2.4/S5 contracts; do not infer Text Span = Lexical Occurrence.
 4. Add undo/redo or revision restoration operations if needed by Workspace.
-5. CT-3 UI/workflow design for Word-first and Sentence-first.
+5. CT-3 mode-aware workflow API is now added; Workspace UI design/implementation remains outstanding. See docs/character-token-ct3-dual-composition-workflows.md.
 6. CT-4 Construction integration.
 7. CT-5 Challenge/Guided integration.
 8. CT-6 World Pickup Entity to Character Instance conversion and gameplay integration.
@@ -169,3 +169,10 @@ The Composition package depends only on the new Character Token models, inventor
 - Corrected the Scope Delivered section: the previous sentence incorrectly listed JSON serialization as not implemented, despite the implementation details and tests later in this same report documenting it.
 - Strict JSON v1.0 serialization/parsing is implemented and tested. Canonical digest remains open.
 - No runtime or test files changed in this correction; no tests run (documentation-only).
+
+
+## CT-3 continuation note — 2026-12-02
+
+CT-3 now adds a separate mode-aware workflow facade and focused tests. CT-2 data models, editing engine, and Composition Output v1.0 remain unchanged. The detailed CT-3 behavior, file audit, tests, protected boundaries, and remaining work are recorded in docs/character-token-ct3-dual-composition-workflows.md.
+
+This note does not change the historical CT-2 test evidence above. CT-3 validation must be taken from CI for the latest PR head, not inferred from the earlier CT-2 runs.
