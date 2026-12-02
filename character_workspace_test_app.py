@@ -89,7 +89,7 @@ def selected_range(output, start, length):
 st.title("Character Composition / Construction Workspace")
 st.caption("Isolated CT-1 to CT-4 developer test surface — not the production game UI")
 st.info(
-    "Inventory is seeded from Scenario-v1 text for Workspace testing only. "
+    "Inventory is seeded from Scenario-v1 vocabulary, particle choices, and punctuation for Workspace testing only. "
     "This is not the World Pickup Entity / movement system. Submit assembles S5.0 only; "
     "it does not call C1 or S5.3 Language Evaluation."
 )
