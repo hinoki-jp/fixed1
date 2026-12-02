@@ -539,6 +539,46 @@ def _touch(row: dict, event: ContextStatusEvent) -> None:
     row["latest_event_ids"].append(event.event_id)
 
 
+def _validate_lifecycle_transition(previous: str, new: str, action: str) -> None:
+    if previous in {"STALE", "STALE_REVIEW_REQUIRED"}:
+        raise ValueError("stale Context Items can only be restored by evidence-backed dependency review")
+    if new in {"STALE", "STALE_REVIEW_REQUIRED"}:
+        if action != "DEPENDENCY_INVALIDATE":
+            raise ValueError("only dependency invalidation may mark a Context Item stale")
+        return
+    allowed = {
+        "ASSERTED": {"ACCEPTED", "DECLINED", "CONFIRMED", "RETRACTED", "SUPERSEDED", "UNRESOLVED"},
+        "PROPOSED": {"ASSERTED", "ACCEPTED", "DECLINED", "CONFIRMED", "RETRACTED", "SUPERSEDED", "UNRESOLVED"},
+        "QUESTIONED": {"ANSWERED", "RETRACTED", "SUPERSEDED", "UNRESOLVED"},
+        "ANSWERED": {"ACCEPTED", "DECLINED", "CONFIRMED", "RETRACTED", "SUPERSEDED", "UNRESOLVED"},
+        "ACCEPTED": {"CONFIRMED", "DECLINED", "RETRACTED", "SUPERSEDED", "UNRESOLVED"},
+        "CONFIRMED": {"RETRACTED", "SUPERSEDED", "UNRESOLVED"},
+        "DECLINED": {"SUPERSEDED", "UNRESOLVED"},
+        "RETRACTED": {"SUPERSEDED", "UNRESOLVED"},
+        "SUPERSEDED": set(),
+        "UNRESOLVED": {
+            "ASSERTED", "PROPOSED", "QUESTIONED", "ANSWERED", "ACCEPTED",
+            "CONFIRMED", "DECLINED", "RETRACTED", "SUPERSEDED",
+        },
+    }
+    if new not in allowed.get(previous, set()):
+        raise ValueError(f"illegal Context Item lifecycle transition: {previous} -> {new}")
+    action_status = {
+        "ASSERT": "ASSERTED", "QUESTION": "QUESTIONED", "ANSWER": "ANSWERED",
+        "CONFIRM": "CONFIRMED", "RETRACT": "RETRACTED",
+        "SUPERSEDE": "SUPERSEDED", "MARK_UNRESOLVED": "UNRESOLVED",
+    }.get(action)
+    if action_status is not None and new != action_status:
+        raise ValueError("Context event action does not match the requested lifecycle transition")
+    if action == "ACCEPT" and new not in {"ACCEPTED", "DECLINED"}:
+        raise ValueError("ACCEPT event must accept or decline the Context Item")
+    if action not in {
+        "ASSERT", "QUESTION", "ANSWER", "ACCEPT", "CONFIRM",
+        "RETRACT", "SUPERSEDE", "MARK_UNRESOLVED",
+    }:
+        raise ValueError("unsupported Context Item lifecycle transition action")
+
+
 def _validate_event_scope(event: ContextStatusEvent) -> None:
     if not event.scope:
         raise ValueError("Context event requires explicit scope")
