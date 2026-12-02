@@ -667,3 +667,18 @@ The 3D package is the controlling allowlist. All older generic statements that 3
 - No external corpus or ECP-1 bypass; no Jitendex or `jitendex.db`.
 - No persistence, real network adapters, production connections, merge or deploy.
 - ECP-MC-3E remains separately gated by evidence lineage, source eligibility and review requirements.
+
+
+### ECP-MC-3D final acceptance closure — 2026-12-03
+
+**Status:** `ACCEPTED_FOR_RESEARCH_ONLY` — ECP-MC-3D isolated Engine Interoperability Research Prototype implemented and CI-verified.
+
+- Implementation/test commit: `56d8b365caf23ddd9fb5515dd8a693a8f3a6f3ee`
+- 3D workflow: [Run 46933063031](https://github.com/hinoki-jp/fixed1/actions/runs/46933063031) — 200 focused tests, 0 failures, 9 expected UI skips; 187 full repository tests, 0 failures, 1 optional GiNZA skip.
+- 3A/3B core regression: [Run 46933063017](https://github.com/hinoki-jp/fixed1/actions/runs/46933063017) — PASS.
+- 3C UI regression: [Run 46933063020](https://github.com/hinoki-jp/fixed1/actions/runs/46933063020) — 200 focused tests, 0 failures, 0 skips; 187 full repository tests, 0 failures, 1 optional GiNZA skip.
+- Detailed implementation and acceptance report: [ECP-MC-3D Implementation Report](ecp-mc-3d-implementation-report-2026-12-02.md).
+
+The 3D prototype supports canonical exchange records, scoped IDs and revisioned mappings, manifest/capability negotiation, dependency-closed packages, deterministic JSON/checksum, validate-only import, narrowly scoped in-memory APPEND_AS_NEW, explicit loss/validation reports, lifecycle/recovery and versioned migration planning. Tests exercise two-adapter exchange, relation remapping, historical mapping retention, collision abort, partial package rejection, idempotency and replacement fault recovery.
+
+**Acceptance boundary:** Research-only prototype acceptance. No real Engine/network adapters, persistence, MERGE, REPLACE_SCOPED, delete, migration execution, production integration, merge/deploy or ECP-MC-3E authorization is implied. 3A/3B APIs and 3C UI remain unchanged/read-only dependencies.
