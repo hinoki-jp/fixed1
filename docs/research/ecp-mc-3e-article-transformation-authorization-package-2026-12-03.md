@@ -24,7 +24,7 @@
 
 **จะตรวจอย่างไร?** ใช้ Fixture จริง ทดสอบการสร้างซ้ำให้ได้ผลเหมือนเดิม ตรวจหลักฐานย้อนกลับ และทดสอบกรณีข้อมูลขาดหรือขัดแย้ง
 
-> **Implementation update (2026-12-03):** The approved implementation has started. Deterministic source selection, Evidence Ledger, Claim Graph, Context/Conflict review, Outline and finite-template Article Sentence transformation are present. Paragraph composition has now been added as a separate provenance-preserving step and is awaiting CI verification. Section composition, Short Article assembly, the 400-grapheme runtime gate, dependency-based stale propagation and end-to-end acceptance remain incomplete. This status update does not relax any acceptance criterion or authorize external use.
+> **Implementation update (2026-12-03):** The approved implementation has started. Deterministic source selection, Evidence Ledger, Claim Graph, Context/Conflict review, Outline and finite-template Article Sentence transformation are present. Paragraph composition has passed focused and full-repository CI verification. Deterministic Section composition has now been added as a separate provenance-preserving step and is awaiting CI verification. Short Article assembly, the 400-grapheme runtime gate, dependency-based stale propagation and end-to-end acceptance remain incomplete. This status update does not relax any acceptance criterion or authorize external use.
 
 ---
 
