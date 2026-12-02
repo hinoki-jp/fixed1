@@ -1,7 +1,7 @@
 # Character Token & Composition Architecture Specification v1
 
 **Project:** ことばの使い方ラボ (Kotoba no Tsukaikata Lab)  
-**Status:** Architecture baseline approved for design and planning; implementation not yet started  
+**Status:** Architecture baseline approved; isolated CT-1 foundation implemented, CI validation in progress  
 **Version:** 1.0  
 **Decision date:** 2026-12-02  
 **Compatibility target:** Existing World / Game / Construction / Sentence / Language Evaluation architecture
@@ -202,7 +202,7 @@ Scenario remains the source of truth for intended gameplay content. Arbitrary vo
 |---|---|
 | AVAILABLE | Acquired and not reserved by a composition |
 | RESERVED | Referenced by one active composition draft |
-| RELEASED | Removed from a draft and returned to AVAILABLE |
+| (release event) | Reservation release transitions RESERVED back to AVAILABLE; RELEASED is not a persisted inventory status |
 | CONSUMED | Explicitly consumed by a separately approved gameplay rule |
 
 Rules:
@@ -343,7 +343,7 @@ Rules:
 8. The implementation must pin and test a Unicode segmentation implementation/version before CT-1 runtime code. Python's built-in string iteration is not a grapheme segmenter.
 9. Unsupported or malformed grapheme input must fail validation explicitly; no silent substitution.
 
-The exact Python package/version and normalization comparison policy remain an implementation gate, not an implicit dependency addition.
+**Selected for CT-1:** regex==2026.11.30 using the module's \\X grapheme matcher and Unicode 18.0.0 support. The policy identifier is UAX29-EGC-Unicode18.0.0-regex2026.11.30. The package is directly pinned in requirements.txt. Normalization comparison policy remains separate and open; raw surfaces are never rewritten.
 
 ## 15. Workspace and interaction contract
 
@@ -515,7 +515,7 @@ This specification does not authorize:
 | O-07 | Inventory capacity | Unbounded in foundation; product tuning open |
 | O-08 | Return/discard/consume | No implicit discard/consume; explicit future rule required |
 | O-09 | Alternative/Decoy authoring | Scenario-authored, not arbitrary generation (adopted default) |
-| O-10 | Unicode implementation | UAX #29 EGC with pinned implementation/version; package selection open |
+| O-10 | Unicode implementation | UAX #29 EGC via regex==2026.11.30 / Unicode 18.0.0; selected for CT-1, platform CI validation in progress |
 | O-11 | Output serialization | Logical contract specified here; canonical wire schema/digest open |
 | O-12 | Text Span to Lexical Occurrence | Explicit adapter mapping; never automatic equivalence |
 | O-13 | Pickup-to-instance conversion | New adapter boundary; exact interface open |
@@ -555,3 +555,21 @@ The architecture is ready for CT-1 implementation when:
 - Existing Sentence, Construction, C1/S5, Scenario v1, and deployment boundaries remain protected.
 
 **Current status:** Architecture baseline for design/planning. No Character Token runtime implementation is claimed by this document.
+
+
+## 25. CT-1 implementation status — 2026-12-02
+
+An isolated first CT-1 slice has been added under src/game/character_tokens/:
+- grapheme_segmenter.py: Unicode EGC segmentation through regex \\X, preserving raw surfaces.
+- character_models.py: CharacterCategory, TokenSourceType, InventoryStatus, CharacterDefinition, CharacterSourceRecord, CharacterInstance, and explicit reference validation.
+- inventory.py: immutable CharacterInventory with acquire, reserve, release, and explicit consume primitive.
+- __init__.py: public exports.
+- tests/test_character_token_foundation.py: focused Unicode, identity, source, inventory, reservation, and punctuation tests.
+- requirements.txt: direct pin regex==2026.11.30.
+- .github/workflows/character-token-foundation-tests.yml: isolated Python 3.14 CI workflow for this test file.
+
+The implementation does not yet include CharacterOccurrence, TextSpan, Composition, Composition Output serialization, Workspace UI, World Pickup conversion, or Construction integration. These remain CT-2 and later.
+
+**Important contract clarification:** RELEASED is a transition event, not a stable InventoryStatus. The stable states are AVAILABLE, RESERVED, and CONSUMED. Release returns a reserved instance to AVAILABLE.
+
+Validation status must be taken from the latest GitHub Actions run and recorded in the CT-1 implementation audit; no test result is inferred from a pending run.
