@@ -192,3 +192,14 @@ Latest PR checks for the current documentation/code head completed successfully:
 The isolated Composition model and engine have been added. Latest PR CI run 46778107004 passed 30 CT-1 + CT-2 tests on CPython 3.14.10. Existing gameplay regression run 46778107165 passed 21 tests on Python 3.14.6. Full repository-wide tests and Windows/deployment validation remain outstanding.
 
 Full audit: [CT-2 Composition implementation and test audit](character-token-ct2-composition-implementation.md).
+
+
+### CT-2 JSON and full-suite validation — 2026-12-02
+
+CompositionOutput v1.0 now supports strict deterministic JSON round-trip. Latest PR checks:
+- Character Token + Composition: 33 tests passed on Python 3.14.10 (run 46778402444).
+- Existing Gameplay Test Lab: 21 tests passed on Python 3.14.6 (run 46778402515).
+- Full repository suite: 384 tests passed on Python 3.12, including real ja_ginza load and dependency consistency (run 46778402497).
+All three PR workflows completed successfully.
+
+The full audit is in docs/character-token-ct2-composition-implementation.md. Windows/local and target deployment validation remain outstanding.
