@@ -1,7 +1,7 @@
 # Character Token & Composition Architecture Specification v1
 
 **Project:** ことばの使い方ラボ (Kotoba no Tsukaikata Lab)  
-**Status:** Architecture baseline approved; isolated CT-1 foundation implemented, CI validation in progress  
+**Status:** Architecture baseline approved; isolated CT-1 foundation implemented and focused CI tests passed; CT-2 not started  
 **Version:** 1.0  
 **Decision date:** 2026-12-02  
 **Compatibility target:** Existing World / Game / Construction / Sentence / Language Evaluation architecture
@@ -572,4 +572,4 @@ The implementation does not yet include CharacterOccurrence, TextSpan, Compositi
 
 **Important contract clarification:** RELEASED is a transition event, not a stable InventoryStatus. The stable states are AVAILABLE, RESERVED, and CONSUMED. Release returns a reserved instance to AVAILABLE.
 
-Validation status must be taken from the latest GitHub Actions run and recorded in the CT-1 implementation audit; no test result is inferred from a pending run.
+Validation: dedicated GitHub Actions PR run 46777563777 passed 17 focused tests on CPython 3.14.10. Existing Gameplay Test Lab test step passed 21 tests on Python 3.14.6; its workflow was subsequently cancelled by concurrency after that test step. Full repository-wide tests and Windows/deployment validation are not claimed. See docs/character-token-ct1-foundation-implementation.md.
