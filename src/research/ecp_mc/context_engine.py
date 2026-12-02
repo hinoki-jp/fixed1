@@ -295,6 +295,7 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
             context_item_id=item_id, participant_id=participant_id,
             delivery_status=row["delivery_status"],
             acknowledgement_status=row["acknowledgement_status"],
+            knowledge_status=row["knowledge_status"],
             willingness_status=row["willingness_status"],
             belief_status=row["belief_status"],
             answer_status=row["answer_status"],
