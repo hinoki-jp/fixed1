@@ -1,0 +1,147 @@
+# Character Token & Composition — คำอธิบายสถาปัตยกรรมและบันทึกการตัดสินใจ (ภาษาไทย)
+
+**โครงการ:** ことばの使い方ラボ (Kotoba no Tsukaikata Lab)  
+**เอกสารคู่กับ:** docs/character-token-composition-architecture-v1.md  
+**สถานะ:** เอกสารอธิบายและบันทึกการตีความ ไม่ใช่เอกสารแทน Specification ภาษาอังกฤษ  
+**วันที่:** 2026-12-02
+
+## 1. วัตถุประสงค์
+
+เอกสารนี้อธิบายเจตนาและเหตุผลของ Architecture Specification v1 เพื่อให้เจ้าของโครงการ ผู้พัฒนา และผู้รีวิวเข้าใจตรงกัน โดยไม่เปลี่ยนข้อกำหนดต้นฉบับหรือเพิ่มความสามารถที่ไม่ได้ระบุไว้ใน Specification
+
+Specification ภาษาอังกฤษเป็นเอกสารสัญญาทางสถาปัตยกรรมหลัก ส่วนเอกสารนี้เป็นคำอธิบายประกอบ หากพบความไม่ตรงกัน ให้หยุดและบันทึกประเด็นเพื่อแก้เอกสารทั้งสองฉบับอย่างชัดเจน ห้ามเลือกตีความตามความสะดวกเอง
+
+## 2. สรุปแนวคิดหลัก
+
+การเปลี่ยนจาก Word Token เป็น Character Token หมายถึงผู้เล่นเก็บตัวอักษรทีละหน่วยที่มองเห็นได้ แล้วนำไปประกอบใน Composition Workspace แยกจาก World
+
+ตัวอย่าง 私は学校に行きます:
+- แบบเดิม: ผู้เล่นอาจเก็บหน่วยข้อความ เช่น 私, は, 学校, に, 行きます
+- แบบใหม่: ผู้เล่นเก็บ 私, は, 学, 校, に, 行, き, ま, す และเครื่องหมายวรรคตอนเป็นอีก Instance หาก Scenario จัดให้มี
+
+หน่วยที่ผู้เล่นเก็บเป็นหน่วย Gameplay ไม่ใช่คำ ไม่ใช่ Morpheme และไม่ใช่ GiNZA Chunk โดยอัตโนมัติ
+
+## 3. ต้องแยกคำว่า Token อย่างน้อยสี่ความหมาย
+
+1. **World Pickup Entity:** วัตถุที่ปรากฏใน World มีตำแหน่ง เคลื่อนที่ มีอายุ และถูกรวบรวมได้
+2. **Character Definition:** ต้นแบบของตัวอักษรที่แสดง เช่น 学
+3. **Character Instance:** ตัวอักษรหนึ่งชิ้นที่ผู้เล่นเก็บได้จริง มี ID เฉพาะ
+4. **Character Occurrence:** การนำ Character Instance นั้นมาใช้ใน Composition หนึ่งครั้ง
+
+เหตุผลที่ต้องแยกคือ World Pickup อาจหายไปเมื่อเก็บ แต่ Character Instance ต้องคงอยู่ใน Inventory และอาจถูกนำไปจัดเรียงตลอดวงจรการเล่นโดยไม่สูญเสียประวัติ
+
+**ข้อควรระวัง:** Runtime ปัจจุบันยังใช้ WordToken ใน src/game/world_core.py และ InventoryEntry โดยตรง นี่เป็นข้อเท็จจริงของระบบปัจจุบัน ไม่ใช่สถาปัตยกรรมใหม่ เราจะไม่เปลี่ยนหรือแอบตีความโค้ดเดิมให้เป็น Character Token ในงานเอกสารรอบนี้
+
+## 4. Mixed Token Sources
+
+โลกเกมมีตัวอักษรหลายบทบาท:
+- Required: ตัวอักษรที่ Scenario จัดเตรียมไว้สำหรับวัตถุประสงค์หนึ่งหรือหลายแบบ
+- Alternative: ตัวเลือกที่ Scenario เขียนกำกับไว้ว่าเป็นอีกทางเลือกหนึ่ง
+- Decoy: ตัวลวงที่ผู้เล่นอาจเก็บหรือไม่เก็บก็ได้
+
+ทั้งสามอย่างเป็นข้อมูล Gameplay ไม่ใช่ผลการประเมินภาษา ตัวอักษรที่เป็น Decoy ไม่ได้ทำให้คำตอบผิดโดยอัตโนมัติ และ Alternative ไม่ได้หมายความว่าเป็นคำตอบที่ได้รับการรับรองแล้ว
+
+ข้อเสนอที่นำมาใช้เป็นค่าเริ่มต้นคือให้บทบาทเหล่านี้อยู่ใน Scenario/Encounter-specific Source Record ไม่ฝังไว้ใน Character Definition เพราะตัวอักษรเดียวกันอาจมีบทบาทต่างกันในคนละ Scenario
+
+## 5. Punctuation และ Unicode
+
+เครื่องหมาย เช่น 。, 、, ！, ？ เป็น Character Token ประเภท PUNCTUATION ส่วน ー เป็น LONG_VOWEL_MARK ไม่ใช่เครื่องหมายวรรคตอน
+
+หน่วย Character Token ใช้ Unicode Extended Grapheme Cluster (EGC) ซึ่งใกล้เคียงกับหน่วยที่ผู้เล่นมองเห็น ไม่ใช่ byte หรือ code point เดี่ยว
+
+ตัวอย่าง:
+- が เป็นหนึ่ง EGC แม้รูป Unicode แบบ decomposed อาจประกอบด้วย code point มากกว่าหนึ่งตัว
+- きゃ เป็นสอง EGC ตามรูปแบบการเก็บทีละตัว: き และ ゃ
+- パ เป็นหนึ่ง EGC
+- ー เป็นหนึ่ง EGC
+
+ระบบต้องรักษาข้อความดิบตามที่ผู้เล่นเลือก การ Normalize ใช้เพื่อเปรียบเทียบได้เมื่อมีนโยบายชัดเจนเท่านั้น ห้ามเขียนทับข้อความต้นฉบับ
+
+ยังไม่เลือก Python package สำหรับแบ่ง EGC และยังไม่อนุมัติเพิ่ม Dependency จนกว่าจะตรวจสอบและทดสอบก่อน CT-1
+
+## 6. Composition Workspace และสองโหมด
+
+Workspace เป็นพื้นที่ทำงานแยกจาก World:
+- Inventory แสดงตัวอักษรที่เก็บได้
+- Composition Area เป็นพื้นที่จัดเรียง
+- Text Span Controls ใช้สร้าง/แยก/รวมกลุ่มข้อความ
+- Raw Text Preview แสดงข้อความที่เกิดจากลำดับตัวอักษรจริง
+- History รองรับการย้อนกลับหรือบันทึก Revision
+- Submit ส่ง Snapshot ไปยัง Construction Layer ผ่าน Adapter
+
+**Word-first:** สร้าง Text Span ก่อน เช่น 学 + 校 เป็น Span 学校 แล้วจึงจัดเรียง Span เป็นประโยค
+
+**Sentence-first:** เรียงตัวอักษรเป็นประโยคก่อน แล้วสร้าง Span เมื่อจำเป็น เช่น เรียง 私 は 学 校 に 行 き ま す แล้วค่อยจัดกลุ่ม 学校 และ 行きます
+
+Text Span เป็นกลุ่มที่ผู้เล่นสร้าง ไม่ได้ยืนยันว่ากลุ่มนั้นเป็นคำที่ถูกต้องตามพจนานุกรมหรือไวยากรณ์
+
+ทั้งสองโหมดต้องส่ง Composition Output Contract เดียวกัน ไม่สร้าง Construction Layer สองชุด
+
+## 7. Inventory และการรักษาตัวตน
+
+ค่าเริ่มต้นสำหรับการออกแบบรอบแรก:
+- Instance หนึ่งตัวถูกจองได้ใน Composition เดียวในเวลาเดียวกัน
+- Instance เดียวกันปรากฏได้ไม่เกินหนึ่งครั้งใน Composition เดียว
+- เมื่อนำออกจาก Draft ให้คืนสถานะเป็น AVAILABLE ไม่ลบ Instance
+- Submit ไม่ Consume ตัวอักษรโดยอัตโนมัติ
+- ตัวอักษรที่ไม่ได้ใช้ยังคงอยู่ใน Inventory
+- Data Model อาจรองรับหลาย Draft แต่ UI รุ่นแรกแสดง Draft เดียว
+- ยังไม่กำหนด Inventory Capacity, Discard, Return to World หรือการบันทึกข้าม Session
+
+กฎเหล่านี้เป็นค่าเริ่มต้นเพื่อป้องกันข้อมูลสูญหายและการใช้ตัวอักษรซ้ำอย่างไม่ตั้งใจ ไม่ใช่การกำหนดสมดุลเกมขั้นสุดท้าย
+
+## 8. ความสัมพันธ์กับ Construction และ Evaluation เดิม
+
+ลำดับแนวคิดคือ:
+
+Character Instance → Character Occurrence → Text Span (optional) → Lexical Occurrence → Particle Assignment
+
+แต่ลูกศรนี้ไม่ใช่การแปลงอัตโนมัติ Text Span ไม่เท่ากับ Lexical Occurrence
+
+Lexical Occurrence ต้องมี ID ของตัวเอง และ Particle Host ต้องอ้างถึง Lexical Occurrence ที่ระบุได้แน่นอน ไม่ใช่ Character Instance หรือข้อความผิวหน้าเพียงอย่างเดียว
+
+Construction Adapter ต้องตรวจสอบความสัมพันธ์ทั้งหมด หากไม่ชัดเจนต้องรายงานว่าไม่สามารถ Mapping ได้ ห้ามเดาคำ ห้ามใช้ Dictionary แบ่งคำ ห้ามใช้ GiNZA แทนการตัดสินใจของผู้เล่น และห้ามซ่อมคำตอบให้อัตโนมัติ
+
+ระบบประเมินเดิมยังแยก Grammar, Naturalness, Context และ Meaning ทั้งสี่ด้านเหมือนเดิม ต้อง Submit อย่างชัดเจนเท่านั้น และไม่มีหลักฐานไม่ได้หมายความว่าผู้เล่นตอบผิด
+
+## 9. Challenge และ Guided
+
+Challenge ต้องเปิดเผยสถานการณ์ บทสนทนา และข้อมูลที่จำเป็นต่อการเข้าใจสิ่งที่กำลังสื่อสาร แต่ต้องซ่อนเป้าหมายภายใน Accepted Answers และหลักฐานการประเมินที่เป็นความลับก่อน Submit
+
+Guided สามารถแสดง Hint ที่ Scenario อนุมัติ และอาจเสนอการจัดกลุ่ม Text Span ได้ แต่คำแนะนำต้องไม่เปลี่ยนข้อมูลหรือจัดคำตอบแทนผู้เล่นโดยไม่แจ้ง
+
+ทั้งสองโหมดใช้ Construction และ Evaluation semantics เดียวกัน
+
+## 10. สิ่งที่ยังไม่ใช่ Runtime Implementation
+
+เอกสารนี้ไม่ได้หมายความว่ามีสิ่งต่อไปนี้แล้ว:
+- Character Token runtime
+- Character Inventory runtime
+- Composition Workspace UI
+- Word-first / Sentence-first interaction
+- Unicode EGC segmentation implementation
+- Construction Adapter
+- World Pickup → Character Instance conversion
+- การเชื่อมกับ Challenge/Guided จริง
+
+ทุกอย่างข้างต้นต้องผ่าน CT phase, tests และ review ตามลำดับ
+
+## 11. แผนเร่งรัดถึงกำหนดส่ง
+
+1. CT-0: ตรวจสอบ Repository และสัญญาเดิมให้ครบ
+2. รับรอง Architecture Specification v1 และบันทึก Open Decisions
+3. กำหนด CT-1 data contracts และ test matrix
+4. หาก CT-1 contracts ไม่มีข้อขัดแย้ง จึงเริ่ม isolated implementation พร้อม tests โดยไม่แตะ World Core/Scenario v1/Construction/C1/S5
+5. จัดทำ handoff report ระบุสิ่งที่เสร็จจริง สิ่งที่ยังเป็นเอกสาร และข้อจำกัดที่ต้องให้ผู้รีวิวรับทราบ
+
+ห้ามลดคุณภาพโดยอ้างว่าทุก Phase เสร็จเพื่อให้ทันเวลา หาก Runtime ยังไม่ผ่านการทดสอบ ต้องระบุเป็นงานค้างอย่างตรงไปตรงมา
+
+## 12. Change Audit — 2026-12-02
+
+- เพิ่ม docs/character-token-composition-architecture-v1.md: Specification ภาษาอังกฤษฉบับเต็ม กำหนดขอบเขต โมเดลข้อมูล Composition Modes Output Contract Unicode Punctuation Construction/Evaluation boundary Tests Open Decisions และ Implementation Gates
+- เพิ่ม docs/character-token-composition-architecture-notes-th.md: คำอธิบายภาษาไทยและบันทึกการตีความ เพื่อให้ผู้พัฒนาและผู้รีวิวเข้าใจเจตนาตรงกัน
+- การเปลี่ยนแปลงรอบนี้เป็นเอกสารเท่านั้น ยังไม่มีการเพิ่ม/แก้ Runtime Code, Tests, Dependencies, Scenario Schema, SentenceData, Construction, C1/S5, app.py หรือ Deployment
+- ตรวจสอบ Repository branch streamlit-gameplay-realtime-v3 และ PR #30 ก่อนแก้ไข
+- ผลการทดสอบ: ไม่ได้รัน Python tests เนื่องจากรอบนี้เป็นการเพิ่มเอกสาร
+- ความเสี่ยง: Open Decisions บางข้อเป็น adopted defaults สำหรับการออกแบบ ไม่ใช่ข้อเท็จจริงจาก Runtime; ต้องรักษาป้ายสถานะและห้ามนำไปใช้เป็นพฤติกรรม Runtime โดยไม่มี CT phase และ tests
+- งานคงเหลือ: CT-0 compatibility matrix; CT-1 Unicode implementation decision; CT-1 data contracts/tests; CT-2 output serialization and revision contract; CT-4 adapter mapping.
