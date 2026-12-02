@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 from research.ecp_mc.context_engine import (
     append_context_event, build_context_snapshot, create_context_state,
