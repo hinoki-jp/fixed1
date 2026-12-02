@@ -79,7 +79,8 @@ class ScenarioCharacterInventoryFactory:
             nonlocal inventory, acquisition
             for index, grapheme in enumerate(split_graphemes(surface)):
                 category = classify_character(grapheme)
-                codepoints = "-".join(f"{ord(char):x}" for char in grapheme)\n                definition_id = f"character:{codepoints}:{category.value}"
+                codepoints = "-".join(f"{ord(char):x}" for char in grapheme)
+                definition_id = f"character:{codepoints}:{category.value}"
                 definition = definitions.get(definition_id)
                 if definition is None:
                     definition = CharacterDefinition(definition_id, grapheme, category)
@@ -127,8 +128,13 @@ class ScenarioCharacterInventoryFactory:
                 raise ScenarioCharacterInventoryError(f"punctuation_rules[{rule_index}].rule_id is required")
             if not isinstance(text, str) or not text:
                 raise ScenarioCharacterInventoryError(f"punctuation_rules[{rule_index}].text is required")
-            if any(classify_character(cluster) is not CharacterCategory.PUNCTUATION for cluster in split_graphemes(text)):
-                raise ScenarioCharacterInventoryError(f"punctuation rule {rule_id!r} contains non-punctuation text")
+            if any(
+                classify_character(cluster) is not CharacterCategory.PUNCTUATION
+                for cluster in split_graphemes(text)
+            ):
+                raise ScenarioCharacterInventoryError(
+                    f"punctuation rule {rule_id!r} contains non-punctuation text"
+                )
             add_surface(text, f"punctuation:{rule_id}", TokenSourceType.ALTERNATIVE)
 
         return inventory, definitions, sources
