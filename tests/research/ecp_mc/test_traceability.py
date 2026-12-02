@@ -21,7 +21,8 @@ class TraceabilityTests(unittest.TestCase):
             target_level="N5-compatible target; not verified",
             source_selection=self.selection,
             review_requirements=("PROPOSITION_PRESERVATION", "TRACEABILITY_REQUIRED",
-                                 "HUMAN_REVIEW_REQUIRED_BEFORE_RELEASE"),
+                                 "HUMAN_REVIEW_REQUIRED_BEFORE_RELEASE",
+                                 "LINGUISTIC_REVIEW_REQUIRED"),
         )
         self.bundle = build_article_candidate(self.selection, self.brief)
 
