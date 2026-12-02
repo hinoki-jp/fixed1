@@ -108,7 +108,7 @@ class ContextStatusEvent:
             raise ValueError("EXPRESS_WILLINGNESS requires WILLING or UNWILLING")
         if self.action == "COMMIT" and self.state_value not in {"COMMITTED", "NOT_COMMITTED"}:
             raise ValueError("COMMIT requires COMMITTED or NOT_COMMITTED")
-        if self.action not in {"PROPOSE", "DELIVER", "ACKNOWLEDGE", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"}:
+        if self.action not in {"PROPOSE", "ASSERT", "DELIVER", "ACKNOWLEDGE", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"}:
             raise ValueError("unsupported Context action")
 
 
