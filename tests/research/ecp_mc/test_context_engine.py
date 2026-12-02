@@ -29,8 +29,9 @@ def event(event_id, sequence_index, actor, action, **kwargs):
         "CONFIRM": "CONFIRMED", "RETRACT": "RETRACTED",
         "SUPERSEDE": "SUPERSEDED", "MARK_UNRESOLVED": "UNRESOLVED",
     }
+    evidence_was_supplied = "evidence_refs" in kwargs
     evidence_refs = tuple(kwargs.pop("evidence_refs", ()))
-    if not evidence_refs:
+    if not evidence_was_supplied:
         evidence_refs = (f"{event_id}:evidence",)
     source_segment_ids = tuple(kwargs.pop("source_segment_ids", ()))
     source_segment_id = kwargs.pop("source_segment_id", None)
@@ -40,7 +41,7 @@ def event(event_id, sequence_index, actor, action, **kwargs):
     previous_status = kwargs.pop("previous_status", None)
     new_status = kwargs.pop("new_status", None)
     if action in status_actions:
-        if action != "PROPOSE" and previous_status is None:
+        if action not in {"PROPOSE", "QUESTION"} and previous_status is None:
             previous_status = "PROPOSED"
         if new_status is None:
             new_status = status_actions[action]
@@ -327,7 +328,7 @@ class ContextEngineTests(unittest.TestCase):
             state, second,
             event("e1", 1, "speaker-a", "PROPOSE", context_item_id="ctx-item-2",
                   target_id="Sunday", recipient_id="speaker-b",
-                  evidence_refs=("source:turn-2",)),
+                  evidence_refs=("source:turn-2",), source_turn_id=None),
             expected_revision=1,
         )
         dependencies = create_dependency_state(("ctx-item-1", "ctx-item-2"))
