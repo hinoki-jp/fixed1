@@ -51,6 +51,16 @@ class DialogueSession:
                 raise ValueError("submission belongs to another Dialogue Session")
             if item.turn_id not in turns_by_id:
                 raise ValueError("submission references a Turn absent from this Dialogue Session")
+            snapshot = json.loads(item.snapshot_json)
+            turn = turns_by_id[item.turn_id]
+            if (snapshot.get("session_id") != self.session_id
+                    or snapshot.get("dialogue_id") != self.dialogue_id
+                    or snapshot.get("turn_id") != item.turn_id
+                    or snapshot.get("speaker_id") != item.speaker_id
+                    or snapshot.get("workspace_revision") != item.workspace_revision
+                    or snapshot.get("assembled_utterance") != item.assembled_utterance
+                    or turn.speaker_id != item.speaker_id):
+                raise ValueError("immutable submission snapshot metadata does not match its history record")
         for event in self.learner_confirmation_events:
             submission = submissions_by_id.get(event.submission_id)
             if submission is None or submission.speaker_id != event.learner_id:
@@ -98,9 +108,9 @@ def record_submission(
         raise ValueError("submitted Turn must already exist in the Dialogue Session")
     if turn.speaker_id != data.get("speaker_id"):
         raise ValueError("Reconstruction speaker does not match the explicit Turn speaker")
-    if data.get("dialogue_revision", session.dialogue_revision) != session.dialogue_revision:
+    if data.get("dialogue_revision") != session.dialogue_revision:
         raise ValueError("Reconstruction Dialogue revision does not match the Session revision")
-    if data.get("turn_revision", turn.turn_revision) != turn.turn_revision:
+    if data.get("turn_revision") != turn.turn_revision:
         raise ValueError("Reconstruction Turn revision does not match the explicit Turn revision")
     if data.get("submission_status") not in {"SUBMITTED", "LEARNER_CONFIRMED"}:
         raise ValueError("only an explicitly submitted Composition Core revision can enter submission history")
@@ -108,6 +118,12 @@ def record_submission(
     if isinstance(workspace_revision, bool) or not isinstance(workspace_revision, int) or workspace_revision < 0:
         raise ValueError("Reconstruction workspace_revision must be a non-negative integer")
     canonical = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    assembled_utterance = data.get("assembled_utterance")
+    if not isinstance(assembled_utterance, str):
+        raise ValueError("Reconstruction assembled_utterance must be a string")
+    source_refs = data.get("source_refs", ())
+    if not isinstance(source_refs, (list, tuple)) or any(not isinstance(ref, str) for ref in source_refs):
+        raise ValueError("Reconstruction source_refs must be a sequence of strings")
     submission = LearnerSubmission(
         submission_id=submission_id,
         session_id=session.session_id,
@@ -117,8 +133,8 @@ def record_submission(
         sequence_index=len(session.submissions),
         workspace_revision=workspace_revision,
         snapshot_json=canonical,
-        assembled_utterance=str(data["assembled_utterance"]),
-        source_refs=tuple(data.get("source_refs", ())),
+        assembled_utterance=assembled_utterance,
+        source_refs=tuple(source_refs),
         construction_history_ref=data.get("construction_history_ref"),
     )
     return replace(
