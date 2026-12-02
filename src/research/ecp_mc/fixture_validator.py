@@ -31,8 +31,11 @@ def validate_blueprint(blueprint: TurnBlueprint) -> list[str]:
         role = item.get("source_role", "UNASSIGNED")
         if role not in ALLOWED_ROLES:
             issues.append(f"character item {item_id!r} has invalid task-scoped role {role!r}")
-        if not isinstance(item.get("applicable_pattern_ids", []), list):
+        applicable = item.get("applicable_pattern_ids", [])
+        if not isinstance(applicable, list):
             issues.append(f"character item {item_id!r} applicable_pattern_ids must be a list")
+        elif role != "UNASSIGNED" and not applicable:
+            issues.append(f"task-scoped role on {item_id!r} requires explicit applicable_pattern_ids")
     punctuation_ids: set[str] = set()
     for item in blueprint.punctuation_items:
         item_id = item.get("item_id")
@@ -42,6 +45,10 @@ def validate_blueprint(blueprint: TurnBlueprint) -> list[str]:
         punctuation_ids.add(item_id)
         if item.get("mark") not in ALLOWED_PUNCTUATION:
             issues.append(f"unsupported Pilot punctuation mark: {item.get('mark')!r}")
+        if item.get("placement_rule", "POSITION_CONSTRAINED") not in {
+            "REQUIRED", "OPTIONAL", "ALTERNATIVE", "POSITION_CONSTRAINED"
+        }:
+            issues.append(f"punctuation item {item_id!r} has invalid placement_rule")
         if not isinstance(item.get("position", 0), int) or item.get("position", 0) < 0:
             issues.append(f"punctuation item {item_id!r} has invalid position")
     pattern_ids: set[str] = set()
