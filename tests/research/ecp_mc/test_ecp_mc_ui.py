@@ -22,6 +22,7 @@ class EcpMcUiTests(unittest.TestCase):
         self.assertTrue(any("ECP-MC" in x.value for x in at.title))
         self.assertTrue(any("AI_REVIEWED_RESEARCH_ONLY" in x.value for x in at.info))
         self.assertTrue(any("Dialogue History" in x.label for x in at.expander))
+        self.assertTrue(any("D01-T01-P01-S01" in x.value for x in at.caption))
         self.assertTrue(any("Four Independent Linguistic Dimensions" in x.value for x in at.subheader))
         workspace = at.session_state["workspace"]
         self.assertEqual(len(workspace.tokens), len(at.session_state["active_blueprint"].character_items))
@@ -61,6 +62,7 @@ class EcpMcUiTests(unittest.TestCase):
         self.assertEqual(knowledge.delivery_status, "DELIVERED")
         self.assertEqual(knowledge.acknowledgement_status, "NOT_ACKNOWLEDGED")
         self.assertEqual(knowledge.knowledge_status, "UNKNOWN_TO")
+        self.assertFalse(any(item.referent_id for item in snapshot.items))
 
     def test_punctuation_instances_use_place_move_and_remove_core_operations(self):
         at = self.app()
