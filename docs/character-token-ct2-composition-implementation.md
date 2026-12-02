@@ -1,0 +1,154 @@
+# CT-2 Character Composition Layer — Implementation and Test Audit
+
+**Project:** Kotoba no Tsukaikata Lab  
+**Phase:** CT-2 core data model and pure editing engine  
+**Date:** 2026-12-02  
+**Branch:** streamlit-gameplay-realtime-v3  
+**PR:** #30 — Draft/Open/Unmerged  
+**Status:** Core model and editing operations implemented; focused CI passed
+
+## 1. Scope delivered
+
+CT-2 adds an isolated, immutable Character Composition model and pure editing operations:
+- Character Occurrence records with stable occurrence and Character Instance identities.
+- Player-created Text Spans with explicit occurrence references.
+- Composition with mode, ordered occurrences, spans, revision, edit history, and raw text.
+- Shared Composition Output Contract v1.0 for both Word-first and Sentence-first.
+- Selection/reservation, removal/release, clear, reorder, span create/split/merge/ungroup, mode switch, and output generation.
+- Structural validation for identity, sequence, span references, overlap, contiguity, raw text, and punctuation occurrence references.
+
+CT-2 does not implement JSON serialization, Workspace UI, undo/redo UI, Character-to-Construction mapping, Word recognition, dictionary lookup, linguistic segmentation, Scenario integration, or World Pickup conversion.
+
+## 2. Exact file change audit
+
+| Path | Operation | Before | After |
+|---|---|---|---|
+| src/game/character_tokens/composition_models.py | Add then modify | No Composition records | Adds CharacterOccurrence, TextSpan, CompositionEdit, Composition, CompositionOutput, mode enum, versioned logical output contract; later enforces one EGC per occurrence surface |
+| src/game/character_tokens/composition_engine.py | Add then modify | No Composition operations | Adds pure selection, removal, clear, reorder, span edit, mode switch, output operations; later requires matching CharacterSourceRecord and keeps span order aligned during reorder |
+| src/game/character_tokens/__init__.py | Modify | Exposed CT-1 models only | Exports CT-2 models, engine, and errors |
+| tests/test_character_composition.py | Add | No CT-2 tests | 13 focused tests for composition identity, modes, spans, reservation, raw text, punctuation, history, and output validation |
+| .github/workflows/character-token-foundation-tests.yml | Modify | Ran only CT-1 test file | Runs all tests matching test_character_*.py, covering CT-1 and CT-2 |
+
+The CT-1 package files and requirements pin were not changed by CT-2 except the public package export file noted above.
+
+## 3. Technical behavior
+
+### 3.1 Identity and source traceability
+
+- Each CharacterOccurrence has a unique occurrence ID and references one Character Instance.
+- Occurrences snapshot definition ID, source record ID, surface, and category.
+- One Character Instance may occur at most once in a Composition.
+- Selection requires the Character Instance, Character Definition, and Character Source Record to agree.
+- Selection reserves the inventory instance for the active composition.
+- Removing an occurrence releases the instance without deleting it or changing acquisition sequence.
+
+### 3.2 Text Span invariants
+
+- A TextSpan is an explicit player-authored grouping.
+- It contains non-empty ordered occurrence IDs.
+- All references must resolve to the same Composition.
+- Spans must be contiguous in current occurrence order.
+- Spans cannot overlap.
+- Reordering within a span updates the span's occurrence order.
+- A reorder that makes a span discontiguous is rejected.
+- Splitting preserves the first span ID and creates a new ID for the second part.
+- Merging requires adjacent left-to-right spans and creates a new span ID.
+- Removing a character removes its reference from a span; remaining members stay grouped if any remain.
+- No operation assigns a lexical or grammatical role.
+
+### 3.3 Composition and output
+
+- Composition stores mode, ordered occurrences, spans, revision, edit history, and optional Scenario ID.
+- Raw text is reconstructed by concatenating the original occurrence surfaces in sequence order.
+- Every mutation creates a new immutable Composition revision and a CompositionEdit record.
+- Word-first and Sentence-first use the same Composition records and Output Contract.
+- Mode switching preserves occurrence identity, order, spans, and raw text.
+- Composition Output v1.0 includes ordered occurrences, spans, raw text, punctuation occurrence IDs, provenance, mode, Scenario ID, and exact revision.
+- Output validation reconstructs the Composition invariants and rejects mismatched raw text or punctuation references.
+- Unicode surfaces are validated as exactly one EGC; no normalization or text substitution is performed.
+
+### 3.4 Inventory behavior
+
+- Selection transitions AVAILABLE → RESERVED for the Composition.
+- Removal/clear transitions RESERVED → AVAILABLE.
+- A reserved instance cannot be selected by another Composition.
+- Submit/output generation does not consume inventory.
+- The explicit consume primitive remains separate and is not called by the Composition engine.
+
+## 4. Test evidence
+
+### 4.1 CT-1 + CT-2 focused CI
+
+Workflow: [Character Token Foundation Tests](https://github.com/hinoki-jp/fixed1/actions/runs/46778107004)
+
+- Commit: bbb519fa901bb79d603fc311fbd474a5acdc47f6
+- Runtime: CPython 3.14.10
+- Dependency: regex==2026.11.30 exact-version verification passed
+- Package compile: passed
+- Test command: python -m unittest discover -s tests -p "test_character_*.py" -v
+- Result: **30 tests passed; OK**
+- Overall workflow: success
+
+### 4.2 Existing gameplay regression tests
+
+Workflow: [Streamlit Gameplay Test Lab v2](https://github.com/hinoki-jp/fixed1/actions/runs/46778107165)
+
+- Runtime: Python 3.14.6
+- Application/gameplay compile: passed
+- Existing gameplay unit tests: **21 tests passed; OK**
+- Overall workflow: success
+
+The full repository-wide test suite has not been run.
+
+## 5. Architecture boundaries verified
+
+No changes were made to:
+- src/game/world_core.py
+- src/game/token_lifecycle.py
+- src/game/game_session.py
+- src/game/construction_state.py
+- src/game/particle_composer.py
+- src/game/sentence_reconstructor.py
+- src/game/scenario_model.py
+- src/game/language_evaluation/*
+- Sentence Engine modules or SentenceData
+- Scenario Schema v1 or scenario data
+- Dictionary Engine
+- app.py
+- gameplay_test_app.py
+- deployment target, main file, PR base, or branch
+
+The Composition package depends only on the new Character Token models, inventory, and grapheme adapter. It does not import or call the existing Construction or Evaluation modules.
+
+## 6. Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Text Span silently treated as a word | Span remains player-authored and has no linguistic role |
+| Span becomes discontiguous after reorder | Reorder validates and rejects invalid grouping; internal order is updated for valid grouped moves |
+| Same instance used twice | Inventory reservation and per-composition uniqueness |
+| Character Instance / Source Record mismatch | Selection validates the source and definition references |
+| Raw text is rewritten | Output reconstructs from original occurrence surfaces; no normalization |
+| Punctuation position is lost | Punctuation remains an occurrence and output lists exact punctuation occurrence IDs |
+| Mode switch loses data | Mode switch changes only mode and revision; occurrences/spans/text remain unchanged |
+| Output is associated with a later edit | Output includes exact composition revision and immutable provenance |
+
+## 7. Remaining work
+
+1. Add JSON serialization/canonical digest rules for Composition Output.
+2. Define explicit Composition state and completeness mapping without conflating structural state with language evaluation.
+3. Design Character-to-Construction Adapter against existing C2.4/S5 contracts; do not infer Text Span = Lexical Occurrence.
+4. Add undo/redo or revision restoration operations if needed by Workspace.
+5. CT-3 UI/workflow design for Word-first and Sentence-first.
+6. CT-4 Construction integration.
+7. CT-5 Challenge/Guided integration.
+8. CT-6 World Pickup Entity to Character Instance conversion and gameplay integration.
+9. Verify Windows/local and target Streamlit deployment installation.
+10. Run the full repository-wide suite before final handoff.
+
+## 8. Change-control statement
+
+- CT-2 is additive and isolated.
+- No existing World, GameSession, Construction, Sentence, Scenario v1, C1/S5, Dictionary, app.py, or deployment behavior was modified.
+- PR #30 remains Draft/Open/Unmerged; no merge performed.
+- The delivered result is a data model and pure composition engine, not a playable Workspace or integrated Japanese sentence game.
