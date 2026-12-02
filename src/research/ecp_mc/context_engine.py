@@ -541,6 +541,8 @@ def _touch(row: dict, event: ContextStatusEvent) -> None:
 
 def _validate_lifecycle_transition(previous: str, new: str, action: str) -> None:
     if previous in {"STALE", "STALE_REVIEW_REQUIRED"}:
+        if action == "DEPENDENCY_REVIEW_RESOLVED" and new not in {"STALE", "STALE_REVIEW_REQUIRED"}:
+            return
         raise ValueError("stale Context Items can only be restored by evidence-backed dependency review")
     if new in {"STALE", "STALE_REVIEW_REQUIRED"}:
         if action != "DEPENDENCY_INVALIDATE":
@@ -575,6 +577,7 @@ def _validate_lifecycle_transition(previous: str, new: str, action: str) -> None
     if action not in {
         "ASSERT", "QUESTION", "ANSWER", "ACCEPT", "CONFIRM",
         "RETRACT", "SUPERSEDE", "MARK_UNRESOLVED",
+        "DEPENDENCY_INVALIDATE", "DEPENDENCY_REVIEW_RESOLVED",
     }:
         raise ValueError("unsupported Context Item lifecycle transition action")
 
