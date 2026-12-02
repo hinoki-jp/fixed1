@@ -74,7 +74,7 @@ class ContextState:
             self.items, self.events, self.invalidation_history, self.review_resolution_history
         )):
             raise ValueError("Context State collections must be immutable tuples")
-        if not self.transient:
+        if type(self.transient) is not bool or self.transient is not True:
             raise ValueError("ECP-MC 3B Context State must remain transient")
         ids = [item.context_item_id for item in self.items]
         if len(ids) != len(set(ids)):
