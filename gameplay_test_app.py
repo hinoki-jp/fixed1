@@ -16,10 +16,19 @@ from src.game.token_lifecycle import (
     EncounterConfig, SpawnRuntimeState, SpawnSide,
     advance_spawn_runtime, move_player_in_runtime,
 )
+from src.game.autonomous_token_motion import (
+    MotionOutcome,
+    TokenMotionConfig,
+    TokenMotionState,
+    advance_token_motion,
+    direction_weights,
+    start_token_motion,
+)
 
 DATASET = Path(__file__).resolve().parent / "data" / "game_scenarios" / "n5_scenarios.json"
 GRID = GridSize(5, 5)
 MAX_POSITION_ATTEMPTS = 5  # Internal placement safeguard; not a player setting.
+TOKEN_MOTION_CONFIG = TokenMotionConfig(movement_interval_ticks=2)
 DEFAULT_SPAWN_INTERVAL_SECONDS = 5
 DEFAULT_TOKEN_LIFETIME_SECONDS = 30
 SECOND = 1.0
@@ -84,6 +93,8 @@ def _start_game(scenario_id: str, seed: int, config: EncounterConfig, word_texts
     )
     result = advance_spawn_runtime(initial, config, word_texts[0], rng)
     st.session_state.game_runtime = result.state
+    active_token_id = result.spawned_token.token_id if result.spawned_token else None
+    st.session_state.game_motion = start_token_motion(rng, active_token_id)
     st.session_state.game_rng = rng
     st.session_state.game_word_cursor = 1 if result.spawned_token else 0
     st.session_state.game_events = []
@@ -113,6 +124,7 @@ def _advance_real_time(config: EncounterConfig, word_texts: list[str]) -> None:
     elapsed = max(0.0, now - previous)
     accumulated = st.session_state.get("game_accumulator", 0.0) + elapsed
     runtime = st.session_state.game_runtime
+    motion_state = st.session_state.game_motion
     rng = st.session_state.game_rng
     cursor = st.session_state.game_word_cursor
     while accumulated >= SECOND:
@@ -121,18 +133,38 @@ def _advance_real_time(config: EncounterConfig, word_texts: list[str]) -> None:
         runtime = tick.state
         if tick.spawned_token:
             cursor += 1
+
+        motion = advance_token_motion(
+            runtime, motion_state, TOKEN_MOTION_CONFIG, rng
+        )
+        runtime = motion.runtime
+        motion_state = motion.state
+
+        event_details = {
+            "spawned_text": tick.spawned_token.text if tick.spawned_token else None,
+            "expired_token_id": tick.expired_token_id,
+            "motion_outcome": motion.outcome.value,
+            "motion_direction": motion.direction.value if motion.direction else None,
+            "motion_token_id": motion.token_id,
+            "motion_from_cell": (
+                [motion.from_cell.x, motion.from_cell.y] if motion.from_cell else None
+            ),
+            "motion_to_cell": (
+                [motion.to_cell.x, motion.to_cell.y] if motion.to_cell else None
+            ),
+            "preferred_axis": motion_state.preferred_axis.value,
+            "movement_events": motion_state.movement_events,
+        }
         st.session_state.game_events.append({
             "sequence": len(st.session_state.game_events) + 1,
             "at": datetime.now(timezone.utc).isoformat(),
             "action": "automatic_second",
             "state": _snapshot(runtime),
-            "details": {
-                "spawned_text": tick.spawned_token.text if tick.spawned_token else None,
-                "expired_token_id": tick.expired_token_id,
-            },
+            "details": event_details,
         })
         accumulated -= SECOND
     st.session_state.game_runtime = runtime
+    st.session_state.game_motion = motion_state
     st.session_state.game_word_cursor = cursor
     st.session_state.game_accumulator = accumulated
     st.session_state.game_last_update = now
@@ -157,7 +189,7 @@ def _render_game(scenario, config: EncounterConfig, word_texts: list[str], seed:
         board_col, info_col = st.columns((1.15, 1), gap="medium")
         with board_col:
             st.markdown("#### World · 5 × 5")
-            st.caption("Move one cell at a time. Collect a Token by stepping onto its cell.")
+            st.caption("Player moves by input; Token moves autonomously one Cell every 2 seconds. Walk onto its exact Cell to collect it.")
             for y in range(GRID.height):
                 cells = st.columns(GRID.width, gap="small")
                 for x in range(GRID.width):
@@ -200,6 +232,13 @@ def _render_game(scenario, config: EncounterConfig, word_texts: list[str], seed:
             if active:
                 st.write(f"**Token position:** ({active.cell.x + 1}, {active.cell.y + 1})")
             st.write(f"**Player position:** ({current_player.x + 1}, {current_player.y + 1})")
+            motion_state = st.session_state.game_motion
+            weights = direction_weights(motion_state.preferred_axis)
+            st.write(
+                f"**Autonomous movement:** {motion_state.preferred_axis.value.title()} axis profile · "
+                f"every {TOKEN_MOTION_CONFIG.movement_interval_ticks}s · "
+                f"U/D/L/R {weights[0]}/{weights[1]}/{weights[2]}/{weights[3]}%"
+            )
             if current.pending_spawn:
                 st.info("A new Token is waiting for a safe spawn position.")
 
@@ -227,6 +266,11 @@ def _render_game(scenario, config: EncounterConfig, word_texts: list[str], seed:
                     "spawn_interval_seconds": config.spawn_interval_ticks,
                     "token_lifetime_seconds": config.token_lifetime_ticks,
                     "spawn_sides": [side.value for side in config.spawn_sides],
+                    "token_movement_interval_seconds": TOKEN_MOTION_CONFIG.movement_interval_ticks,
+                    "preferred_axis": st.session_state.game_motion.preferred_axis.value,
+                    "direction_weights_up_down_left_right": list(
+                        direction_weights(st.session_state.game_motion.preferred_axis)
+                    ),
                 },
                 "events": list(st.session_state.game_events),
                 "final_state": _snapshot(current),
