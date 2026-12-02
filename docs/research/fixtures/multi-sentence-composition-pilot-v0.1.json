@@ -112,10 +112,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D01-T01"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D01-T01-P01-S01"
                   }
                 ],
                 "context_item_id": "plan-proposal-1",
-                "policy_version": "draft-fixture-policy-v0.1"
+                "policy_version": "draft-fixture-policy-v0.1",
+                "source_pattern_id": "D01-T01-P01",
+                "source_utterance_segment_id": "D01-T01-P01-S01"
               },
               "context_item_id": "plan-proposal-1"
             }
@@ -124,12 +130,32 @@
             {
               "pattern_id": "D01-T01-P01",
               "utterance": "明日、図書館へ行きませんか。",
-              "relation": "primary_draft"
+              "relation": "primary_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D01-T01-P01-S01",
+                  "sequence_index": 1,
+                  "text": "明日、図書館へ行きませんか。",
+                  "communicative_function": "INVITATION",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             },
             {
               "pattern_id": "D01-T01-P02",
               "utterance": "明日、図書館に行きませんか。",
-              "relation": "alternative_draft"
+              "relation": "alternative_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D01-T01-P02-S01",
+                  "sequence_index": 1,
+                  "text": "明日、図書館に行きませんか。",
+                  "communicative_function": "INVITATION",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             }
           ],
           "punctuation_blueprint": [
@@ -202,10 +228,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D01-T02"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D01-T02-P01-S01"
                   }
                 ],
                 "policy_version": "draft-fixture-policy-v0.1",
-                "review_status": "NEEDS_REVIEW"
+                "review_status": "NEEDS_REVIEW",
+                "source_pattern_id": "D01-T02-P01",
+                "source_utterance_segment_id": "D01-T02-P01-S01"
               }
             },
             {
@@ -233,10 +265,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D01-T02"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D01-T02-P01-S02"
                   }
                 ],
                 "context_item_id": "meeting-time-question-1",
-                "policy_version": "draft-fixture-policy-v0.1"
+                "policy_version": "draft-fixture-policy-v0.1",
+                "source_pattern_id": "D01-T02-P01",
+                "source_utterance_segment_id": "D01-T02-P01-S02"
               },
               "context_item_id": "meeting-time-question-1"
             }
@@ -245,7 +283,24 @@
             {
               "pattern_id": "D01-T02-P01",
               "utterance": "はい、行きたいです。何時に行きますか。",
-              "relation": "primary_draft"
+              "relation": "primary_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D01-T02-P01-S01",
+                  "sequence_index": 1,
+                  "text": "はい、行きたいです。",
+                  "communicative_function": "INVITATION_ACCEPTANCE",
+                  "review_status": "NEEDS_REVIEW"
+                },
+                {
+                  "segment_id": "D01-T02-P01-S02",
+                  "sequence_index": 2,
+                  "text": "何時に行きますか。",
+                  "communicative_function": "TIME_QUESTION",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             }
           ],
           "punctuation_blueprint": [
@@ -318,10 +373,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D01-T03"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D01-T03-P01-S01"
                   }
                 ],
                 "policy_version": "draft-fixture-policy-v0.1",
-                "review_status": "NEEDS_REVIEW"
+                "review_status": "NEEDS_REVIEW",
+                "source_pattern_id": "D01-T03-P01",
+                "source_utterance_segment_id": "D01-T03-P01-S01"
               }
             },
             {
@@ -350,10 +411,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D01-T03"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D01-T03-P01-S01"
                   }
                 ],
                 "context_item_id": "meeting-time-1",
-                "policy_version": "draft-fixture-policy-v0.1"
+                "policy_version": "draft-fixture-policy-v0.1",
+                "source_pattern_id": "D01-T03-P01",
+                "source_utterance_segment_id": "D01-T03-P01-S01"
               },
               "context_item_id": "meeting-time-1"
             }
@@ -362,12 +429,32 @@
             {
               "pattern_id": "D01-T03-P01",
               "utterance": "午前十時に行きましょう。",
-              "relation": "primary_draft"
+              "relation": "primary_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D01-T03-P01-S01",
+                  "sequence_index": 1,
+                  "text": "午前十時に行きましょう。",
+                  "communicative_function": "TIME_PROPOSAL",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             },
             {
               "pattern_id": "D01-T03-P02",
               "utterance": "午前十時にしましょう。",
-              "relation": "alternative_draft"
+              "relation": "alternative_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D01-T03-P02-S01",
+                  "sequence_index": 1,
+                  "text": "午前十時にしましょう。",
+                  "communicative_function": "TIME_PROPOSAL",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             }
           ],
           "punctuation_blueprint": [
@@ -445,7 +532,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "plan-proposal-1__D01-T01",
           "source_turn_id": "D01-T01",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D01-T01-P01-S01",
+          "source_pattern_id": "D01-T01-P01"
         },
         {
           "knowledge_ref_id": "plan-proposal-1__D01-T02__COMMUNICATED_TO__A",
@@ -454,7 +543,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "plan-proposal-1__D01-T02",
           "source_turn_id": "D01-T02",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D01-T02-P01-S01",
+          "source_pattern_id": "D01-T02-P01"
         },
         {
           "knowledge_ref_id": "meeting-time-question-1__D01-T02__COMMUNICATED_TO__A",
@@ -463,7 +554,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "meeting-time-question-1__D01-T02",
           "source_turn_id": "D01-T02",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D01-T02-P01-S02",
+          "source_pattern_id": "D01-T02-P01"
         },
         {
           "knowledge_ref_id": "meeting-time-question-1__D01-T03__COMMUNICATED_TO__B",
@@ -472,7 +565,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "meeting-time-question-1__D01-T03",
           "source_turn_id": "D01-T03",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D01-T03-P01-S01",
+          "source_pattern_id": "D01-T03-P01"
         },
         {
           "knowledge_ref_id": "meeting-time-1__D01-T03__COMMUNICATED_TO__B",
@@ -481,7 +576,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "meeting-time-1__D01-T03",
           "source_turn_id": "D01-T03",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D01-T03-P01-S01",
+          "source_pattern_id": "D01-T03-P01"
         }
       ],
       "context_snapshots": [
@@ -700,10 +797,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D02-T01"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D02-T01-P01-S01"
                   }
                 ],
                 "context_item_id": "station-location-question",
-                "policy_version": "draft-fixture-policy-v0.1"
+                "policy_version": "draft-fixture-policy-v0.1",
+                "source_pattern_id": "D02-T01-P01",
+                "source_utterance_segment_id": "D02-T01-P01-S01"
               },
               "context_item_id": "station-location-question"
             }
@@ -712,7 +815,17 @@
             {
               "pattern_id": "D02-T01-P01",
               "utterance": "すみません、駅はどこですか。",
-              "relation": "primary_draft"
+              "relation": "primary_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D02-T01-P01-S01",
+                  "sequence_index": 1,
+                  "text": "すみません、駅はどこですか。",
+                  "communicative_function": "LOCATION_QUESTION",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             }
           ],
           "punctuation_blueprint": [
@@ -782,10 +895,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D02-T02"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D02-T02-P01-S01"
                   }
                 ],
                 "policy_version": "draft-fixture-policy-v0.1",
-                "review_status": "NEEDS_REVIEW"
+                "review_status": "NEEDS_REVIEW",
+                "source_pattern_id": "D02-T02-P01",
+                "source_utterance_segment_id": "D02-T02-P01-S01"
               }
             },
             {
@@ -813,10 +932,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D02-T02"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D02-T02-P01-S01"
                   }
                 ],
                 "context_item_id": "station-direction",
-                "policy_version": "draft-fixture-policy-v0.1"
+                "policy_version": "draft-fixture-policy-v0.1",
+                "source_pattern_id": "D02-T02-P01",
+                "source_utterance_segment_id": "D02-T02-P01-S01"
               },
               "context_item_id": "station-direction"
             }
@@ -825,7 +950,17 @@
             {
               "pattern_id": "D02-T02-P01",
               "utterance": "この道をまっすぐ行ってください。",
-              "relation": "primary_draft"
+              "relation": "primary_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D02-T02-P01-S01",
+                  "sequence_index": 1,
+                  "text": "この道をまっすぐ行ってください。",
+                  "communicative_function": "DIRECTION_GIVING",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             }
           ],
           "punctuation_blueprint": [
@@ -890,10 +1025,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D02-T03"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D02-T03-P01-S01"
                   }
                 ],
                 "context_item_id": "directions-acknowledged",
-                "policy_version": "draft-fixture-policy-v0.1"
+                "policy_version": "draft-fixture-policy-v0.1",
+                "source_pattern_id": "D02-T03-P01",
+                "source_utterance_segment_id": "D02-T03-P01-S01"
               },
               "context_item_id": "directions-acknowledged"
             }
@@ -902,7 +1043,17 @@
             {
               "pattern_id": "D02-T03-P01",
               "utterance": "ありがとうございます。",
-              "relation": "primary_draft"
+              "relation": "primary_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D02-T03-P01-S01",
+                  "sequence_index": 1,
+                  "text": "ありがとうございます。",
+                  "communicative_function": "ACKNOWLEDGEMENT",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             }
           ],
           "punctuation_blueprint": [
@@ -967,7 +1118,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "station-location-question__D02-T01",
           "source_turn_id": "D02-T01",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D02-T01-P01-S01",
+          "source_pattern_id": "D02-T01-P01"
         },
         {
           "knowledge_ref_id": "station-location-question__D02-T02__COMMUNICATED_TO__A",
@@ -976,7 +1129,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "station-location-question__D02-T02",
           "source_turn_id": "D02-T02",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D02-T02-P01-S01",
+          "source_pattern_id": "D02-T02-P01"
         },
         {
           "knowledge_ref_id": "station-direction__D02-T02__COMMUNICATED_TO__A",
@@ -985,7 +1140,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "station-direction__D02-T02",
           "source_turn_id": "D02-T02",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D02-T02-P01-S01",
+          "source_pattern_id": "D02-T02-P01"
         },
         {
           "knowledge_ref_id": "directions-acknowledged__D02-T03__COMMUNICATED_TO__B",
@@ -994,7 +1151,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "directions-acknowledged__D02-T03",
           "source_turn_id": "D02-T03",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D02-T03-P01-S01",
+          "source_pattern_id": "D02-T03-P01"
         }
       ],
       "context_snapshots": [
@@ -1211,10 +1370,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D03-T01"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D03-T01-P01-S01"
                   }
                 ],
                 "context_item_id": "soccer-plan-proposal",
-                "policy_version": "draft-fixture-policy-v0.1"
+                "policy_version": "draft-fixture-policy-v0.1",
+                "source_pattern_id": "D03-T01-P01",
+                "source_utterance_segment_id": "D03-T01-P01-S01"
               },
               "context_item_id": "soccer-plan-proposal"
             }
@@ -1223,12 +1388,32 @@
             {
               "pattern_id": "D03-T01-P01",
               "utterance": "土曜日に公園でサッカーをしませんか。",
-              "relation": "primary_draft"
+              "relation": "primary_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D03-T01-P01-S01",
+                  "sequence_index": 1,
+                  "text": "土曜日に公園でサッカーをしませんか。",
+                  "communicative_function": "INVITATION",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             },
             {
               "pattern_id": "D03-T01-P02",
               "utterance": "土曜日、公園でサッカーをしませんか。",
-              "relation": "alternative_draft"
+              "relation": "alternative_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D03-T01-P02-S01",
+                  "sequence_index": 1,
+                  "text": "土曜日、公園でサッカーをしませんか。",
+                  "communicative_function": "INVITATION",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             }
           ],
           "punctuation_blueprint": [
@@ -1298,10 +1483,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D03-T02"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D03-T02-P01-S01"
                   }
                 ],
                 "policy_version": "draft-fixture-policy-v0.1",
-                "review_status": "NEEDS_REVIEW"
+                "review_status": "NEEDS_REVIEW",
+                "source_pattern_id": "D03-T02-P01",
+                "source_utterance_segment_id": "D03-T02-P01-S01"
               }
             },
             {
@@ -1329,10 +1520,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D03-T02"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D03-T02-P01-S01"
                   }
                 ],
                 "context_item_id": "saturday-unsuitable",
-                "policy_version": "draft-fixture-policy-v0.1"
+                "policy_version": "draft-fixture-policy-v0.1",
+                "source_pattern_id": "D03-T02-P01",
+                "source_utterance_segment_id": "D03-T02-P01-S01"
               },
               "context_item_id": "saturday-unsuitable"
             },
@@ -1361,10 +1558,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D03-T02"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D03-T02-P01-S02"
                   }
                 ],
                 "context_item_id": "sunday-alternative",
-                "policy_version": "draft-fixture-policy-v0.1"
+                "policy_version": "draft-fixture-policy-v0.1",
+                "source_pattern_id": "D03-T02-P01",
+                "source_utterance_segment_id": "D03-T02-P01-S02"
               },
               "context_item_id": "sunday-alternative"
             }
@@ -1373,7 +1576,24 @@
             {
               "pattern_id": "D03-T02-P01",
               "utterance": "すみません、土曜日はちょっと…。日曜日なら大丈夫です。",
-              "relation": "primary_draft"
+              "relation": "primary_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D03-T02-P01-S01",
+                  "sequence_index": 1,
+                  "text": "すみません、土曜日はちょっと…。",
+                  "communicative_function": "DECLINE_AND_CONSTRAINT",
+                  "review_status": "NEEDS_REVIEW"
+                },
+                {
+                  "segment_id": "D03-T02-P01-S02",
+                  "sequence_index": 2,
+                  "text": "日曜日なら大丈夫です。",
+                  "communicative_function": "ALTERNATIVE_PROPOSAL",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             }
           ],
           "punctuation_blueprint": [
@@ -1454,10 +1674,16 @@
                   {
                     "entity_type": "TURN",
                     "entity_id": "D03-T03"
+                  },
+                  {
+                    "entity_type": "UTTERANCE_SEGMENT",
+                    "entity_id": "D03-T03-P01-S01"
                   }
                 ],
                 "policy_version": "draft-fixture-policy-v0.1",
-                "review_status": "NEEDS_REVIEW"
+                "review_status": "NEEDS_REVIEW",
+                "source_pattern_id": "D03-T03-P01",
+                "source_utterance_segment_id": "D03-T03-P01-S01"
               }
             }
           ],
@@ -1465,12 +1691,32 @@
             {
               "pattern_id": "D03-T03-P01",
               "utterance": "では、日曜日にしましょう。",
-              "relation": "primary_draft"
+              "relation": "primary_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D03-T03-P01-S01",
+                  "sequence_index": 1,
+                  "text": "では、日曜日にしましょう。",
+                  "communicative_function": "ACCEPT_REVISED_PROPOSAL",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             },
             {
               "pattern_id": "D03-T03-P02",
               "utterance": "じゃあ、日曜日にしましょう。",
-              "relation": "alternative_draft"
+              "relation": "alternative_draft",
+              "utterance_segments": [
+                {
+                  "segment_id": "D03-T03-P02-S01",
+                  "sequence_index": 1,
+                  "text": "じゃあ、日曜日にしましょう。",
+                  "communicative_function": "ACCEPT_REVISED_PROPOSAL",
+                  "review_status": "NEEDS_REVIEW"
+                }
+              ],
+              "segment_boundary_review_status": "NEEDS_REVIEW"
             }
           ],
           "punctuation_blueprint": [
@@ -1541,7 +1787,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "soccer-plan-proposal__D03-T01",
           "source_turn_id": "D03-T01",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D03-T01-P01-S01",
+          "source_pattern_id": "D03-T01-P01"
         },
         {
           "knowledge_ref_id": "soccer-plan-proposal__D03-T02__COMMUNICATED_TO__A",
@@ -1550,7 +1798,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "soccer-plan-proposal__D03-T02",
           "source_turn_id": "D03-T02",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D03-T02-P01-S01",
+          "source_pattern_id": "D03-T02-P01"
         },
         {
           "knowledge_ref_id": "saturday-unsuitable__D03-T02__COMMUNICATED_TO__A",
@@ -1559,7 +1809,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "saturday-unsuitable__D03-T02",
           "source_turn_id": "D03-T02",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D03-T02-P01-S01",
+          "source_pattern_id": "D03-T02-P01"
         },
         {
           "knowledge_ref_id": "sunday-alternative__D03-T02__COMMUNICATED_TO__A",
@@ -1568,7 +1820,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "sunday-alternative__D03-T02",
           "source_turn_id": "D03-T02",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D03-T02-P01-S02",
+          "source_pattern_id": "D03-T02-P01"
         },
         {
           "knowledge_ref_id": "sunday-alternative__D03-T03__COMMUNICATED_TO__B",
@@ -1577,7 +1831,9 @@
           "relation": "COMMUNICATED_TO",
           "source_status_event_id": "sunday-alternative__D03-T03",
           "source_turn_id": "D03-T03",
-          "review_status": "NEEDS_REVIEW"
+          "review_status": "NEEDS_REVIEW",
+          "source_utterance_segment_id": "D03-T03-P01-S01",
+          "source_pattern_id": "D03-T03-P01"
         }
       ],
       "context_snapshots": [
