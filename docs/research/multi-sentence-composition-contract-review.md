@@ -87,6 +87,18 @@ The review focused on preventing accidental authority escalation, information le
 - Added actor-scoped draft evidence to each pilot state update, using the enclosing Turn's Speaker as the draft actor.
 - All added status evidence remains `NEEDS_REVIEW`; this is structural provenance, not linguistic approval.
 
+### CR-08 — Pilot fixture needed explicit snapshot references and aligned question/proposal lifecycles
+
+**Risk:** The fixture used prose-only `context_before_turn` descriptions without stable snapshot IDs, and some question/proposal states remained open or proposed after the dialogue transition summary treated them as answered, declined, or accepted.
+
+**Resolution in MC-2A, MC-1 Test Contract, and Pilot Fixture:**
+- Added versioned Context Snapshot references before each Turn and deterministic snapshot records at each turn boundary.
+- Added active Context Item state references, source Status Event IDs, Participant Knowledge references, and policy/review metadata to snapshots.
+- Added Participant Knowledge records for evidenced `COMMUNICATED_TO` delivery only; no automatic `KNOWN_BY` or `BELIEVED_BY` promotion.
+- Added `ANSWERED` as a Context Item status distinct from `ACCEPTED`, and separated event_type from status.
+- Aligned the pilot transitions: invitation/proposal acceptance, question answering, Saturday proposal decline, and Sunday proposal acceptance now have explicit actor/scope/evidence events.
+- All fixture records remain `NEEDS_REVIEW`; snapshots being structurally present does not approve their linguistic or contextual interpretation.
+
 ## 3. Test ID allocation and coverage map
 
 The current allocation is non-overlapping and intentionally grouped by behavior:
@@ -115,7 +127,9 @@ The numerical order is not the implementation order. MC-2C's test group is inten
 10. Source revision invalidates only derived claims/sections that depend on changed revisions; unaffected sections remain current.
 11. Import/export cannot auto-promote review or approval status.
 12. Context status changes carry actor, scope, and evidence; participant-specific acceptance is not collective agreement.
-13. MC-1 and all MC-2A/B/C/D contracts must be reviewed and explicitly approved before ECP-MC-3.
+13. Every Turn references a versioned Context Snapshot; snapshots retain status-event and participant-knowledge lineage.
+14. Question ANSWERED, proposal ACCEPTED/DECLINED, and learner submission confirmation remain distinct states.
+15. MC-1 and all MC-2A/B/C/D contracts must be reviewed and explicitly approved before ECP-MC-3.
 
 ## 5. Decisions still requiring explicit review
 
