@@ -1,0 +1,3 @@
+# Isolated ECP-MC 3C UI dependencies; do not merge into production requirements.
+-r requirements-ecp-mc-research.txt
+streamlit==1.67.0
