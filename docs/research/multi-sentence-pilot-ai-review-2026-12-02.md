@@ -473,3 +473,46 @@ JLPT ระบุว่าไม่ได้เผยแพร่ Test Content S
 | ECP-MC-3 implementation | NOT AUTHORIZED |
 
 **ข้อสรุป:** รอบ AI review นี้ปิดงานวิเคราะห์เบื้องต้นได้ แต่ไม่ปิด RG-02 และไม่ปลดล็อก RG-03 หรือ ECP-MC-3. หากไม่มีผู้ตรวจภาษามนุษย์ ให้ใช้ผลนี้เป็น research note สำหรับปรับ fixture และเก็บสถานะ Unverified ต่อไป ไม่ควรเปลี่ยนข้อจำกัดด้านคุณภาพเป็นการอนุมัติโดยปริยาย
+
+
+## 10. Superseding Project Owner Decision — AI-Only Research Review
+
+On 2026-12-02, the Project Owner explicitly authorized the AI-only research review approach because no human language reviewer is currently available. The policy is recorded in [AI-Only Research Review Policy](ai-only-research-review-policy.md).
+
+This decision supersedes the earlier statement in Sections 9 and 9.1 that RG-02 must remain blocked solely pending Human Review. It does **not** turn AI analysis into Human Review.
+
+The Pilot fixture has now been updated with explicit AI review metadata:
+- Fixture release status: `AI_REVIEWED_RESEARCH_ONLY`
+- 9 Turns, 13 Candidate Patterns and 15 Segments: AI-reviewed for isolated research
+- original `review_status = NEEDS_REVIEW` retained
+- human review status: `NOT_PERFORMED`
+- all 36 Grammar/Naturalness/Context/Meaning dimension values remain `Unverified`
+
+### 10.1 Research resolution outcomes
+
+See [Pilot Research Resolution Register](multi-sentence-pilot-research-resolution-register-2026-12-02.md).
+
+- F-01: D01 objective metadata clarified to match a proposal of 10:00; no mutual confirmation is claimed.
+- F-02: B's direction is a response, but route-to-station accuracy remains Unverified; no spatial fact was invented.
+- F-03: Sunday availability is explicit; the alternative-proposal force is recorded as contextually implied.
+- F-04: D03-T03 records separate register notes for `では` and `じゃあ`.
+- F-05: internal N5-compatible target rubric created; no official JLPT grammar list is claimed.
+- F-06: punctuation remains separate; house style remains open.
+- F-07: willingness, proposal, acceptance, commitment and confirmation remain distinct.
+
+### 10.2 Character Token Blueprint
+
+A provisional [Character Token Blueprint v0.1](fixtures/multi-sentence-character-token-blueprint-v0.1.json) has been generated from the 13 Candidate Patterns:
+- 177 Character Token instances;
+- 24 punctuation instances;
+- 61 distinct grapheme values;
+- all 13 Pattern and 15 Segment strings reconstruct exactly;
+- duplicate graphemes retain distinct instance IDs;
+- REQUIRED / ALTERNATIVE / DECOY roles remain unassigned;
+- Unicode 18.0.0 is a proposed target, but the runtime/library is not selected and the official conformance test has not been run.
+
+### 10.3 Current interpretation
+
+RG-02 is now `AI_REVIEWED_RESEARCH_ONLY`, not PENDING solely because no human reviewer is available. RG-03 has a research-only draft Blueprint and awaits Project Owner approval. Neither status is Human Approval, linguistic certification, benchmark approval or player-facing release.
+
+MC-1/MC-2A/B/C/D design approval, ECP-1 external corpus clearance and explicit ECP-MC-3 implementation authorization remain separate gates.
