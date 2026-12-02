@@ -17,7 +17,7 @@ The implementation is **not yet accepted as complete**. The verified Pilot Fixtu
 
 ## 2. Verified CI evidence
 
-On commit \`967cce6cc3863984bf9298c2773e2d56bcc2a118\`:
+On commit \`19bda322127ad3d40ecf3b8910956f94a61a8978\`:
 
 | Verification | Result |
 |---|---:|
