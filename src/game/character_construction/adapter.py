@@ -138,7 +138,13 @@ class CharacterConstructionAdapter:
             self._fail("ADAPTER_INPUT_INVALID", f"construction_order contains unknown IDs: {sorted(unknown_order_ids)}")
         missing_order_ids = expected_order_ids - supplied_order_ids
         if missing_chars or missing_order_ids or not draft.lexical_occurrences:
-            missing = tuple(dict.fromkeys((*missing_chars, *sorted(missing_order_ids))))
+            missing_from_order: list[str] = []
+            for item_id in sorted(missing_order_ids):
+                if item_id in group_drafts:
+                    missing_from_order.extend(group_drafts[item_id].character_occurrence_ids)
+                elif item_id in punctuation_ids:
+                    missing_from_order.append(item_id)
+            missing = tuple(dict.fromkeys((*missing_chars, *missing_from_order)))
             codes = []
             if missing_chars:
                 codes.append("CHARACTER_OCCURRENCE_UNMAPPED")
