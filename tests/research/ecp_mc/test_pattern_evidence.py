@@ -90,6 +90,9 @@ class PatternReviewEvidenceTests(unittest.TestCase):
                 args.update(mismatch)
                 result = evaluate_pattern_evidence(evidence, **args)
                 self.assertEqual(result.status, "MISMATCH")
+                self.assertTrue(all(
+                    status == "Unverified" for _, status in result.evaluation_status
+                ))
 
     def test_primary_pattern_is_not_recognized_as_an_alternative(self):
         evidence = self._evidence(
