@@ -76,7 +76,7 @@ class ParagraphComposerTests(unittest.TestCase):
         self.assertTrue(paragraph.source_segment_ids)
         provenance = json.loads(paragraph.provenance_json)
         self.assertEqual(provenance["source_revision"], self.selection.source_revision)
-        self.assertEqual(provenance["claim_ids"], paragraph.claim_ids)
+        self.assertEqual(tuple(provenance["claim_ids"]), paragraph.claim_ids)
         self.assertEqual(provenance["editorial_status"], "NEEDS_REVIEW")
 
     def test_independent_dialogue_sentences_cannot_be_mixed(self):
