@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from src.game.character_tokens.character_models import CharacterCategory
+from src.game.character_tokens.grapheme_segmenter import require_single_grapheme
 
 
 COMPOSITION_OUTPUT_CONTRACT_VERSION = "1.0"
@@ -38,8 +39,10 @@ class CharacterOccurrence:
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise CharacterCompositionError(f"{name} must be a non-empty string")
-        if not isinstance(self.surface, str) or not self.surface:
-            raise CharacterCompositionError("surface must be a non-empty string")
+        try:
+            require_single_grapheme(self.surface)
+        except ValueError as exc:
+            raise CharacterCompositionError(str(exc)) from exc
         if not isinstance(self.category, CharacterCategory):
             raise CharacterCompositionError("category must be a CharacterCategory")
         if type(self.sequence_index) is not int or self.sequence_index < 0:
