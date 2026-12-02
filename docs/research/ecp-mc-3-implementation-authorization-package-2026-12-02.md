@@ -3,7 +3,7 @@
 **วันที่:** 2026-12-02  
 **Repository:** `hinoki-jp/fixed1`  
 **Branch:** `study/japanese-example-corpus-pipeline`  
-**สถานะ:** READY_FOR_OWNER_DECISION — **NOT AN IMPLEMENTATION AUTHORIZATION**  
+**สถานะ:** UPDATED_AFTER_S0_NO_GO — FOLLOW-UP VERIFICATION DECISION REQUIRED — **NOT AN IMPLEMENTATION AUTHORIZATION**  
 **ฐานการออกแบบ:** MC-1, MC-2A, MC-2B, MC-2C, MC-2D, RG-01–RG-10 และ O-01–O-15 Closure Decision Register  
 **ขอบเขตเอกสารนี้:** กำหนด milestone, authorization boundary, file allowlist, test gates, stop conditions และหลักฐานที่ต้องส่งมอบก่อนเริ่ม ECP-MC-3
 
@@ -13,7 +13,7 @@
 
 เสนอให้ดำเนินการแบบ staged authorization ไม่อนุมัติ ECP-MC-3 ทั้งชุดในครั้งเดียว
 
-**คำขออนุมัติระยะแรกที่แนะนำ: ECP-MC-3A-S0 — Unicode EGC Technical Spike เท่านั้น**
+**สถานะล่าสุด:** ECP-MC-3A-S0 ได้ปิดแล้วด้วย `CLOSED_WITH_NO_GO` เมื่อ 2026-12-02 จึงไม่ใช่ milestone ที่กำลังรออนุมัติหรือควรเริ่มซ้ำ
 
 เหตุผล:
 1. MC-3A Composition Core พึ่งพา Character Token ที่ต้องเป็น Unicode Extended Grapheme Cluster (EGC) ตาม RG-07
@@ -79,8 +79,8 @@ MC-3D และ MC-3E ไม่ใช่ dependency ที่ต้องทำ�
 
 | Milestone | วัตถุประสงค์ | สถานะการขออนุมัติ |
 |---|---|---|
-| 3A-S0 | เปรียบเทียบ EGC libraries และทดสอบ Unicode 18.0.0 conformance | **เสนอให้อนุมัติเป็นขั้นแรก** |
-| 3A | Deterministic Character Composition Core | ขออนุมัติใหม่หลัง S0 |
+| 3A-S0 | Unicode EGC technical spike | **CLOSED_WITH_NO_GO — 2026-12-02** |\n| 3A-S0V1 | รัน `regex==2026.11.30` กับ official Unicode 18.0.0 GraphemeBreakTest ครบ 853 cases ใน disposable environment | **PROPOSED — separate verification authorization required** |
+| 3A | Deterministic Character Composition Core | **BLOCKED** จนกว่า S0V1 ผ่าน 853/853, owner ตัดสิน library และอนุมัติ 3A แยกต่างหาก |
 | 3B | Dialogue Session + Context Core แบบ transient | ขออนุมัติใหม่หลัง 3A acceptance |
 | 3C | Isolated Streamlit Research UI | ขออนุมัติใหม่หลัง 3B acceptance |
 | 3D | Engine Interoperability / Exchange Prototype | separate authorization; ไม่รวมใน 3C |
@@ -88,7 +88,7 @@ MC-3D และ MC-3E ไม่ใช่ dependency ที่ต้องทำ�
 
 ---
 
-## 4. ECP-MC-3A-S0 — Unicode EGC Technical Spike
+## 4. ECP-MC-3A-S0 — Historical record (CLOSED_WITH_NO_GO)\n\nS0 was executed and closed on 2026-12-02. Its evidence and limitations are recorded in [S0 Technical Spike Report](ecp-mc-3a-s0-unicode-egc-spike-report.md). The original S0 allowlist and acceptance criteria below are historical; they do not authorize a rerun or implementation.
 
 ### 4.1 เป้าหมาย
 
@@ -475,3 +475,4 @@ ECP-MC-3 มี design baseline เพียงพอสำหรับเริ
 การเดินหน้าที่ปลอดภัยที่สุดคือพิสูจน์ Unicode EGC foundation ก่อน จากนั้นจึงพิจารณาอนุมัติ Composition Core และ Dialogue/Context Core ทีละ milestone ตาม acceptance evidence จริง
 
 **สถานะสุดท้าย: PACKAGE PREPARED — WAITING FOR EXPLICIT MILESTONE AUTHORIZATION.**
+\n\n## 10. Superseding EGC gate status — 2026-12-02\n\n- S0: `CLOSED_WITH_NO_GO`; no EGC library selected.\n- `regex 2026.5.9`: rejected for Unicode 18.0.0 based on 10/10 known GB9c probe failures.\n- `regex 2026.11.30`: promising candidate only; exact package was not installed or run against the official 853-case suite in the prior spike.\n- S0 harness was hardened after closure to verify the GraphemeBreakTest header, expected 853-case count, raw-byte SHA-256 and byte count before conformance execution. Its focused harness suite now contains 13 tests; this verifies harness behavior only and does not reopen or pass S0.\n- Next candidate step is S0V1, an isolated verification-only task. It requires a disposable environment, exact package pin, test-data provenance/hash, runtime version record and 853/853 result. Any failure blocks candidate acceptance.\n- A passing S0V1 result only supports a separate Project Owner library decision; it does not authorize ECP-MC-3A.\n- ECP-MC-3A implementation, all later milestones, global dependency changes, UI/runtime, external corpus, protected game changes, merge and deploy remain unauthorized.\n
