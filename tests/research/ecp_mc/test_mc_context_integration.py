@@ -61,7 +61,7 @@ class ContextIntegrationTests(unittest.TestCase):
             context_item_id="context-proposal-1", dialogue_id="dialogue-01",
             proposition_type="learner_intent", actor_id="learner", action="intend",
             target="practice Japanese", recipient_id="partner", scope="dialogue-01",
-            source_turn_id="turn-01",
+            source_turn_id="turn-01", source_segment_ids=("segment-1",),
         )
         proposal = ContextStatusEvent(
             event_id="context-event-1", dialogue_id="dialogue-01", sequence_index=0,
