@@ -152,6 +152,7 @@ Required concepts:
 | `dialogue_objective` | What the exchange should accomplish |
 | `turn_order` | Ordered turn IDs |
 | `turns` | Turn records |
+| `context_snapshots` | Versioned snapshots or deterministic snapshot references for each turn boundary |
 | `provenance` | Human-authored/curated source and review history |
 | `release_status` | Draft, reviewed, approved, or rejected for this experiment |
 
@@ -165,7 +166,8 @@ Required concepts:
 | `speaker_id`, `addressee_id` | Who speaks to whom |
 | `communicative_intent` | What the speaker needs to communicate |
 | `expected_response_function` | Invite, accept, ask, answer, decline, propose, confirm, etc. |
-| `context_before_turn` | Snapshot/reference to the state before construction |
+| `context_before_turn` | Human-readable summary of the state before construction; not a canonical snapshot |
+| `context_before_snapshot_id`, `context_before_snapshot_revision` | Explicit versioned snapshot reference required by MC-2A |
 | `reply_to_turn_ids`, `depends_on_turn_ids` | Explicit conversational dependencies |
 | `state_updates` | Facts/proposals/decisions this turn may establish; every status transition carries actor/scope/evidence metadata |
 | `construction_blueprint` | Character inventory, punctuation, and grouping guidance |
@@ -189,7 +191,21 @@ Each `state_updates` item must keep the Context Item identity separate from its 
 
 Event type is not a Context Item status. For example, INFORMATION_PROVIDED can create an ASSERTED item; QUESTION_RAISED maps to QUESTIONED. Delivery to an addressee can establish `communicated_to`, but does not by itself establish belief or collective acceptance. All draft-fixture status evidence remains NEEDS_REVIEW.
 
-### 4.3 Pattern record
+### 4.3 Context Snapshot record
+
+Each snapshot/reference MUST identify:
+
+- `context_snapshot_id` and `snapshot_revision`;
+- `dialogue_id` and `dialogue_revision`;
+- `before_turn_id` or the exact event-sequence boundary;
+- active `context_item_ids` and their status revisions;
+- accessible `participant_knowledge_refs` (an empty list is valid when none is established);
+- `source_status_event_ids` and the policy version used to derive the snapshot;
+- review and staleness status.
+
+A snapshot must be reproducible from initial context + ordered events + policy version. A prose `context_before_turn` field is explanatory only and cannot replace the snapshot identity/revision.
+
+### 4.4 Pattern record
 
 Each construction pattern MUST include:
 
@@ -206,7 +222,7 @@ Each construction pattern MUST include:
 
 The accepted-pattern list is evidence, not an exhaustive grammar of Japanese. A match can identify a reviewed example; a non-match must not imply wrongness.
 
-### 4.4 Character inventory record
+### 4.5 Character inventory record
 
 Each supplied instance MUST include:
 
@@ -221,7 +237,7 @@ Each supplied instance MUST include:
 
 The inventory MUST preserve multiplicity. If an utterance contains two instances of the same grapheme, it needs two distinct instances. Export/import must preserve scoped source IDs and mapping under MC-2B; equal graphemes must never be deduplicated.
 
-### 4.5 Session state record
+### 4.6 Session state record
 
 The transient experiment session MUST keep separate:
 
