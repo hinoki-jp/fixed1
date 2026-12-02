@@ -53,6 +53,7 @@ def load_character_token_blueprint(
     Existing Character/Punctuation instance IDs and Segment provenance are retained.
     """
     from .grapheme_segmenter import segment_graphemes
+    from .fixture_validator import require_valid_blueprint
 
     blueprint_path = Path(blueprint_path)
     pilot_path = Path(pilot_path)
@@ -260,7 +261,7 @@ def load_character_token_blueprint(
             "ordered_elements": ordered_elements,
             "segment_records": enriched_segments,
         }
-        results.append(TurnBlueprint(
+        turn_blueprint = TurnBlueprint(
             blueprint_id=raw["blueprint_id"],
             fixture_revision=raw["blueprint_schema_version"],
             session_id=raw["fixture_set_id"],
@@ -276,7 +277,9 @@ def load_character_token_blueprint(
             dialogue_revision=dialogue.get("dialogue_version", "source-dialogue-v0.1"),
             turn_revision=raw["blueprint_schema_version"],
             source_refs=(str(blueprint_path), str(pilot_path)),
-        ))
+        )
+        require_valid_blueprint(turn_blueprint)
+        results.append(turn_blueprint)
     if not results:
         raise ValueError("Character Token Blueprint contains no Patterns")
     return tuple(results)
