@@ -261,9 +261,13 @@ def invalidate_article_dependencies(
     changed_source_node_ids: tuple[str, ...],
     *,
     expected_revision: int,
-    impact_known: bool = True,
+    impact_known: bool = False,
 ) -> tuple[ArticleDependencyGraph, ArticleStalenessReport]:
-    """Invalidate only transitive Article descendants of explicit changed source nodes."""
+    """Mark only transitive Article descendants STALE_REVIEW_REQUIRED after source changes."""
+    if impact_known is not False:
+        raise ArticleDependencyError(
+            "3E source changes always require review; impact_known=True cannot bypass review status"
+        )
     if not isinstance(changed_source_node_ids, tuple) or not changed_source_node_ids:
         raise ArticleDependencyError("changed source references must be a non-empty immutable tuple")
     if len(changed_source_node_ids) != len(set(changed_source_node_ids)):
@@ -274,7 +278,7 @@ def invalidate_article_dependencies(
     try:
         next_state = invalidate_dependents(
             graph.state, changed_source_node_ids,
-            expected_revision=expected_revision, impact_known=impact_known,
+            expected_revision=expected_revision, impact_known=False,
         )
     except ValueError as exc:
         raise ArticleDependencyError(str(exc)) from exc
@@ -295,7 +299,7 @@ def invalidate_article_dependencies(
         affected_paragraph_ids=tuple(sorted(by_kind.get("PARAGRAPH", ()))),
         affected_section_ids=tuple(sorted(by_kind.get("SECTION", ()))),
         affected_article_ids=tuple(sorted(by_kind.get("ARTICLE", ()))),
-        impact_known=impact_known,
+        impact_known=False,
         dependency_revision=next_state.revision,
     )
     return replace(graph, state=next_state), report
