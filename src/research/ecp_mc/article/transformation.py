@@ -98,6 +98,8 @@ def _make_sentence(
     template_id: str,
     transformation_type: str,
     slot_values: dict[str, Any],
+    ledger_id: str,
+    graph_id: str,
 ) -> tuple[ArticleSentence, TransformationRecord]:
     claim_ids = tuple(row.claim_id for row in claims)
     evidence_ids = _ordered_unique(value for row in claims for value in row.evidence_ids)
@@ -120,8 +122,8 @@ def _make_sentence(
     revisions = {
         "source_revision": selection.source_revision,
         "selection_id": selection.selection_id,
-        "evidence_ledger_id": next(iter({row.source_revision for row in claims})),
-        "claim_graph_id": None,
+        "evidence_ledger_id": ledger_id,
+        "claim_graph_id": graph_id,
         "brief_id": brief.brief_id,
         "brief_revision": brief.revision,
         "length_policy_id": brief.length_policy_id,
@@ -142,6 +144,10 @@ def _make_sentence(
         "template_version": brief.template_version,
         "transformation_type": transformation_type,
         "inference_used": False,
+        "evidence_ledger_id": ledger_id,
+        "claim_graph_id": graph_id,
+        "brief_id": brief.brief_id,
+        "brief_revision": brief.revision,
     }
     sentence = ArticleSentence(
         sentence_id=sentence_id,
@@ -207,6 +213,16 @@ def transform_dialogue(
     if conflict_report.selection_id != selection.selection_id or conflict_report.composition_blocked:
         raise UnsupportedTransformationError("blocking or mismatched ConflictReport prevents composition")
 
+    if conflict_report.claim_graph_id != graph.graph_id:
+        raise UnsupportedTransformationError("ConflictReport references a different ClaimGraph")
+
+    def make_sentence(**kwargs):
+        return _make_sentence(
+            selection=selection, brief=brief,
+            ledger_id=ledger.ledger_id, graph_id=graph.graph_id,
+            **kwargs,
+        )
+
     output: list[ArticleSentence] = []
     transformations: list[TransformationRecord] = []
 
@@ -233,7 +249,7 @@ def transform_dialogue(
                   "day_ja": "明日", "activity_source": p["activity"],
                   "invitation_phrase_ja": "図書館へ行かないか"}
         rows = [
-            _make_sentence(
+            make_sentence(
                 dialogue_id=dialogue_id,
                 text="AはBに、明日図書館へ行かないかと誘いました。",
                 claims=(proposal,), selection=selection, brief=brief,
