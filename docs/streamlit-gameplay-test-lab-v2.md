@@ -159,3 +159,30 @@ Every code, test, documentation, configuration, data, or workflow addition/delet
 - Profile remains immutable during the Encounter. Q5/Q29 outcomes are applied after direction selection; no boundary/Player-aware filtering or renormalization.
 - The profile is experimental for the current 5×5 Test Lab only. No runtime behavior has changed in this documentation update.
 - Change audit: modified `docs/streamlit-gameplay-test-lab-v2.md` to add the initial profile, scope limits, and evidence to collect. No code/tests/UI/schema/dependencies changed; no Python tests run.
+
+
+## Character Token Foundation — new architecture boundary — 2026-12-02
+
+**Current binding status; supersedes contradictory historical wording above where applicable.**
+
+A separate Character Token & Composition architecture has been approved for design/planning. Full documents:
+- [Character Token & Composition Architecture Specification v1](character-token-composition-architecture-v1.md)
+- [คำอธิบายสถาปัตยกรรมภาษาไทย](character-token-composition-architecture-notes-th.md)
+
+This approval does **not** change the current Test Lab runtime:
+- The current World Core still stores WordToken objects directly in WorldState and creates InventoryEntry records on exact-cell Player walk-over.
+- Current Tokens are stationary in runtime; autonomous movement remains a separately documented requirement and is not implemented.
+- Character Token, Character Definition, Character Instance, Character Occurrence, and World Pickup Entity are future distinct concepts. They must not be conflated with the existing WordToken class.
+- The future design separates World Pickup Entity lifecycle from the Character Instance yielded on collection. It must be introduced through a new adapter/migration after compatibility review, not by silently changing World Core in this architecture-only step.
+- The future Character Composition Workspace is separate from the World. Word-first and Sentence-first use one shared Composition Output Contract and one Construction integration boundary.
+- Scenario-specific Required / Alternative / Decoy source classification is gameplay metadata, not language correctness or evaluation evidence.
+- Punctuation is a separate Character Token category; ー remains a long-vowel mark, not punctuation.
+- Unicode EGC segmentation, package/version, normalization comparison policy, and wire serialization must be specified and tested before runtime implementation.
+
+**Q31 / initial movement profile correction:** the initial 5×5 profile is defined in Section 19 of the canonical invariants and the detailed movement design: choose a preferred axis once per Encounter using seeded RNG; preferred-axis directions 30% each and perpendicular directions 20% each. This supersedes earlier historical lines in this document that say percentages are undecided or Q31 is unconfirmed. Historical entries are retained only for provenance.
+
+**Change audit — 2026-12-02**
+- Modified this file by appending the current Character Token architecture boundary and explicit supersession of stale Q31 wording.
+- No runtime code, tests, Scenario Schema, SentenceData, Construction, C1/S5, dependencies, app.py, deployment, branch, or PR base changed.
+- No Python tests run; documentation-only.
+- Remaining: CT-0 compatibility matrix; CT-1 Unicode and data contracts; later isolated implementation and tests.
