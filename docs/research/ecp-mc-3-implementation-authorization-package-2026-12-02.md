@@ -643,3 +643,27 @@ No 3C UI work, merge, deploy, protected-system changes, external corpus import, 
 - External corpus acquisition/import, source/license approval, official JLPT claims, route accuracy claims, linguistic approval, merge or deployment.
 
 **Next milestone:** ECP-MC-3C requires a separate authorization and its own allowlist/acceptance gate. 3B closure does not automatically authorize it.
+
+
+## 22. ECP-MC-3C closure and ECP-MC-3D next-foundation authorization — 2026-12-02
+
+### 3C closure
+ECP-MC-3C is now implemented and CI-verified for isolated Research-only use under its exact allowlist. See [3C UI Authorization Package and implementation report](ecp-mc-3c-ui-authorization-package-2026-12-02.md). This does not alter 3A/3B APIs or authorize production integration.
+
+### 3D next milestone
+Following the Project Owner's instruction in chat on 2026-12-02 to continue the next foundation and approval in principle, the next staged milestone is ECP-MC-3D — Engine Interoperability Research Prototype. The exact scope, allowlist, acceptance matrix and stop conditions are recorded in [ECP-MC-3D Interoperability Authorization Package](ecp-mc-3d-interoperability-authorization-package-2026-12-02.md).
+
+3D is selected before 3E because it establishes the canonical exchange and adapter boundary needed for future Engine-to-Engine transfer. This is a research-only prototype using disposable in-memory adapters. It does not connect real Engines or production systems.
+
+**3D authorization status:** OWNER_AUTHORIZED_IN_PRINCIPLE — EXACT ALLOWLIST DEFINED.  
+**3D implementation status:** NOT STARTED at the time this record was added.  
+**3D acceptance status:** NOT EVALUATED.
+
+The 3D package is the controlling allowlist. All older generic statements that 3D requires a separate staged decision are superseded only to the extent of this exact 3D package. No other milestone is implicitly authorized.
+
+### Boundaries retained
+- 3A/3B Core APIs and all existing 3C files are read-only dependencies.
+- No protected application/gameplay, Sentence Engine, Dictionary Engine, Player Data or Scenario v1 changes.
+- No external corpus or ECP-1 bypass; no Jitendex or `jitendex.db`.
+- No persistence, real network adapters, production connections, merge or deploy.
+- ECP-MC-3E remains separately gated by evidence lineage, source eligibility and review requirements.
