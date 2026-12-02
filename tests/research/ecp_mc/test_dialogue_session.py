@@ -114,6 +114,31 @@ class DialogueSessionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             replace(session, submissions=(tampered,))
 
+    def test_transient_session_restart_starts_empty_and_preserves_old_session_snapshot(self):
+        session = create_dialogue_session("session-a", "dialogue-a")
+        session = append_turn(session, self._turn(), expected_revision=0)
+        session = record_submission(
+            session, self._reconstruction(), submission_id="sub-1", expected_revision=1,
+        )
+        session = confirm_submission(
+            session, event_id="learner-confirm-1", submission_id="sub-1",
+            learner_id="speaker-a", expected_revision=2,
+        )
+        prior_snapshot = session.submissions[0].snapshot_json
+
+        restarted = create_dialogue_session(
+            "session-a-restart-1", "dialogue-a", dialogue_revision="r2",
+        )
+
+        self.assertEqual(restarted.turns, ())
+        self.assertEqual(restarted.submissions, ())
+        self.assertEqual(restarted.learner_confirmation_events, ())
+        self.assertEqual(restarted.revision, 0)
+        self.assertTrue(restarted.transient)
+        self.assertEqual(session.submissions[0].snapshot_json, prior_snapshot)
+        self.assertEqual(len(session.turns), 1)
+        self.assertEqual(len(session.learner_confirmation_events), 1)
+
     def test_learner_confirmation_is_separate_from_submission_and_context(self):
         session = create_dialogue_session("session-a", "dialogue-a")
         session = append_turn(session, self._turn(), expected_revision=0)
