@@ -1,7 +1,7 @@
 # Character Token Blueprint v0.1 — Structural Validation Report
 
 **Date:** 2026-12-02  
-**Status:** STRUCTURAL VALIDATION PASSED — AI_REVIEWED_RESEARCH_ONLY — NOT APPROVED  
+**Status:** STRUCTURAL VALIDATION PASSED — PROJECT OWNER APPROVED FOR RESEARCH-ONLY USE — NOT APPROVED FOR RUNTIME  
 **Blueprint:** fixtures/multi-sentence-character-token-blueprint-v0.1.json  
 **Source fixture:** fixtures/multi-sentence-composition-pilot-v0.1.json
 
@@ -61,7 +61,9 @@ The fixture's primary_draft / alternative_draft relationship does not determine 
 ## 6. Approval boundary
 
 - Blueprint status: AI_REVIEWED_RESEARCH_ONLY
-- Approval status: NOT_APPROVED
+- Approval status: APPROVED_FOR_RESEARCH_ONLY
+- Runtime/player-facing approval: NOT_APPROVED
+- Project Owner decision date: 2026-12-02
 - Human Review: NOT_PERFORMED
 - Four linguistic dimensions: Unverified
 - Player-facing use: NOT_APPROVED
@@ -69,3 +71,10 @@ The fixture's primary_draft / alternative_draft relationship does not determine 
 - ECP-MC-3 implementation: NOT_AUTHORIZED
 
 **Conclusion:** The provisional Blueprint passes structural reconstruction, instance identity and provenance checks for this Pilot fixture. Unicode conformance, role assignment, linguistic approval and implementation authorization remain separate gates.
+
+
+## 7. Project Owner approval update — 2026-12-02
+
+The Project Owner approved this Blueprint for research-only use. This approval is limited to research fixtures and test-design artifacts. It does not alter the validation scope or results above.
+
+Human Review remains NOT_PERFORMED. Grammar, Naturalness, Context and Meaning remain Unverified. Source-role assignment remains open. Unicode 18.0.0 remains a proposed target and official GraphemeBreakTest conformance has not been run. Runtime token generation and player-facing use remain NOT_APPROVED; ECP-MC-3 implementation remains NOT_AUTHORIZED.
