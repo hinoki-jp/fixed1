@@ -347,9 +347,9 @@ After each implementation milestone:
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| AI review mistaken for Human Approval | Unverified Japanese becomes benchmark | Keep RG-02 pending; separate AI findings from approval fields |
-| D01 objective/state mismatch | False claim that plan is agreed | Resolve F-01 before blueprint |
-| D02 route evidence missing | Context evaluator validates an unsupported answer | Resolve F-02 before blueprint |
+| AI review mistaken for Human Approval | Unverified Japanese becomes benchmark | Keep AI_REVIEWED_RESEARCH_ONLY separate from Human Approval; preserve Unverified dimensions |
+| D01 objective/state mismatch | False claim that plan is agreed | F-01 metadata clarified; do not claim mutual time confirmation |
+| D02 route evidence missing | Context evaluator validates an unsupported answer | F-02 route accuracy remains Unverified; do not invent spatial evidence |
 | D03 indirect refusal over-interpreted | Incorrect Context Item transition | Store pragmatic inference and evidence separately |
 | N5 label overclaimed | Misleading learner-level promise | Use internal level rubric; cite JLPT official policy accurately |
 | Grapheme library version mismatch | Character inventory splits visible units incorrectly | Pin Unicode version; run official conformance tests |
@@ -387,10 +387,10 @@ Implementation may be considered complete only when:
 **Prepared:** AI linguistic/context review; structural verification; draft milestone plan; proposed file allowlist; test gates and risk register.
 
 **Still open:**
-- RG-02 Human review / owner-approved alternative policy
-- RG-03 Character Token Blueprint
-- F-01 D01 objective/time agreement
-- F-02 D02 route evidence
+- Project Owner approval of the AI research Blueprint and any future Human Review if available
+- RG-03 Blueprint owner approval, source-role assignment and Unicode conformance
+- F-01 objective metadata clarification (completed; time remains PROPOSED)
+- F-02 route-to-station accuracy (Unverified; not required for response-semantics research)
 - explicit MC-1 and MC-2A/B/C/D review/approval
 - ECP-1 source/license gate
 - exact EGC library and Unicode version decision
