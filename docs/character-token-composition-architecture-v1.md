@@ -639,3 +639,16 @@ All three workflows succeeded.
 CT-4 compatibility and adapter contract design is recorded in docs/character-token-ct4-construction-adapter-design.md. It confirms that Text Span is not automatically a Lexical Occurrence and that explicit character-range designation, explicit particle role/slot/host, exact raw-text reconstruction, punctuation boundaries, and trace mapping are required.
 
 CT-4 remains design-only. Six decisions block safe runtime implementation: Character particle-slot source, S5 TileMode mapping, construction designation UX, incomplete-mapping submission behavior, punctuation inside groups, and repeated particle/slot policy. No existing Construction, GameSession, SentenceReconstructor, Scenario Schema v1, C1/S5, or Submit runtime has been changed.
+
+
+## 25. CT-4 core adapter implementation update — 2026-12-02
+
+A separate package src/game/character_construction/ now provides explicit Character-to-Construction mapping models and a pure adapter. It maps player-designated contiguous Character Occurrence ranges into S5.0 TokenOccurrence, ParticleHostAssignment, and PunctuationMark components. It does not create a full SubmissionSnapshot and does not call S5.3.
+
+CT-4 v1 adopts a versioned CharacterConstructionProfile sidecar for particle slots, TileMode.SEPARATE for the current separate lexical/particle representation, explicit role and host designation, incomplete mapping blocked from S5 output, standalone punctuation, and unique slot/occurrence IDs for repeated particles.
+
+Acquisition Order, Composition Order, and Construction Order remain distinct. source_raw_text is preserved; constructed_surface_text is reconstructed only from explicit Construction Order.
+
+Character Token CI run 46780622243 passed 59 tests on CPython 3.14.10; Gameplay Test Lab run 46780622175 passed 21 tests on Python 3.14.6. Full Repository Test Suite run 46780622198 was still running at the time of this update.
+
+Full audit and test details: docs/character-token-ct4-construction-adapter-design.md. No existing GameSession, ConstructionState, SentenceReconstructor, ParticleComposer, Scenario Schema v1, C1/S5 contract, current Submit flow, Sentence Engine, SentenceData, Dictionary Engine, app.py, or gameplay_test_app.py was modified.
