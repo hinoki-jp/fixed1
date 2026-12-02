@@ -1,7 +1,8 @@
 # ECP-MC-2B — Engine Interoperability and Exchange Contract
 
-**สถานะ:** Research contract / Draft for review  
-**Workstream:** ECP Multi-Sentence Composition  
+**สถานะ:** APPROVED WITH CONDITIONS — design baseline only; implementation not authorized  
+**Workstream:** ECP Multi-Sentence Composition
+**Project Owner decision:** APPROVED WITH CONDITIONS — 2026-12-02  
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **ขอบเขต:** การเชื่อม ถอด เปลี่ยน เชื่อมใหม่ และแลกเปลี่ยนข้อมูลระหว่าง Engines  
 **ความสัมพันธ์:** ขยาย Technical Architecture และ ECP-MC-2A; ไม่ใช่ runtime implementation หรือ production integration approval
