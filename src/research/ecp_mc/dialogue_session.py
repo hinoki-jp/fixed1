@@ -4,11 +4,10 @@ from __future__ import annotations
 import json
 import hashlib
 from dataclasses import dataclass, replace
-from typing import Any
-
 from .models.dialogue import (
     DialogueTurn, LearnerConfirmationEvent, LearnerSubmission,
 )
+from .utterance_reconstructor import ReconstructionResult
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,8 +63,12 @@ class DialogueSession:
                     or snapshot.get("dialogue_id") != self.dialogue_id
                     or snapshot.get("turn_id") != item.turn_id
                     or snapshot.get("speaker_id") != item.speaker_id
+                    or snapshot.get("dialogue_revision") != self.dialogue_revision
+                    or snapshot.get("turn_revision") != turn.turn_revision
                     or snapshot.get("workspace_revision") != item.workspace_revision
                     or snapshot.get("assembled_utterance") != item.assembled_utterance
+                    or snapshot.get("construction_status") != "STRUCTURALLY_COMPLETE"
+                    or snapshot.get("submission_status") != "SUBMITTED"
                     or turn.speaker_id != item.speaker_id):
                 raise ValueError("immutable submission snapshot metadata does not match its history record")
         for event in self.learner_confirmation_events:
@@ -96,7 +99,7 @@ def append_turn(
 
 def record_submission(
     session: DialogueSession,
-    reconstruction: Any,
+    reconstruction: ReconstructionResult,
     *,
     submission_id: str,
     expected_revision: int,
@@ -107,6 +110,8 @@ def record_submission(
         raise ValueError("submission_id is required")
     if any(item.submission_id == submission_id for item in session.submissions):
         raise ValueError(f"duplicate submission ID: {submission_id}")
+    if not isinstance(reconstruction, ReconstructionResult):
+        raise TypeError("Dialogue Session accepts only the 3A ReconstructionResult API output")
     data = reconstruction.to_dict()
     if data.get("session_id") != session.session_id or data.get("dialogue_id") != session.dialogue_id:
         raise ValueError("ReconstructionResult belongs to another Dialogue Session")
@@ -119,8 +124,10 @@ def record_submission(
         raise ValueError("Reconstruction Dialogue revision does not match the Session revision")
     if data.get("turn_revision") != turn.turn_revision:
         raise ValueError("Reconstruction Turn revision does not match the explicit Turn revision")
-    if data.get("submission_status") not in {"SUBMITTED", "LEARNER_CONFIRMED"}:
-        raise ValueError("only an explicitly submitted Composition Core revision can enter submission history")
+    if data.get("construction_status") != "STRUCTURALLY_COMPLETE":
+        raise ValueError("only a structurally complete Composition Core revision can enter submission history")
+    if data.get("submission_status") != "SUBMITTED":
+        raise ValueError("Dialogue Session records SUBMITTED revisions; learner confirmation is a separate 3B event")
     workspace_revision = data.get("workspace_revision")
     if isinstance(workspace_revision, bool) or not isinstance(workspace_revision, int) or workspace_revision < 0:
         raise ValueError("Reconstruction workspace_revision must be a non-negative integer")
