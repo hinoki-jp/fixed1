@@ -55,7 +55,11 @@ class DependencyState:
     revision: int = 0
 
     def __post_init__(self) -> None:
-        edge_pairs = [(edge.source_id, edge.dependent_id) for edge in self.edges]
+        if not all(isinstance(value, tuple) for value in (
+            self.edges, self.statuses, self.history, self.review_history
+        )):
+            raise ValueError("Dependency State collections must be immutable tuples")
+        edge_pairs = [(edge.source_id, edge.dependent_id) for edge in self.edges)
         if len(edge_pairs) != len(set(edge_pairs)):
             raise ValueError("duplicate dependency edges")
         node_ids = [item.node_id for item in self.statuses]
