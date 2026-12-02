@@ -159,6 +159,8 @@ def register_context_item(
         raise ValueError("PROPOSE event evidence must match the Context Item evidence")
     if proposal_event.source_turn_id != item.source_turn_id:
         raise ValueError("PROPOSE event Turn provenance must match the Context Item")
+    if proposal_event.source_pattern_id != item.source_pattern_id:
+        raise ValueError("PROPOSE event Pattern provenance must match the Context Item")
     if proposal_event.source_segment_ids != item.source_segment_ids:
         raise ValueError("PROPOSE event Segment provenance must match the Context Item")
     if proposal_event.sequence_index != len(state.events):
@@ -247,6 +249,10 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
         elif event.action == "ACKNOWLEDGE":
             row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
             row["acknowledgement_status"] = "ACKNOWLEDGED"
+            _touch(row, event)
+        elif event.action == "KNOW":
+            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
+            row["knowledge_status"] = "KNOWN_BY"
             _touch(row, event)
         elif event.action == "EXPRESS_WILLINGNESS":
             row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
@@ -496,6 +502,7 @@ def _empty_knowledge() -> dict:
     return {
         "delivery_status": "NOT_DELIVERED",
         "acknowledgement_status": "NOT_ACKNOWLEDGED",
+        "knowledge_status": "UNKNOWN_TO",
         "willingness_status": "UNKNOWN",
         "belief_status": "UNKNOWN",
         "answer_status": "UNKNOWN",
@@ -566,6 +573,7 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
                 or proposal.scope != item.scope or proposal.recipient_id != item.recipient_id
                 or proposal.evidence_refs != item.evidence_refs
                 or proposal.source_turn_id != item.source_turn_id
+                or proposal.source_pattern_id != item.source_pattern_id
                 or proposal.source_segment_ids != item.source_segment_ids):
             raise ValueError("Context Item proposal event does not match its proposition/provenance fields")
         other_events = [
