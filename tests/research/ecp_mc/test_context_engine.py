@@ -82,6 +82,61 @@ class ContextEngineTests(unittest.TestCase):
         )
         return register_context_item(state, item(), proposal, expected_revision=0)
 
+    def _segmented_context_state(self):
+        source_item = ContextItem(
+            context_item_id="ctx-segmented", dialogue_id="dialogue-1",
+            proposition_type="schedule", actor_id="speaker-a", action="propose",
+            target="Sunday", recipient_id="speaker-b", scope="dialogue-1",
+            evidence_refs=("source:segmented",), source_turn_id="turn-source",
+            source_pattern_id="pattern-source",
+            source_segment_ids=("segment-a", "segment-b"),
+        )
+        proposal = ContextStatusEvent(
+            event_id="segmented-proposal", dialogue_id="dialogue-1",
+            sequence_index=0, context_item_id="ctx-segmented",
+            actor_id="speaker-a", action="PROPOSE", target_id="Sunday",
+            recipient_id="speaker-b", scope="dialogue-1",
+            evidence_refs=("source:segmented",),
+            source_turn_id="turn-source", source_pattern_id="pattern-source",
+            source_segment_ids=("segment-a",), source_segment_id="segment-a",
+            new_status="PROPOSED", status_scope="PARTICIPANT_SPECIFIC",
+        )
+        return register_context_item(
+            create_context_state("dialogue-1"), source_item, proposal,
+            expected_revision=0,
+        )
+
+    def test_context_event_must_preserve_exact_source_turn_and_pattern(self):
+        state = self._segmented_context_state()
+        policy = ContextPolicy()
+        for field, value in (
+            ("source_turn_id", "turn-unrelated"),
+            ("source_pattern_id", "pattern-unrelated"),
+        ):
+            with self.subTest(field=field):
+                bad_event = replace(
+                    state.events[0], event_id=f"bad-{field}", sequence_index=1,
+                    action="QUALIFY", previous_status=None, new_status=None,
+                    status_scope=None, **{field: value},
+                )
+                with self.assertRaises(ValueError):
+                    append_context_event(
+                        state, bad_event, expected_revision=1, policy=policy,
+                    )
+
+    def test_context_event_segments_must_be_subset_of_item_source_segments(self):
+        state = self._segmented_context_state()
+        bad_event = replace(
+            state.events[0], event_id="bad-segment-provenance", sequence_index=1,
+            action="QUALIFY", previous_status=None, new_status=None,
+            status_scope=None,
+            source_segment_ids=("segment-a", "segment-outside"),
+        )
+        with self.assertRaises(ValueError):
+            append_context_event(
+                state, bad_event, expected_revision=1, policy=ContextPolicy(),
+            )
+
     def test_delivery_acknowledgement_belief_and_acceptance_are_separate(self):
         state = self._state()
         policy = ContextPolicy()
