@@ -547,15 +547,16 @@ def invalidate_context_dependents(
         expected_revision=expected_dependency_revision,
         impact_known=impact_known,
     )
-    status_by_id = {entry.node_id: entry.status for entry in updated_dependencies.statuses}
+    latest_invalidation = updated_dependencies.history[-1]
     stale_ids = tuple(sorted(
-        item_id for item_id, status in status_by_id.items()
-        if status == "STALE" and item_id in item_ids
+        item_id for item_id in latest_invalidation.invalidated_node_ids
+        if item_id in item_ids
     ))
     review_ids = tuple(sorted(
-        item_id for item_id, status in status_by_id.items()
-        if status == "STALE_REVIEW_REQUIRED" and item_id in item_ids
+        item_id for item_id in latest_invalidation.review_required_node_ids
+        if item_id in item_ids
     ))
+    status_by_id = {entry.node_id: entry.status for entry in updated_dependencies.statuses}
     changed = set(stale_ids) | set(review_ids)
     prior_item_statuses = tuple(
         (item.context_item_id, item.status, item.staleness_status, item.revision)
