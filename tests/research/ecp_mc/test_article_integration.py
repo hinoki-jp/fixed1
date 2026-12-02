@@ -44,6 +44,8 @@ class ArticleIntegrationTests(unittest.TestCase):
         self.assertEqual(self.bundle.article.section_ids, tuple(row.section_id for row in self.bundle.sections))
         self.assertTrue(self.bundle.proposition_report.valid)
         self.assertTrue(self.bundle.traceability_report.valid, self.bundle.traceability_report.issues)
+        self.assertEqual(self.bundle.review_report.structural_status, "PASS")
+        self.assertEqual(self.bundle.review_report.editorial_status, "REVIEW_REQUIRED")
         self.assertLessEqual(self.bundle.article.measured_grapheme_clusters, 400)
 
     def test_mc26_and_mc27_claim_evidence_and_context_lineage_survive_full_composition(self):
