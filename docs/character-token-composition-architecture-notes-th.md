@@ -529,3 +529,13 @@ Adapter เก็บ source_raw_text จาก Composition เดิมไว้
 - ยังไม่เรียก S5.3 จาก Character Composition
 
 เอกสารภาษาอังกฤษฉบับเต็ม: docs/character-token-ct4-construction-adapter-design.md
+
+
+## ภาคผนวกผล CI ล่าสุดของ PR #30 (2026-12-02)
+
+PR head ที่ตรวจสอบคือ 1ac4763f47815a5a6ef28b3a5818cf68a3790a84:
+- Character Token Foundation run 46780930490: ผ่าน 59 tests
+- Gameplay Test Lab run 46780930584: ผ่าน 21 tests
+- Full Repository Test Suite run 46780930573: ผ่าน 410 tests และโหลด ja_ginza 5.3.0 สำเร็จ
+
+ทั้งสาม workflow ผ่านทั้งหมด โค้ด Implementation ไม่มีการเปลี่ยนหลัง commit 2c3fd2274a7a156e65d74b71af40a0cfb8a4dd34 หลังจากนั้นเป็นการอัปเดตเอกสารและ PR metadata เท่านั้น
