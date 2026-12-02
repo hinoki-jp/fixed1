@@ -682,3 +682,10 @@ The learner must build each sentence from character-level pieces, preserve it as
 The central proof is not that the application can display several Japanese sentences. It is that the learner can create several connected utterances in sequence, through both Word-first and Sentence-first construction, while the system preserves the work and evaluates each turn with context-sensitive evidence.
 
 **Current status:** Planning specification recorded. No implementation, UI modification, corpus import, CTF change, or CT-5 work has been performed under this workstream.
+
+
+## 13. Review Gate Decision Update — 2026-12-02
+
+The Project Owner explicitly approved the proposed defaults for RG-01 and RG-04–RG-09. The authoritative per-gate decisions, scope limits and approval provenance are recorded in the [Review Gate Decision Register](multi-sentence-composition-review-gate-register.md).
+
+This approval closes only those product/architecture decisions. It does **not** close RG-02 Human linguistic/context review, RG-03 Character Token Blueprint review, MC-1/MC-2A/B/C/D design approval, or the ECP-1 source/license gate. ECP-MC-3 remains blocked until those remaining gates are completed and separately approved. No Runtime, Workspace UI, Importer/Exporter, or existing game integration is authorized by this decision.
