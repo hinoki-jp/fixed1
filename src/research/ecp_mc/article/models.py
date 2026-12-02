@@ -604,3 +604,97 @@ class PropositionValidationReport:
             raise ValueError("PropositionValidationReport valid flag must match its issues")
         if len(self.checked_claim_ids) != len(set(self.checked_claim_ids)):
             raise ValueError("checked Claim IDs must be unique")
+
+
+@dataclass(frozen=True, slots=True)
+class ArticleSentence:
+    sentence_id: str
+    dialogue_id: str
+    text: str
+    claim_ids: tuple[str, ...]
+    evidence_ids: tuple[str, ...]
+    source_turn_ids: tuple[str, ...]
+    source_segment_ids: tuple[str, ...]
+    canonical_context_snapshot_refs: tuple[tuple[str, str], ...]
+    canonical_context_event_ids: tuple[str, ...]
+    transformation_type: str
+    template_id: str
+    template_version: str
+    source_revision: str
+    editorial_status: str = "NEEDS_REVIEW"
+    provenance_json: str = "{}"
+
+    def __post_init__(self) -> None:
+        if not all(isinstance(value, str) and value for value in (
+            self.sentence_id, self.dialogue_id, self.text, self.transformation_type,
+            self.template_id, self.template_version, self.source_revision,
+        )):
+            raise ValueError("ArticleSentence identity, text and transformation metadata are required")
+        if not self.text.endswith(("。", "！", "？")):
+            raise ValueError("ArticleSentence must preserve explicit sentence punctuation")
+        for name, values in (
+            ("claim_ids", self.claim_ids), ("evidence_ids", self.evidence_ids),
+            ("source_turn_ids", self.source_turn_ids), ("source_segment_ids", self.source_segment_ids),
+            ("canonical_context_event_ids", self.canonical_context_event_ids),
+        ):
+            if not isinstance(values, tuple) or not values or len(values) != len(set(values)):
+                raise ValueError(f"ArticleSentence {name} must be a non-empty unique tuple")
+        if not isinstance(self.canonical_context_snapshot_refs, tuple) or not self.canonical_context_snapshot_refs:
+            raise ValueError("ArticleSentence requires canonical Context Snapshot references")
+        if self.transformation_type not in {"DIRECT", "PARAPHRASE", "SYNTHESIS", "EDITORIAL_CONNECTIVE"}:
+            raise ValueError("unsupported ArticleSentence transformation type")
+        if self.editorial_status != "NEEDS_REVIEW":
+            raise ValueError("AI-only ArticleSentence must remain NEEDS_REVIEW")
+        try:
+            json.loads(self.provenance_json)
+        except json.JSONDecodeError as exc:
+            raise ValueError("ArticleSentence provenance must be valid JSON") from exc
+
+
+@dataclass(frozen=True, slots=True)
+class TransformationRecord:
+    transformation_id: str
+    selection_id: str
+    source_revision: str
+    brief_id: str
+    brief_revision: str
+    transformation_type: str
+    template_id: str
+    template_version: str
+    input_claim_ids: tuple[str, ...]
+    input_evidence_ids: tuple[str, ...]
+    output_entity_ids: tuple[str, ...]
+    slot_values_json: str
+    input_revisions_json: str
+    deterministic: bool = True
+    inference_used: bool = False
+    editorial_status: str = "NEEDS_REVIEW"
+
+    def __post_init__(self) -> None:
+        required = (
+            self.transformation_id, self.selection_id, self.source_revision,
+            self.brief_id, self.brief_revision, self.transformation_type,
+            self.template_id, self.template_version,
+        )
+        if any(not isinstance(value, str) or not value for value in required):
+            raise ValueError("TransformationRecord identity and version metadata are required")
+        if self.transformation_type not in {"DIRECT", "PARAPHRASE", "SYNTHESIS", "EDITORIAL_CONNECTIVE"}:
+            raise ValueError("unsupported or disabled Transformation type")
+        for name, values in (
+            ("input_claim_ids", self.input_claim_ids),
+            ("input_evidence_ids", self.input_evidence_ids),
+            ("output_entity_ids", self.output_entity_ids),
+        ):
+            if not isinstance(values, tuple) or not values or len(values) != len(set(values)):
+                raise ValueError(f"TransformationRecord {name} must be a non-empty unique tuple")
+        if type(self.deterministic) is not bool or not self.deterministic:
+            raise ValueError("3E transformations must be explicitly deterministic")
+        if type(self.inference_used) is not bool or self.inference_used:
+            raise ValueError("inference is disabled in the initial 3E baseline")
+        if self.editorial_status != "NEEDS_REVIEW":
+            raise ValueError("TransformationRecord cannot promote editorial status")
+        try:
+            json.loads(self.slot_values_json)
+            json.loads(self.input_revisions_json)
+        except json.JSONDecodeError as exc:
+            raise ValueError("TransformationRecord slot values and revisions must be valid JSON") from exc
