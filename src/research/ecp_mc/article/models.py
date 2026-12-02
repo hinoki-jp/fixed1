@@ -498,3 +498,24 @@ class ArticleOutline:
             raise ValueError("Sections must preserve explicit source Dialogue order")
         if any(row.order_index != i for i, row in enumerate(self.sections)):
             raise ValueError("Section order indexes must be contiguous and deterministic")
+
+
+@dataclass(frozen=True, slots=True)
+class PropositionValidationReport:
+    report_id: str
+    selection_id: str
+    evidence_ledger_id: str
+    claim_graph_id: str
+    checked_claim_ids: tuple[str, ...]
+    issues: tuple[str, ...]
+    valid: bool
+
+    def __post_init__(self) -> None:
+        if not all((self.report_id, self.selection_id, self.evidence_ledger_id, self.claim_graph_id)):
+            raise ValueError("PropositionValidationReport identity is required")
+        if not isinstance(self.checked_claim_ids, tuple) or not isinstance(self.issues, tuple):
+            raise ValueError("PropositionValidationReport collections must be immutable")
+        if type(self.valid) is not bool or self.valid != (not self.issues):
+            raise ValueError("PropositionValidationReport valid flag must match its issues")
+        if len(self.checked_claim_ids) != len(set(self.checked_claim_ids)):
+            raise ValueError("checked Claim IDs must be unique")
