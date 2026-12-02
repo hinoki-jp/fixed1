@@ -533,13 +533,15 @@ This workstream is named **ECP-MC** and runs beside ECP source research. It does
 - **ECP-MC-2A — Context and Continuity:** Transcript, Dialogue State, Participant Knowledge, Context Item, Snapshot/Delta, dependency/staleness และ Context Bridge
 - **ECP-MC-2B — Engine Interoperability:** Adapter Manifest, capability negotiation, canonical IDs, connection lifecycle, exchange package, import/export, conflicts, migration และ loss reporting
 - **ECP-MC-2C — Dialogue-to-Article Transformation:** Editorial Brief, Evidence/Claim graph, source traceability, contradiction/inference policy และ derived-content revisions
+- **ECP-MC-2D — Composition Core and Workspace:** Character Token lifecycle, Unicode EGC, inventory invariants, Word-first/Sentence-first, mode switching, state transitions และ shared utterance output
 
 เอกสารสัญญา:
 - [MC-2A — Context and Continuity Contract](multi-sentence-context-continuity-contract.md)
 - [MC-2B — Engine Interoperability and Exchange Contract](engine-interoperability-contract.md)
 - [MC-2C — Dialogue-to-Article Transformation Contract](dialogue-to-article-transformation-contract.md)
+- [MC-2D — Composition Core and Workspace Contract](composition-core-workspace-contract.md)
 
-งานออกแบบที่ยังต้องผูกกับ Composition Core:
+งานออกแบบเพิ่มเติมก่อน implementation:
 - specify Character Token instance lifecycle in the workspace;
 - specify grouping/ungrouping and ordering operations;
 - specify turn state transitions and revision behavior;
@@ -547,7 +549,7 @@ This workstream is named **ECP-MC** and runs beside ECP source research. It does
 - specify Unicode grapheme segmentation test strategy;
 - specify deterministic test strategy.
 
-**Deliverable:** reviewed contracts for continuity, interoperability, article transformation, plus the remaining Composition Core component/API and state-transition design.
+**Deliverable:** reviewed contracts for continuity, interoperability, article transformation, plus the remaining integration-level consistency review and explicit design approval.
 
 **Exit gate:** MC-2A/B/C contracts are internally consistent and reviewed; core composition can be tested without dependency on the current UI or CTF World. This gate does not itself authorize implementation.
 
@@ -655,7 +657,7 @@ The workstreams remain independent:
 | Workstream | Next action | Status |
 |---|---|---|
 | ECP Source Research | ECP-1 Source Registry and License Policy | Planned |
-| ECP Multi-Sentence Composition | ECP-MC-0 planning recorded; ECP-MC-1 contract/fixtures drafted for review; ECP-MC-2A/B/C contracts drafted | Planning started |
+| ECP Multi-Sentence Composition | ECP-MC-0 planning recorded; ECP-MC-1 contract/fixtures drafted for review; ECP-MC-2A/B/C/D contracts drafted | Planning started |
 | Current Gameplay Test Lab | Preserve current state; no edits from ECP | Protected |
 | CTF / PR #30 | Manual visual verification remains its own gate | Separate |
 | CT-5 | Continue after its existing prerequisite is satisfied | Not started by ECP |
