@@ -1,0 +1,733 @@
+{
+  "fixture_schema_version": "ecp-mc-dialogue-fixture-0.1",
+  "fixture_set_id": "ECP-MC-PILOT-DRAFT-01",
+  "title": "Multi-Sentence Composition Pilot Dialogues",
+  "learner_level": "Beginner / N5-compatible target; linguistic review required",
+  "release_status": "NEEDS_REVIEW",
+  "usage_scope": "Research-only composition experiment; not production Scenario data or player-facing content",
+  "approval_notice": "All utterances are human-authored draft candidates. No candidate is an approved Accepted Answer. Review each turn for Grammar, Naturalness, Context, Meaning, register, level, and dialogue continuity before use as evaluation evidence.",
+  "construction_policy": {
+    "character_unit": "Unicode extended grapheme cluster",
+    "character_identity": "Unique character_instance_id per visible instance; duplicate graphemes remain distinct",
+    "punctuation_separate": true,
+    "composition_modes": [
+      "WORD_FIRST",
+      "SENTENCE_FIRST"
+    ],
+    "normalized_output_shared": true,
+    "token_inventory_status": "DEFERRED_TO_ECP_MC_2_AFTER_PATTERN_REVIEW",
+    "source_roles": [
+      "REQUIRED",
+      "ALTERNATIVE",
+      "DECOY"
+    ],
+    "decoy_scope": "Fixture/turn/pattern-specific; never a global linguistic error label"
+  },
+  "evaluation_policy": {
+    "dimensions": [
+      "Grammar",
+      "Naturalness",
+      "Context",
+      "Meaning"
+    ],
+    "statuses": [
+      "Good",
+      "Acceptable",
+      "Needs improvement",
+      "Unverified"
+    ],
+    "initial_dimension_status": "Unverified",
+    "unknown_is_wrong": false,
+    "human_approval_required": true
+  },
+  "dialogues": [
+    {
+      "dialogue_id": "MC-D01",
+      "dialogue_version": "0.1-draft",
+      "title": "Plan / Invitation",
+      "setting": "Two friends discuss a plan for tomorrow.",
+      "participants": [
+        {
+          "participant_id": "A",
+          "role": "friend",
+          "relationship": "friend of B",
+          "register": "casual-polite beginner dialogue"
+        },
+        {
+          "participant_id": "B",
+          "role": "friend",
+          "relationship": "friend of A",
+          "register": "casual-polite beginner dialogue"
+        }
+      ],
+      "initial_context": {
+        "known_facts": [
+          "A and B are friends."
+        ],
+        "proposals": [],
+        "decisions": [],
+        "unresolved_questions": [],
+        "objective": "Invite B to go to the library tomorrow, receive a response and agree on a time."
+      },
+      "turn_order": [
+        "D01-T01",
+        "D01-T02",
+        "D01-T03"
+      ],
+      "turns": [
+        {
+          "turn_id": "D01-T01",
+          "sequence_index": 1,
+          "speaker_id": "A",
+          "addressee_id": "B",
+          "communicative_intent": "Invite B to go to the library tomorrow.",
+          "expected_response_function": "INVITATION",
+          "context_before_turn": "No plan has been proposed or agreed.",
+          "reply_to_turn_ids": [],
+          "depends_on_turn_ids": [],
+          "state_updates": [
+            {
+              "fact_id": "plan-proposal-1",
+              "type": "PROPOSAL",
+              "activity": "go to the library",
+              "day": "tomorrow",
+              "status": "PROPOSED"
+            }
+          ],
+          "candidate_patterns": [
+            {
+              "pattern_id": "D01-T01-P01",
+              "utterance": "明日、図書館へ行きませんか。",
+              "relation": "primary_draft"
+            },
+            {
+              "pattern_id": "D01-T01-P02",
+              "utterance": "明日、図書館に行きませんか。",
+              "relation": "alternative_draft"
+            }
+          ],
+          "punctuation_blueprint": [
+            {
+              "mark": "、",
+              "status": "required_or_style-dependent-review"
+            },
+            {
+              "mark": "。",
+              "status": "required-in-draft-style"
+            }
+          ],
+          "evaluation_evidence": {
+            "Grammar": "Unverified",
+            "Naturalness": "Unverified",
+            "Context": "Unverified",
+            "Meaning": "Unverified",
+            "continuity_observations": []
+          },
+          "review_status": "NEEDS_REVIEW",
+          "provenance": {
+            "origin": "human-authored draft for ECP-MC pilot",
+            "source_id": "ECP-MC-D01-T01-DRAFT"
+          }
+        },
+        {
+          "turn_id": "D01-T02",
+          "sequence_index": 2,
+          "speaker_id": "B",
+          "addressee_id": "A",
+          "communicative_intent": "Accept the invitation and ask what time to go.",
+          "expected_response_function": "ACCEPT_AND_ASK_FOLLOW_UP",
+          "context_before_turn": "A has proposed going to the library tomorrow; no time has been set.",
+          "reply_to_turn_ids": [
+            "D01-T01"
+          ],
+          "depends_on_turn_ids": [
+            "D01-T01"
+          ],
+          "state_updates": [
+            {
+              "fact_id": "plan-acceptance-1",
+              "type": "DECISION",
+              "accepted_proposal_id": "plan-proposal-1",
+              "status": "ACCEPTED"
+            },
+            {
+              "fact_id": "meeting-time-question-1",
+              "type": "UNRESOLVED_QUESTION",
+              "subject": "time",
+              "status": "OPEN"
+            }
+          ],
+          "candidate_patterns": [
+            {
+              "pattern_id": "D01-T02-P01",
+              "utterance": "はい、行きたいです。何時に行きますか。",
+              "relation": "primary_draft"
+            }
+          ],
+          "punctuation_blueprint": [
+            {
+              "mark": "。",
+              "status": "required-between-clauses-in-draft"
+            },
+            {
+              "mark": "。",
+              "status": "required-at-end-in-draft"
+            }
+          ],
+          "evaluation_evidence": {
+            "Grammar": "Unverified",
+            "Naturalness": "Unverified",
+            "Context": "Unverified",
+            "Meaning": "Unverified",
+            "continuity_observations": [
+              "Must respond to invitation",
+              "Must introduce a time question"
+            ]
+          },
+          "review_status": "NEEDS_REVIEW",
+          "provenance": {
+            "origin": "human-authored draft for ECP-MC pilot",
+            "source_id": "ECP-MC-D01-T02-DRAFT"
+          }
+        },
+        {
+          "turn_id": "D01-T03",
+          "sequence_index": 3,
+          "speaker_id": "A",
+          "addressee_id": "B",
+          "communicative_intent": "Propose 10 a.m. as the time to go.",
+          "expected_response_function": "ANSWER_AND_PROPOSE_TIME",
+          "context_before_turn": "B has accepted the library plan and asked what time to go.",
+          "reply_to_turn_ids": [
+            "D01-T02"
+          ],
+          "depends_on_turn_ids": [
+            "D01-T02"
+          ],
+          "state_updates": [
+            {
+              "fact_id": "meeting-time-1",
+              "type": "PROPOSAL",
+              "time": "10:00",
+              "day_part": "morning",
+              "status": "PROPOSED"
+            }
+          ],
+          "candidate_patterns": [
+            {
+              "pattern_id": "D01-T03-P01",
+              "utterance": "午前十時に行きましょう。",
+              "relation": "primary_draft"
+            },
+            {
+              "pattern_id": "D01-T03-P02",
+              "utterance": "午前十時にしましょう。",
+              "relation": "alternative_draft"
+            }
+          ],
+          "punctuation_blueprint": [
+            {
+              "mark": "。",
+              "status": "required-in-draft-style"
+            }
+          ],
+          "evaluation_evidence": {
+            "Grammar": "Unverified",
+            "Naturalness": "Unverified",
+            "Context": "Unverified",
+            "Meaning": "Unverified",
+            "continuity_observations": [
+              "Must answer the time question",
+              "Must preserve tomorrow/library proposal"
+            ]
+          },
+          "review_status": "NEEDS_REVIEW",
+          "provenance": {
+            "origin": "human-authored draft for ECP-MC pilot",
+            "source_id": "ECP-MC-D01-T03-DRAFT"
+          }
+        }
+      ],
+      "dialogue_state_transitions": [
+        {
+          "after_turn_id": "D01-T01",
+          "proposals": [
+            "tomorrow at the library"
+          ],
+          "decisions": [],
+          "unresolved_questions": []
+        },
+        {
+          "after_turn_id": "D01-T02",
+          "proposals": [
+            "tomorrow at the library"
+          ],
+          "decisions": [
+            "B accepts the proposal"
+          ],
+          "unresolved_questions": [
+            "meeting time"
+          ]
+        },
+        {
+          "after_turn_id": "D01-T03",
+          "proposals": [
+            "10:00 meeting time"
+          ],
+          "decisions": [
+            "B accepts the proposal"
+          ],
+          "unresolved_questions": [
+            "whether 10:00 is mutually confirmed; review fixture policy"
+          ]
+        }
+      ]
+    },
+    {
+      "dialogue_id": "MC-D02",
+      "dialogue_version": "0.1-draft",
+      "title": "Asking for Directions",
+      "setting": "A is near a station and asks B for directions.",
+      "participants": [
+        {
+          "participant_id": "A",
+          "role": "visitor",
+          "relationship": "asks B for help",
+          "register": "polite"
+        },
+        {
+          "participant_id": "B",
+          "role": "local_helper",
+          "relationship": "can give directions to A",
+          "register": "polite"
+        }
+      ],
+      "initial_context": {
+        "known_facts": [
+          "A wants to find the station.",
+          "B is able to give a simple direction."
+        ],
+        "proposals": [],
+        "decisions": [],
+        "unresolved_questions": [
+          "Where is the station?"
+        ],
+        "objective": "Ask for a location, receive a direction, and acknowledge the help."
+      },
+      "turn_order": [
+        "D02-T01",
+        "D02-T02",
+        "D02-T03"
+      ],
+      "turns": [
+        {
+          "turn_id": "D02-T01",
+          "sequence_index": 1,
+          "speaker_id": "A",
+          "addressee_id": "B",
+          "communicative_intent": "Ask where the station is.",
+          "expected_response_function": "ASK_FOR_LOCATION",
+          "context_before_turn": "A needs directions to the station.",
+          "reply_to_turn_ids": [],
+          "depends_on_turn_ids": [],
+          "state_updates": [
+            {
+              "fact_id": "station-location-question",
+              "type": "UNRESOLVED_QUESTION",
+              "subject": "station location",
+              "status": "OPEN"
+            }
+          ],
+          "candidate_patterns": [
+            {
+              "pattern_id": "D02-T01-P01",
+              "utterance": "すみません、駅はどこですか。",
+              "relation": "primary_draft"
+            }
+          ],
+          "punctuation_blueprint": [
+            {
+              "mark": "、",
+              "status": "required-or-style-dependent-review"
+            },
+            {
+              "mark": "。",
+              "status": "required-in-draft-style"
+            }
+          ],
+          "evaluation_evidence": {
+            "Grammar": "Unverified",
+            "Naturalness": "Unverified",
+            "Context": "Unverified",
+            "Meaning": "Unverified",
+            "continuity_observations": []
+          },
+          "review_status": "NEEDS_REVIEW",
+          "provenance": {
+            "origin": "human-authored draft for ECP-MC pilot",
+            "source_id": "ECP-MC-D02-T01-DRAFT"
+          }
+        },
+        {
+          "turn_id": "D02-T02",
+          "sequence_index": 2,
+          "speaker_id": "B",
+          "addressee_id": "A",
+          "communicative_intent": "Give a simple direction using the road in front of them.",
+          "expected_response_function": "ANSWER_WITH_DIRECTION",
+          "context_before_turn": "A has asked where the station is; the location question is open.",
+          "reply_to_turn_ids": [
+            "D02-T01"
+          ],
+          "depends_on_turn_ids": [
+            "D02-T01"
+          ],
+          "state_updates": [
+            {
+              "fact_id": "station-direction",
+              "type": "INFORMATION",
+              "direction": "go straight along this road",
+              "status": "PROVIDED"
+            }
+          ],
+          "candidate_patterns": [
+            {
+              "pattern_id": "D02-T02-P01",
+              "utterance": "この道をまっすぐ行ってください。",
+              "relation": "primary_draft"
+            }
+          ],
+          "punctuation_blueprint": [
+            {
+              "mark": "。",
+              "status": "required-in-draft-style"
+            }
+          ],
+          "evaluation_evidence": {
+            "Grammar": "Unverified",
+            "Naturalness": "Unverified",
+            "Context": "Unverified",
+            "Meaning": "Unverified",
+            "continuity_observations": [
+              "Must answer the location question with a direction"
+            ]
+          },
+          "review_status": "NEEDS_REVIEW",
+          "provenance": {
+            "origin": "human-authored draft for ECP-MC pilot",
+            "source_id": "ECP-MC-D02-T02-DRAFT"
+          }
+        },
+        {
+          "turn_id": "D02-T03",
+          "sequence_index": 3,
+          "speaker_id": "A",
+          "addressee_id": "B",
+          "communicative_intent": "Thank B for providing directions.",
+          "expected_response_function": "ACKNOWLEDGE_AND_CLOSE",
+          "context_before_turn": "B has provided a direction in response to A's question.",
+          "reply_to_turn_ids": [
+            "D02-T02"
+          ],
+          "depends_on_turn_ids": [
+            "D02-T02"
+          ],
+          "state_updates": [
+            {
+              "fact_id": "directions-acknowledged",
+              "type": "ACKNOWLEDGEMENT",
+              "status": "ACKNOWLEDGED"
+            }
+          ],
+          "candidate_patterns": [
+            {
+              "pattern_id": "D02-T03-P01",
+              "utterance": "ありがとうございます。",
+              "relation": "primary_draft"
+            }
+          ],
+          "punctuation_blueprint": [
+            {
+              "mark": "。",
+              "status": "required-in-draft-style"
+            }
+          ],
+          "evaluation_evidence": {
+            "Grammar": "Unverified",
+            "Naturalness": "Unverified",
+            "Context": "Unverified",
+            "Meaning": "Unverified",
+            "continuity_observations": [
+              "Short acknowledgement should be evaluated in context, not rejected for brevity"
+            ]
+          },
+          "review_status": "NEEDS_REVIEW",
+          "provenance": {
+            "origin": "human-authored draft for ECP-MC pilot",
+            "source_id": "ECP-MC-D02-T03-DRAFT"
+          }
+        }
+      ],
+      "dialogue_state_transitions": [
+        {
+          "after_turn_id": "D02-T01",
+          "unresolved_questions": [
+            "station location"
+          ]
+        },
+        {
+          "after_turn_id": "D02-T02",
+          "established_information": [
+            "direction: go straight along this road"
+          ],
+          "unresolved_questions": []
+        },
+        {
+          "after_turn_id": "D02-T03",
+          "acknowledgements": [
+            "directions acknowledged"
+          ],
+          "closure": "candidate dialogue closure"
+        }
+      ]
+    },
+    {
+      "dialogue_id": "MC-D03",
+      "dialogue_version": "0.1-draft",
+      "title": "Context Revision / Alternative Plan",
+      "setting": "Two friends are arranging a football activity at a park.",
+      "participants": [
+        {
+          "participant_id": "A",
+          "role": "friend",
+          "relationship": "friend of B",
+          "register": "casual-polite"
+        },
+        {
+          "participant_id": "B",
+          "role": "friend",
+          "relationship": "friend of A",
+          "register": "casual-polite"
+        }
+      ],
+      "initial_context": {
+        "known_facts": [
+          "A and B are friends.",
+          "They are discussing playing soccer."
+        ],
+        "proposals": [],
+        "decisions": [],
+        "unresolved_questions": [],
+        "objective": "Propose Saturday, receive a decline and Sunday alternative, then accept the revised day."
+      },
+      "turn_order": [
+        "D03-T01",
+        "D03-T02",
+        "D03-T03"
+      ],
+      "turns": [
+        {
+          "turn_id": "D03-T01",
+          "sequence_index": 1,
+          "speaker_id": "A",
+          "addressee_id": "B",
+          "communicative_intent": "Invite B to play soccer at the park on Saturday.",
+          "expected_response_function": "INVITATION",
+          "context_before_turn": "No day has been agreed.",
+          "reply_to_turn_ids": [],
+          "depends_on_turn_ids": [],
+          "state_updates": [
+            {
+              "fact_id": "soccer-plan-proposal",
+              "type": "PROPOSAL",
+              "day": "Saturday",
+              "place": "park",
+              "activity": "play soccer",
+              "status": "PROPOSED"
+            }
+          ],
+          "candidate_patterns": [
+            {
+              "pattern_id": "D03-T01-P01",
+              "utterance": "土曜日に公園でサッカーをしませんか。",
+              "relation": "primary_draft"
+            },
+            {
+              "pattern_id": "D03-T01-P02",
+              "utterance": "土曜日、公園でサッカーをしませんか。",
+              "relation": "alternative_draft"
+            }
+          ],
+          "punctuation_blueprint": [
+            {
+              "mark": "。",
+              "status": "required-in-draft-style"
+            }
+          ],
+          "evaluation_evidence": {
+            "Grammar": "Unverified",
+            "Naturalness": "Unverified",
+            "Context": "Unverified",
+            "Meaning": "Unverified",
+            "continuity_observations": []
+          },
+          "review_status": "NEEDS_REVIEW",
+          "provenance": {
+            "origin": "human-authored draft for ECP-MC pilot",
+            "source_id": "ECP-MC-D03-T01-DRAFT"
+          }
+        },
+        {
+          "turn_id": "D03-T02",
+          "sequence_index": 2,
+          "speaker_id": "B",
+          "addressee_id": "A",
+          "communicative_intent": "Politely indicate Saturday is unsuitable and offer Sunday instead.",
+          "expected_response_function": "DECLINE_AND_PROPOSE_ALTERNATIVE",
+          "context_before_turn": "A has proposed Saturday for playing soccer at the park.",
+          "reply_to_turn_ids": [
+            "D03-T01"
+          ],
+          "depends_on_turn_ids": [
+            "D03-T01"
+          ],
+          "state_updates": [
+            {
+              "fact_id": "saturday-unsuitable",
+              "type": "CONSTRAINT",
+              "day": "Saturday",
+              "status": "UNSUITABLE_FOR_B"
+            },
+            {
+              "fact_id": "sunday-alternative",
+              "type": "PROPOSAL",
+              "day": "Sunday",
+              "status": "PROPOSED"
+            }
+          ],
+          "candidate_patterns": [
+            {
+              "pattern_id": "D03-T02-P01",
+              "utterance": "すみません、土曜日はちょっと…。日曜日なら大丈夫です。",
+              "relation": "primary_draft"
+            }
+          ],
+          "punctuation_blueprint": [
+            {
+              "mark": "、",
+              "status": "required-or-style-dependent-review"
+            },
+            {
+              "mark": "…。",
+              "status": "ellipsis-plus-sentence-boundary-review"
+            },
+            {
+              "mark": "。",
+              "status": "required-at-end-in-draft-style"
+            }
+          ],
+          "evaluation_evidence": {
+            "Grammar": "Unverified",
+            "Naturalness": "Unverified",
+            "Context": "Unverified",
+            "Meaning": "Unverified",
+            "continuity_observations": [
+              "Must decline Saturday",
+              "Must introduce Sunday as an alternative"
+            ]
+          },
+          "review_status": "NEEDS_REVIEW",
+          "provenance": {
+            "origin": "human-authored draft for ECP-MC pilot",
+            "source_id": "ECP-MC-D03-T02-DRAFT"
+          }
+        },
+        {
+          "turn_id": "D03-T03",
+          "sequence_index": 3,
+          "speaker_id": "A",
+          "addressee_id": "B",
+          "communicative_intent": "Accept Sunday as the revised day.",
+          "expected_response_function": "ACCEPT_REVISED_PROPOSAL",
+          "context_before_turn": "B has said Saturday is unsuitable and proposed Sunday instead.",
+          "reply_to_turn_ids": [
+            "D03-T02"
+          ],
+          "depends_on_turn_ids": [
+            "D03-T02"
+          ],
+          "state_updates": [
+            {
+              "fact_id": "soccer-plan-revised",
+              "type": "DECISION",
+              "day": "Sunday",
+              "place": "park",
+              "activity": "play soccer",
+              "status": "ACCEPTED"
+            }
+          ],
+          "candidate_patterns": [
+            {
+              "pattern_id": "D03-T03-P01",
+              "utterance": "では、日曜日にしましょう。",
+              "relation": "primary_draft"
+            },
+            {
+              "pattern_id": "D03-T03-P02",
+              "utterance": "じゃあ、日曜日にしましょう。",
+              "relation": "alternative_draft"
+            }
+          ],
+          "punctuation_blueprint": [
+            {
+              "mark": "。",
+              "status": "required-in-draft-style"
+            }
+          ],
+          "evaluation_evidence": {
+            "Grammar": "Unverified",
+            "Naturalness": "Unverified",
+            "Context": "Unverified",
+            "Meaning": "Unverified",
+            "continuity_observations": [
+              "Must accept Sunday",
+              "Must not preserve Saturday as the agreed day"
+            ]
+          },
+          "review_status": "NEEDS_REVIEW",
+          "provenance": {
+            "origin": "human-authored draft for ECP-MC pilot",
+            "source_id": "ECP-MC-D03-T03-DRAFT"
+          }
+        }
+      ],
+      "dialogue_state_transitions": [
+        {
+          "after_turn_id": "D03-T01",
+          "proposals": [
+            "Saturday, park, soccer"
+          ],
+          "decisions": []
+        },
+        {
+          "after_turn_id": "D03-T02",
+          "proposals": [
+            "Sunday, park, soccer"
+          ],
+          "constraints": [
+            "Saturday unsuitable for B"
+          ],
+          "decisions": []
+        },
+        {
+          "after_turn_id": "D03-T03",
+          "proposals": [],
+          "decisions": [
+            "Sunday, park, soccer accepted"
+          ],
+          "unresolved_questions": []
+        }
+      ]
+    }
+  ]
+}
