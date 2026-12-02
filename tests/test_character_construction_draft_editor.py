@@ -5,9 +5,11 @@ import unittest
 from src.game.character_construction.draft_editor import CharacterConstructionDraftEditor
 from src.game.character_construction.models import CharacterConstructionError
 from src.game.character_tokens.character_models import CharacterCategory
+from src.game.character_tokens.composition_engine import CharacterCompositionEngine
 from src.game.character_tokens.composition_models import (
     COMPOSITION_OUTPUT_CONTRACT_VERSION,
     CharacterOccurrence,
+    Composition,
     CompositionMode,
     CompositionOutput,
     TextSpan,
@@ -150,6 +152,43 @@ class CharacterConstructionDraftEditorTests(unittest.TestCase):
                 self.draft, self.composition, "particle-ni", "slot-topic"
             )
         self.assertEqual(error.exception.issue_code, "DUPLICATE_PARTICLE_SLOT")
+
+    def test_mode_only_revision_rebinds_and_preserves_explicit_mapping(self):
+        engine = CharacterCompositionEngine()
+        base = Composition(
+            composition_id="composition-editor",
+            mode=CompositionMode.SENTENCE_FIRST,
+            occurrences=self.composition.ordered_occurrences,
+            text_spans=self.composition.text_spans,
+            revision=0,
+            history=(),
+            scenario_id="scenario-editor",
+        )
+        switched = engine.set_mode(base, CompositionMode.WORD_FIRST)
+        switched_output = engine.to_output(switched)
+        rebound = self.editor.rebind_revision(self.draft, switched_output)
+        self.assertEqual(rebound.composition_revision, 1)
+        self.assertEqual(rebound.lexical_occurrences, self.draft.lexical_occurrences)
+        self.assertEqual(rebound.particle_occurrences, self.draft.particle_occurrences)
+        self.assertEqual(rebound.construction_order, self.draft.construction_order)
+
+    def test_non_mode_composition_edit_cannot_rebind_existing_mapping(self):
+        engine = CharacterCompositionEngine()
+        base = Composition(
+            composition_id="composition-editor",
+            mode=CompositionMode.SENTENCE_FIRST,
+            occurrences=self.composition.ordered_occurrences,
+            text_spans=self.composition.text_spans,
+            revision=0,
+            history=(),
+            scenario_id="scenario-editor",
+        )
+        reordered = engine.reorder_occurrences(
+            base, tuple(reversed(base.ordered_occurrence_ids))
+        )
+        with self.assertRaises(CharacterConstructionError) as error:
+            self.editor.rebind_revision(self.draft, engine.to_output(reordered))
+        self.assertEqual(error.exception.issue_code, "ADAPTER_INPUT_INVALID")
 
     def test_stale_composition_revision_is_rejected(self):
         from dataclasses import replace
