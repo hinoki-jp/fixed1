@@ -1,7 +1,7 @@
 # ECP-MC-1 / MC-2A–2D — Contract Readiness Review
 
 **วันที่:** 2026-12-02  
-**สถานะ:** AI TECHNICAL CONSISTENCY REVIEW COMPLETED — DESIGN APPROVAL PENDING  
+**สถานะ:** AI TECHNICAL CONSISTENCY REVIEW COMPLETED — PROJECT OWNER APPROVED MC DESIGN BASELINE WITH CONDITIONS (2026-12-02)  
 **Scope:** MC-1 Test Contract, MC-2A Context and Continuity, MC-2B Engine Interoperability, MC-2C Dialogue-to-Article Transformation, MC-2D Composition Core and Workspace, Cross-Contract Review, Pilot Fixture v0.1  
 **Implementation:** Not started / not authorized
 
@@ -184,8 +184,13 @@
 - **Pilot AI linguistic/context review:** COMPLETED as research aid
 - **Human review RG-02:** PENDING
 - **Character Token Blueprint RG-03:** BLOCKED
-- **MC-1 / MC-2A/B/C/D design approval:** PENDING PROJECT OWNER
+- **MC-1 / MC-2A/B/C/D design approval:** APPROVED WITH CONDITIONS — 2026-12-02
 - **ECP-1 source/license gate:** OPEN
 - **ECP-MC-3 implementation:** NOT AUTHORIZED
 
 **หลักสำคัญ:** Technical contract readiness, linguistic approval, source/license clearance และ implementation authorization เป็นคนละ gate การผ่าน gate หนึ่งไม่ทำให้ gate อื่นผ่านตาม
+
+
+## 8. Project Owner decision update — 2026-12-02
+
+The earlier readiness conclusion that MC design approval was pending has been superseded. The Project Owner has now approved MC-1 and MC-2A/B/C/D as a conditional design baseline and approved Character Token Blueprint v0.1 for research-only use. This update does not change the technical review scope or imply runtime validation, human linguistic review, ECP-1 clearance, or implementation authorization.
