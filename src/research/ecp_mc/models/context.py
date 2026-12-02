@@ -77,8 +77,9 @@ class ContextItem:
         if self.speech_act not in {"INFORMATION", "ASSERTION", "WILLINGNESS", "PROPOSAL", "ANSWER", "ACCEPTANCE", "CONFIRMATION", "COMMITMENT", "REQUEST", "QUESTION", "OTHER"}:
             raise ValueError("unsupported speech-act distinction")
         if (not isinstance(self.evidence_refs, tuple) or not isinstance(self.source_segment_ids, tuple)
+                or not self.evidence_refs
                 or any(not isinstance(value, str) or not value for value in self.evidence_refs + self.source_segment_ids)):
-            raise ValueError("Context Item evidence and Segment provenance must be immutable non-empty string tuples")
+            raise ValueError("Context Item requires immutable, non-empty evidence and Segment provenance tuples")
         if (not isinstance(self.status_evidence_refs, tuple) or not isinstance(self.required_participant_ids, tuple)
                 or any(not isinstance(value, str) or not value for value in self.status_evidence_refs + self.required_participant_ids)):
             raise ValueError("Context Item status evidence and required participants must be immutable string tuples")
@@ -168,9 +169,10 @@ class ContextStatusEvent:
                 raise ValueError("unsupported Context Item status transition")
             if self.status_scope not in {"PARTICIPANT_SPECIFIC", "COLLECTIVE", "SYSTEM_VERIFIED"}:
                 raise ValueError("status-changing events require explicit status_scope")
-        if (not isinstance(self.evidence_refs, tuple) or not isinstance(self.policy_inputs, tuple)
+        if (not isinstance(self.evidence_refs, tuple) or not self.evidence_refs
+                or not isinstance(self.policy_inputs, tuple)
                 or not isinstance(self.source_segment_ids, tuple)):
-            raise ValueError("Context event evidence, policy inputs and Segment provenance must be immutable tuples")
+            raise ValueError("Context Status Events require immutable, non-empty evidence and provenance tuples")
         if any(not isinstance(pair, tuple) or len(pair) != 2
                or any(not isinstance(value, str) or not value for value in pair)
                for pair in self.policy_inputs):
