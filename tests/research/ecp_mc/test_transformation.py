@@ -50,11 +50,12 @@ class TransformationTests(unittest.TestCase):
         self.assertEqual(self.brief.inference_policy, "DISABLED")
         self.assertEqual(self.brief.quotation_policy, "EXACT_SOURCE_SEGMENTS_ONLY")
 
-    def test_each_dialogue_transforms_to_three_reviewable_sentences(self):
+    def test_each_dialogue_transforms_to_expected_reviewable_sentences(self):
+        expected_counts = {"MC-D01": 3, "MC-D02": 3, "MC-D03": 4}
         for dialogue_id in self.selection.dialogue_ids:
             sentences, records = self.transform(dialogue_id)
-            self.assertEqual(len(sentences), 3)
-            self.assertEqual(len(records), 3)
+            self.assertEqual(len(sentences), expected_counts[dialogue_id])
+            self.assertEqual(len(records), expected_counts[dialogue_id])
             for sentence, record in zip(sentences, records):
                 self.assertEqual(sentence.editorial_status, "NEEDS_REVIEW")
                 self.assertEqual(sentence.transformation_type, record.transformation_type)
@@ -93,16 +94,39 @@ class TransformationTests(unittest.TestCase):
 
     def test_d03_uses_only_the_exact_source_segment_for_quotation(self):
         sentences, records = self.transform("MC-D03")
-        self.assertEqual(
-            sentences[1].text,
-            "Bは「すみません、土曜日はちょっと…。」と述べ、日曜日なら大丈夫だと代案を示しました。",
-        )
+        self.assertEqual(sentences[1].text, "Bは「すみません、土曜日はちょっと…。」と述べました。")
+        self.assertEqual(sentences[2].text, "Bは「日曜日なら大丈夫です。」と代案を示しました。")
+        self.assertEqual(sentences[3].text, "そして、Aは日曜日にすることに同意しました。")
         constraint = next(row for row in self.graph.claims if row.context_item_id == "saturday-unsuitable")
+        alternative = next(row for row in self.graph.claims if row.context_item_id == "sunday-alternative"
+                           and row.status == "PROPOSED")
         source_segment = self.ledger.get(
             f"EV:SEGMENT:{constraint.dialogue_id}:{constraint.source_segment_id}"
         ).source_text
-        slots = json.loads(records[1].slot_values_json)
-        self.assertEqual(slots["constraint_quote"], source_segment)
+        alternative_segment = self.ledger.get(
+            f"EV:SEGMENT:{alternative.dialogue_id}:{alternative.source_segment_id}"
+        ).source_text
+        direct_slots = json.loads(records[1].slot_values_json)
+        alternative_slots = json.loads(records[2].slot_values_json)
+        connective_slots = json.loads(records[3].slot_values_json)
+        self.assertEqual(direct_slots["exact_quote"], source_segment)
+        self.assertEqual(alternative_slots["exact_quote"], alternative_segment)
+        self.assertEqual(records[1].transformation_type, "DIRECT")
+        self.assertEqual(records[2].transformation_type, "DIRECT")
+        self.assertEqual(records[3].transformation_type, "EDITORIAL_CONNECTIVE")
+        self.assertEqual(connective_slots["connector"], "そして")
+        self.assertEqual(connective_slots["source_turn_order"], ["D03-T02", "D03-T03"])
+
+    def test_pilot_exercises_all_four_approved_transformation_types(self):
+        used = {
+            sentence.transformation_type
+            for dialogue_id in self.selection.dialogue_ids
+            for sentence in self.transform(dialogue_id)[0]
+        }
+        self.assertEqual(
+            used,
+            {"DIRECT", "PARAPHRASE", "SYNTHESIS", "EDITORIAL_CONNECTIVE"},
+        )
 
     def test_every_source_claim_is_used_exactly_once(self):
         for dialogue_id in self.selection.dialogue_ids:
