@@ -120,7 +120,7 @@ Remaining limits are not 3B acceptance failures; they are separate restrictions 
 
 ## 6. Next step
 
-Prepare the ECP-MC-3C scope/authorization package for Project Owner review. Do not begin 3C implementation until its separate authorization is explicit. Do not merge/deploy or promote any linguistic/factual status.
+Review the proposed [ECP-MC-3C UI Authorization Package](ecp-mc-3c-ui-authorization-package-2026-12-02.md) and explicitly approve or reject its file allowlist. Do not begin 3C implementation until that separate authorization is explicit. Do not merge/deploy or promote any linguistic/factual status.
 
 ### Run #332 final evidence
 
