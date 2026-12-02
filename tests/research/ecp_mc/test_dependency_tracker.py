@@ -14,18 +14,18 @@ class DependencyTrackerTests(unittest.TestCase):
         state = add_dependency(state, "affected-a", "affected-b", expected_revision=1)
         return state
 
-    def test_dependency_nodes_can_be_added_before_history_and_not_after(self):
+    def test_dependency_nodes_can_be_added_after_history_at_the_current_revision(self):
         state = create_dependency_state(("turn-1",))
         state = add_dependency_node(state, "turn-2", expected_revision=0)
-        self.assertEqual(
-            tuple(item.node_id for item in state.statuses),
-            ("turn-1", "turn-2"),
-        )
         state = invalidate_dependents(
             state, ("turn-1",), expected_revision=1, impact_known=True,
         )
-        with self.assertRaises(ValueError):
-            add_dependency_node(state, "turn-3", expected_revision=2)
+        state = add_dependency_node(state, "turn-3", expected_revision=2)
+        self.assertEqual(
+            tuple(item.node_id for item in state.statuses),
+            ("turn-1", "turn-2", "turn-3"),
+        )
+        self.assertEqual(len(state.history), 1)
 
     def test_dependency_status_must_match_immutable_audit_history(self):
         state = create_dependency_state(("node",))
@@ -108,11 +108,30 @@ class DependencyTrackerTests(unittest.TestCase):
         self.assertEqual(statuses["affected-a"], "FRESH")
         self.assertEqual(statuses["affected-b"], "FRESH")
 
-    def test_dependency_topology_is_frozen_after_invalidation_history_starts(self):
+    def test_dependency_topology_can_extend_after_all_prior_stale_nodes_are_reviewed(self):
         state = self._graph()
         state = invalidate_dependents(state, ("source",), expected_revision=2)
-        with self.assertRaises(ValueError):
-            add_dependency(state, "source", "unrelated", expected_revision=3)
+        state = resolve_stale_node(
+            state, "affected-a", expected_revision=3,
+            reviewer_id="reviewer-1", evidence_refs=("review:a",),
+        )
+        state = resolve_stale_node(
+            state, "affected-b", expected_revision=4,
+            reviewer_id="reviewer-1", evidence_refs=("review:b",),
+        )
+        state = add_dependency_node(state, "new-turn", expected_revision=5)
+        state = add_dependency(
+            state, "unrelated", "new-turn", expected_revision=6,
+        )
+        self.assertEqual(len(state.history), 1)
+        self.assertEqual(
+            {(edge.source_id, edge.dependent_id) for edge in state.edges},
+            {
+                ("source", "affected-a"),
+                ("affected-a", "affected-b"),
+                ("unrelated", "new-turn"),
+            },
+        )
 
     def test_stale_node_cannot_be_used_as_a_new_change_source_before_review(self):
         state = self._graph()
