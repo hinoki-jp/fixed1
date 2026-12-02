@@ -4,7 +4,7 @@ from .grapheme_segmenter import segment_graphemes
 from .models.turn import TurnBlueprint
 
 ALLOWED_ROLES = {"REQUIRED", "ALTERNATIVE", "DECOY", "UNASSIGNED"}
-ALLOWED_PUNCTUATION = {"、", "。"}
+ALLOWED_PUNCTUATION = {"、", "。", "…"}
 ALLOWED_PLACEMENT = {"REQUIRED", "OPTIONAL", "ALTERNATIVE", "POSITION_CONSTRAINED"}
 
 def validate_blueprint(blueprint: TurnBlueprint) -> list[str]:
