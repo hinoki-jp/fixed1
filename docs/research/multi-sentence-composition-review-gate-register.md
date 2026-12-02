@@ -303,3 +303,18 @@ F-01–F-07 remain explicit findings; no original utterance was silently rewritt
 The [Character Token Blueprint Structural Validation Report](character-token-blueprint-validation-report-2026-12-02.md) confirms unique instance IDs, source Pattern/Segment provenance, separate punctuation instances, and exact reconstruction of all 13 Patterns and 15 Segments.
 
 Unicode 18.0.0 conformance is not yet tested; the report explicitly records the draft generator's version limitation. RG-03 remains a research Blueprint awaiting Project Owner approval, not an approved runtime specification.
+
+
+## 11. MC Design Approval Package Prepared — 2026-12-02
+
+The [MC Design Approval Package](mc-design-approval-package-2026-12-02.md) has been prepared for Project Owner review.
+
+It separates two decisions:
+1. MC-1 and MC-2A/B/C/D conditional design-baseline approval.
+2. Character Token Blueprint v0.1 approval for research-only use.
+
+The package consolidates the MC-01–MC-52 coverage audit, cross-contract invariants, contract responsibilities, outstanding design/implementation risks O-01–O-15, current gate statuses, and explicit approval boundaries.
+
+**Status remains pending:** no MC design contract has been marked approved by this package; the Blueprint remains not approved for runtime/player-facing use; Human Review has not been performed; all four linguistic dimensions remain Unverified; ECP-1 remains open; ECP-MC-3 implementation remains NOT AUTHORIZED.
+
+Project Owner decision is required. Any later implementation authorization must be separate and explicit.
