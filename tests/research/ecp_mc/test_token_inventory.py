@@ -42,6 +42,20 @@ class TokenInventoryTests(unittest.TestCase):
             grapheme=value, source_blueprint_id="bp", source_item_id="item")
         self.assertEqual(token.grapheme, value)
 
+    def test_explicit_task_scoped_roles_and_pattern_scope_are_preserved(self):
+        from dataclasses import replace
+        bp=sample_blueprint()
+        items=(
+            {"item_id":"required","text":"あ","source_role":"REQUIRED","applicable_pattern_ids":["p"]},
+            {"item_id":"alternative","text":"い","source_role":"ALTERNATIVE","applicable_pattern_ids":["p"]},
+            {"item_id":"decoy","text":"う","source_role":"DECOY","applicable_pattern_ids":["p"]},
+        )
+        patterns=({"pattern_id":"p","label":"test","character_item_ids":["required","alternative","decoy"]},)
+        candidate=replace(bp, character_items=items, patterns=patterns)
+        inventory=TokenInventory.from_blueprint(candidate)
+        self.assertEqual([t.source_role for t in inventory.tokens], ["REQUIRED","ALTERNATIVE","DECOY"])
+        self.assertTrue(all(t.applicable_pattern_ids == ("p",) for t in inventory.tokens))
+
     def test_roles_are_not_inferred_from_pattern_membership(self):
         inventory=TokenInventory.from_blueprint(sample_blueprint())
         self.assertEqual({t.source_role for t in inventory.tokens}, {"UNASSIGNED"})
