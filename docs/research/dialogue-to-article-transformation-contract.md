@@ -64,11 +64,12 @@ Article project ต้องประกาศ source scope อย่างช�
 ### 2.2 Source eligibility
 
 ก่อนใช้ source:
-- ตรวจ source provenance และ review status
-- ตรวจ usage/license scope ตาม ECP-1
+- ตรวจ source origin/provenance, creator/agent และ review status ตามข้อมูลที่มี
+- สำหรับ fixture ที่ AI-generated และ Project Owner กำหนด `RESEARCH_ONLY` อย่างชัดเจน ให้ถือว่าเพียงพอสำหรับ internal research/transformation test โดยไม่ต้องบล็อกงานเพราะ original references ที่หาไม่พบ; ต้องคงการเปิดเผยว่า references unavailable/unverified
+- สำหรับ external corpus หรือการใช้นอก Research-only scope ให้ตรวจ usage/license/contract ตาม ECP-1 และเงื่อนไขของเจ้าของแหล่งข้อมูล
 - ตรวจ revision ที่เลือก
 - ตรวจว่า content เป็น transcript, draft, reviewed หรือ approved
-- แยก source ที่ยัง NEEDS_REVIEW/UNVERIFIED ออกจาก approved evidence
+- แยก source review status ออกจาก article/linguistic approval; Research-only source ห้ามถูกยกระดับเป็น approved evidence หรือ player-facing content โดยอัตโนมัติ
 
 ข้อมูล draft อาจใช้ใน research-only transformation test ได้ แต่ Article ที่สร้างจาก draft ต้องคงสถานะ draft และห้ามปล่อยเป็น approved/player-facing content
 
@@ -217,7 +218,7 @@ Editorial status:
 
 ### Stage 1 — Source Selection
 
-เลือก source IDs/revisions และตรวจสิทธิ์/สถานะก่อนเริ่ม
+เลือก source IDs/revisions และตรวจ origin/review/use-scope classification ก่อนเริ่ม; AI-generated + Project Owner-designated Research-only ถือว่า eligible สำหรับ internal research เท่านั้น ส่วน external/product use ยังคงต้องผ่านเงื่อนไขเฉพาะแหล่ง
 
 ### Stage 2 — Brief and Scope
 
@@ -369,7 +370,8 @@ Article และ derived artifacts เป็น internal research records ท�
 
 | เรื่อง | ค่าเริ่มต้น |
 |---|---|
-| Source selection | Explicit IDs + revisions |
+| Source selection | Explicit IDs + revisions + origin/use-scope classification |
+| AI-generated Research-only source | Eligible for internal research when explicitly designated by Project Owner; no external/product/player-facing permission implied |
 | Multiple independent dialogues | Topic-level synthesis; ไม่สมมติ continuity |
 | Factual claim without evidence | UNSUPPORTED |
 | Inference | ต้องระบุและมีเหตุผล |
