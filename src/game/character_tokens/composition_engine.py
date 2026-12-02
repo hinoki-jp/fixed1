@@ -6,6 +6,7 @@ from dataclasses import replace
 from src.game.character_tokens.character_models import (
     CharacterDefinition,
     CharacterInstance,
+    CharacterSourceRecord,
     InventoryStatus,
 )
 from src.game.character_tokens.composition_models import (
@@ -46,17 +47,25 @@ class CharacterCompositionEngine:
         inventory: CharacterInventory,
         character_instance_id: str,
         definition: CharacterDefinition,
+        source_record: CharacterSourceRecord,
         occurrence_id: str,
     ) -> tuple[Composition, CharacterInventory]:
         self._require_composition(composition)
         self._require_inventory(inventory)
         if not isinstance(definition, CharacterDefinition):
             raise TypeError("definition must be a CharacterDefinition")
+        if not isinstance(source_record, CharacterSourceRecord):
+            raise TypeError("source_record must be a CharacterSourceRecord")
         instance = inventory.get(character_instance_id)
         if instance is None:
             raise CompositionEngineError("unknown character_instance_id")
         if instance.character_definition_id != definition.character_definition_id:
             raise CompositionEngineError("Character Instance and Definition do not match")
+        if (
+            instance.source_record_id != source_record.source_record_id
+            or source_record.character_definition_id != definition.character_definition_id
+        ):
+            raise CompositionEngineError("Character Instance, Source Record, and Definition do not match")
         if instance.lifecycle_status is not InventoryStatus.AVAILABLE:
             raise CompositionEngineError("only AVAILABLE Character Instances can be selected")
         if any(item.character_instance_id == character_instance_id for item in composition.occurrences):
@@ -149,11 +158,21 @@ class CharacterCompositionEngine:
             replace(by_id[occurrence_id], sequence_index=index)
             for index, occurrence_id in enumerate(ordered_occurrence_ids)
         )
+        new_positions = {item.occurrence_id: index for index, item in enumerate(reordered)}
+        reordered_spans = tuple(
+            TextSpan(
+                span.text_span_id,
+                span.composition_id,
+                tuple(sorted(span.occurrence_ids, key=new_positions.__getitem__)),
+            )
+            for span in composition.text_spans
+        )
         return self._evolve(
             composition,
             "reorder_occurrences",
             ordered_occurrence_ids,
             occurrences=reordered,
+            text_spans=reordered_spans,
         )
 
     def create_span(
