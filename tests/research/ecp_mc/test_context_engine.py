@@ -130,6 +130,23 @@ class ContextEngineTests(unittest.TestCase):
         self.assertEqual(row.confirmation_status, "UNKNOWN")
         self.assertEqual(row.commitment_status, "COMMITTED")
 
+    def test_assertion_is_distinct_from_proposal_answer_and_acceptance(self):
+        state = self._state()
+        state = append_context_event(
+            state, event("e1", 1, "speaker-a", "ASSERT", evidence_refs=("source:assertion",)),
+            expected_revision=1, policy=ContextPolicy(),
+        )
+        snapshot = build_context_snapshot(state, ContextPolicy())
+        speaker = next(
+            row for row in snapshot.participant_knowledge
+            if row.participant_id == "speaker-a"
+        )
+        self.assertEqual(snapshot.items[0].status, "PROPOSED")
+        self.assertEqual(speaker.assertion_status, "ASSERTED")
+        self.assertEqual(speaker.answer_status, "UNKNOWN")
+        self.assertEqual(speaker.acceptance_status, "UNKNOWN")
+        self.assertEqual(speaker.confirmation_status, "UNKNOWN")
+
     def test_dependency_intersection_invalidates_only_dependent_context_item(self):
         state = self._state()
         second = ContextItem(
