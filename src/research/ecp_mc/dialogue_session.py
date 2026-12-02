@@ -3,7 +3,13 @@ from __future__ import annotations
 
 import json
 import hashlib
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from typing import Any
+
+from .dependency_tracker import (
+    DependencyState, add_dependency, add_dependency_node,
+    invalidate_dependents, resolve_stale_node,
+)
 from .models.dialogue import (
     DialogueTurn, LearnerConfirmationEvent, LearnerSubmission,
 )
@@ -17,6 +23,8 @@ class DialogueSession:
     turns: tuple[DialogueTurn, ...] = ()
     submissions: tuple[LearnerSubmission, ...] = ()
     learner_confirmation_events: tuple[LearnerConfirmationEvent, ...] = ()
+    turn_revision_history: tuple[DialogueTurn, ...] = ()
+    turn_dependency_state: DependencyState = field(default_factory=DependencyState)
     revision: int = 0
     dialogue_revision: str = "r1"
     transient: bool = True
@@ -25,9 +33,12 @@ class DialogueSession:
         if not self.session_id or not self.dialogue_id:
             raise ValueError("session_id and dialogue_id are required")
         if not all(isinstance(value, tuple) for value in (
-            self.turns, self.submissions, self.learner_confirmation_events
+            self.turns, self.submissions, self.learner_confirmation_events,
+            self.turn_revision_history,
         )):
             raise ValueError("Dialogue Session histories must be immutable tuples")
+        if not isinstance(self.turn_dependency_state, DependencyState):
+            raise ValueError("Dialogue Session requires an explicit immutable Turn Dependency State")
         if (not self.dialogue_revision or isinstance(self.revision, bool)
                 or not isinstance(self.revision, int) or self.revision < 0):
             raise ValueError("dialogue revision is required and session revision must be a non-negative integer")
@@ -44,6 +55,29 @@ class DialogueSession:
             if not references.issubset(known_turn_ids):
                 raise ValueError("Turn reply/dependency references must point only to earlier Turns in this Dialogue")
             known_turn_ids.add(turn.turn_id)
+        current_turn_revisions = {
+            (turn.turn_id, turn.turn_revision) for turn in self.turns
+        }
+        historical_turn_revisions = [
+            (turn.turn_id, turn.turn_revision) for turn in self.turn_revision_history
+        ]
+        if (any(turn.turn_id not in set(turn_ids) for turn in self.turn_revision_history)
+                or len(historical_turn_revisions) != len(set(historical_turn_revisions))
+                or set(historical_turn_revisions) & current_turn_revisions):
+            raise ValueError("Turn revision history must preserve unique prior revisions for current Dialogue Turns")
+        dependency_nodes = {item.node_id for item in self.turn_dependency_state.statuses}
+        if dependency_nodes != set(turn_ids):
+            raise ValueError("Turn Dependency State must contain exactly the Dialogue's current Turn IDs")
+        expected_edges = {
+            (source_id, turn.turn_id)
+            for turn in self.turns for source_id in turn.depends_on_turn_ids
+        }
+        actual_edges = {
+            (edge.source_id, edge.dependent_id)
+            for edge in self.turn_dependency_state.edges
+        }
+        if actual_edges != expected_edges:
+            raise ValueError("Turn Dependency State edges must match explicit depends_on_turn_ids only")
         submission_ids = [item.submission_id for item in self.submissions]
         if len(submission_ids) != len(set(submission_ids)):
             raise ValueError("submission IDs must be unique")
@@ -77,7 +111,7 @@ class DialogueSession:
                     or snapshot.get("turn_id") != item.turn_id
                     or snapshot.get("speaker_id") != item.speaker_id
                     or snapshot.get("dialogue_revision") != self.dialogue_revision
-                    or snapshot.get("turn_revision") != turn.turn_revision
+                    or snapshot.get("turn_revision") != item.turn_revision
                     or snapshot.get("workspace_revision") != item.workspace_revision
                     or snapshot.get("assembled_utterance") != item.assembled_utterance
                     or tuple(snapshot.get("source_refs", ())) != item.source_refs
@@ -109,7 +143,20 @@ def append_turn(
         raise ValueError(f"duplicate Turn ID: {turn.turn_id}")
     if turn.sequence_index != len(session.turns):
         raise ValueError("new Turn sequence_index must equal the next Dialogue position")
-    return replace(session, turns=session.turns + (turn,), revision=session.revision + 1)
+    dependency_state = add_dependency_node(
+        session.turn_dependency_state, turn.turn_id,
+        expected_revision=session.turn_dependency_state.revision,
+    )
+    for source_turn_id in turn.depends_on_turn_ids:
+        dependency_state = add_dependency(
+            dependency_state, source_turn_id, turn.turn_id,
+            expected_revision=dependency_state.revision,
+        )
+    return replace(
+        session, turns=session.turns + (turn,),
+        turn_dependency_state=dependency_state,
+        revision=session.revision + 1,
+    )
 
 
 def record_submission(
@@ -133,6 +180,12 @@ def record_submission(
     turn = next((item for item in session.turns if item.turn_id == data.get("turn_id")), None)
     if turn is None:
         raise ValueError("submitted Turn must already exist in the Dialogue Session")
+    dependency_status = next(
+        item.status for item in session.turn_dependency_state.statuses
+        if item.node_id == turn.turn_id
+    )
+    if dependency_status != "FRESH":
+        raise ValueError("stale Turn cannot receive a new submission before dependency review")
     if turn.speaker_id != data.get("speaker_id"):
         raise ValueError("Reconstruction speaker does not match the explicit Turn speaker")
     if turn.addressee_id != data.get("addressee_id"):
@@ -161,6 +214,7 @@ def record_submission(
         session_id=session.session_id,
         dialogue_id=session.dialogue_id,
         turn_id=turn.turn_id,
+        turn_revision=turn.turn_revision,
         speaker_id=turn.speaker_id,
         sequence_index=len(session.submissions),
         workspace_revision=workspace_revision,
@@ -174,6 +228,100 @@ def record_submission(
         session, submissions=session.submissions + (submission,),
         revision=session.revision + 1,
     )
+
+
+
+
+def revise_dialogue_turn(
+    session: DialogueSession,
+    revised_turn: DialogueTurn,
+    *,
+    expected_revision: int,
+    impact_known: bool = True,
+) -> DialogueSession:
+    """Replace one Turn revision and atomically invalidate only declared dependent Turns."""
+    _check_revision(session, expected_revision)
+    if not isinstance(revised_turn, DialogueTurn):
+        raise TypeError("revised_turn must be an explicit DialogueTurn")
+    prior = next((item for item in session.turns if item.turn_id == revised_turn.turn_id), None)
+    if prior is None:
+        raise ValueError("revised Turn must already exist in this Dialogue Session")
+    if (
+        revised_turn.sequence_index != prior.sequence_index
+        or revised_turn.speaker_id != prior.speaker_id
+        or revised_turn.addressee_id != prior.addressee_id
+        or revised_turn.reply_to_turn_ids != prior.reply_to_turn_ids
+        or revised_turn.depends_on_turn_ids != prior.depends_on_turn_ids
+    ):
+        raise ValueError("Turn revision must preserve sequence, participants and dependency topology")
+    if revised_turn.turn_revision == prior.turn_revision:
+        raise ValueError("revised Turn must use a new explicit revision ID")
+    if any(
+        item.turn_id == revised_turn.turn_id
+        and item.turn_revision == revised_turn.turn_revision
+        for item in session.turn_revision_history
+    ):
+        raise ValueError("Turn revision ID already exists in immutable revision history")
+    current_status = next(
+        item.status for item in session.turn_dependency_state.statuses
+        if item.node_id == prior.turn_id
+    )
+    if current_status != "FRESH":
+        raise ValueError("stale Turn must be reviewed before it can be revised again")
+    updated_dependencies = invalidate_dependents(
+        session.turn_dependency_state,
+        (prior.turn_id,),
+        expected_revision=session.turn_dependency_state.revision,
+        impact_known=impact_known,
+    )
+    updated_turns = tuple(
+        revised_turn if item.turn_id == prior.turn_id else item
+        for item in session.turns
+    )
+    return replace(
+        session,
+        turns=updated_turns,
+        turn_revision_history=session.turn_revision_history + (prior,),
+        turn_dependency_state=updated_dependencies,
+        revision=session.revision + 1,
+    )
+
+
+def resolve_dialogue_turn_dependency_review(
+    session: DialogueSession,
+    turn_id: str,
+    *,
+    expected_revision: int,
+    reviewer_id: str,
+    evidence_refs: tuple[str, ...],
+) -> DialogueSession:
+    """Human review restores a stale Turn's dependency status; history remains intact."""
+    _check_revision(session, expected_revision)
+    if not any(turn.turn_id == turn_id for turn in session.turns):
+        raise ValueError("Turn is not present in this Dialogue Session")
+    updated_dependencies = resolve_stale_node(
+        session.turn_dependency_state,
+        turn_id,
+        expected_revision=session.turn_dependency_state.revision,
+        reviewer_id=reviewer_id,
+        evidence_refs=evidence_refs,
+    )
+    return replace(
+        session,
+        turn_dependency_state=updated_dependencies,
+        revision=session.revision + 1,
+    )
+
+
+def dialogue_turn_dependency_status(session: DialogueSession, turn_id: str) -> str:
+    status = next(
+        (item.status for item in session.turn_dependency_state.statuses
+         if item.node_id == turn_id),
+        None,
+    )
+    if status is None:
+        raise ValueError("Turn is not present in this Dialogue Session")
+    return status
 
 
 def confirm_submission(
