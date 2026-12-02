@@ -5,7 +5,7 @@
   "fixture_source_path": "docs/research/fixtures/multi-sentence-composition-pilot-v0.1.json",
   "fixture_release_status": "AI_REVIEWED_RESEARCH_ONLY",
   "status": "AI_REVIEWED_RESEARCH_ONLY",
-  "approval_status": "NOT_APPROVED",
+  "approval_status": "APPROVED_FOR_RESEARCH_ONLY",
   "human_review_status": "NOT_PERFORMED",
   "created_at": "2026-12-02",
   "purpose": "Research-only, reversible Character Token instance blueprint generated from the AI-reviewed Pilot candidate patterns. Not a production token bank or player-facing content.",
@@ -3444,5 +3444,21 @@
     "F05": "Internal N5-compatible target rubric created; no official JLPT grammar list is claimed.",
     "F06": "Punctuation remains a separate stream; final house style is still pending.",
     "F07": "Proposal, availability, acceptance, commitment and confirmation remain distinct; D01 time stays PROPOSED."
+  },
+  "project_owner_approval": {
+    "decision": "APPROVED_FOR_RESEARCH_ONLY",
+    "date": "2026-12-02",
+    "scope": "Research fixture and test-design artifact only",
+    "human_review_status": "NOT_PERFORMED",
+    "linguistic_dimensions": {
+      "grammar": "UNVERIFIED",
+      "naturalness": "UNVERIFIED",
+      "context": "UNVERIFIED",
+      "meaning": "UNVERIFIED"
+    },
+    "source_roles": "UNASSIGNED",
+    "unicode_conformance": "NOT_RUN",
+    "runtime_player_facing_use": "NOT_APPROVED",
+    "implementation_authorization": "NOT_GRANTED"
   }
 }
