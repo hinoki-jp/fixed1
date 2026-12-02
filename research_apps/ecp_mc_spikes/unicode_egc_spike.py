@@ -40,7 +40,7 @@ def available_candidates() -> list[Candidate]:
     candidates: list[Candidate] = []
     regex_version = _package_version("regex")
     candidates.append(Candidate(
-        name=r"regex \\X",
+        name=r"regex \X",
         package_version=regex_version,
         unicode_version=None,
         available=regex_version is not None,
@@ -73,7 +73,7 @@ def available_candidates() -> list[Candidate]:
 
 def segment_regex(text: str) -> list[str]:
     import regex  # type: ignore
-    return regex.findall(r"\\X", text)
+    return regex.findall(r"\X", text)
 
 
 def segment_icu(text: str) -> list[str]:
@@ -90,7 +90,7 @@ def segment_icu(text: str) -> list[str]:
 
 
 SEGMENTERS: dict[str, Callable[[str], list[str]]] = {
-    r"regex \\X": segment_regex,
+    r"regex \X": segment_regex,
     "PyICU BreakIterator": segment_icu,
 }
 
@@ -201,7 +201,7 @@ def main() -> int:
         "--grapheme-break-test", type=Path,
         help="Path to the official Unicode 18.0.0 GraphemeBreakTest.txt",
     )
-    parser.add_argument("--candidate", choices=tuple(SEGMENTERS), default=r"regex \\X")
+    parser.add_argument("--candidate", choices=tuple(SEGMENTERS), default=r"regex \X")
     parser.add_argument("--expected-unicode-version", default=TARGET_UNICODE_VERSION)
     parser.add_argument("--expected-case-count", type=int, default=EXPECTED_GRAPHEME_BREAK_CASES)
     args = parser.parse_args()
