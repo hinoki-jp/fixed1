@@ -28,12 +28,30 @@ class ContextInvalidationRecord:
             self.review_required_item_ids, self.prior_item_statuses
         )):
             raise ValueError("Context invalidation history collections must be immutable tuples")
+        all_ids = self.changed_item_ids + self.stale_item_ids + self.review_required_item_ids
+        if any(not isinstance(value, str) or not value for value in all_ids):
+            raise ValueError("Context invalidation IDs must be non-empty strings")
+        if any(len(values) != len(set(values)) for values in (
+            self.changed_item_ids, self.stale_item_ids, self.review_required_item_ids
+        )):
+            raise ValueError("Context invalidation IDs must be unique within each role")
         if set(self.stale_item_ids) & set(self.review_required_item_ids):
             raise ValueError("a Context Item cannot be both stale and review-required in one invalidation")
         if type(self.impact_known) is not bool:
             raise ValueError("Context invalidation impact_known must be boolean")
-        if any(not isinstance(row, tuple) or len(row) != 3 for row in self.prior_item_statuses):
-            raise ValueError("prior Context Item statuses must be immutable triples")
+        if (self.impact_known and self.review_required_item_ids
+                or not self.impact_known and self.stale_item_ids):
+            raise ValueError("Context invalidation status sets must match the impact_known decision")
+        if any(not isinstance(row, tuple) or len(row) != 3
+               or not isinstance(row[0], str) or not row[0]
+               or row[1] not in {"PROPOSED", "CONFIRMED"}
+               or isinstance(row[2], bool) or not isinstance(row[2], int) or row[2] < 1
+               for row in self.prior_item_statuses):
+            raise ValueError("prior Context Item statuses must be immutable, valid revision triples")
+        prior_ids = tuple(row[0] for row in self.prior_item_statuses)
+        affected_ids = self.stale_item_ids + self.review_required_item_ids
+        if len(prior_ids) != len(set(prior_ids)) or set(prior_ids) != set(affected_ids):
+            raise ValueError("Context invalidation must preserve exactly one prior revision per affected Item")
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +71,9 @@ class ContextReviewResolutionRecord:
             raise ValueError("Context review revisions must be positive integers")
         if not self.context_item_id or not self.reviewer_id or not self.evidence_refs:
             raise ValueError("Context review resolution requires item, reviewer and evidence")
+        if (self.prior_status not in {"STALE", "STALE_REVIEW_REQUIRED"}
+                or self.restored_status not in {"PROPOSED", "CONFIRMED"}):
+            raise ValueError("Context review must restore a prior non-stale Item status")
         if not isinstance(self.evidence_refs, tuple) or any(not isinstance(value, str) or not value for value in self.evidence_refs):
             raise ValueError("Context review evidence must be an immutable tuple of non-empty references")
 
