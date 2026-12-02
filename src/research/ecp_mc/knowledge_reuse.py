@@ -97,3 +97,33 @@ def reuse_knowledge_candidate(
         generalized_content=candidate.generalized_content,
         source_dialogue_ids=source_dialogues,
     )
+
+
+
+def validate_knowledge_reuse_target(
+    reference: KnowledgeReuseReference,
+    target_snapshot: ContextSnapshot,
+) -> bool:
+    if (
+        reference.target_dialogue_id != target_snapshot.dialogue_id
+        or reference.target_dialogue_revision != target_snapshot.dialogue_revision
+        or reference.target_snapshot_id != target_snapshot.snapshot_id
+        or reference.target_snapshot_sha256 != target_snapshot.content_sha256
+    ):
+        raise ValueError("Knowledge Reuse Reference target Snapshot identity/revision/hash does not match")
+    return True
+
+
+def validate_knowledge_reuse_candidate(
+    reference: KnowledgeReuseReference,
+    candidate: ReusableKnowledgeCandidate,
+) -> bool:
+    source_dialogues = tuple(sorted({item.dialogue_id for item in candidate.source_examples}))
+    if (
+        candidate.review_status != "APPROVED"
+        or candidate.candidate_id != reference.candidate_id
+        or candidate.candidate_sha256 != reference.candidate_sha256
+        or source_dialogues != reference.source_dialogue_ids
+    ):
+        raise ValueError("Knowledge Reuse Reference does not match the current human-approved Candidate revision")
+    return True
