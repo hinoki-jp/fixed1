@@ -455,6 +455,7 @@ def invalidate_context_dependents(
         impact_known=impact_known,
         prior_item_statuses=prior_item_statuses,
     )
+    affected_items = tuple(item for item in state.items if item.context_item_id in changed)
     status_events = tuple(
         ContextStatusEvent(
             event_id=f"dependency-invalidation:{record.revision}:{item.context_item_id}",
@@ -480,7 +481,7 @@ def invalidate_context_dependents(
             source_pattern_id=item.source_pattern_id,
             source_segment_ids=item.source_segment_ids,
         )
-        for offset, item in enumerate(state.items) if item.context_item_id in changed
+        for offset, item in enumerate(affected_items)
     )
     updated_state = replace(
         state, items=items, events=state.events + status_events,
