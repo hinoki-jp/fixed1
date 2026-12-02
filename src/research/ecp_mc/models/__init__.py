@@ -7,6 +7,7 @@ from .context import ContextItem, ContextPolicy, ContextStatusEvent, ContextSnap
 from .context_bridge import ContextBridge, ContextBridgeItemPayload, ContextBridgeKnowledgeEvent
 from .dialogue_thread import DialogueThread, DialogueThreadNode
 from .reusable_knowledge import KnowledgeReuseReference, KnowledgeSourceRef, ReusableKnowledgeCandidate
+from .pattern_evidence import PatternEvidenceResult, PatternReviewEvidence
 
 __all__ = [
     "CharacterTokenInstance",
@@ -26,4 +27,6 @@ __all__ = [
     "KnowledgeSourceRef",
     "ReusableKnowledgeCandidate",
     "KnowledgeReuseReference",
+    "PatternReviewEvidence",
+    "PatternEvidenceResult",
 ]
