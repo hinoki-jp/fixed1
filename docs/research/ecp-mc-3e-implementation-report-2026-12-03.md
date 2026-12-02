@@ -1,0 +1,170 @@
+# ECP-MC-3E Implementation Report — 2026-12-03
+
+**Repository:** \`hinoki-jp/fixed1\`  
+**Branch:** \`study/japanese-example-corpus-pipeline\`  
+**Implementation commit verified:** \`967cce6cc3863984bf9298c2773e2d56bcc2a118\`  
+**Authorization:** Project Owner approval recorded 2026-12-03  
+**Implementation scope:** Exact allowlist in \`ecp-mc-3e-article-transformation-authorization-package-2026-12-03.md\`  
+**Status:** \`IMPLEMENTED — CI VERIFIED — ACCEPTANCE SIGN-OFF PARTIAL\`
+
+## 1. Executive result
+
+ECP-MC-3E now has a working, deterministic, in-memory Research-only pipeline that transforms the explicitly selected Pilot Dialogues into a Short Article candidate.
+
+The pipeline does not concatenate raw dialogue transcripts. It uses finite, versioned Japanese sentence templates, explicit Claim/Evidence relations, 3B Context records, Conflict Analysis, proposition validation, Outline slots, source-span provenance, dependency tracking, exact traceability and a structural review gate.
+
+The implementation is **not yet accepted as complete**. The verified Pilot Fixture does not contain Context Bridge/Delta cases, and the current finite-template examples exercise PARAPHRASE and SYNTHESIS but not DIRECT or EDITORIAL_CONNECTIVE. Human Review and Linguistic Review have not been performed. MC-40 remains a separate deferred compatibility gate.
+
+## 2. Verified CI evidence
+
+On commit \`967cce6cc3863984bf9298c2773e2d56bcc2a118\`:
+
+| Verification | Result |
+|---|---:|
+| ECP-MC Research Core focused suite | 315 tests, 0 failures, 9 expected skips |
+| Full repository regression | 187 tests, 0 failures, 1 optional GiNZA skip |
+| 3C isolated Streamlit UI regression | PASS |
+| 3D isolated interoperability regression | PASS |
+
+The 3C/3D workflows are regression checks. Their success does not mean that 3E has added UI or modified 3C/3D behavior.
+
+## 3. Implemented pipeline and engine contracts
+
+### 3.1 Source Selection
+
+- **ทำอะไรได้:** รับ Dialogue IDs ที่ระบุชัดเจน และโหลด fixture snapshot, source revision, provenance, use-scope และ review classification
+- **ตัวอย่างผลลัพธ์:** \`("MC-D01", "MC-D02", "MC-D03")\` → immutable \`SourceSelection\` ที่ระบุ source revision และ internal Research-only eligibility
+- **เชื่อมกับ:** Approved Pilot Fixture → Source Selection → Evidence Ledger / Claim Graph / Editorial Brief
+- **ข้อจำกัด:** ใช้เฉพาะ fixture ที่ Project Owner ยอมรับสำหรับ Internal Research-only; ไม่อนุญาตให้นำไปใช้ภายนอกหรือเผยแพร่
+
+### 3.2 Evidence Ledger
+
+- **ทำอะไรได้:** เก็บ exact utterance Segment, source Turn, source offsets, Context Snapshot/Event และ Participant Knowledge references พร้อม evidence IDs และ provenance
+- **ตัวอย่างผลลัพธ์:** Dialogue Turn/Segment → \`EvidenceRecord\` ที่มี source text, locator, revision และ review status
+- **เชื่อมกับ:** Source Selection + 3B Context Engine APIs → Evidence Ledger → Claim Graph / Traceability Audit
+- **ข้อจำกัด:** Evidence เป็นหลักฐานที่อ้างกลับได้ ไม่ใช่การยืนยันว่าข้อเท็จจริงภายนอกถูกต้อง
+
+### 3.3 Claim Graph and Proposition Validation
+
+- **ทำอะไรได้:** สร้าง Claim records และ explicit Claim-to-Evidence relations; ตรวจ proposition, attribution, status และการใช้ evidence
+- **ตัวอย่างผลลัพธ์:** Source Turn + Evidence IDs → Claim ที่ยังรักษา status เช่น \`PROPOSED\`, \`ACCEPTED\`, \`DECLINED\`, \`QUESTIONED\`, \`ANSWERED\`
+- **เชื่อมกับ:** Evidence Ledger → Claim Graph → Conflict Analyzer / Proposition Validator / Outline
+- **ข้อจำกัด:** ไม่สร้าง inference ใน baseline นี้; unsupported claim หรือ status promotion ต้องถูกปฏิเสธหรือทำให้ validation ไม่ผ่าน
+
+### 3.4 Context and Conflict Analysis
+
+- **ทำอะไรได้:** ใช้ 3B Context Engine จริงเพื่อสร้าง canonical Context snapshots/events; วิเคราะห์ unconfirmed proposals, factual accuracy limits, status mismatches และ independent Dialogues ที่ไม่มี approved bridge
+- **ตัวอย่างผลลัพธ์:** \`MC-D01\` มีเวลา \`10:00\` เป็น \`PROPOSED\` จึงถูกเขียนว่าเวลายังไม่ยืนยัน; \`MC-D02\` ระบุคำแนะนำเส้นทางโดยไม่อ้างว่าเส้นทางถูกต้องภายนอก
+- **เชื่อมกับ:** 3B Context APIs → Evidence Ledger / Claim Graph → Conflict Report → Outline / Transformer
+- **ข้อจำกัด:** Conflict ที่ block composition จะหยุดการสร้าง Sentence; Pilot Fixture ยังไม่มี Context Bridge/Delta cases สำหรับยืนยัน behavior เหล่านั้น
+
+### 3.5 Outline and Sentence Transformation
+
+- **ทำอะไรได้:** สร้าง Outline slots จาก Claims และแปลงแต่ละ Dialogue ด้วย finite, versioned templates ที่ตรวจ source slots ก่อนสร้าง ArticleSentence และ TransformationRecord
+- **ตัวอย่างผลลัพธ์:** \`MC-D01\` → \`AはBに、明日図書館へ行かないかと誘いました。\`; \`Bはその誘いを受け入れ、行く時間を尋ねました。\`; \`Aは午前10時を提案しましたが、時間はまだ確定していません。\`
+- **เชื่อมกับ:** Claim Graph + Conflict Report + Editorial Brief → Outline → \`transform_dialogue\` → ArticleSentence / TransformationRecord
+- **ข้อจำกัด:** Template set เป็น Pilot-specific; unknown template, unknown slot, unsupported language, mismatched source scope หรือ blocking Conflict จะ fail closed. มีการใช้ PARAPHRASE/SYNTHESIS ใน Pilot; DIRECT/EDITORIAL_CONNECTIVE ยังไม่มี acceptance examples
+
+### 3.6 Paragraph, Section and Short Article Composition
+
+- **ทำอะไรได้:** รวม ArticleSentence ตาม Outline Paragraph slots, รวม Paragraphs ภายใน Dialogue เป็น Section และประกอบ Sections ที่เลือกเป็น Short Article
+- **ตัวอย่างผลลัพธ์:** 3 Dialogues → 9 Article Sentences → 3 Paragraphs → 3 Sections → 1 Short Article; Dialogue แต่ละชุดยังแยกเป็น Section ของตนเอง
+- **เชื่อมกับ:** Outline + ArticleSentence + TransformationRecord → functions ภายใน allowlisted \`article_composer.py\` → ArticleParagraph / ArticleSection / ShortArticle
+- **ข้อจำกัด:** in-memory only; no UI, persistent storage, publishing, player-facing delivery or external API
+
+### 3.7 Short Article Length Gate
+
+- **ทำอะไรได้:** วัด plain-text Short Article body ด้วย pinned Unicode Extended Grapheme Cluster segmenter
+- **ตัวอย่างผลลัพธ์:** 400 EGC → PASS; 401 EGC → \`LENGTH_LIMIT_EXCEEDED\` โดยไม่ตัดเนื้อหาเงียบ ๆ
+- **เชื่อมกับ:** Short Article Composer → EGC segmenter → ShortArticle candidate / explicit length error
+- **ข้อจำกัด:** Length PASS ไม่ได้แปลว่า factual, linguistic, editorial หรือ publication approval
+
+### 3.8 Dependency and Stale Propagation
+
+- **ทำอะไรได้:** ใช้ Article Adapter เรียก Existing \`research.ecp_mc.dependency_tracker\`; เชื่อม Source Revision/Turn/Segment/Context Item/Snapshot/Event/Participant Knowledge → Evidence → Claim → Transformation → Sentence → Paragraph → Section → Article
+- **ตัวอย่างผลลัพธ์:** เปลี่ยน \`D01-T01\` พร้อม old/new revision → เฉพาะ dependency descendants ของ D01 ถูกกำหนด \`STALE_REVIEW_REQUIRED\`; D02/D03 ที่ไม่พึ่งพาข้อมูลดังกล่าวยัง \`FRESH\`
+- **เชื่อมกับ:** Article Dependency Adapter → Existing Dependency Tracker → Invalidation Record + ArticleStalenessReport
+- **ข้อจำกัด:** ทุก source change ต้องมี old/new revision record; ไม่อนุญาตให้ตั้ง \`impact_known=True\` เพื่อข้าม review. Pilot ไม่มี Context Bridge/Delta nodes จึงยังไม่อ้างว่ารองรับ/ทดสอบการ invalidation ของชนิดเหล่านั้น
+
+### 3.9 Traceability Audit
+
+- **ทำอะไรได้:** ตรวจ exact source spans, offsets, source revisions, Claim/Evidence relations, transformation inputs, provenance และลำดับ Sentence/Paragraph/Section/Article
+- **ตัวอย่างผลลัพธ์:** valid source span + complete lineage → \`TraceabilityAuditReport.valid=True\`; tampered offset, provenance หรือ Article body → report ไม่ผ่าน
+- **เชื่อมกับ:** Source Selection + Evidence Ledger + Claim Graph + derived Article hierarchy → \`traceability.py\` → TraceabilityAuditReport → Review Gate
+- **ข้อจำกัด:** Traceability proves source linkage and internal structural consistency; it does not prove external factual accuracy or linguistic quality
+
+### 3.10 Structural Review Gate
+
+- **ทำอะไรได้:** ตรวจ length policy, target language, inference policy, source eligibility, provenance, required Human/Linguistic reviews และสถานะของ Article
+- **ตัวอย่างผลลัพธ์:** Structural status \`PASS\`, while editorial status remains \`REVIEW_REQUIRED\`; Human Review remains \`NOT_PERFORMED\`; Grammar/Naturalness/Context/Meaning remain \`Unverified\`
+- **เชื่อมกับ:** ShortArticle + PropositionValidationReport + TraceabilityAuditReport + TransformationRecords → \`review.py\` → ArticleReviewReport
+- **ข้อจำกัด:** ไม่ได้ทำ Human Review หรือ Linguistic Review และไม่อนุมัติการเผยแพร่
+
+## 4. End-to-end integration result
+
+\`\`\`text
+Approved Pilot Fixture
+  → SourceSelection
+  → EvidenceLedger (including real 3B Context Engine records)
+  → ClaimGraph + ConflictReport
+  → PropositionValidation
+  → EditorialBrief + Outline
+  → finite-template Sentence Transformation
+  → Paragraph / Section / ShortArticle composition
+  → Article Dependency Graph
+  → Traceability Audit
+  → Structural Review Gate
+  → ArticleCompositionBundle (in-memory, REVIEW_REQUIRED)
+\`\`\`
+
+The returned \`ArticleCompositionBundle\` contains the selected source, Editorial Brief, Evidence Ledger, Claim Graph, Conflict Report, proposition report, Outline, Sentence/Transformation records, Paragraphs, Sections, Short Article, dependency graph, traceability report and structural review report.
+
+## 5. Acceptance matrix
+
+| Acceptance | Status | Evidence / limitation |
+|---|---|---|
+| MC-26 Paragraph from multiple Turns with exact source traceability | PASS | \`test_article_composer.py\`, \`test_traceability.py\`, \`test_article_integration.py\` |
+| MC-27 multi-Paragraph/Section/Article with Context and Participant Knowledge lineage | PARTIAL | Integration verifies 3 Dialogues, 3 Sections, canonical Context snapshots/events and Participant Knowledge; no Bridge example exists in Pilot Fixture |
+| MC-28 unsupported/inferred claims rejected or fail closed | PASS for no-inference baseline | \`test_transformation.py\`, \`test_article_integration.py\`, \`test_proposition_validator.py\`; inference is disabled, not generated |
+| MC-35 independent Dialogues do not become one false conversation | PASS | \`test_article_integration.py\`; one Dialogue per Section, no Context Bridge |
+| MC-36 proposals are not silently promoted to accepted/confirmed | PASS | \`test_article_integration.py\`; proposed time remains explicitly unconfirmed |
+| MC-37 conflicting source status remains visible and blocks composition | PASS | \`test_article_integration.py\`, \`test_conflict_analyzer.py\`; contested status mismatch blocks transformation |
+| MC-38 source revision invalidates only affected descendants and records revisions | PARTIAL | \`test_article_dependency.py\`; Turn, Snapshot, Participant Knowledge and source revision tested; no Bridge/Delta fixture |
+| MC-39 language target/register are separate from factual traceability and linguistic approval | PASS for metadata/status separation | \`test_article_integration.py\`, \`test_article_review.py\`; all linguistic dimensions remain Unverified |
+
+### Additional invariant checks
+
+- Deterministic repeatability and stable IDs: PASS
+- Unknown template / unknown slot / unsupported language fail closed: PASS
+- Exact source span and offset audit: PASS
+- Raw transcript concatenation is not used as Article body: PASS
+- Claim-to-Evidence relations and no scalar confidence: PASS
+- O-08 proposition validation and status preservation: PASS
+- Source review status and Project Owner internal-use classification are not promoted: PASS
+- Fixture snapshot remains unchanged during composition: PASS
+- Old/new revision records required; missing/mismatched revisions rejected: PASS
+- Human Review and Linguistic Review: NOT PERFORMED — correctly remain required
+- DIRECT and EDITORIAL_CONNECTIVE template examples: NOT YET TESTED
+- Context Bridge/Delta invalidation: NOT TESTED — absent from Pilot Fixture
+
+## 6. Current boundaries and remaining work
+
+1. Do not mark ECP-MC-3E accepted as complete until remaining acceptance gaps are resolved or explicitly waived by the Project Owner.
+2. Add approved Pilot cases for Context Bridge/Delta only if the source fixture and design scope are separately updated.
+3. Add finite-template acceptance examples for DIRECT and EDITORIAL_CONNECTIVE, or formally narrow the transformation-type baseline through an authorized design decision.
+4. Complete MC-27/MC-38 coverage for any newly approved Context Bridge/Delta source types.
+5. Keep all Article candidates Research-only and REVIEW_REQUIRED until Human and Linguistic Review actually occur.
+6. MC-40 remains a separate Article Exchange Compatibility Gate with 3D; do not implement exchange serialization or alter 3D under this report.
+7. No persistence, database, UI, network, external API, external corpus, cloud sync, publication, download/export, player/game integration, merge or deployment.
+
+## 7. File-scope verification
+
+Implementation changes were consolidated within the exact allowlist in the authorization package. Paragraph and Section composition live as functions in \`article_composer.py\`; no separate Paragraph/Section module was retained. Existing 3A/3B/3C/3D implementation files were not modified as part of 3E.
+
+The normative ECP-MC-2C contract and Short Article Length Policy were restored to their prior baseline because they are not in the 3E implementation allowlist. Current runtime evidence and status are recorded in this report and the authorized 3E package; updating those separate normative documents requires a separate scope decision.
+
+## 8. Final implementation disposition
+
+\`IMPLEMENTED — CI VERIFIED — ACCEPTANCE SIGN-OFF PARTIAL\`
+
+This is an internal Research foundation, not a production Article Engine, not a human-approved article and not a publishable content pipeline.
