@@ -118,13 +118,17 @@ class ContextBridge:
             self.context_bridge_id, self.source_dialogue_id,
             self.source_dialogue_revision, self.source_snapshot_id,
             self.source_snapshot_sha256, self.target_dialogue_id,
-            self.target_dialogue_revision, self.reason,
+            self.target_dialogue_revision, self.target_snapshot_id,
+            self.target_snapshot_sha256, self.reason,
         )
         if any(not isinstance(value, str) or not value for value in required):
             raise ValueError("Context Bridge requires exact source/target identities, revisions and reason")
         if (len(self.source_snapshot_sha256) != 64
                 or any(char not in "0123456789abcdef" for char in self.source_snapshot_sha256)):
             raise ValueError("Context Bridge source Snapshot hash must be a lowercase SHA-256 digest")
+        if (len(self.target_snapshot_sha256) != 64
+                or any(char not in "0123456789abcdef" for char in self.target_snapshot_sha256)):
+            raise ValueError("Context Bridge target Snapshot hash must be a lowercase SHA-256 digest")
         if self.source_dialogue_id == self.target_dialogue_id:
             raise ValueError("Context Bridge must connect distinct Dialogues")
         if self.bridge_type not in {"CONTINUATION", "HANDOFF", "REFERENCE_ONLY", "BRANCH", "SUMMARY_TRANSFER"}:
@@ -135,13 +139,17 @@ class ContextBridge:
             raise ValueError("REFERENCE_ONLY Bridge cannot carry Context Items")
         if self.transformation == "REFERENCE_ONLY" and self.selected_context_item_ids:
             raise ValueError("REFERENCE_ONLY transformation cannot carry Context Items")
+        if not isinstance(self.transformed_summaries, tuple):
+            raise ValueError("Bridge transformed summaries must be an immutable tuple")
         if self.transformation == "SUMMARIZED":
             if self.bridge_type != "SUMMARY_TRANSFER":
                 raise ValueError("SUMMARIZED transformation requires SUMMARY_TRANSFER Bridge type")
-            if (tuple(row[0] for row in self.transformed_summaries) != self.selected_context_item_ids
-                    or any(not isinstance(row, tuple) or len(row) != 2
-                           or not isinstance(row[1], str) or not row[1]
-                           for row in self.transformed_summaries)):
+            if any(not isinstance(row, tuple) or len(row) != 2
+                   or not isinstance(row[0], str) or not row[0]
+                   or not isinstance(row[1], str) or not row[1]
+                   for row in self.transformed_summaries):
+                raise ValueError("Bridge summaries must be immutable non-empty Item/content pairs")
+            if tuple(row[0] for row in self.transformed_summaries) != self.selected_context_item_ids:
                 raise ValueError("every summarized selected Item requires one explicit source-mapped summary")
         elif self.transformed_summaries:
             raise ValueError("transformed summaries are only valid for SUMMARIZED Bridges")
