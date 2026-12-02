@@ -374,8 +374,14 @@ def append_context_event(
                 raise ValueError("collective status transition lacks evidence from every required participant")
         if event.status_scope == "SYSTEM_VERIFIED" and event.action != "CONFIRM":
             raise ValueError("SYSTEM_VERIFIED scope is reserved for authorized confirmation")
-        if item.source_segment_ids and event.source_segment_id not in item.source_segment_ids:
-            raise ValueError("status transition must cite the exact supporting source Segment")
+        if item.source_segment_ids and (
+            not event.source_segment_ids
+            or event.source_segment_id is None
+            or event.source_segment_id not in event.source_segment_ids
+            or not event.source_turn_id
+            or not event.source_pattern_id
+        ):
+            raise ValueError("status transition must cite its exact supporting Turn/Pattern/Segment mapping")
         _validate_lifecycle_transition(item.status, event.new_status, event.action)
         item = replace(
             item, status=event.new_status, status_scope=event.status_scope,
