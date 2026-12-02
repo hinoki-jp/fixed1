@@ -22,7 +22,12 @@
       "Add Japanese golden tests and combining-mark/variation-selector/ZWJ/emoji edge cases",
       "Record source offsets in a documented coordinate system; current offsets are UTF-16 code-unit offsets from Intl.Segmenter"
     ],
-    "source": "https://www.unicode.org/reports/tr29/"
+    "source": "https://www.unicode.org/reports/tr29/tr29-49.html",
+    "target_unicode_version": "18.0.0",
+    "version_decision_status": "PROPOSED_TARGET_PENDING_PROJECT_OWNER_IMPLEMENTATION_LOCK",
+    "conformance_test_file": "https://www.unicode.org/Public/18.0.0/ucd/auxiliary/GraphemeBreakTest.txt",
+    "conformance_test_status": "NOT_RUN",
+    "rationale": "Unicode 18.0.0 is the latest published UAX #29/Unicode version identified in the 2026-12-02 source check. It is a proposed pinned target, not a claim that the draft generator conforms to it."
   },
   "invariants": {
     "duplicate_graphemes_remain_distinct_instances": true,
@@ -2966,7 +2971,9 @@
       ],
       "reconstructed_utterance": "すみません、土曜日はちょっと…。日曜日なら大丈夫です。",
       "reconstruction_matches": true,
-      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW",
+      "pragmatic_note": "Segment 1 is an indirect refusal/constraint; Segment 2 explicitly states Sunday availability, while the alternative-proposal function is inferred from dialogue context.",
+      "alternative_explicitness": "IMPLIED_NOT_EXPLICIT"
     },
     {
       "pattern_id": "D03-T03-P01",
@@ -3187,7 +3194,8 @@
       ],
       "reconstructed_utterance": "では、日曜日にしましょう。",
       "reconstruction_matches": true,
-      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW",
+      "register_note": "では is comparatively more formal/neater than じゃあ."
     },
     {
       "pattern_id": "D03-T03-P02",
@@ -3423,7 +3431,18 @@
       ],
       "reconstructed_utterance": "じゃあ、日曜日にしましょう。",
       "reconstruction_matches": true,
-      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW",
+      "register_note": "じゃあ is more conversational/casual than では."
     }
-  ]
+  ],
+  "fixture_revision_note": "Generated from the Pilot fixture after research metadata clarification; all original Japanese utterances are unchanged.",
+  "open_findings": {
+    "F01": "Resolved by metadata-only objective clarification in the fixture; no utterance or context event changed.",
+    "F02": "Partially resolved: answer receipt is distinct from route accuracy. Route-to-station accuracy remains UNVERIFIED; no spatial fact invented.",
+    "F03": "Resolved as an explicit pragmatic annotation: Sunday is stated as available; alternative proposal is implied by context.",
+    "F04": "Register distinction added for D03-T03 patterns.",
+    "F05": "Internal N5-compatible target rubric created; no official JLPT grammar list is claimed.",
+    "F06": "Punctuation remains a separate stream; final house style is still pending.",
+    "F07": "Proposal, availability, acceptance, commitment and confirmation remain distinct; D01 time stays PROPOSED."
+  }
 }
