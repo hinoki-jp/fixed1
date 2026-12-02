@@ -108,6 +108,8 @@ class KnowledgeReuseReference:
     candidate_sha256: str
     target_dialogue_id: str
     target_dialogue_revision: str
+    target_snapshot_id: str
+    target_snapshot_sha256: str
     reuse_scope: str
     knowledge_type: str
     generalized_content: str
@@ -118,12 +120,16 @@ class KnowledgeReuseReference:
         if not all((
             self.reuse_id, self.candidate_id, self.candidate_sha256,
             self.target_dialogue_id, self.target_dialogue_revision,
+            self.target_snapshot_id, self.target_snapshot_sha256,
             self.reuse_scope, self.knowledge_type, self.generalized_content,
         )):
             raise ValueError("Knowledge Reuse Reference requires explicit target and candidate identities")
         if (len(self.candidate_sha256) != 64
                 or any(char not in "0123456789abcdef" for char in self.candidate_sha256)):
             raise ValueError("Knowledge Candidate hash must be a lowercase SHA-256 digest")
+        if (len(self.target_snapshot_sha256) != 64
+                or any(char not in "0123456789abcdef" for char in self.target_snapshot_sha256)):
+            raise ValueError("Knowledge Reuse target Snapshot hash must be a lowercase SHA-256 digest")
         if not isinstance(self.source_dialogue_ids, tuple) or len(self.source_dialogue_ids) < 2:
             raise ValueError("Knowledge Reuse Reference must preserve at least two source Dialogue IDs")
         if len(self.source_dialogue_ids) != len(set(self.source_dialogue_ids)):
