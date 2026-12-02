@@ -64,6 +64,7 @@ class EcpMcUiTests(unittest.TestCase):
 
     def test_punctuation_instances_use_place_move_and_remove_core_operations(self):
         at = self.app()
+        at.button(key="place_token").click().run()
         at.number_input(key="punct_place_position").set_value(1).run()
         at.button(key="place_punctuation").click().run()
         self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
