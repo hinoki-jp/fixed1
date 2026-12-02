@@ -24,6 +24,7 @@ class DialogueSessionTests(unittest.TestCase):
         return SimpleNamespace(to_dict=lambda: {
             "session_id": "session-a", "dialogue_id": "dialogue-a",
             "turn_id": "turn-0", "speaker_id": "speaker-a",
+            "dialogue_revision": "r1", "turn_revision": "r1",
             "submission_status": "SUBMITTED", "workspace_revision": 7,
             "assembled_utterance": "明日、行きます。",
             "source_refs": ["pilot:turn-0"], "construction_history_ref": "workspace-1",
