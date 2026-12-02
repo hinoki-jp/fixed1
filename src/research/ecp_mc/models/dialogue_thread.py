@@ -12,6 +12,8 @@ class DialogueThreadNode:
     parent_dialogue_id: str | None = None
     parent_revision: str | None = None
     context_bridge_id: str | None = None
+    context_bridge_revision: int | None = None
+    context_bridge_sha256: str | None = None
     inherited_local_context_ids: tuple[str, ...] = ()
     revision_history: tuple[str, ...] = ()
 
@@ -26,6 +28,18 @@ class DialogueThreadNode:
             raise ValueError("Thread node parent identity/revision cannot be empty")
         if self.context_bridge_id is not None and not self.context_bridge_id:
             raise ValueError("context_bridge_id must be absent or non-empty")
+        if self.context_bridge_id is None:
+            if self.context_bridge_revision is not None or self.context_bridge_sha256 is not None:
+                raise ValueError("Bridge revision/hash cannot exist without a Bridge identity")
+        else:
+            if (isinstance(self.context_bridge_revision, bool)
+                    or not isinstance(self.context_bridge_revision, int)
+                    or self.context_bridge_revision < 1):
+                raise ValueError("a linked Context Bridge requires a positive pinned revision")
+            if (not isinstance(self.context_bridge_sha256, str)
+                    or len(self.context_bridge_sha256) != 64
+                    or any(char not in "0123456789abcdef" for char in self.context_bridge_sha256)):
+                raise ValueError("a linked Context Bridge requires a lowercase SHA-256 content hash")
         if not isinstance(self.inherited_local_context_ids, tuple) or self.inherited_local_context_ids:
             raise ValueError("Dialogue Branches never inherit Local Context implicitly")
         if not isinstance(self.revision_history, tuple):
