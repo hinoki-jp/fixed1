@@ -44,7 +44,7 @@ class TokenInventory:
                             "source_offset_start", "source_offset_end", "source_role_original"):
                     if key in item:
                         provenance_data[key] = item[key]
-                provenance = tuple(sorted((str(k), str(v)) for k, v in provenance_data.items()))
+                provenance = tuple(sorted((str(k), v) for k, v in provenance_data.items()))
                 tokens.append(CharacterTokenInstance(
                     character_instance_id=instance_id, instance_scope=scope, grapheme=grapheme,
                     source_blueprint_id=blueprint.blueprint_id,
@@ -70,7 +70,7 @@ class TokenInventory:
                 position=0, suggested_position=item.get("suggested_position", item.get("position", 0)),
                 current_location="PUNCTUATION_POOL", review_status=blueprint.review_status,
                 provenance_ref=item.get("provenance_ref"),
-                provenance=tuple(sorted((str(k), str(v)) for k, v in punctuation_provenance.items()))))
+                provenance=tuple(sorted((str(k), v) for k, v in punctuation_provenance.items()))))
         patterns = tuple(CompositionPattern(
             pattern_id=item["pattern_id"], label=item.get("label", item["pattern_id"]),
             character_item_ids=tuple(item.get("character_item_ids", ())),
