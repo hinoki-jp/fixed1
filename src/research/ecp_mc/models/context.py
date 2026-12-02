@@ -128,6 +128,7 @@ class ContextSnapshot:
     snapshot_version: str
     dialogue_id: str
     policy_version: str
+    policy_sha256: str
     ordered_event_ids: tuple[str, ...]
     items: tuple[ContextItem, ...]
     participant_knowledge: tuple[ParticipantKnowledge, ...]
@@ -147,3 +148,4 @@ class ContextDelta:
     removed_event_ids: tuple[str, ...]
     event_order_changed: bool
     policy_version_changed: bool
+    policy_inputs_changed: bool
