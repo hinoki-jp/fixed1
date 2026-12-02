@@ -579,3 +579,30 @@ Do not retrofit these concepts into current WordToken/InventoryEntry runtime as 
 - No runtime code, tests, dependencies, Scenario Schema, SentenceData, Construction, C1/S5, app.py, or deployment configuration changed.
 - No Python tests run; documentation-only.
 - Remaining: CT-0 compatibility review; CT-1 Unicode policy and contracts; isolated implementation only after its tests and review are ready.
+
+
+## 21. Runtime delivery record — 2026-12-02
+
+This section supersedes earlier historical implementation-status statements that said autonomous Token movement was still absent. Those statements describe the state before the runtime implementation and are retained for provenance.
+
+### 21.1 Current binding runtime behavior
+
+- `src/game/autonomous_token_motion.py` implements independent cardinal Token movement using the approved 30/30/20/20 preferred-axis profile, with the preferred axis chosen once per Encounter through injected seeded randomness.
+- The engine selects from all four directions first, then applies the selected destination to Q5/Q29/normal-move outcomes. It does not inspect Player position for steering, filter directions, renormalize probabilities, chase, or pathfind.
+- Q29=B remains a blocked movement event: retain the prior Token Cell and continue Lifetime normally; no despawn, collection, or replacement request.
+- Q5 remains a World-exit despawn with a separate pending replacement request. It is not a Q29 collision.
+- `gameplay_test_app.py` connects the movement engine to an elapsed-wall-clock accumulator and keeps movement calls separate from Lifecycle calls.
+- The current board presentation remains Cell-snapped. Continuous interpolation is still outstanding and must not alter authoritative Cell-based simulation.
+
+### 21.2 Telemetry delivery
+
+- `src/game/motion_telemetry.py` aggregates the event log without mutating game state.
+- The Test Lab displays and exports direction counts, successful moves, Q29 blocks, Q5 exits by direction/prior Cell, walk-over collections, and per-Token active duration and movement-event count.
+- Token identity and terminal-duration metadata are captured at spawn, movement, expiry, and collection boundaries so terminal events are not lost when the active Token is removed from the current World snapshot.
+- Telemetry remains separate from Scenario generation, Player Intent, Language Evaluation, and hidden evaluation evidence.
+
+### 21.3 Validation boundary
+
+- Pre-telemetry baseline: PR #30 head `19724d890151aa3803fe7afe09967db7f0f4fb9c`; Full Repository workflow `46836503345` passed **507 tests**.
+- The telemetry change adds one pure aggregator, one focused test module, and a Test Lab adapter/export update. Its own CI result must be checked separately.
+- No change to `app.py`, Sentence Engine, SentenceData, Scenario Schema v1, C1/S5, Dictionary Engine, Player Data, deployment target, or PR base is part of this telemetry slice.
