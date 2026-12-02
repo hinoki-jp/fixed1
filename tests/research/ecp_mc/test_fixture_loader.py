@@ -27,6 +27,8 @@ class FixtureLoaderTests(unittest.TestCase):
         pilot_path=repo_root/"docs/research/fixtures/multi-sentence-composition-pilot-v0.1.json"
         blueprints=load_character_token_blueprint(blueprint_path, pilot_path)
         self.assertEqual(len(blueprints), 13)
+        self.assertTrue(all(bp.fixture_revision.startswith("sha256:") for bp in blueprints))
+        self.assertEqual(len({bp.fixture_revision for bp in blueprints}), 1)
         self.assertEqual(sum(len(bp.patterns[0]["segment_records"]) for bp in blueprints), 15)
         self.assertEqual(sum(len(bp.character_items) for bp in blueprints), 177)
         self.assertEqual(sum(len(bp.punctuation_items) for bp in blueprints), 24)
