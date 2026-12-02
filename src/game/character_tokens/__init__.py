@@ -28,9 +28,17 @@ from src.game.character_tokens.composition_models import (
 )
 from src.game.character_tokens.composition_engine import CharacterCompositionEngine, CompositionEngineError
 from src.game.character_tokens.composition_workflows import CharacterCompositionWorkflow, CompositionWorkflowError
+from src.game.character_tokens.scenario_inventory_factory import (
+    ScenarioCharacterInventoryError,
+    ScenarioCharacterInventoryFactory,
+    classify_character,
+)
 
 __all__ = [
     "CharacterCategory",
+    "ScenarioCharacterInventoryError",
+    "ScenarioCharacterInventoryFactory",
+    "classify_character",
     "CharacterCompositionEngine",
     "CharacterCompositionWorkflow",
     "CharacterCompositionError",
