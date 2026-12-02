@@ -1,6 +1,9 @@
 name: ECP-MC-3A — Composition Core acceptance tests
 
 on:
+  push:
+    branches:
+      - study/japanese-example-corpus-pipeline
   workflow_dispatch:
 
 permissions:
