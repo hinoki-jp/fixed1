@@ -1,7 +1,7 @@
 # Character Token & Composition Architecture Specification v1
 
 **Project:** ことばの使い方ラボ (Kotoba no Tsukaikata Lab)  
-**Status:** Architecture baseline approved; CT-1 and CT-2 core slices implemented; CT-3 mode-aware workflow API implemented and CI passed; CT-4 adapter design recorded, runtime integration not implemented  
+**Status:** Architecture baseline approved; CT-1/CT-2 core slices and CT-3 mode-aware workflow API implemented; CT-4 explicit Character-to-Construction adapter and exact-version Character Profile Repository implemented; S5 Scope Registry / Snapshot integration, Workspace UI, CT-5 and CT-6 remain  
 **Version:** 1.0  
 **Decision date:** 2026-12-02  
 **Compatibility target:** Existing World / Game / Construction / Sentence / Language Evaluation architecture
@@ -661,3 +661,18 @@ Latest verified PR head before this documentation update: 1ac4763f47815a5a6ef28b
 - Gameplay Test Lab run 46780930584: 21 tests passed.
 - Full Repository Test Suite run 46780930573: 410 tests passed; real ja_ginza 5.3.0 model loaded.
 All three workflows succeeded. The tested implementation code was unchanged after CT-4 adapter commit 2c3fd2274a7a156e65d74b71af40a0cfb8a4dd34; subsequent changes were documentation and PR metadata only.
+
+
+## 23. CT-4 profile repository progress update — 2026-12-02
+
+A separate versioned CharacterConstructionProfile JSON repository has been added. It is deliberately an exact lookup mechanism and does not generate or infer Scenario-specific profiles.
+
+Changed paths:
+- `src/game/character_construction/profile_repository.py` — added strict versioned profile loader and exact lookup.
+- `src/game/character_construction/__init__.py` — exported repository API.
+- `tests/test_character_construction_profile_repository.py` — added repository contract tests.
+- `data/character_construction_profiles/profiles.json` — added an intentionally empty schema-v1 catalog pending reviewed Scenario profile authoring.
+
+This update does not change the Character Composition Output contract, Scenario Schema v1, GameSession, SentenceReconstructor, C1/S5 contracts, current Submit flow, or protected UI entry points. The profile repository stores only construction particle-slot rules; it does not store Context/Intent IDs or Scope Registry versions.
+
+The next required boundary is the C2.4 canonical Scenario capture + Scope Registry resolver. S5.0 SubmissionSnapshot assembly must remain blocked until exact scope records and their canonical digests are resolved. Missing or stale scope must not be guessed or silently treated as complete.
