@@ -322,6 +322,7 @@ class ContextSnapshot:
     snapshot_id: str
     snapshot_version: str
     dialogue_id: str
+    dialogue_revision: str
     policy_version: str
     policy_sha256: str
     ordered_event_ids: tuple[str, ...]
@@ -332,7 +333,7 @@ class ContextSnapshot:
 
     def __post_init__(self) -> None:
         if not all((self.snapshot_id, self.snapshot_version, self.dialogue_id,
-                    self.policy_version, self.policy_sha256, self.canonical_payload)):
+                    self.dialogue_revision, self.policy_version, self.policy_sha256, self.canonical_payload)):
             raise ValueError("Context Snapshot identity and canonical payload are required")
         actual = hashlib.sha256(self.canonical_payload.encode("utf-8")).hexdigest()
         if actual != self.content_sha256 or self.snapshot_id != "ctx-" + actual[:24]:
