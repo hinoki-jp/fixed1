@@ -208,6 +208,7 @@ class ContextDelta:
     changed_participant_knowledge: tuple[tuple[str, str], ...]
     added_event_ids: tuple[str, ...]
     removed_event_ids: tuple[str, ...]
+    changed_event_ids: tuple[str, ...]
     event_order_changed: bool
     policy_version_changed: bool
     policy_inputs_changed: bool
@@ -224,6 +225,7 @@ class ContextDelta:
         if not all(isinstance(value, tuple) for value in collections):
             raise ValueError("Context Delta collections must be immutable tuples")
         if any(type(value) is not bool for value in (
-            self.event_order_changed, self.policy_version_changed, self.policy_inputs_changed
+            self.event_order_changed, self.policy_version_changed, self.policy_inputs_changed,
+            self.invalidation_history_changed, self.review_resolution_history_changed,
         )):
             raise ValueError("Context Delta change flags must be booleans")
