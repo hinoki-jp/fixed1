@@ -31,9 +31,9 @@
 
 **การเชื่อมต่อ:** รับข้อมูลจาก 3B Dialogue/Context Core; ใช้ 3D Canonical Exchange Contract สำหรับการแลกเปลี่ยน Article entities เมื่อมี Adapter รองรับ; ส่งผลไปยัง Document/Article Engine ภายในได้ในอนาคตเมื่อได้รับอนุมัติ
 
-**สถานะจริง:** เอกสารนี้ยังคงเป็น Contract/Design Target และ normative semantics ของ 3E; implementation จริงถูกดำเนินการแยกภายใต้ ECP-MC-3E Authorization Package ที่ได้รับอนุมัติแล้ว โดยมี Sentence, Paragraph, Section และ Short Article composers ที่ผ่าน CI สำหรับ Research-only fixture แล้ว ตัวอย่างข้อความข้างต้นยังเป็นตัวอย่างอธิบาย ไม่ใช่ output ที่คัดลอกมาจากการรันโปรแกรม
+**สถานะจริง:** นี่คือ Contract/Design Target เท่านั้น ยังไม่มีระบบสร้าง Paragraph, Section หรือ Short Article จริง ตัวอย่างข้อความเป็นเพียงการแสดงหน้าตาของผลลัพธ์ที่ต้องการ ไม่ใช่ผลการรันโปรแกรม
 
-**Short Article length policy decision and implementation (2026-12-03):** Project Owner approved a maximum of 400 Unicode extended grapheme clusters for the complete plain-text Short Article body. The versioned policy is `docs/research/short-article-length-policy-v1.0.md`. The 3E Short Article Composer now enforces this limit with the pinned Unicode EGC segmenter; CI verified 400 → PASS, 401 → `LENGTH_LIMIT_EXCEEDED` with the original candidate preserved. Dependency-based stale propagation and full end-to-end acceptance remain pending.
+**Short Article length policy decision (2026-12-03):** Project Owner approved a maximum of 400 Unicode extended grapheme clusters for the complete plain-text Short Article body. The versioned policy is `docs/research/short-article-length-policy-v1.0.md`. This records the design constraint only; no runtime length validator or acceptance test has been implemented or executed.
 
 
 ## 1. วัตถุประสงค์
@@ -384,7 +384,7 @@ Article และ derived artifacts เป็น internal research records ท�
 
 ## 13. สิ่งที่ยังไม่อนุญาต
 
-- ยังไม่สร้าง production Article Engine, editor UI หรือ automatic summarization runtime; 3E มีเฉพาะ deterministic in-memory Research-only composers ตาม allowlist และ acceptance scope
+- ยังไม่สร้าง Article Engine, editor UI หรือ automatic summarization runtime
 - ยังไม่สร้าง LLM-based authoring/evaluation pipeline
 - ยังไม่เปลี่ยน Dialogue fixture เป็น approved content
 - ยังไม่เผยแพร่/นำ Article ไปใช้ในเกม
@@ -406,7 +406,7 @@ Article และ derived artifacts เป็น internal research records ท�
 - [ ] MC-26–MC-28 และ MC-35–MC-40 มี expected results ที่ทดสอบได้
 - [ ] ไม่มี production integration หรือ protected files ถูกแก้
 
-**Exit condition:** MC-2C เป็น Contract/Design baseline สำหรับ ECP-MC-3E; การ Implement runtime ต้องอาศัย authorization package แยกต่างหาก ปัจจุบัน ECP-MC-3E Authorization Package ได้รับอนุมัติแล้วและกำลัง Implement ตาม allowlist แต่การผ่านเอกสารนี้หรือการผ่าน Unit Tests ไม่ถือว่า MC-26–MC-39 ครบจนกว่าจะมีหลักฐาน acceptance และ stale-propagation tests.
+**Exit condition:** MC-2C พร้อม review เมื่อ Editorial Brief, evidence/claim graph, transformation workflow, contradiction/revision policy และ test cases ครบถ้วน; การผ่านเอกสารนี้ยังไม่อนุญาตให้สร้าง Article Engine runtime.
 
 
 ## 15. O-07 / O-08 Design Closure — 2026-12-02
