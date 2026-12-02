@@ -187,6 +187,11 @@ class ContextSnapshot:
         if actual != self.content_sha256 or self.snapshot_id != "ctx-" + actual[:24]:
             raise ValueError("Context Snapshot content hash or ID mismatch")
         payload = json.loads(self.canonical_payload)
+        if (not isinstance(payload, dict) or not isinstance(payload.get("policy"), dict)
+                or not isinstance(payload.get("ordered_events"), list)
+                or not isinstance(payload.get("items"), list)
+                or not isinstance(payload.get("participant_knowledge"), list)):
+            raise ValueError("Context Snapshot canonical payload has an invalid top-level shape")
         canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         if canonical != self.canonical_payload:
             raise ValueError("Context Snapshot payload must use canonical deterministic JSON")
@@ -245,6 +250,15 @@ class ContextDelta:
         )
         if not all(isinstance(value, tuple) for value in collections):
             raise ValueError("Context Delta collections must be immutable tuples")
+        if any(not isinstance(value, str) or not value for values in (
+            self.added_item_ids, self.removed_item_ids, self.changed_item_ids,
+            self.added_event_ids, self.removed_event_ids, self.changed_event_ids,
+        ) for value in values):
+            raise ValueError("Context Delta IDs must be non-empty strings")
+        if any(not isinstance(pair, tuple) or len(pair) != 2
+               or any(not isinstance(value, str) or not value for value in pair)
+               for pair in self.changed_participant_knowledge):
+            raise ValueError("Context Delta participant knowledge keys must be immutable ID pairs")
         if any(type(value) is not bool for value in (
             self.event_order_changed, self.policy_version_changed, self.policy_inputs_changed,
             self.invalidation_history_changed, self.review_resolution_history_changed,
