@@ -498,6 +498,7 @@ def _empty_knowledge() -> dict:
         "willingness_status": "UNKNOWN",
         "belief_status": "UNKNOWN",
         "answer_status": "UNKNOWN",
+        "assertion_status": "UNKNOWN",
         "acceptance_status": "UNKNOWN",
         "confirmation_status": "UNKNOWN",
         "commitment_status": "UNKNOWN",
