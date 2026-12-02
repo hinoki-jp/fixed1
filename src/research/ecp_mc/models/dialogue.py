@@ -17,7 +17,7 @@ class DialogueSegment:
     def __post_init__(self) -> None:
         if not self.segment_id or not self.text:
             raise ValueError("segment_id and text are required")
-        if isinstance(self.sequence_index, bool) or self.sequence_index < 0:
+        if isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int) or self.sequence_index < 0:
             raise ValueError("segment sequence_index must be a non-negative integer")
 
 
@@ -36,7 +36,7 @@ class DialogueTurn:
     def __post_init__(self) -> None:
         if not self.turn_id or not self.speaker_id or not self.turn_revision:
             raise ValueError("turn, speaker and revision IDs are required")
-        if isinstance(self.sequence_index, bool) or self.sequence_index < 0:
+        if isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int) or self.sequence_index < 0:
             raise ValueError("turn sequence_index must be a non-negative integer")
         if not self.segments:
             raise ValueError("a Turn requires at least one explicit Segment")
@@ -69,8 +69,10 @@ class LearnerSubmission:
                     self.turn_id, self.speaker_id, self.snapshot_json)
         if any(not value for value in required):
             raise ValueError("submission identity and immutable snapshot are required")
-        if self.sequence_index < 0 or self.workspace_revision < 0:
-            raise ValueError("submission sequence and workspace revision must be non-negative")
+        if (isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int)
+                or isinstance(self.workspace_revision, bool) or not isinstance(self.workspace_revision, int)
+                or self.sequence_index < 0 or self.workspace_revision < 0):
+            raise ValueError("submission sequence and workspace revision must be non-negative integers")
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,5 +87,5 @@ class LearnerConfirmationEvent:
     def __post_init__(self) -> None:
         if not self.event_id or not self.submission_id or not self.learner_id:
             raise ValueError("learner confirmation event identity is required")
-        if self.sequence_index < 0:
-            raise ValueError("confirmation sequence_index must be non-negative")
+        if isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int) or self.sequence_index < 0:
+            raise ValueError("confirmation sequence_index must be a non-negative integer")
