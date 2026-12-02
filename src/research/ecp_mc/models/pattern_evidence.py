@@ -99,11 +99,11 @@ class PatternEvidenceResult:
         if self.review_status not in PATTERN_REVIEW_STATUSES:
             raise ValueError("Pattern evidence result requires a supported review status")
         if self.status == "RECOGNIZED_REVIEWED_ALTERNATIVE" and (
-            self.review_status != "APPROVED"
+            self.review_status not in {"REVIEWED", "APPROVED"}
             or not self.reviewer_id
             or not self.evidence_refs
         ):
-            raise ValueError("only an explicitly human-approved Pattern with reviewer evidence can be recognized as a reviewed alternative")
+            raise ValueError("only a human-reviewed Pattern with reviewer evidence can be recognized as a reviewed alternative")
         if self.reviewer_id is not None and (
             not isinstance(self.reviewer_id, str) or not self.reviewer_id.strip()
         ):
