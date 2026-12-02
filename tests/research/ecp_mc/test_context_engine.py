@@ -136,16 +136,26 @@ class ContextEngineTests(unittest.TestCase):
             state, event("e1", 1, "speaker-a", "ASSERT", evidence_refs=("source:assertion",)),
             expected_revision=1, policy=ContextPolicy(),
         )
+        state = append_context_event(
+            state, event("e2", 2, "speaker-b", "ACCEPT", acceptance_value="DECLINED"),
+            expected_revision=2, policy=ContextPolicy(),
+        )
         snapshot = build_context_snapshot(state, ContextPolicy())
         speaker = next(
             row for row in snapshot.participant_knowledge
             if row.participant_id == "speaker-a"
+        )
+        recipient = next(
+            row for row in snapshot.participant_knowledge
+            if row.participant_id == "speaker-b"
         )
         self.assertEqual(snapshot.items[0].status, "PROPOSED")
         self.assertEqual(speaker.assertion_status, "ASSERTED")
         self.assertEqual(speaker.answer_status, "UNKNOWN")
         self.assertEqual(speaker.acceptance_status, "UNKNOWN")
         self.assertEqual(speaker.confirmation_status, "UNKNOWN")
+        self.assertEqual(recipient.acceptance_status, "DECLINED")
+        self.assertEqual(recipient.assertion_status, "UNKNOWN")
 
     def test_dependency_intersection_invalidates_only_dependent_context_item(self):
         state = self._state()
