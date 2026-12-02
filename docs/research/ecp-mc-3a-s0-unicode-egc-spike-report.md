@@ -173,3 +173,40 @@ A future, separately authorized verification must:
 - No files outside the three S0 allowlisted paths were created or modified.
 
 **Terminal status: CLOSED_WITH_NO_GO — S0 INVESTIGATION CLOSED; UNICODE 18.0.0 PYTHON CONFORMANCE NOT ACCEPTED; ECP-MC-3A MUST NOT START.**
+
+
+
+## 9. Post-closure harness hardening — 2026-12-02
+
+After the S0 decision was closed, the Project Owner requested proactive document and technical consistency work. The existing S0 research harness and its focused tests were hardened within the original three-file S0 research area. This maintenance does **not** reopen S0, change its NO-GO decision, or establish Unicode conformance.
+
+### 9.1 Harness changes
+
+The harness now:
+- validates the exact `GraphemeBreakTest-18.0.0.txt` header before a full run;
+- validates the expected **853** parsed cases before segmentation begins;
+- records SHA-256 and byte count for the exact test-data bytes;
+- includes explicit `passed`, `failed`, `skipped` and `total` fields;
+- returns a non-zero process exit code when conformance failures occur;
+- keeps candidate Unicode-version claims conservative when runtime/package metadata cannot establish them.
+
+The test suite now contains **13 focused tests**, including checks that incorrect test-data headers and case counts fail closed.
+
+### 9.2 Focused test result
+
+The updated focused test suite was executed in the available Python 3.13.5 environment with `regex 2026.5.9`:
+
+- Total: **13**
+- Passed: **13**
+- Failed: **0**
+- Skipped: **0**
+
+This result verifies the research harness and its metadata guards only. It is not a full GraphemeBreakTest run and does not rehabilitate `regex 2026.5.9`, which remains rejected for Unicode 18.0.0 due to the 10 known GB9c failures.
+
+### 9.3 Next verification gate
+
+The next candidate task is documented in [ECP-MC-3A-S0V1 — Unicode 18.0.0 Full-Conformance Verification Plan](ecp-mc-3a-s0-follow-up-verification-plan-2026-12-02.md).
+
+S0V1 must run the exact pinned `regex==2026.11.30` package against the exact pinned Unicode 18.0.0 test data and require **853/853 pass, 0 fail, 0 skipped**. The package was not installed and this full run has not yet occurred.
+
+**Current decision remains unchanged: `CLOSED_WITH_NO_GO`; no library selected; ECP-MC-3A MUST NOT START.**
