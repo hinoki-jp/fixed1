@@ -418,7 +418,7 @@ def invalidate_context_dependents(
     stale_sources = [
         item.context_item_id for item in state.items
         if item.context_item_id in set(changed_item_ids)
-        and item.status in {"STALE", "STALE_REVIEW_REQUIRED"}
+        and item.staleness_status in {"STALE", "STALE_REVIEW_REQUIRED"}
     ]
     if stale_sources:
         raise ValueError("stale Context Items must be reviewed before they can be changed: " + ", ".join(stale_sources))
@@ -439,11 +439,11 @@ def invalidate_context_dependents(
     ))
     changed = set(stale_ids) | set(review_ids)
     prior_item_statuses = tuple(
-        (item.context_item_id, item.status, item.revision)
+        (item.context_item_id, item.status, item.staleness_status, item.revision)
         for item in state.items if item.context_item_id in changed
     )
     items = tuple(
-        replace(item, status=status_by_id[item.context_item_id], revision=item.revision + 1)
+        replace(item, staleness_status=status_by_id[item.context_item_id], revision=item.revision + 1)
         if item.context_item_id in changed else item
         for item in state.items
     )
@@ -468,10 +468,11 @@ def invalidate_context_dependents(
                 f"dependency-state-revision:{updated_dependencies.revision}",
                 *(f"changed-context-item:{value}" for value in record.changed_item_ids),
             ),
-            previous_status=item.status,
-            new_status=status_by_id[item.context_item_id],
+            previous_staleness_status=item.staleness_status,
+            new_staleness_status=status_by_id[item.context_item_id],
             status_scope="SYSTEM_VERIFIED",
             policy_version="dependency-policy-v1",
+            review_status="NEEDS_REVIEW" if status_by_id[item.context_item_id] == "STALE_REVIEW_REQUIRED" else "UNVERIFIED",
             policy_inputs=(
                 ("impact_known", str(impact_known).lower()),
                 ("dependency_revision", str(updated_dependencies.revision)),
@@ -504,12 +505,12 @@ def resolve_context_dependency_review(
     """Restore the pre-invalidation Context Item status after evidence-backed review."""
     _check_revision(state, expected_context_revision)
     item = next((value for value in state.items if value.context_item_id == context_item_id), None)
-    if item is None or item.status not in {"STALE", "STALE_REVIEW_REQUIRED"}:
+    if item is None or item.staleness_status not in {"STALE", "STALE_REVIEW_REQUIRED"}:
         raise ValueError("Context Item is not awaiting dependency review")
     prior = next((
-        (status, revision)
+        (lifecycle_status, staleness_status, revision)
         for record in reversed(state.invalidation_history)
-        for item_id, status, revision in record.prior_item_statuses
+        for item_id, lifecycle_status, staleness_status, revision in record.prior_item_statuses
         if item_id == context_item_id
     ), None)
     if prior is None:
@@ -520,12 +521,14 @@ def resolve_context_dependency_review(
         expected_revision=expected_dependency_revision,
         reviewer_id=reviewer_id, evidence_refs=evidence_refs,
     )
-    prior_status, prior_revision = prior
-    updated_item = replace(item, status=prior_status, revision=item.revision + 1)
+    prior_lifecycle_status, prior_staleness_status, prior_revision = prior
+    updated_item = replace(item, staleness_status="RECONFIRMED", revision=item.revision + 1)
     items = tuple(updated_item if value.context_item_id == context_item_id else value for value in state.items)
     record = ContextReviewResolutionRecord(
         revision=state.revision + 1, context_item_id=context_item_id,
-        prior_status=item.status, restored_status=prior_status,
+        prior_lifecycle_status=item.status,
+        prior_staleness_status=item.staleness_status,
+        restored_staleness_status="RECONFIRMED",
         prior_item_revision=item.revision,
         reviewer_id=reviewer_id, evidence_refs=tuple(evidence_refs),
     )
@@ -536,10 +539,11 @@ def resolve_context_dependency_review(
         action="DEPENDENCY_REVIEW_RESOLVED",
         target_id=item.target, recipient_id=item.recipient_id, scope=item.scope,
         evidence_refs=tuple(evidence_refs),
-        previous_status=item.status, new_status=prior_status,
+        previous_staleness_status=item.staleness_status,
+        new_staleness_status="RECONFIRMED",
         status_scope="SYSTEM_VERIFIED",
         policy_version="dependency-review-v1",
-        review_status="HUMAN_REVIEWED", reviewer_id=reviewer_id,
+        review_status="REVIEWED", reviewer_id=reviewer_id,
         source_turn_id=item.source_turn_id,
         source_pattern_id=item.source_pattern_id,
         source_segment_ids=item.source_segment_ids,
