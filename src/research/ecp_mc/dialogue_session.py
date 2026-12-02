@@ -60,6 +60,11 @@ class DialogueSession:
             snapshot = json.loads(item.snapshot_json)
             if not isinstance(snapshot, dict):
                 raise ValueError("learner submission snapshot must be a canonical JSON object")
+            canonical_snapshot = json.dumps(
+                snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            )
+            if canonical_snapshot != item.snapshot_json:
+                raise ValueError("learner submission snapshot must use canonical deterministic JSON")
             turn = turns_by_id[item.turn_id]
             if (snapshot.get("session_id") != self.session_id
                     or snapshot.get("dialogue_id") != self.dialogue_id
