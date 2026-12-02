@@ -402,3 +402,40 @@ This does not change the MC-2D invariants:
 The current Blueprint contains 177 Character Token instances and 24 punctuation instances; all 13 Pattern and 15 Segment strings reconstruct exactly. Its role assignments remain unassigned. Unicode 18.0.0 is only a proposed target and GraphemeBreakTest conformance is not yet complete.
 
 The Blueprint is an AI-reviewed research artifact, not an approved implementation specification. MC-2D design approval and ECP-MC-3 implementation authorization remain separate.
+
+
+## 20. O-09–O-12 / O-14 Design Closure — 2026-12-02
+
+**Status:** O-09, O-10, O-11, O-12 and O-14 CLOSED_FOR_DESIGN. Runtime, inventory and editorial acceptance gates remain separate.
+
+### O-09 — Concurrent workspace operations
+- Every mutation declares workspace revision and expected membership/order revision.
+- Each Character Token instance has exactly one active location; Group is an organization/reference, never a token copy.
+- Ungroup/reorder validates the full affected set and commits atomically as a logical operation.
+- Stale concurrent mutation is rejected; auto-merge/retry is prohibited unless idempotent and intent-preserving.
+- Failure preserves the last valid revision; duplicate graphemes remain separate IDs.
+
+### O-10 — Punctuation ordering and alternatives
+- Punctuation remains a separate, identified, provenance-bearing entity with explicit anchor/placement and position.
+- Ordering uses source-relative anchors; ties use stable source order and punctuation instance ID as deterministic tie-breaker.
+- Alternatives are scoped to Pattern/Segment and mutually exclusive unless explicitly declared composable.
+- Pilot reconstruction preserves exact source order and instances; normalization is a separate provenance-bearing transformation and is not performed by default.
+
+### O-11 — Unicode target
+- Research design target is Unicode 18.0.0 / UAX #29 Revision 49 / Extended Grapheme Clusters.
+- No library/runtime is selected by this design closure. A separately authorized technical spike must pin an implementation with a declared Unicode data version and pass the official Unicode 18.0.0 GraphemeBreakTest plus Japanese golden tests before runtime inventory.
+- Preserve source sequence; no silent normalization. Library/version upgrades require segmentation diff and inventory impact report.
+- Official conformance is NOT RUN; runtime token inventory remains blocked.
+
+### O-12 — Source roles
+- REQUIRED / ALTERNATIVE / DECOY are task/pattern/segment-scoped, not global linguistic judgments.
+- REQUIRED is necessary for a declared target construction; ALTERNATIVE requires reviewed alternative evidence; DECOY is a task-specific distractor, not a globally incorrect item.
+- No evidence/task target means UNASSIGNED. Current Blueprint roles remain UNASSIGNED.
+
+### O-14 — Japanese punctuation house style
+- Existing Pilot punctuation is preserved exactly; no normalization.
+- New Pilot-authored Japanese defaults to 、 and 。. ？, ！ and ellipsis are used only when justified by source/register/intent and recorded in fixture.
+- Punctuation is not a grammar pass/fail dimension. No punctuation/style scoring or equivalence auto-mapping until a Japanese editorial reviewer approves a versioned style guide.
+- Unknown variants remain preserved and unscored/Unverified.
+
+**Verification boundary:** O09/O10 runtime tests are specified, not executed. O11 official conformance is NOT RUN. O12 roles are unassigned. O14 has no human editorial approval. None of these limitations is hidden by design closure.
