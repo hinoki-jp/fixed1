@@ -59,6 +59,7 @@ class LearnerSubmission:
     sequence_index: int
     workspace_revision: int
     snapshot_json: str
+    snapshot_sha256: str
     assembled_utterance: str
     source_refs: tuple[str, ...] = ()
     construction_history_ref: str | None = None
@@ -67,8 +68,8 @@ class LearnerSubmission:
     def __post_init__(self) -> None:
         required = (self.submission_id, self.session_id, self.dialogue_id,
                     self.turn_id, self.speaker_id, self.snapshot_json)
-        if any(not value for value in required):
-            raise ValueError("submission identity and immutable snapshot are required")
+        if any(not value for value in required) or not self.snapshot_sha256:
+            raise ValueError("submission identity, immutable snapshot and snapshot hash are required")
         if (isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int)
                 or isinstance(self.workspace_revision, bool) or not isinstance(self.workspace_revision, int)
                 or self.sequence_index < 0 or self.workspace_revision < 0):
