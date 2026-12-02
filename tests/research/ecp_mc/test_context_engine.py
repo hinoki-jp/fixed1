@@ -23,6 +23,24 @@ def item():
 
 
 def event(event_id, sequence, actor, action, **kwargs):
+    kwargs.setdefault("evidence_refs", (f"test-evidence:{event_id}",))
+    initial_status = {"PROPOSE": "PROPOSED", "ASSERT": "ASSERTED", "QUESTION": "QUESTIONED"}
+    if action in initial_status:
+        kwargs.setdefault("new_status", initial_status[action])
+        kwargs.setdefault("status_scope", "PARTICIPANT_SPECIFIC")
+    elif action == "CONFIRM":
+        kwargs.setdefault("previous_status", "PROPOSED")
+        kwargs.setdefault("new_status", "CONFIRMED")
+        kwargs.setdefault("status_scope", "SYSTEM_VERIFIED")
+    elif action == "ACCEPT":
+        value = kwargs.get("acceptance_value", "ACCEPTED")
+        kwargs.setdefault("previous_status", "PROPOSED")
+        kwargs.setdefault("new_status", "ACCEPTED" if value == "ACCEPTED" else "DECLINED")
+        kwargs.setdefault("status_scope", "PARTICIPANT_SPECIFIC")
+    elif action == "ANSWER":
+        kwargs.setdefault("previous_status", "QUESTIONED")
+        kwargs.setdefault("new_status", "ANSWERED")
+        kwargs.setdefault("status_scope", "PARTICIPANT_SPECIFIC")
     return ContextStatusEvent(
         event_id=event_id, dialogue_id="dialogue-1", sequence_index=sequence,
         context_item_id=kwargs.pop("context_item_id", "ctx-item-1"), actor_id=actor, action=action,
