@@ -103,6 +103,20 @@ class DialogueSessionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             record_submission(session, preconfirmed, submission_id="sub-confirmed", expected_revision=1)
 
+    def test_rejects_submission_when_explicit_segments_do_not_reconstruct_it(self):
+        session = create_dialogue_session("session-a", "dialogue-a")
+        mismatched_turn = DialogueTurn(
+            turn_id="turn-0", sequence_index=0, speaker_id="speaker-a",
+            addressee_id="speaker-b",
+            segments=(DialogueSegment("seg-x", 0, "ข้อความคนละชุด"),),
+        )
+        session = append_turn(session, mismatched_turn, expected_revision=0)
+        with self.assertRaises(ValueError):
+            record_submission(
+                session, self._reconstruction(), submission_id="sub-mismatch",
+                expected_revision=1,
+            )
+
     def test_rejects_submission_from_wrong_turn_or_unsubmitted_state(self):
         session = create_dialogue_session("session-a", "dialogue-a")
         session = append_turn(session, self._turn(), expected_revision=0)
