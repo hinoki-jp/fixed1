@@ -1,8 +1,9 @@
 import unittest
+from dataclasses import replace
 
 from research.ecp_mc.dependency_tracker import (
-    add_dependency, create_dependency_state, invalidate_dependents,
-    resolve_stale_node,
+    DependencyStatus, add_dependency, create_dependency_state,
+    invalidate_dependents, resolve_stale_node,
 )
 
 
@@ -12,6 +13,19 @@ class DependencyTrackerTests(unittest.TestCase):
         state = add_dependency(state, "source", "affected-a", expected_revision=0)
         state = add_dependency(state, "affected-a", "affected-b", expected_revision=1)
         return state
+
+    def test_dependency_status_must_match_immutable_audit_history(self):
+        state = create_dependency_state(("node",))
+        with self.assertRaises(ValueError):
+            replace(state, statuses=(DependencyStatus("node", status="STALE"),))
+        state = self._graph()
+        state = invalidate_dependents(state, ("source",), expected_revision=2)
+        stale_statuses = tuple(
+            replace(item, revision=1) if item.node_id == "affected-a" else item
+            for item in state.statuses
+        )
+        with self.assertRaises(ValueError):
+            replace(state, statuses=stale_statuses)
 
     def test_only_transitive_dependents_are_invalidated(self):
         state = self._graph()
