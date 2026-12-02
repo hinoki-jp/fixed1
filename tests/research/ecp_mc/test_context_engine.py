@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 from research.ecp_mc.context_engine import (
     append_context_event, build_context_snapshot, context_delta,
@@ -203,6 +204,15 @@ class ContextEngineTests(unittest.TestCase):
         self.assertEqual(one.content_sha256, two.content_sha256)
         changed_policy = build_context_snapshot(state, ContextPolicy(policy_version="v2"))
         self.assertNotEqual(one.snapshot_id, changed_policy.snapshot_id)
+
+    def test_snapshot_rejects_projection_fields_that_diverge_from_canonical_payload(self):
+        snapshot = build_context_snapshot(self._state(), ContextPolicy())
+        with self.assertRaises(ValueError):
+            replace(snapshot, items=())
+        with self.assertRaises(ValueError):
+            replace(snapshot, ordered_event_ids=("forged-event",))
+        with self.assertRaises(ValueError):
+            replace(snapshot, participant_knowledge=())
 
     def test_delta_reports_only_changed_items_and_participant_knowledge(self):
         state = self._state()
