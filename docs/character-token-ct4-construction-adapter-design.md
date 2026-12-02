@@ -827,3 +827,56 @@ All three workflows completed successfully. A Streamlit bare-mode ScriptRunConte
 - Dynamic hints, Undo/Redo, production World spawning/collection, and production Decoy authoring remain out of scope.
 - The AppTest validates initial rendering only. Full manual interaction QA across all six Scenarios remains required.
 - The Workspace remains standalone and does not replace `gameplay_test_app.py` or change `app.py` / deployment entrypoints.
+
+
+## 26. World Pickup Entity ↔ Character Instance boundary — 2026-12-02
+
+### 26.1 Purpose
+
+Implement the separation identified in the CT-0 architecture review:
+
+- **WorldPickupEntity** is the active object that exists in the World before collection. It references one Character Definition and one Scenario Source Record and carries a discrete Cell coordinate plus spawn/lifecycle metadata.
+- **CharacterInstance** is the acquired Inventory object created only after successful collection. It preserves the Definition and Source Record references and receives its own unique instance ID and acquisition sequence.
+
+A World Pickup Entity is not itself an Inventory Character Instance. Collection is the explicit handoff between these lifecycles.
+
+### 26.2 Contract and behavior
+
+Added `WorldPickupEntity`, `WorldPickupStatus`, `CharacterPickupAdapter`, and `CharacterPickupResult`.
+
+The adapter:
+1. accepts only an ACTIVE World Pickup Entity;
+2. validates exact player Cell equality — proximity does not collect;
+3. resolves the exact Character Definition and Source Record IDs;
+4. rejects mismatched mapping keys or Definition/Source references;
+5. returns a new immutable result containing a COLLECTED World Pickup Entity and a new Character Instance with caller-supplied stable ID/acquisition sequence;
+6. does not mutate the original pickup or Inventory. The caller explicitly adds the returned Character Instance to Inventory.
+
+The spatial contract is intentionally a discrete two-dimensional integer Cell tuple. It does not hard-code a 5×5 board boundary; the World owns board bounds and movement. Future continuous or 3D movement must use a separate spatial contract, not widen this current discrete Cell model.
+
+### 26.3 Changed-file audit
+
+| Path | Operation | Responsibility |
+|---|---|---|
+| `src/game/character_tokens/world_pickup.py` | Add | Immutable World Pickup Entity, lifecycle statuses, exact-Cell collection adapter, and collection result |
+| `src/game/character_tokens/__init__.py` | Modify | Export the World Pickup boundary API |
+| `tests/test_character_world_pickup.py` | Add | Exact-cell behavior, inactive pickup rejection, source identity, 2D discrete Cell validation, no hard-coded board bounds, and Inventory acquisition handoff |
+
+### 26.4 Protected boundaries
+
+This is a domain handoff contract only. It does not:
+- implement or change autonomous Token Movement;
+- spawn, move, expire, or despawn World entities;
+- replace the current World Token / TokenMotion / WorldCore models;
+- modify the 5×5 Test Lab;
+- modify GameSession, SentenceReconstructor, C1, S5.0, or S5.3;
+- connect World collection to the Character Workspace Test Lab.
+
+The World simulation remains responsible for deciding when an entity leaves the World, when it expires, and when a replacement should spawn. This adapter only performs the exact-cell collection transition.
+
+### 26.5 Remaining work
+
+1. Verify the new World Pickup tests in Character Token Foundation and Full Repository workflows.
+2. Define a separately reviewed adapter from the existing WorldCore/TokenMotion event model to WorldPickupEntity; preserve current autonomous movement and Q29/Q5 rules.
+3. Connect successful collection to CharacterInventory acquisition using stable instance IDs and contiguous acquisition sequences.
+4. Keep World Pickup movement state separate from Character Composition and Construction state.
