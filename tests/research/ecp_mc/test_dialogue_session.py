@@ -239,6 +239,15 @@ class DialogueSessionTests(unittest.TestCase):
                 "reviewed-submission-turn-1",
             ),
         )
+        next_turn = replace(
+            self._turn(4),
+            reply_to_turn_ids=("turn-3",),
+            depends_on_turn_ids=("turn-3",),
+        )
+        session = append_turn(
+            session, next_turn, expected_revision=session.revision,
+        )
+        self.assertEqual(dialogue_turn_dependency_status(session, "turn-4"), "FRESH")
 
     def test_turn_revision_rejects_dependency_topology_changes(self):
         session = create_dialogue_session("session-topology", "dialogue-topology")
