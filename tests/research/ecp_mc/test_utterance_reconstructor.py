@@ -1,6 +1,6 @@
 from __future__ import annotations
 import unittest
-from tests.research.ecp_mc.fixtures import sample_inventory
+from fixtures import sample_inventory
 from research.ecp_mc.composition_operations import create_workspace, place_instance, switch_mode, move_punctuation
 from research.ecp_mc.utterance_reconstructor import reconstruct_utterance
 
