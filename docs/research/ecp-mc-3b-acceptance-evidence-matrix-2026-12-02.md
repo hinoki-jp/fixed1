@@ -2,8 +2,8 @@
 
 **Status:** ACCEPTED_FOR_RESEARCH_ONLY — 3B ACCEPTANCE GATE CLOSED UNDER PROJECT OWNER DIRECTION  
 **Branch:** `study/japanese-example-corpus-pipeline`  
-**Tested commit:** `27caa038b82b8a7e0feef337cb1716f0fa35d01f`  
-**CI:** [Run #330](https://github.com/hinoki-jp/fixed1/actions/runs/46916570097)
+**Tested commit:** `aae49416dc68d56d737d3e1bd67ac4d26bb31109`  
+**CI:** [Run #332](https://github.com/hinoki-jp/fixed1/actions/runs/46916781331)
 
 ## 1. Evidence baseline
 
@@ -13,9 +13,9 @@
 - CPython 3.13.18.
 - Exact ECP research dependency `regex==2026.11.30`; full-suite test dependencies also include `SudachiPy==0.7.0` and `sudachidict-core==20261015`.
 - `compileall`: PASS for isolated research package and repository Python sources.
-- Research artifact ID: `15625420725`; SHA-256 `0cb526c94ad1ecf7e5c8b9423274208ae015431873ede33a8f175cacb7293b5d`.
-- Full repository artifact ID: `15624668298`; SHA-256 `d24031b1744158d17753076042ac5ea759740033cabb5527246b3a48aa1cac2a`.
-- Both Run #330 artifacts were downloaded and inspected; test counts and final summaries match the CI job logs.
+- Research artifact ID: `15625346113`; SHA-256 `8f276895d245d7738b050258570432fe4bf4ca76160e53ed286a40a105dfc219`.
+- Full repository artifact ID: `15623404153`; SHA-256 `33757894b70708c11ae0677702285c5ff61bfe4dcb66b5592e9a7a17acf70567`.
+- Both Run #332 artifacts were downloaded and inspected; test counts and final summaries match the CI job logs.
 
 ## 2. MC-08–MC-18: Dialogue construction and evaluation
 
@@ -79,5 +79,5 @@ Dialogue Session now owns an explicit Turn Dependency State built only from `dep
 1. PASS means the coded structural/behavioral test passed. It does not mean the Japanese wording, Segment boundaries, or linguistic interpretation have received Human Linguistic Review.
 2. The actual Pilot alternative Pattern remains `AI_REVIEWED_RESEARCH_ONLY` and UNVERIFIED. The synthetic human-review test fixture proves the gate behavior; it is not approval of Pilot content.
 3. Grammar, Naturalness, Context and Meaning remain separate. Pattern matching does not assign Good/Acceptable/Needs improvement to any dimension.
-4. The full repository regression has one explicit GiNZA integration skip because the model is not installed in this minimal environment. The separate GiNZA model integration behavior is therefore not verified by Run #330.
-5. This matrix records the final technical acceptance evidence. The Project Owner's instruction on 2026-12-02 to close the 3B Acceptance Gate is recorded; 3B is accepted for Research-only scope. This does not approve Japanese content, factual accuracy, player-facing use or 3C.
+4. The full repository regression has one explicit GiNZA integration skip because the model is not installed in this minimal environment. The separate GiNZA model integration behavior is therefore not verified by Run #332.
+5. This matrix records the final technical acceptance evidence. The Project Owner's instruction on 2026-12-02 to close the 3B Acceptance Gate is recorded; 3B is accepted for Research-only scope. Run #332 reverified the code after the Run #330 closure checkpoint. This does not approve Japanese content, factual accuracy, player-facing use or 3C.
