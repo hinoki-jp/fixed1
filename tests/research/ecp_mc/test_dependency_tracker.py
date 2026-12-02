@@ -61,6 +61,32 @@ class DependencyTrackerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             add_dependency(state, "affected-a", "unrelated", expected_revision=3)
 
+    def test_downstream_stale_node_waits_for_upstream_review(self):
+        state = self._graph()
+        state = invalidate_dependents(state, ("source",), expected_revision=2)
+        with self.assertRaises(ValueError):
+            resolve_stale_node(
+                state, "affected-b", expected_revision=3,
+                reviewer_id="reviewer-1", evidence_refs=("review:b",),
+            )
+        state = resolve_stale_node(
+            state, "affected-a", expected_revision=3,
+            reviewer_id="reviewer-1", evidence_refs=("review:a",),
+        )
+        state = resolve_stale_node(
+            state, "affected-b", expected_revision=4,
+            reviewer_id="reviewer-1", evidence_refs=("review:b",),
+        )
+        statuses = {item.node_id: item.status for item in state.statuses}
+        self.assertEqual(statuses["affected-a"], "FRESH")
+        self.assertEqual(statuses["affected-b"], "FRESH")
+
+    def test_dependency_topology_is_frozen_after_invalidation_history_starts(self):
+        state = self._graph()
+        state = invalidate_dependents(state, ("source",), expected_revision=2)
+        with self.assertRaises(ValueError):
+            add_dependency(state, "source", "unrelated", expected_revision=3)
+
     def test_stale_node_cannot_be_used_as_a_new_change_source_before_review(self):
         state = self._graph()
         state = invalidate_dependents(state, ("source",), expected_revision=2)
