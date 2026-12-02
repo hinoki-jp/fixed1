@@ -83,12 +83,14 @@ class KnowledgeReuseTests(unittest.TestCase):
 
     def test_candidate_cannot_be_reused_before_human_approval(self):
         _, _, candidate = self._candidate()
+        target = build_context_snapshot(
+            create_context_state("dialogue-c", "r1"), ContextPolicy(),
+        )
         with self.assertRaises(PermissionError):
             reuse_knowledge_candidate(
                 candidate,
                 reuse_id="reuse-1",
-                target_dialogue_id="dialogue-c",
-                target_dialogue_revision="r1",
+                target_snapshot=target,
                 reuse_scope="new dialogue scheduling support",
             )
 
@@ -100,16 +102,20 @@ class KnowledgeReuseTests(unittest.TestCase):
             evidence_refs=("review:independent-examples", "review:limitations"),
             approve=True,
         )
+        target = build_context_snapshot(
+            create_context_state("dialogue-c", "r1"), ContextPolicy(),
+        )
         reused = reuse_knowledge_candidate(
             approved,
             reuse_id="reuse-1",
-            target_dialogue_id="dialogue-c",
-            target_dialogue_revision="r1",
+            target_snapshot=target,
             reuse_scope="new dialogue scheduling support",
         )
         self.assertEqual(reused.source_review_status, "APPROVED")
         self.assertEqual(reused.source_dialogue_ids, ("dialogue-a", "dialogue-b"))
         self.assertEqual(reused.target_dialogue_id, "dialogue-c")
+        self.assertEqual(reused.target_snapshot_id, target.snapshot_id)
+        self.assertEqual(reused.target_snapshot_sha256, target.content_sha256)
         self.assertEqual(reused.generalized_content, approved.generalized_content)
         self.assertNotIn("Sunday", reused.generalized_content)
         self.assertNotIn("10:00", reused.generalized_content)
@@ -133,7 +139,7 @@ class KnowledgeReuseTests(unittest.TestCase):
             )
 
     def test_candidate_reuse_target_must_be_a_distinct_dialogue(self):
-        _, _, candidate = self._candidate()
+        first, _, candidate = self._candidate()
         approved = review_reusable_knowledge_candidate(
             candidate, reviewer_id="reviewer",
             evidence_refs=("review:cross-dialogue",), approve=True,
@@ -142,8 +148,7 @@ class KnowledgeReuseTests(unittest.TestCase):
             reuse_knowledge_candidate(
                 approved,
                 reuse_id="reuse-same",
-                target_dialogue_id="dialogue-a",
-                target_dialogue_revision="r4",
+                target_snapshot=first,
                 reuse_scope="same source Dialogue",
             )
 
