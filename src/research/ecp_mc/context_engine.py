@@ -637,17 +637,9 @@ def _touch(row: dict, event: ContextStatusEvent) -> None:
 
 
 def _validate_lifecycle_transition(previous: str, new: str, action: str) -> None:
-    if previous in {"STALE", "STALE_REVIEW_REQUIRED"}:
-        if action == "DEPENDENCY_REVIEW_RESOLVED" and new not in {"STALE", "STALE_REVIEW_REQUIRED"}:
-            return
-        raise ValueError("stale Context Items can only be restored by evidence-backed dependency review")
-    if new in {"STALE", "STALE_REVIEW_REQUIRED"}:
-        if action != "DEPENDENCY_INVALIDATE":
-            raise ValueError("only dependency invalidation may mark a Context Item stale")
-        return
     allowed = {
         "ASSERTED": {"ACCEPTED", "DECLINED", "CONFIRMED", "RETRACTED", "SUPERSEDED", "UNRESOLVED"},
-        "PROPOSED": {"ASSERTED", "ACCEPTED", "DECLINED", "CONFIRMED", "RETRACTED", "SUPERSEDED", "UNRESOLVED"},
+        "PROPOSED": {"ASSERTED", "QUESTIONED", "ACCEPTED", "DECLINED", "CONFIRMED", "RETRACTED", "SUPERSEDED", "UNRESOLVED"},
         "QUESTIONED": {"ANSWERED", "RETRACTED", "SUPERSEDED", "UNRESOLVED"},
         "ANSWERED": {"ACCEPTED", "DECLINED", "CONFIRMED", "RETRACTED", "SUPERSEDED", "UNRESOLVED"},
         "ACCEPTED": {"CONFIRMED", "DECLINED", "RETRACTED", "SUPERSEDED", "UNRESOLVED"},
@@ -674,9 +666,9 @@ def _validate_lifecycle_transition(previous: str, new: str, action: str) -> None
     if action not in {
         "ASSERT", "QUESTION", "ANSWER", "ACCEPT", "CONFIRM",
         "RETRACT", "SUPERSEDE", "MARK_UNRESOLVED",
-        "DEPENDENCY_INVALIDATE", "DEPENDENCY_REVIEW_RESOLVED",
     }:
-        raise ValueError("unsupported Context Item lifecycle transition action")
+        raise ValueError("event action does not authorize a Context Item lifecycle transition")
+
 
 
 def _validate_event_scope(event: ContextStatusEvent) -> None:
