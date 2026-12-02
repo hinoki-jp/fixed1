@@ -162,6 +162,21 @@ class ArticleDependencyTests(unittest.TestCase):
                 revision_changes=(SourceRevisionChange("TURN:UNKNOWN-TURN", "old", "new"),),
             )
 
+    def test_missing_revision_change_record_is_rejected(self):
+        with self.assertRaises(ArticleDependencyError):
+            invalidate_article_dependencies(
+                self.graph, (source_node_id("TURN", "D01-T01"),),
+                expected_revision=self.graph.state.revision, revision_changes=(),
+            )
+
+    def test_old_revision_mismatch_is_rejected(self):
+        changed = source_node_id("TURN", "D01-T01")
+        with self.assertRaises(ArticleDependencyError):
+            invalidate_article_dependencies(
+                self.graph, (changed,), expected_revision=self.graph.state.revision,
+                revision_changes=(SourceRevisionChange(changed, "wrong-old-revision", "new-revision"),),
+            )
+
     def test_stale_dependency_revision_is_rejected(self):
         with self.assertRaises(ArticleDependencyError):
             invalidate_article_dependencies(
