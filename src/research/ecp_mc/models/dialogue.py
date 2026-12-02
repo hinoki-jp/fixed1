@@ -38,6 +38,8 @@ class DialogueTurn:
             raise ValueError("turn, speaker and revision IDs are required")
         if isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int) or self.sequence_index < 0:
             raise ValueError("turn sequence_index must be a non-negative integer")
+        if not isinstance(self.segments, tuple) or not isinstance(self.source_refs, tuple) or not isinstance(self.provenance, tuple):
+            raise ValueError("Turn Segments, source references and provenance must be immutable tuples")
         if not self.segments:
             raise ValueError("a Turn requires at least one explicit Segment")
         ids = [segment.segment_id for segment in self.segments]
@@ -74,6 +76,8 @@ class LearnerSubmission:
                 or isinstance(self.workspace_revision, bool) or not isinstance(self.workspace_revision, int)
                 or self.sequence_index < 0 or self.workspace_revision < 0):
             raise ValueError("submission sequence and workspace revision must be non-negative integers")
+        if not isinstance(self.source_refs, tuple):
+            raise ValueError("submission source_refs must be an immutable tuple")
 
 
 @dataclass(frozen=True, slots=True)
