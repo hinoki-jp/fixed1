@@ -476,3 +476,31 @@ The Project Owner's explicit instruction in the project conversation is to proce
 - Any required expansion beyond an approved file allowlist must be documented as a scope amendment before the affected implementation.
 
 **Current state: S0V1 PASS; candidate selected for isolated research implementation; ECP-MC-3A authorized to proceed under its allowlist; later milestones remain gated by their predecessor acceptance criteria.**
+
+
+## 17. ECP-MC-3A implementation scope amendment and current evidence — 2026-12-02
+
+The Project Owner's broad execution authorization is recorded in Section 16. To make the research implementation reproducible without modifying production dependencies, the following support paths are added to the 3A allowlist:
+
+- `src/research/__init__.py` — isolated research namespace.
+- `requirements-ecp-mc-research.txt` — exact research-only dependency pin; must not be merged into production requirements by implication.
+- `tests/research/ecp_mc/fixtures.py` — synthetic test fixture factory.
+- `.github/workflows/ecp-mc-3a-core-tests.yml` — isolated test workflow; read-only token; branch-limited execution.
+- `docs/research/ecp-mc-3a-implementation-progress-2026-12-02.md` — evidence and progress record.
+
+These are test/research support paths only. They do not authorize a production dependency change, runtime/UI, or protected-system integration.
+
+### Implementation status
+
+- Core package modules and focused/integration tests have been added under the existing 3A research allowlist.
+- EGC uses the S0V1-selected exact pin `regex==2026.11.30`.
+- First CI run `46884624647`: compile step passed; unit suite reported 51 tests, 50 passed, 1 error, 0 skipped.
+- The error was a missing `patterns` key in the normalized output serializer. A correction was committed; it has not yet been re-run.
+- Therefore 3A remains `IMPLEMENTATION_IN_PROGRESS — ACCEPTANCE NOT PASSED`.
+- Current implementation evidence and exact limitations are in the [3A progress report](ecp-mc-3a-implementation-progress-2026-12-02.md).
+
+### Next required gate
+
+The corrected suite must be executed against the latest branch head, with exact package pin, compile step, total/passed/failed/skipped counts and artifact retained. Only after a successful run and a source-level acceptance review may ECP-MC-3A be marked accepted and ECP-MC-3B begin.
+
+**No later milestone is considered accepted by this amendment.** ECP-MC-3B/3C remain predecessor-gated; ECP-MC-3D/3E retain their separate detailed allowlist and source/evidence requirements. No merge or deploy is authorized.
