@@ -66,11 +66,14 @@ Context Item คือหน่วยข้อมูลที่อาจมี�
 | `holders` | References ไปยัง Participant Knowledge records โดยแต่ละ record ต้องระบุ participant และ relation (KNOWN_BY / BELIEVED_BY / COMMUNICATED_TO / UNKNOWN_TO); ห้ามใช้เป็น list ของผู้รู้แบบไม่ระบุชนิด |
 | `status_evidence_refs` | Context Status Events ที่อธิบายว่าทำไม status ปัจจุบันจึงเป็นค่านั้น |
 | `source_refs` | Turn, Utterance Segment หรือแหล่งภายนอกที่รองรับ |
+| `initial_context` | Boolean ที่ระบุชัดว่าเป็นข้อมูลตั้งต้นซึ่งไม่มี Dialogue Turn ต้นทาง; หากเป็น true ต้องไม่มี source Turn/Pattern/Segment; หากเป็น false ต้องระบุ source Turn |
 | `validity` | ช่วงเวลาหรือ revision ที่ข้อมูลมีผล |
 | `confidence` | ความมั่นใจในการตีความ; ห้ามใช้แทน review status |
 | `review_status` | NEEDS_REVIEW / REVIEWED / APPROVED / UNVERIFIED ตาม workflow |
 
 Context Item ต้องแยก identity ออกจากข้อความที่แสดงผล เช่น "วันอาทิตย์" ที่ถูกเสนอใน Turn หนึ่งกับ "วันอาทิตย์" ที่ถูกยืนยันในอีก Turn หนึ่งอาจเกี่ยวกับข้อเสนอเดียวกัน แต่เป็นคนละ event/revision ของสถานะ ไม่ควรเขียนทับจนประวัติหายไป
+
+ห้ามปล่อย Context Item ที่ไม่มี provenance โดยไม่ระบุเหตุผล: หากไม่มี source Turn ต้องตั้ง `initial_context=true` อย่างชัดเจน และห้ามแนบ Turn/Pattern/Segment provenance ให้กับ Item ที่ระบุว่าเป็น initial context. `evidence_refs` ของ initial context ยังคงต้องระบุแหล่งข้อมูลตั้งต้นที่ตรวจสอบได้
 
 ### Context Status Event
 
@@ -142,6 +145,8 @@ Context Item ต้องมีขอบเขตชัดเจน อย่า
 **การมองเห็น Context ไม่เท่ากับ Participant Knowledge:** การอยู่ใน Context Snapshot หรืออยู่ใน recipient scope ของ Context Bridge หมายถึงระบบอนุญาตให้ใช้ข้อมูลนั้นในขอบเขตที่กำหนดเท่านั้น ไม่ใช่หลักฐานว่า Participant ทุกคนได้รับแจ้งหรือรับรู้แล้ว การเปลี่ยน `communicated_to` หรือ `known_by` ต้องมี delivery/communication event ที่ระบุผู้รับและหลักฐานตาม Fixture; การเปลี่ยนเป็น `believed_by` ต้องมีหลักฐานแยกต่างหาก ห้ามอนุมานความเชื่อจากการได้รับข้อมูลเพียงอย่างเดียว
 
 การละประธาน/การอ้างอิงกลับ (anaphora, ellipsis) ต้องอาศัย referent ที่เข้าถึงได้ในบริบทของ Speaker/Listener ณ Turn นั้น ไม่ใช่เพียงมีคำดังกล่าวอยู่ที่ใดก็ได้ใน Transcript
+
+การ resolve referent ต้องใช้เฉพาะ Context Snapshot และ access list ที่ได้รับอนุญาต; ห้าม fallback ไปค้น Transcript. ผลลัพธ์ต้องแยก `RESOLVED`, `NOT_FOUND`, `AMBIGUOUS`, `STALE_REVIEW_REQUIRED` และ `NOT_CURRENT`. หาก candidate มี lifecycle status `DECLINED`, `RETRACTED`, `SUPERSEDED` หรือ `UNRESOLVED` ต้องคืน `NOT_CURRENT` โดยไม่เปิดเผย resolved value; ห้ามนำค่าที่ถูกปฏิเสธ ถอน แทนที่ หรือยังไม่คลี่คลายไปใช้เป็น current referent. การ resolve ค่า `PROPOSED` หรือ `ANSWERED` ต้องคง lifecycle status ไว้และห้ามตีความว่าเป็น `ACCEPTED` หรือ `CONFIRMED` โดยอัตโนมัติ
 
 ## 5. Context Snapshot, Delta และ Event History
 
