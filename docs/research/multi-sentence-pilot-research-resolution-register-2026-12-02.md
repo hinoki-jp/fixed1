@@ -121,3 +121,15 @@ The Blueprint is suitable for structural research and test design only. It is no
 7. Explicit authorization before ECP-MC-3 implementation.
 
 All four linguistic dimensions remain Unverified. Human review was not performed. No player-facing or benchmark approval is granted.
+
+
+## 10. O-12 / O-13 / O-14 / O-15 Design Closure — 2026-12-02
+
+**Status:** These design questions are CLOSED_FOR_DESIGN by explicit scope restrictions. This does not promote any Pilot linguistic or factual status.
+
+- **O-12 Source roles:** REQUIRED / ALTERNATIVE / DECOY are task-scoped. No role can be inferred from primary/alternative Candidate Pattern labels. Current Blueprint roles remain UNASSIGNED until a task target and evidence exist.
+- **O-13 D02:** D02 is restricted to dialogue-response, response-receipt, acknowledgement and context-semantics research. Route accuracy, landmarks, distance and successful arrival remain UNVERIFIED. It is excluded from verified navigation instruction and player-facing route-learning use.
+- **O-14 Punctuation:** preserve exact Pilot source punctuation. New Pilot-authored Japanese defaults to 、 and 。; other marks are source/register/intent-driven. No normalization or punctuation scoring until human editorial approval of a versioned style guide.
+- **O-15 Level label:** permitted label is “N5-compatible target (internal provisional rubric v0.1)” only. No official/exhaustive JLPT claim. The rubric is an internal heuristic, and items without adequate evidence remain LEVEL_UNVERIFIED.
+
+No source utterance, route fact, role assignment or linguistic evaluation status is changed by this closure.
