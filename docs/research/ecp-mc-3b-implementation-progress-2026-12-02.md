@@ -3,16 +3,16 @@
 **Date:** 2026-12-02  
 **Status:** ACCEPTED_FOR_RESEARCH_ONLY — 3B ACCEPTANCE GATE CLOSED  
 **Research branch:** `study/japanese-example-corpus-pipeline`  
-**Latest tested commit:** `aae49416dc68d56d737d3e1bd67ac4d26bb31109`
+**Latest tested commit:** `fcb25d010b99342d6c146678ee8ca02c1c360266`
 
 ## 1. Current evidence
 
-Latest CI run: [Run #332](https://github.com/hinoki-jp/fixed1/actions/runs/46916781331)
+Latest CI run: [Run #347](https://github.com/hinoki-jp/fixed1/actions/runs/46918099638)
 
 | Item | Verified result |
 |---|---|
 | Branch | `study/japanese-example-corpus-pipeline` |
-| Commit | `aae49416dc68d56d737d3e1bd67ac4d26bb31109` |
+| Commit | `fcb25d010b99342d6c146678ee8ca02c1c360266` |
 | Python | CPython 3.13.18 |
 | Research dependency | exact `regex==2026.11.30` |
 | Dependency check | PASS |
@@ -20,11 +20,11 @@ Latest CI run: [Run #332](https://github.com/hinoki-jp/fixed1/actions/runs/46916
 | ECP-MC research tests | **156 passed, 0 failed, 0 skipped** |
 | Full existing repository tests | **187 passed, 0 failed, 1 skipped** (GiNZA model integration only) |
 | Runtime dependencies for full suite | `regex==2026.11.30`, `SudachiPy==0.7.0`, `sudachidict-core==20261015` |
-| Research artifact | ID `15625346113`; `sha256:8f276895d245d7738b050258570432fe4bf4ca76160e53ed286a40a105dfc219` |
-| Full-suite artifact | ID `15623404153`; `sha256:33757894b70708c11ae0677702285c5ff61bfe4dcb66b5592e9a7a17acf70567` |
+| Research artifact | ID `15625381080`; `sha256:f1ebb08d308bc75d138e0a600517e3286bd6037edcd32e4606163aed6fae10d8` |
+| Full-suite artifact | ID `15624844467`; `sha256:085f4e5fdd3270f0ca020c942d899f715d67497e55dae5166bd55f6f65681665` |
 | Artifact inspection | Both artifacts downloaded; all 156 research results and full-suite summary/runtime/dependency records inspected |
 
-The earlier 144-test result was an intermediate checkpoint only. Final 3B closure is based on the complete MC-08–MC-25/MC-52 matrix, O-01/O-02 invariant evidence and both successful Run #332 jobs.
+The earlier 144-test result was an intermediate checkpoint only. Final 3B closure is based on the complete MC-08–MC-25/MC-52 matrix, O-01/O-02 invariant evidence and both successful Run #347 jobs.
 
 ## 2. Implemented 3B capabilities
 
@@ -105,7 +105,7 @@ No changes were present in `app.py`, `gameplay_test_app.py`, `prototype_app.py`,
 
 ## 5. Post-acceptance limitations and remaining gates
 
-**3B is ACCEPTED_FOR_RESEARCH_ONLY.** The technical acceptance gate was closed under the Project Owner's 2026-12-02 instruction after the complete MC-08–MC-25/MC-52 and O-01/O-02 evidence mapping, Run #332, source review and scope verification.
+**3B is ACCEPTED_FOR_RESEARCH_ONLY.** The technical acceptance gate was closed under the Project Owner's 2026-12-02 instruction after the complete MC-08–MC-25/MC-52 and O-01/O-02 evidence mapping, Run #347, source review and scope verification.
 
 Remaining limits are not 3B acceptance failures; they are separate restrictions and future gates:
 
@@ -122,15 +122,15 @@ Remaining limits are not 3B acceptance failures; they are separate restrictions 
 
 Review the proposed [ECP-MC-3C UI Authorization Package](ecp-mc-3c-ui-authorization-package-2026-12-02.md) and explicitly approve or reject its file allowlist. Do not begin 3C implementation until that separate authorization is explicit. Do not merge/deploy or promote any linguistic/factual status.
 
-### Run #332 final evidence
+### Run #347 final evidence
 
 - ECP-MC isolated suite: 156/156 passed, 0 skipped.
 - Full existing repository suite: 187 tests, 0 failures, 1 explicitly skipped optional GiNZA integration test.
 - CPython 3.13.18; `compileall` passed in both jobs.
-- Both Run #332 artifacts were downloaded and inspected; exact IDs and digests are listed in Section 1.
+- Both Run #347 artifacts were downloaded and inspected; exact IDs and digests are listed in Section 1. This run also reverified the branch after the separate 3C authorization package was added.
 - Additional guards verified: stale/superseded Turn submissions cannot be learner-confirmed; Context Items require source Turn provenance or explicit initial-context designation; non-current referents are not returned as current values; duplicate Context Status Event replay is idempotent and conflicting replay is rejected.
 
-### Full-repository regression attempt #293 (historical; superseded by Run #332)
+### Full-repository regression attempt #293 (historical; superseded by Run #347)
 
 - ECP-MC isolated job: PASS (144/144).
 - Full repository job: BLOCKED during `pip install -r requirements.txt`, before compile or test execution.
@@ -149,18 +149,18 @@ Review the proposed [ECP-MC-3C UI Authorization Package](ecp-mc-3c-ui-authorizat
 - This is a CI-only test-environment choice. No production requirements file has been changed.
 
 
-## Final Acceptance Closure — Run #332
+## Final Acceptance Closure — Run #347
 
 **Decision:** ECP-MC-3B **ACCEPTED_FOR_RESEARCH_ONLY**; the 3B Acceptance Gate is closed under the Project Owner's instruction in chat on 2026-12-02.
 
 - Tested Branch: `study/japanese-example-corpus-pipeline`
-- Tested Commit: `aae49416dc68d56d737d3e1bd67ac4d26bb31109`
-- CI: [Run #332](https://github.com/hinoki-jp/fixed1/actions/runs/46916781331); both jobs PASS.
+- Tested Commit: `fcb25d010b99342d6c146678ee8ca02c1c360266`
+- CI: [Run #347](https://github.com/hinoki-jp/fixed1/actions/runs/46918099638); both jobs PASS.
 - Isolated ECP-MC research suite: **156 passed, 0 failed, 0 skipped**.
 - Full existing repository regression: **187 tests, 0 failures, 1 explicit optional GiNZA integration skip**.
 - CPython 3.13.18; exact research dependency `regex==2026.11.30`; compile checks passed.
-- Research evidence artifact: `15625346113`, SHA-256 `8f276895d245d7738b050258570432fe4bf4ca76160e53ed286a40a105dfc219`.
-- Full-repository evidence artifact: `15623404153`, SHA-256 `33757894b70708c11ae0677702285c5ff61bfe4dcb66b5592e9a7a17acf70567`.
+- Research evidence artifact: `15625381080`, SHA-256 `f1ebb08d308bc75d138e0a600517e3286bd6037edcd32e4606163aed6fae10d8`.
+- Full-repository evidence artifact: `15624844467`, SHA-256 `085f4e5fdd3270f0ca020c942d899f715d67497e55dae5166bd55f6f65681665`.
 - Acceptance matrix: [ECP-MC-3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md), including MC-08–MC-18, MC-19–MC-25, MC-52 and O-01/O-02 additional invariants.
 
 **Limits remain binding:** Research-only; no approval of Japanese wording, Segment boundaries, factual claims, or any of the four linguistic dimensions. The actual Pilot alternative remains AI-reviewed research-only and Unverified. The GiNZA model integration test remains skipped in the minimal full-suite environment. ECP-1/source rights, player-facing use, 3C UI, Game Runtime integration, protected files, merge and deployment remain outside this acceptance.
