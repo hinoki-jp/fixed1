@@ -267,3 +267,10 @@ Character Tokens → Word/Phrase → Sentence → Sentence Group → Dialogue A 
 **เอกสารสัญญา MC-2C:** [Dialogue-to-Article Transformation Contract](dialogue-to-article-transformation-contract.md)
 
 กำหนด Editorial Brief, source scope, Evidence/Claim graph, provenance, contradiction handling, inference policy, source-revision staleness และการส่งออกบทความโดยไม่สูญเสีย traceability
+
+
+## 10.4 Composition Core and Workspace Contract
+
+**เอกสารสัญญา MC-2D:** [Composition Core and Workspace Contract](composition-core-workspace-contract.md)
+
+กำหนด Character Token instance identity/Unicode EGC, inventory multiplicity, active locations, Word-first/Sentence-first parity, mode switching, punctuation, construction/submission/context state separation, conceptual operations และ MC-41–MC-50
