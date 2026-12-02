@@ -114,7 +114,8 @@ class CharacterPickupAdapter:
         if not isinstance(definition, CharacterDefinition) or not isinstance(source, CharacterSourceRecord):
             raise WorldPickupError("pickup Character Definition or Source Record is missing")
         if (
-            source.character_definition_id != definition.character_definition_id
+            source.source_record_id != entity.source_record_id
+            or source.character_definition_id != definition.character_definition_id
             or source.character_definition_id != entity.character_definition_id
         ):
             raise WorldPickupError("pickup definition/source references disagree")
