@@ -470,7 +470,6 @@ def invalidate_context_dependents(
             ),
             previous_staleness_status=item.staleness_status,
             new_staleness_status=status_by_id[item.context_item_id],
-            status_scope="SYSTEM_VERIFIED",
             policy_version="dependency-policy-v1",
             review_status="NEEDS_REVIEW" if status_by_id[item.context_item_id] == "STALE_REVIEW_REQUIRED" else "UNVERIFIED",
             policy_inputs=(
