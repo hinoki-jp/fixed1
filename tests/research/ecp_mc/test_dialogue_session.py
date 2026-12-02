@@ -1,12 +1,12 @@
-import json
 import unittest
-from types import SimpleNamespace
+from dataclasses import replace
 
 from research.ecp_mc.dialogue_session import (
     append_turn, confirm_submission, create_dialogue_session,
     record_submission, submission_snapshot,
 )
 from research.ecp_mc.models.dialogue import DialogueSegment, DialogueTurn
+from research.ecp_mc.utterance_reconstructor import ReconstructionResult
 
 
 class DialogueSessionTests(unittest.TestCase):
@@ -21,15 +21,18 @@ class DialogueSessionTests(unittest.TestCase):
         )
 
     def _reconstruction(self):
-        return SimpleNamespace(to_dict=lambda: {
-            "session_id": "session-a", "dialogue_id": "dialogue-a",
-            "turn_id": "turn-0", "speaker_id": "speaker-a",
-            "dialogue_revision": "r1", "turn_revision": "r1",
-            "submission_status": "SUBMITTED", "workspace_revision": 7,
-            "assembled_utterance": "明日、行きます。",
-            "source_refs": ["pilot:turn-0"], "construction_history_ref": "workspace-1",
-            "ordered_character_instance_ids": ["c1", "c2"],
-        })
+        return ReconstructionResult(
+            scenario_id=None, session_id="session-a", dialogue_id="dialogue-a",
+            dialogue_revision="r1", turn_id="turn-0", turn_revision="r1",
+            speaker_id="speaker-a", addressee_id="speaker-b",
+            composition_mode="SENTENCE_FIRST",
+            ordered_character_instance_ids=("c1", "c2"),
+            ordered_graphemes=("明", "日"), punctuation_instances=(),
+            assembled_utterance="明日", construction_status="STRUCTURALLY_COMPLETE",
+            submission_status="SUBMITTED", selected_pattern_id=None, patterns=(),
+            source_refs=("pilot:turn-0",), source_provenance=(),
+            workspace_revision=7, construction_history_ref="workspace-1",
+        )
 
     def test_turn_requires_explicit_segments_and_single_speaker(self):
         with self.assertRaises(ValueError):
@@ -75,17 +78,23 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(session.learner_confirmation_events[0].submission_id, "sub-1")
         self.assertTrue(session.transient)
 
+    def test_rejects_incomplete_or_preconfirmed_composition_revisions(self):
+        session = create_dialogue_session("session-a", "dialogue-a")
+        session = append_turn(session, self._turn(), expected_revision=0)
+        incomplete = replace(self._reconstruction(), construction_status="INCOMPLETE")
+        with self.assertRaises(ValueError):
+            record_submission(session, incomplete, submission_id="sub-incomplete", expected_revision=1)
+        preconfirmed = replace(self._reconstruction(), submission_status="LEARNER_CONFIRMED")
+        with self.assertRaises(ValueError):
+            record_submission(session, preconfirmed, submission_id="sub-confirmed", expected_revision=1)
+
     def test_rejects_submission_from_wrong_turn_or_unsubmitted_state(self):
         session = create_dialogue_session("session-a", "dialogue-a")
         session = append_turn(session, self._turn(), expected_revision=0)
-        wrong = SimpleNamespace(to_dict=lambda: {
-            **self._reconstruction().to_dict(), "turn_id": "unknown"
-        })
+        wrong = replace(self._reconstruction(), turn_id="unknown")
         with self.assertRaises(ValueError):
             record_submission(session, wrong, submission_id="sub-x", expected_revision=1)
-        draft = SimpleNamespace(to_dict=lambda: {
-            **self._reconstruction().to_dict(), "submission_status": "DRAFT"
-        })
+        draft = replace(self._reconstruction(), submission_status="DRAFT")
         with self.assertRaises(ValueError):
             record_submission(session, draft, submission_id="sub-y", expected_revision=1)
 
