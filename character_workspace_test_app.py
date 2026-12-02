@@ -23,6 +23,8 @@ from src.game.character_tokens import (
     ScenarioCharacterInventoryFactory,
 )
 
+st.set_page_config(page_title="Character Workspace Test Lab", page_icon="🈁", layout="wide")
+
 ROOT = Path(__file__).resolve().parent
 SCENARIO_PATH = ROOT / "data" / "game_scenarios" / "n5_scenarios.json"
 
@@ -84,7 +86,6 @@ def selected_range(output, start, length):
     )
 
 
-st.set_page_config(page_title="Character Workspace Test Lab", page_icon="🈁", layout="wide")
 st.title("Character Composition / Construction Workspace")
 st.caption("Isolated CT-1 to CT-4 developer test surface — not the production game UI")
 st.info(
