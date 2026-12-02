@@ -652,3 +652,19 @@ MC-2A กำหนดการแยก Transcript, Dialogue State และ Par
 
 **สถานะ:** Research contract / Draft for review เท่านั้น ยังไม่มี Context runtime, database, UI หรือการเชื่อมต่อกับ Engine จริง
 
+
+## 19. ECP-MC-2B — Engine Interoperability and Exchange Contract
+
+**เอกสารสัญญา:** [ECP-MC-2B — Engine Interoperability and Exchange Contract](engine-interoperability-contract.md)
+
+MC-2B กำหนดการแยก Engine/Adapter, Canonical ID และ Local ID Mapping, capability negotiation, lifecycle การเชื่อม/ถอด/เปลี่ยน/เชื่อมใหม่, Canonical Exchange Package, import modes, conflict policy, idempotency, migration และ loss reporting
+
+**สถานะ:** Research contract / Draft for review เท่านั้น ยังไม่มี Adapter runtime, Importer/Exporter หรือการเชื่อม Engine จริง
+
+## 20. ECP-MC-2C — Dialogue-to-Article Transformation Contract
+
+**เอกสารสัญญา:** [ECP-MC-2C — Dialogue-to-Article Transformation Contract](dialogue-to-article-transformation-contract.md)
+
+MC-2C กำหนด Editorial Brief, source selection, Evidence Ledger, Claim/Evidence graph, การเรียบเรียง Paragraph/Section/Short Article, contradiction/inference policy, source traceability และ stale propagation เมื่อข้อมูลต้นทางเปลี่ยน
+
+**สถานะ:** Research contract / Draft for review เท่านั้น ยังไม่มี Article Engine หรือ automatic authoring runtime
