@@ -9,6 +9,12 @@ class CompositionPattern:
     character_item_ids: tuple[str, ...]
     punctuation_item_ids: tuple[str, ...] = ()
     review_status: str = "AI_REVIEWED_RESEARCH_ONLY"
+    source_dialogue_id: str | None = None
+    source_turn_id: str | None = None
+    relation: str | None = None
+    source_utterance: str | None = None
+    ordered_element_ids: tuple[str, ...] = ()
+    segment_records: tuple[dict, ...] = ()
     evaluation_status: tuple[tuple[str, str], ...] = (
         ("Grammar", "Unverified"),
         ("Naturalness", "Unverified"),
