@@ -407,8 +407,36 @@ def invalidate_context_dependents(
         impact_known=impact_known,
         prior_item_statuses=prior_item_statuses,
     )
+    status_events = tuple(
+        ContextStatusEvent(
+            event_id=f"dependency-invalidation:{record.revision}:{item.context_item_id}",
+            dialogue_id=state.dialogue_id,
+            sequence_index=len(state.events) + offset,
+            context_item_id=item.context_item_id,
+            actor_id="system:dependency-tracker",
+            action="DEPENDENCY_INVALIDATE",
+            target_id=item.target, recipient_id=item.recipient_id, scope=item.scope,
+            evidence_refs=(
+                f"dependency-state-revision:{updated_dependencies.revision}",
+                *(f"changed-context-item:{value}" for value in record.changed_item_ids),
+            ),
+            previous_status=item.status,
+            new_status=status_by_id[item.context_item_id],
+            status_scope="SYSTEM_VERIFIED",
+            policy_version="dependency-policy-v1",
+            policy_inputs=(
+                ("impact_known", str(impact_known).lower()),
+                ("dependency_revision", str(updated_dependencies.revision)),
+            ),
+            source_turn_id=item.source_turn_id,
+            source_pattern_id=item.source_pattern_id,
+            source_segment_ids=item.source_segment_ids,
+        )
+        for offset, item in enumerate(state.items) if item.context_item_id in changed
+    )
     updated_state = replace(
-        state, items=items, invalidation_history=state.invalidation_history + (record,),
+        state, items=items, events=state.events + status_events,
+        invalidation_history=state.invalidation_history + (record,),
         revision=state.revision + 1,
     )
     return updated_state, updated_dependencies
@@ -453,8 +481,23 @@ def resolve_context_dependency_review(
         prior_item_revision=item.revision,
         reviewer_id=reviewer_id, evidence_refs=tuple(evidence_refs),
     )
+    status_event = ContextStatusEvent(
+        event_id=f"dependency-review:{record.revision}:{context_item_id}",
+        dialogue_id=state.dialogue_id, sequence_index=len(state.events),
+        context_item_id=context_item_id, actor_id=reviewer_id,
+        action="DEPENDENCY_REVIEW_RESOLVED",
+        target_id=item.target, recipient_id=item.recipient_id, scope=item.scope,
+        evidence_refs=tuple(evidence_refs),
+        previous_status=item.status, new_status=prior_status,
+        status_scope="SYSTEM_VERIFIED",
+        policy_version="dependency-review-v1",
+        review_status="HUMAN_REVIEWED", reviewer_id=reviewer_id,
+        source_turn_id=item.source_turn_id,
+        source_pattern_id=item.source_pattern_id,
+        source_segment_ids=item.source_segment_ids,
+    )
     updated_state = replace(
-        state, items=items,
+        state, items=items, events=state.events + (status_event,),
         review_resolution_history=state.review_resolution_history + (record,),
         revision=state.revision + 1,
     )
