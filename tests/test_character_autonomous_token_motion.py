@@ -34,7 +34,7 @@ class AutonomousTokenMotionTests(unittest.TestCase):
         self.grid = GridSize(5, 5)
         self.player = Cell(2, 2)
         world = WorldState(self.grid, self.player)
-        world = add_token(world, WordToken("token-1", "学校", Cell(1, 1)))
+        world = add_token(world, WordToken("token-1", "学校", Cell(0, 0)))
         self.runtime = SpawnRuntimeState(
             world, ticks_since_spawn=1, active_token_age_ticks=4
         )
@@ -59,7 +59,7 @@ class AutonomousTokenMotionTests(unittest.TestCase):
         self.assertEqual(first.state.ticks_since_last_move, 1)
         second = advance_token_motion(first.runtime, first.state, self.config, FixedDirectionRandom(Direction.RIGHT))
         self.assertIs(second.outcome, MotionOutcome.MOVED)
-        self.assertEqual(second.runtime.world.active_tokens[0].cell, Cell(2, 1))
+        self.assertEqual(second.runtime.world.active_tokens[0].cell, Cell(1, 0))
         self.assertEqual(second.runtime.active_token_age_ticks, 4)
 
     def test_token_never_moves_diagonally(self):
