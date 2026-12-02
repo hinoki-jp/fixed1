@@ -284,8 +284,7 @@ class ContextIntegrationTests(unittest.TestCase):
         reuse_reference = reuse_knowledge_candidate(
             approved_candidate,
             reuse_id="pilot-knowledge-reuse-1",
-            target_dialogue_id=followup_dialogue_id,
-            target_dialogue_revision="r1",
+            target_snapshot=followup_snapshot,
             reuse_scope="context-status interpretation",
         )
         self.assertEqual(reuse_reference.source_review_status, "APPROVED")
