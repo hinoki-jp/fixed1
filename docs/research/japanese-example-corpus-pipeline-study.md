@@ -742,3 +742,12 @@ Prepared the [MC Design Approval Package](mc-design-approval-package-2026-12-02.
 The package consolidates MC-1 and MC-2A/B/C/D design responsibilities, MC-01–MC-52 coverage, cross-contract invariants, outstanding risks, RG gate status, and two separate approval requests: conditional design-baseline approval and research-only Character Token Blueprint approval.
 
 No approval is inferred from preparation. MC design approval remains pending; Blueprint runtime/player-facing approval remains withheld; ECP-1 is open; ECP-MC-3 implementation is not authorized.
+
+
+## 13. Project Owner Approval — MC Design Baseline and Research Blueprint — 2026-12-02
+
+The Project Owner explicitly approved:
+- MC-1 and MC-2A/B/C/D as the **conditional MC Design Baseline**. Open items O-01–O-15 remain conditions to close before the related milestone acceptance gates.
+- Character Token Blueprint v0.1 for **research-only use**.
+
+This approval does not constitute human linguistic review, runtime validation, production/player-facing approval, or implementation authorization. The Blueprint remains AI_REVIEWED_RESEARCH_ONLY; four language dimensions remain Unverified; Human Review remains NOT_PERFORMED; source roles remain unassigned; Unicode conformance is pending. ECP-1 remains open and external corpus import is not authorized. ECP-MC-3 implementation remains not authorized and requires a separate explicit approval.
