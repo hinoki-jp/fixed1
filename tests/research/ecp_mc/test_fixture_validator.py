@@ -19,6 +19,19 @@ class FixtureValidatorTests(unittest.TestCase):
         items=({"item_id":"bad","text":"あ。"},)
         self.assertTrue(any("embeds punctuation" in issue for issue in validate_blueprint(replace(bp, character_items=items))))
 
+    def test_accepts_explicit_task_scoped_required_alternative_and_decoy_roles(self):
+        bp=sample_blueprint()
+        items=(
+            {"item_id":"required","text":"あ","source_role":"REQUIRED","applicable_pattern_ids":["pattern-synthetic"]},
+            {"item_id":"alternative","text":"い","source_role":"ALTERNATIVE","applicable_pattern_ids":["pattern-synthetic"]},
+            {"item_id":"decoy","text":"う","source_role":"DECOY","applicable_pattern_ids":["pattern-synthetic"]},
+        )
+        patterns=({"pattern_id":"pattern-synthetic","label":"synthetic-only",
+                  "character_item_ids":["required","alternative","decoy"],
+                  "punctuation_item_ids":["punct-period"]},)
+        candidate=replace(bp, character_items=items, patterns=patterns)
+        self.assertEqual(validate_blueprint(candidate), [])
+
     def test_rejects_role_without_pattern_scope(self):
         bp=sample_blueprint()
         items=({"item_id":"required","text":"あ","source_role":"REQUIRED"},)
