@@ -45,6 +45,8 @@ def create_context_bridge(
         source_snapshot_sha256=source_snapshot.content_sha256,
         target_dialogue_id=target_snapshot.dialogue_id,
         target_dialogue_revision=target_snapshot.dialogue_revision,
+        target_snapshot_id=target_snapshot.snapshot_id,
+        target_snapshot_sha256=target_snapshot.content_sha256,
         selected_context_item_ids=selected_context_item_ids,
         excluded_context_item_ids=excluded_context_item_ids,
         selected_items=selected_items,
@@ -78,15 +80,18 @@ def review_context_bridge(
 def get_context_bridge_items(
     bridge: ContextBridge,
     *,
-    target_dialogue_id: str,
-    target_dialogue_revision: str,
+    target_snapshot: ContextSnapshot,
     recipient_id: str,
 ):
     if bridge.review_status not in {"REVIEWED", "APPROVED"}:
         raise PermissionError("Context Bridge must be human-reviewed before its Items are accessible")
-    if (target_dialogue_id != bridge.target_dialogue_id
-            or target_dialogue_revision != bridge.target_dialogue_revision):
-        raise ValueError("Context Bridge target Dialogue identity/revision does not match")
+    if (
+        target_snapshot.dialogue_id != bridge.target_dialogue_id
+        or target_snapshot.dialogue_revision != bridge.target_dialogue_revision
+        or target_snapshot.snapshot_id != bridge.target_snapshot_id
+        or target_snapshot.content_sha256 != bridge.target_snapshot_sha256
+    ):
+        raise ValueError("Context Bridge target Snapshot identity/revision/hash does not match")
     if recipient_id not in bridge.recipient_scope:
         raise PermissionError("recipient is outside the explicit Context Bridge access scope")
     if bridge.bridge_type == "REFERENCE_ONLY" or bridge.transformation == "REFERENCE_ONLY":
