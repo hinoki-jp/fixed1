@@ -1,0 +1,66 @@
+"""Fail-closed structural validation for research-only composition fixtures."""
+from __future__ import annotations
+from .grapheme_segmenter import segment_graphemes
+from .models.turn import TurnBlueprint
+
+ALLOWED_ROLES = {"REQUIRED", "ALTERNATIVE", "DECOY", "UNASSIGNED"}
+ALLOWED_PUNCTUATION = {"、", "。"}
+
+def validate_blueprint(blueprint: TurnBlueprint) -> list[str]:
+    issues: list[str] = []
+    item_ids: set[str] = set()
+    for item in blueprint.character_items:
+        item_id = item.get("item_id")
+        text = item.get("text")
+        if not item_id or item_id in item_ids:
+            issues.append(f"character item ID missing or duplicated: {item_id!r}")
+            continue
+        item_ids.add(item_id)
+        if not isinstance(text, str) or not text:
+            issues.append(f"character item {item_id!r} has empty/non-string text")
+            continue
+        try:
+            clusters = segment_graphemes(text)
+        except Exception as exc:
+            issues.append(f"character item {item_id!r} cannot be segmented: {exc}")
+            continue
+        if not clusters:
+            issues.append(f"character item {item_id!r} yields no EGC")
+        if any(cluster in ALLOWED_PUNCTUATION for cluster in clusters):
+            issues.append(f"character item {item_id!r} embeds punctuation; declare punctuation separately")
+        role = item.get("source_role", "UNASSIGNED")
+        if role not in ALLOWED_ROLES:
+            issues.append(f"character item {item_id!r} has invalid task-scoped role {role!r}")
+        if not isinstance(item.get("applicable_pattern_ids", []), list):
+            issues.append(f"character item {item_id!r} applicable_pattern_ids must be a list")
+    punctuation_ids: set[str] = set()
+    for item in blueprint.punctuation_items:
+        item_id = item.get("item_id")
+        if not item_id or item_id in punctuation_ids:
+            issues.append(f"punctuation item ID missing or duplicated: {item_id!r}")
+            continue
+        punctuation_ids.add(item_id)
+        if item.get("mark") not in ALLOWED_PUNCTUATION:
+            issues.append(f"unsupported Pilot punctuation mark: {item.get('mark')!r}")
+        if not isinstance(item.get("position", 0), int) or item.get("position", 0) < 0:
+            issues.append(f"punctuation item {item_id!r} has invalid position")
+    pattern_ids: set[str] = set()
+    for pattern in blueprint.patterns:
+        pattern_id = pattern.get("pattern_id")
+        if not pattern_id or pattern_id in pattern_ids:
+            issues.append(f"pattern ID missing or duplicated: {pattern_id!r}")
+            continue
+        pattern_ids.add(pattern_id)
+        refs = set(pattern.get("character_item_ids", []))
+        missing = refs - item_ids
+        if missing:
+            issues.append(f"pattern {pattern_id!r} references unknown character items: {sorted(missing)}")
+        missing_p = set(pattern.get("punctuation_item_ids", [])) - punctuation_ids
+        if missing_p:
+            issues.append(f"pattern {pattern_id!r} references unknown punctuation items: {sorted(missing_p)}")
+    return issues
+
+def require_valid_blueprint(blueprint: TurnBlueprint) -> None:
+    issues = validate_blueprint(blueprint)
+    if issues:
+        raise ValueError("invalid research fixture: " + "; ".join(issues))
