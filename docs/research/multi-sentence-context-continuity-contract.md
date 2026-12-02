@@ -62,13 +62,30 @@ Context Item คือหน่วยข้อมูลที่อาจมี�
 | `value` | ค่า/เนื้อหาที่ระบุ |
 | `status` | สถานะของข้อมูลตามข้อ 3.2 |
 | `scope` | ขอบเขตที่ข้อมูลใช้ได้ |
-| `holders` | Participant ที่ทราบ/เชื่อ/ได้รับแจ้ง หากเกี่ยวข้อง |
+| `holders` | References ไปยัง Participant Knowledge records โดยแต่ละ record ต้องระบุ participant และ relation (KNOWN_BY / BELIEVED_BY / COMMUNICATED_TO / UNKNOWN_TO); ห้ามใช้เป็น list ของผู้รู้แบบไม่ระบุชนิด |
+| `status_evidence_refs` | Context Status Events ที่อธิบายว่าทำไม status ปัจจุบันจึงเป็นค่านั้น |
 | `source_refs` | Turn, Utterance Segment หรือแหล่งภายนอกที่รองรับ |
 | `validity` | ช่วงเวลาหรือ revision ที่ข้อมูลมีผล |
 | `confidence` | ความมั่นใจในการตีความ; ห้ามใช้แทน review status |
 | `review_status` | NEEDS_REVIEW / REVIEWED / APPROVED / UNVERIFIED ตาม workflow |
 
 Context Item ต้องแยก identity ออกจากข้อความที่แสดงผล เช่น "วันอาทิตย์" ที่ถูกเสนอใน Turn หนึ่งกับ "วันอาทิตย์" ที่ถูกยืนยันในอีก Turn หนึ่งอาจเกี่ยวกับข้อเสนอเดียวกัน แต่เป็นคนละ event/revision ของสถานะ ไม่ควรเขียนทับจนประวัติหายไป
+
+### Context Status Event
+
+ทุกการเปลี่ยน `status` ต้องมี Status Event ที่ตรวจสอบย้อนกลับได้ อย่างน้อยประกอบด้วย:
+
+- `status_event_id` และ `context_item_id`
+- `previous_status` และ `new_status`
+- `actor_participant_ids`: ผู้กระทำ/ผู้กล่าวที่มีหลักฐาน
+- `source_turn_id` และ `source_utterance_segment_id` เมื่อมี
+- `status_scope`: PARTICIPANT_SPECIFIC / COLLECTIVE / SYSTEM_VERIFIED
+- `evidence_refs` และ `policy_version`
+- `review_status` เมื่อการตีความต้องผ่านการ review
+
+หาก Status Event เกิดจาก Utterance ให้ actor เริ่มต้นได้จาก Speaker ของ Turn นั้นเท่านั้น; ห้ามอนุมานว่า Addressee หรือ Participant คนอื่นยอมรับ/รับทราบตามไปด้วย
+
+`ACCEPTED` แบบ PARTICIPANT_SPECIFIC หมายถึงมีหลักฐานว่าผู้กระทำที่ระบุยอมรับเท่านั้น ไม่ใช่ collective agreement โดยอัตโนมัติ หาก Fixture ต้องการสถานะข้อตกลงร่วม ต้องระบุผู้เกี่ยวข้องที่ต้องยอมรับและมี evidence ครบตามเงื่อนไขนั้น ส่วน `CONFIRMED` ต้องอ้างกติกา/หลักฐานการยืนยันที่ Fixture ระบุ ไม่ใช่เพียงการยืนยันส่งคำตอบของผู้เรียน
 
 ### 3.2 สถานะของข้อมูล
 
@@ -124,8 +141,8 @@ Context Item ต้องมีขอบเขตชัดเจน อย่า
 
 หลัง Turn ได้รับการยืนยัน ระบบจึงประมวลผล `context_delta` ซึ่งประกอบด้วย:
 - Context Items ที่เพิ่ม
-- Context Items ที่เปลี่ยนสถานะ
-- Context Items ที่ถูกแทนที่/ถอน
+- Context Items ที่เปลี่ยนสถานะ พร้อม Status Event, actor และ evidence
+- Context Items ที่ถูกแทนที่/ถอน พร้อมเหตุผลและ source revision
 - คำถามที่ตอบแล้วและยังคงค้าง
 - การเปลี่ยน Participant knowledge ที่มีหลักฐาน
 - แหล่งที่มาและเหตุผลของทุกการเปลี่ยนแปลง
@@ -285,11 +302,13 @@ Bridge ต้องไม่ส่งข้อมูลที่ไม่มี�
 3. Context Bridge ต้องระบุ source และ target revision
 4. การเปลี่ยน status ไม่ลบ historical status
 5. Unverified linguistic evaluation ไม่กลายเป็น context fact
-6. Stale ไม่เท่ากับ linguistically wrong
-7. Dialogue ใหม่ไม่ inherit Local Context โดยไม่มี Bridge
-8. Knowledge reuse ไม่ทำให้ event context ถูก import โดยปริยาย
-9. Context visibility/recipient scope ไม่เท่ากับ communicated_to, known_by หรือ believed_by
-10. Bridge delivery และ participant acknowledgement ต้องมีหลักฐานแยกจากการสร้าง Bridge
+6. Context status transition ทุกครั้งมี Status Event ที่ trace ไปยัง actor และ source evidence; participant-specific acceptance ไม่กลายเป็น collective agreement
+7. Stale ไม่เท่ากับ linguistically wrong
+8. Dialogue ใหม่ไม่ inherit Local Context โดยไม่มี Bridge
+9. Knowledge reuse ไม่ทำให้ event context ถูก import โดยปริยาย
+10. Context visibility/recipient scope ไม่เท่ากับ communicated_to, known_by หรือ believed_by
+11. Bridge delivery และ participant acknowledgement ต้องมีหลักฐานแยกจากการสร้าง Bridge
+12. ACCEPTED/CONFIRMED status ต้องมี Status Event ระบุ actor, scope และ evidence; ห้ามขยาย participant-specific acceptance เป็น collective agreement
 
 ## 12. ค่าเริ่มต้นที่เสนอเพื่อปิด Review Gates ของ MC-1
 
