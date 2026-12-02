@@ -1,5 +1,6 @@
 """Character Composition to Construction adapter boundary."""
 from src.game.character_construction.adapter import CharacterConstructionAdapter
+from src.game.character_construction.draft_editor import CharacterConstructionDraftEditor
 from src.game.character_construction.snapshot_adapter import (
     CharacterSnapshotAssemblyError,
     CharacterSnapshotAssemblyResult,
@@ -40,6 +41,7 @@ from src.game.character_construction.models import (
 
 __all__ = [
     "CharacterConstructionAdapter",
+    "CharacterConstructionDraftEditor",
     "CharacterConstructionDraft",
     "CharacterConstructionError",
     "CharacterConstructionOutput",
