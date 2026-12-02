@@ -1,8 +1,8 @@
 import unittest
 
 from research.ecp_mc.context_engine import (
-    build_context_snapshot, create_context_state, register_context_item,
-    resolve_context_referent,
+    append_context_event, build_context_snapshot, create_context_state,
+    register_context_item, resolve_context_referent,
 )
 from research.ecp_mc.models.context import ContextItem, ContextPolicy, ContextStatusEvent
 from research.ecp_mc.dependency_tracker import add_dependency, create_dependency_state
@@ -142,6 +142,46 @@ class ContextLifecycleTests(unittest.TestCase):
         self.assertEqual(result.status, "STALE_REVIEW_REQUIRED")
         self.assertEqual(result.candidate_lifecycle_statuses, (("ctx-library", "ASSERTED"),))
         self.assertIsNone(result.resolved_value)
+
+    def test_declined_retracted_superseded_and_unresolved_referents_are_not_current(self):
+        transitions = (
+            ("ACCEPT", "DECLINED", {"acceptance_value": "DECLINED"}),
+            ("RETRACT", "RETRACTED", {}),
+            ("SUPERSEDE", "SUPERSEDED", {}),
+            ("MARK_UNRESOLVED", "UNRESOLVED", {}),
+        )
+        for index, (action, new_status, extra) in enumerate(transitions):
+            with self.subTest(status=new_status):
+                state = create_context_state("dialogue-1")
+                item = referent_item(
+                    f"ctx-not-current-{index}",
+                    "entity:meeting-place",
+                    "former-place",
+                )
+                state = add_item(state, item, 0)
+                transition = replace(
+                    state.events[0],
+                    event_id=f"event-transition-{index}",
+                    sequence_index=1,
+                    action=action,
+                    previous_status="ASSERTED",
+                    new_status=new_status,
+                    **extra,
+                )
+                state = append_context_event(
+                    state, transition, expected_revision=1,
+                    policy=ContextPolicy(),
+                )
+                snapshot = build_context_snapshot(state, ContextPolicy())
+                result = resolve_context_referent(
+                    snapshot, "entity:meeting-place",
+                )
+                self.assertEqual(result.status, "NOT_CURRENT")
+                self.assertEqual(
+                    result.candidate_lifecycle_statuses,
+                    ((f"ctx-not-current-{index}", new_status),),
+                )
+                self.assertIsNone(result.resolved_value)
 
     def test_access_list_must_reference_items_in_exact_snapshot(self):
         state = create_context_state("dialogue-1")
