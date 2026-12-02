@@ -30,8 +30,8 @@ def event(event_id, sequence_index, actor, action, **kwargs):
         "SUPERSEDE": "SUPERSEDED", "MARK_UNRESOLVED": "UNRESOLVED",
     }
     evidence_refs = tuple(kwargs.pop("evidence_refs", ()))
-    if action in status_actions and not evidence_refs:
-        evidence_refs = (f"{event_id}:status-evidence",)
+    if not evidence_refs:
+        evidence_refs = (f"{event_id}:evidence",)
     source_segment_ids = tuple(kwargs.pop("source_segment_ids", ()))
     source_segment_id = kwargs.pop("source_segment_id", None)
     if source_segment_ids and source_segment_id is None:
