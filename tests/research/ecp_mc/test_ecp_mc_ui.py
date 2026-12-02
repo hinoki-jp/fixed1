@@ -66,6 +66,13 @@ class EcpMcUiTests(unittest.TestCase):
         self.assertEqual(len(at.session_state["dialogue_session"].turns), 0)
         self.assertEqual(len(at.session_state["dialogue_session"].submissions), 0)
 
+    def test_incomplete_submission_stays_draft_and_is_not_recorded(self):
+        at = self.app()
+        at.button(key="submit_reconstruction").click().run()
+        self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
+        self.assertEqual(at.session_state["workspace"].submission_status, "DRAFT")
+        self.assertEqual(len(at.session_state["dialogue_session"].submissions), 0)
+
     def test_mode_switch_control_runs_without_core_or_ui_exception(self):
         at = self.app()
         at.radio(key="composition_mode").set_value("SENTENCE_FIRST").run()
