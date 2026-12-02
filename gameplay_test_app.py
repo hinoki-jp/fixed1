@@ -17,9 +17,7 @@ from src.game.token_lifecycle import (
     advance_spawn_runtime, move_player_in_runtime,
 )
 from src.game.autonomous_token_motion import (
-    MotionOutcome,
     TokenMotionConfig,
-    TokenMotionState,
     advance_token_motion,
     direction_weights,
     start_token_motion,
