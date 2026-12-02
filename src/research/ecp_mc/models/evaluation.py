@@ -22,6 +22,10 @@ class DimensionAssessment:
     def __post_init__(self) -> None:
         if self.dimension not in DIMENSIONS or self.status not in STATUSES:
             raise ValueError("unsupported evaluation dimension or status")
+        if not isinstance(self.evidence_refs, tuple) or any(
+            not isinstance(value, str) or not value for value in self.evidence_refs
+        ):
+            raise ValueError("evaluation evidence_refs must be an immutable tuple of non-empty references")
         if self.status != "Unverified":
             if self.reviewer_status != "HUMAN_REVIEWED" or not self.reviewer_id or not self.evidence_refs:
                 raise ValueError("non-Unverified assessment requires human reviewer and explicit evidence")
@@ -40,8 +44,12 @@ class EvaluationResult:
     learner_confirmation_event_id: str | None = None
 
     def __post_init__(self) -> None:
-        if not self.evaluation_id or not self.source_submission_id:
-            raise ValueError("evaluation and source submission IDs are required")
+        if not self.evaluation_id or not self.source_submission_id or not self.contract_version:
+            raise ValueError("evaluation, source submission and contract version are required")
+        if not isinstance(self.assessments, tuple):
+            raise ValueError("evaluation assessments must be an immutable tuple")
+        if self.learner_confirmation_event_id is not None and not self.learner_confirmation_event_id:
+            raise ValueError("learner confirmation event ID cannot be empty")
         names = [assessment.dimension for assessment in self.assessments]
         if len(names) != len(set(names)) or set(names) != set(DIMENSIONS):
             raise ValueError("exactly one assessment for each of the four dimensions is required")
