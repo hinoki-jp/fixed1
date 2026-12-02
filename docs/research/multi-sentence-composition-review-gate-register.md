@@ -1,7 +1,7 @@
 # ECP-MC Review Gate Decision Register
 
-**สถานะ:** Proposed decisions for explicit review — ยังไม่ใช่การอนุมัติ  
-**ความคืบหน้า:** Cross-contract consistency review ปิดแล้ว; เพิ่ม Segment provenance และ AI-assisted pre-review แล้ว; Human linguistic/context review และการอนุมัติ Decision Register ยัง Pending
+**สถานะ:** RG-01 และ RG-04–RG-09 ได้รับอนุมัติจาก Project Owner แล้ว; RG-02 และ RG-03 ยัง Pending  
+**ความคืบหน้า:** Cross-contract consistency review ปิดแล้ว; RG-01 และ RG-04–RG-09 อนุมัติแล้วเมื่อ 2026-12-02; Human linguistic/context review (RG-02) และ Character Token Blueprint (RG-03) ยัง Pending
 **Workstream:** ECP Multi-Sentence Composition  
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **ใช้ร่วมกับ:** MC-1 Test Contract, Pilot Fixture v0.1, MC-2A/B/C/D, Cross-Contract Consistency Review
@@ -18,15 +18,15 @@
 
 | ID | ประเด็น | ค่าเริ่มต้นที่เสนอ | เหตุผล / ผลกระทบ | สถานะ |
 |---|---|---|---|---|
-| RG-01 | ขอบเขตของ Turn | Turn คือ communicative contribution หนึ่งครั้ง; อนุญาตหลาย Utterance Segments เมื่อ Fixture ระบุแยกชัด | รองรับคำตอบที่มีการตอบและถามต่อใน contribution เดียว โดยไม่บังคับให้ทุก Turn เป็นประโยคเดียว | PROPOSED |
+| RG-01 | ขอบเขตของ Turn | Turn คือ communicative contribution หนึ่งครั้ง; อนุญาตหลาย Utterance Segments เมื่อ Fixture ระบุแยกชัด | รองรับคำตอบที่มีการตอบและถามต่อใน contribution เดียว โดยไม่บังคับให้ทุก Turn เป็นประโยคเดียว | APPROVED |
 | RG-02 | ภาษาญี่ปุ่น D01–D03 | ต้อง Human review ราย Turn และรายมิติ Grammar, Naturalness, Context, Meaning; ยังไม่เปลี่ยนสถานะใดเป็น Approved จากการตรวจเอกสาร | ป้องกันการใช้ตัวอย่างที่ยังไม่ผ่านการตรวจเป็น benchmark หรือ Accepted Answer | PENDING HUMAN REVIEW |
 | RG-03 | Character Token inventory | สร้างจาก reviewed/approved pattern blueprint เท่านั้น; สร้างแบบ deterministic แล้วตรวจ multiplicity, punctuation, source roles และ EGC ด้วยคน/ชุดทดสอบ | ไม่สร้าง Token จากข้อความ draft หรือ raw corpus โดยตรง และรักษา source provenance | PROPOSED |
-| RG-04 | การแก้ Turn ก่อนหน้า | ใช้ dependency-intersection invalidation; stale เฉพาะ downstream ที่พึ่งข้อมูลเปลี่ยน; ผลกระทบไม่ชัดให้ STALE_REVIEW_REQUIRED | ลดการ invalidate เกินจำเป็น แต่ไม่ปล่อยให้ dependency เก่าผ่านโดยเงียบ | PROPOSED |
-| RG-05 | Persistence ของ Pilot | In-memory/transient เท่านั้น; อนุญาต export research snapshot เฉพาะเมื่อระบุใน test scope แยก | ไม่สร้าง Player Data หรือ persistent progress โดยไม่จำเป็น | PROPOSED |
-| RG-06 | Mode switching | อนุญาตสลับ Word-first/Sentence-first ระหว่าง Turn ที่ยังไม่ LEARNER_CONFIRMED; ต้องรักษา instance IDs, multiplicity, order และ punctuation | พิสูจน์ว่า Mode เป็น presentation/workflow ไม่ใช่ inventory หรือ output คนละชุด | PROPOSED |
-| RG-07 | Unicode segmentation | ใช้ Unicode Extended Grapheme Cluster ตาม UAX #29; implementation ต้อง pin Unicode/segmentation version และผ่าน Japanese-focused golden tests | ป้องกันการตัด combining marks หรือ visible unit ผิดขอบเขต; ยังไม่เลือก library ในเอกสารนี้ | PROPOSED |
-| RG-08 | ภาษา Prompt | สำหรับ Pilot ให้พิจารณา Thai instruction/prompt เป็นหลัก และคง Japanese utterance เป็นสิ่งที่ผู้เรียนสร้าง; English gloss เป็นตัวเลือก ไม่ใช่ dependency | ลดภาระการอ่านคำสั่งโดยไม่เปลี่ยนเป้าหมายการสร้างภาษาญี่ปุ่น | NEEDS PRODUCT REVIEW |
-| RG-09 | UI / Entry Point | หากอนุมัติ prototype ให้เริ่มจาก isolated research entry point; ห้ามแก้หน้า/entry point เดิม; เลือกเทคโนโลยีใน implementation plan แยก | ลดความเสี่ยงต่อ Gameplay Test Lab และ production app | PROPOSED |
+| RG-04 | การแก้ Turn ก่อนหน้า | ใช้ dependency-intersection invalidation; stale เฉพาะ downstream ที่พึ่งข้อมูลเปลี่ยน; ผลกระทบไม่ชัดให้ STALE_REVIEW_REQUIRED | ลดการ invalidate เกินจำเป็น แต่ไม่ปล่อยให้ dependency เก่าผ่านโดยเงียบ | APPROVED |
+| RG-05 | Persistence ของ Pilot | In-memory/transient เท่านั้น; อนุญาต export research snapshot เฉพาะเมื่อระบุใน test scope แยก | ไม่สร้าง Player Data หรือ persistent progress โดยไม่จำเป็น | APPROVED |
+| RG-06 | Mode switching | อนุญาตสลับ Word-first/Sentence-first ระหว่าง Turn ที่ยังไม่ LEARNER_CONFIRMED; ต้องรักษา instance IDs, multiplicity, order และ punctuation | พิสูจน์ว่า Mode เป็น presentation/workflow ไม่ใช่ inventory หรือ output คนละชุด | APPROVED |
+| RG-07 | Unicode segmentation | ใช้ Unicode Extended Grapheme Cluster ตาม UAX #29; implementation ต้อง pin Unicode/segmentation version และผ่าน Japanese-focused golden tests | ป้องกันการตัด combining marks หรือ visible unit ผิดขอบเขต; ยังไม่เลือก library ในเอกสารนี้ | APPROVED |
+| RG-08 | ภาษา Prompt | สำหรับ Pilot ให้ใช้ Thai instruction/prompt เป็นหลัก และคง Japanese utterance เป็นสิ่งที่ผู้เรียนสร้าง; English gloss เป็นตัวเลือก ไม่ใช่ dependency | ลดภาระการอ่านคำสั่งโดยไม่เปลี่ยนเป้าหมายการสร้างภาษาญี่ปุ่น | APPROVED |
+| RG-09 | UI / Entry Point | หากอนุมัติ prototype ให้เริ่มจาก isolated research entry point; ห้ามแก้หน้า/entry point เดิม; เลือกเทคโนโลยีใน implementation plan แยก | ลดความเสี่ยงต่อ Gameplay Test Lab และ production app | APPROVED |
 | RG-10 | Source/license gate | Human-authored pilot ใช้ได้ใน research หลัง review; external corpus acquisition/import ต้องรอ ECP-1 license/source gate | ไม่ให้การทดสอบ composition กลายเป็นช่องทาง bypass สิทธิ์ข้อมูล | NON-NEGOTIABLE |
 
 ## 3. รายละเอียดการตัดสินใจที่สำคัญ
@@ -160,3 +160,22 @@ ECP-1 license research ยังคงเป็น workstream แยกและ
 ---
 
 **Exit condition:** Review gates จะถือว่าพร้อมเมื่อมี decision record ที่ระบุผู้อนุมัติ/วันที่/ขอบเขต และ Human review ของ pilot ที่จำเป็นเสร็จครบ การมีเอกสารนี้เพียงอย่างเดียวไม่ถือว่าผ่าน gate และไม่อนุญาตให้เริ่ม implementation.
+
+
+## 6. Approval Record — 2026-12-02
+
+Project Owner explicitly approved the proposed defaults for **RG-01 and RG-04–RG-09** on 2026-12-02 in the project conversation. This approval applies only to the decisions and scope stated below; it does not approve human linguistic review, Character Token Blueprint, implementation, UI, Runtime, Importer/Exporter, or integration with existing game systems.
+
+| Gate | Approved decision | Scope / guardrail |
+|---|---|---|
+| RG-01 | One Turn is one communicative contribution by one Speaker; a Turn may contain multiple explicitly segmented Utterance Segments. | Segment boundaries and intent remain subject to RG-02 human review. |
+| RG-04 | Use dependency-intersection invalidation; stale only affected downstream descendants; use `STALE_REVIEW_REQUIRED` when impact cannot be established. | Preserve prior revisions; unaffected article claims/paragraphs remain current; reconfirmation requires evidence/reviewer and the checked revision. |
+| RG-05 | Pilot persistence is in-memory/transient only. | Research snapshot export is allowed only when separately declared in a test scope; no Player Data or persistent progress. |
+| RG-06 | Allow Word-first/Sentence-first switching only before `LEARNER_CONFIRMED`. | Preserve instance IDs, multiplicity, order and punctuation; ambiguous grouping requires learner choice and must not be silently discarded. |
+| RG-07 | Use Unicode Extended Grapheme Clusters per UAX #29. | Pin Unicode/segmentation version and pass Japanese-focused golden tests; library choice remains for implementation planning. |
+| RG-08 | Use Thai instructions/prompts as the Pilot default; Japanese utterances remain learner-produced; English gloss is optional and not a dependency. | This is a Pilot product-language decision, not a requirement to translate all content or change Japanese output. |
+| RG-09 | Any prototype must use an isolated research entry point. | Do not modify existing app/gameplay entry points; technology choice belongs in the ECP-MC-3 implementation plan. |
+
+**Approval provenance:** explicit user instruction in the project conversation, 2026-12-02. No GitHub account identity is asserted as the approver. The GitHub commit records only the repository author/committer.
+
+**Remaining gates:** RG-02 Human linguistic/context review remains pending. RG-03 Character Token Blueprint remains blocked until the relevant patterns have passed review. RG-10 source/license gate remains non-negotiable. MC-1 and MC-2A/B/C/D still require explicit review/design approval before ECP-MC-3 implementation.
