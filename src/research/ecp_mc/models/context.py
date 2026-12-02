@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 ContextItemStatus = Literal["PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED", "REJECTED"]
-ContextAction = Literal["PROPOSE", "DELIVER", "ACKNOWLEDGE", "BELIEVE", "ACCEPT", "CONFIRM", "CONTRADICT", "QUALIFY"]
+ContextAction = Literal["PROPOSE", "DELIVER", "ACKNOWLEDGE", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"]
 BeliefValue = Literal["BELIEVES", "DOUBTS", "REJECTS"]
 AcceptanceValue = Literal["ACCEPTED", "DECLINED"]
 
@@ -27,6 +27,7 @@ class ContextItem:
     source_segment_ids: tuple[str, ...] = ()
     attribution: str | None = None
     uncertainty: str | None = None
+    speech_act: str = "INFORMATION"
 
     def __post_init__(self) -> None:
         required = (self.context_item_id, self.dialogue_id, self.proposition_type,
@@ -37,6 +38,8 @@ class ContextItem:
             raise ValueError("Context Item revision must be positive")
         if self.status not in {"PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED", "REJECTED"}:
             raise ValueError("unsupported Context Item status")
+        if self.speech_act not in {"INFORMATION", "WILLINGNESS", "PROPOSAL", "ANSWER", "ACCEPTANCE", "CONFIRMATION", "COMMITMENT", "REQUEST", "QUESTION", "OTHER"}:
+            raise ValueError("unsupported speech-act distinction")
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +56,7 @@ class ContextStatusEvent:
     evidence_refs: tuple[str, ...] = ()
     belief_value: BeliefValue | None = None
     acceptance_value: AcceptanceValue | None = None
+    state_value: str | None = None
     policy_inputs: tuple[tuple[str, str], ...] = ()
     source_turn_id: str | None = None
     source_segment_ids: tuple[str, ...] = ()
@@ -71,7 +75,11 @@ class ContextStatusEvent:
             raise ValueError("BELIEVE events require an explicit belief_value")
         if self.action == "ACCEPT" and self.acceptance_value not in {"ACCEPTED", "DECLINED"}:
             raise ValueError("ACCEPT events require an explicit acceptance_value")
-        if self.action not in {"PROPOSE", "DELIVER", "ACKNOWLEDGE", "BELIEVE", "ACCEPT", "CONFIRM", "CONTRADICT", "QUALIFY"}:
+        if self.action == "EXPRESS_WILLINGNESS" and self.state_value not in {"WILLING", "UNWILLING"}:
+            raise ValueError("EXPRESS_WILLINGNESS requires WILLING or UNWILLING")
+        if self.action == "COMMIT" and self.state_value not in {"COMMITTED", "NOT_COMMITTED"}:
+            raise ValueError("COMMIT requires COMMITTED or NOT_COMMITTED")
+        if self.action not in {"PROPOSE", "DELIVER", "ACKNOWLEDGE", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"}:
             raise ValueError("unsupported Context action")
 
 
@@ -95,9 +103,12 @@ class ParticipantKnowledge:
     participant_id: str
     delivery_status: str = "NOT_DELIVERED"
     acknowledgement_status: str = "NOT_ACKNOWLEDGED"
+    willingness_status: str = "UNKNOWN"
     belief_status: str = "UNKNOWN"
+    answer_status: str = "UNKNOWN"
     acceptance_status: str = "UNKNOWN"
     confirmation_status: str = "UNKNOWN"
+    commitment_status: str = "UNKNOWN"
     evidence_refs: tuple[str, ...] = ()
     latest_event_ids: tuple[str, ...] = ()
 
