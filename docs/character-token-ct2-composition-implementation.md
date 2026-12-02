@@ -176,3 +176,15 @@ The Composition package depends only on the new Character Token models, inventor
 CT-3 now adds a separate mode-aware workflow facade and focused tests. CT-2 data models, editing engine, and Composition Output v1.0 remain unchanged. The detailed CT-3 behavior, file audit, tests, protected boundaries, and remaining work are recorded in docs/character-token-ct3-dual-composition-workflows.md.
 
 This note does not change the historical CT-2 test evidence above. CT-3 validation must be taken from CI for the latest PR head, not inferred from the earlier CT-2 runs.
+
+
+## CT-3 validation and CT-4 design continuation — 2026-12-02
+
+CT-3 mode-aware workflows are implemented in a separate facade; CT-2 model and engine remain unchanged.
+
+Successful CI on code commit 43c2cf1ce6a8b0fb5f59262d6a39fccd705fb5a9:
+- Character Token Foundation: 41 tests passed (CPython 3.14.10).
+- Gameplay Test Lab: 21 tests passed (Python 3.14.6).
+- Full Repository Test Suite: 392 tests passed (Python 3.12), including dependency consistency and real ja_ginza 5.3.0 model loading.
+
+CT-4 is now documented as a design-only adapter contract in docs/character-token-ct4-construction-adapter-design.md. It requires explicit player construction mapping and must not treat Text Span as a lexical occurrence. No CT-4 runtime adapter or existing Construction/C1/S5 changes have been made.
