@@ -1,11 +1,13 @@
 import unittest
+from dataclasses import replace
 
 from research.ecp_mc.context_engine import (
     build_context_snapshot, create_context_state, register_context_item,
 )
 from research.ecp_mc.knowledge_reuse import (
     create_reusable_knowledge_candidate, review_reusable_knowledge_candidate,
-    reuse_knowledge_candidate,
+    reuse_knowledge_candidate, validate_knowledge_reuse_candidate,
+    validate_knowledge_reuse_target,
 )
 from research.ecp_mc.models.context import ContextItem, ContextPolicy, ContextStatusEvent
 
@@ -116,6 +118,20 @@ class KnowledgeReuseTests(unittest.TestCase):
         self.assertEqual(reused.target_dialogue_id, "dialogue-c")
         self.assertEqual(reused.target_snapshot_id, target.snapshot_id)
         self.assertEqual(reused.target_snapshot_sha256, target.content_sha256)
+        self.assertTrue(validate_knowledge_reuse_target(reused, target))
+        self.assertTrue(validate_knowledge_reuse_candidate(reused, approved))
+        wrong_hash_same_revision = build_context_snapshot(
+            create_context_state("dialogue-c", "r1"),
+            ContextPolicy(policy_version="context-policy-v2"),
+        )
+        with self.assertRaises(ValueError):
+            validate_knowledge_reuse_target(reused, wrong_hash_same_revision)
+        changed_candidate = replace(
+            approved, generalized_content="A changed candidate revision.",
+            revision=approved.revision + 1,
+        )
+        with self.assertRaises(ValueError):
+            validate_knowledge_reuse_candidate(reused, changed_candidate)
         self.assertEqual(reused.generalized_content, approved.generalized_content)
         self.assertNotIn("Sunday", reused.generalized_content)
         self.assertNotIn("10:00", reused.generalized_content)
