@@ -31,7 +31,7 @@ class DialogueSession:
         if (not self.dialogue_revision or isinstance(self.revision, bool)
                 or not isinstance(self.revision, int) or self.revision < 0):
             raise ValueError("dialogue revision is required and session revision must be a non-negative integer")
-        if not self.transient:
+        if type(self.transient) is not bool or self.transient is not True:
             raise ValueError("ECP-MC 3B Dialogue Session must remain transient")
         turn_ids = [turn.turn_id for turn in self.turns]
         if len(turn_ids) != len(set(turn_ids)):
@@ -69,6 +69,8 @@ class DialogueSession:
                     or snapshot.get("turn_revision") != turn.turn_revision
                     or snapshot.get("workspace_revision") != item.workspace_revision
                     or snapshot.get("assembled_utterance") != item.assembled_utterance
+                    or tuple(snapshot.get("source_refs", ())) != item.source_refs
+                    or snapshot.get("construction_history_ref") != item.construction_history_ref
                     or snapshot.get("construction_status") != "STRUCTURALLY_COMPLETE"
                     or snapshot.get("submission_status") != "SUBMITTED"
                     or turn.speaker_id != item.speaker_id):
