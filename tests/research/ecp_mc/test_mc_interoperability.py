@@ -85,12 +85,12 @@ class AdapterValidationTests(unittest.TestCase):
 
 class RegistryLifecycleTests(unittest.TestCase):
     def setUp(self):
-        self.r=AdapterRegistry(); self.old=InMemoryAdapter(manifest("old")); self.new=InMemoryAdapter(manifest("new",version="2"))
+        self.r=AdapterRegistry(); self.old=InMemoryAdapter(manifest("old"),(EntityRecord("retained","Note","src","r1",{}),)); self.new=InMemoryAdapter(manifest("new",version="2"))
         self.r.register(self.old); self.r.register(self.new); self.conn=self.r.connect("old")
     def test_disconnect_preserves_adapter_and_reconnect_renegotiates(self):
         result=self.r.disconnect(self.conn.connection_id,in_flight_outcomes=("UNKNOWN_OUTCOME",))
         self.assertEqual(result["in_flight_outcomes"],("UNKNOWN_OUTCOME",))
-        c2=self.r.reconnect("old"); self.assertNotEqual(c2.connection_id,self.conn.connection_id)
+        c2=self.r.reconnect("old"); self.assertNotEqual(c2.connection_id,self.conn.connection_id); self.assertEqual(self.old.read_entities()[0].canonical_id,"retained")
     def test_second_live_adapter_cannot_silently_replace(self):
         with self.assertRaises(RuntimeError): self.r.connect("new")
     def test_replace_success_retains_historical_connection(self):
@@ -131,6 +131,48 @@ class InteroperabilityInvariantTests(unittest.TestCase):
         p=make_package(es); out=deserialize_package(serialize_package(p))
         self.assertEqual(len(out.entities),2); self.assertNotEqual(out.entities[0].scoped_instance.instance_id,out.entities[1].scoped_instance.instance_id)
         self.assertTrue(all(e.review_status=="AI_REVIEWED_RESEARCH_ONLY" for e in out.entities))
+    def test_import_between_two_adapters_preserves_scoped_identity_and_relations(self):
+        es=(EntityRecord("a","Note","src","r1",{"text":"one"},provenance={"source":"fixture"}),
+            EntityRecord("b","Note","src","r1",{"text":"two"},provenance={"source":"fixture"}))
+        relation=(RelationRecord("rel","RELATED","a","b"),)
+        source=InMemoryAdapter(manifest("source-ad","source")); source._entities={e.canonical_id:e for e in es}
+        target=InMemoryAdapter(manifest("target-ad","target"))
+        registry=AdapterRegistry(); registry.register(source); registry.register(target)
+        sc=registry.connect("source-ad",required_capabilities=("export",),direction="read")
+        tc=registry.connect("target-ad",required_capabilities=("import_validate_only",),direction="write")
+        ops=ExchangeOperations(registry)
+        package,receipt=ops.export(sc.connection_id,relations=relation)
+        self.assertEqual(receipt.status,"SUCCESS")
+        validation=ops.import_package(tc.connection_id,serialize_package(package))
+        self.assertEqual(validation.status,"SUCCESS")
+        imported=ops.import_package(tc.connection_id,package,mode="APPEND_AS_NEW",idempotency_key="roundtrip")
+        self.assertEqual(imported.status,"SUCCESS"); self.assertEqual(len(target.read_entities()),2); self.assertEqual(len(target._relations),1)
+
+    def test_append_as_new_keeps_old_mapping_as_historical(self):
+        mapping=LocalIdMapping("src:c","source-engine","source-adapter","1","local-source")
+        source=EntityRecord("src:c","Note","src","r1",{},local_id_mappings=(mapping,))
+        target=InMemoryAdapter(manifest())
+        target.append_as_new(make_package((source,)),"mapping-preserve")
+        imported=target.read_entities()[0]
+        self.assertEqual(imported.local_id_mappings[0].status,"ACTIVE")
+        self.assertEqual(imported.local_id_mappings[1].status,"HISTORICAL")
+        self.assertEqual(imported.local_id_mappings[1].canonical_id,"src:c")
+
+    def test_partial_package_is_rejected_for_import(self):
+        partial=make_package((EntityRecord("partial","Note","src","r1",{},dependencies=(Dependency("missing"),)),),partial=True)
+        target=InMemoryAdapter(manifest())
+        validation,loss=target.validate_package(partial)
+        self.assertFalse(validation.valid)
+        self.assertIn("PARTIAL_PACKAGE_REJECTED",[i.code for i in validation.issues])
+
+    def test_migration_plan_is_versioned_and_keeps_source_immutable(self):
+        package=make_package((EntityRecord("c","Note","src","r1",{}),))
+        report=plan_migration(package,"ecp-mc-canonical-v2",migration_policy_version="migration-policy-v1",
+                              supported_targets=("ecp-mc-canonical-v2",),changes=("map legacy field",))
+        self.assertEqual(report.status,"PLANNED"); self.assertTrue(report.source_immutable)
+        rejected=plan_migration(package,"unknown-major",migration_policy_version="migration-policy-v1")
+        self.assertEqual(rejected.status,"REJECTED")
+
     def test_relations_are_preserved_or_loss_reported(self):
         es=(EntityRecord("a","Note","src","r1",{}),EntityRecord("b","Note","src","r1",{}))
         rel=(RelationRecord("r","SUPPORTS","a","b"),); p=make_package(es,rel)
