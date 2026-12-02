@@ -71,7 +71,7 @@ def reconstruct_utterance(workspace: CompositionWorkspace) -> ReconstructionResu
                 "mark": punctuation.mark, "position": position,
                 "placement_rule": punctuation.placement_rule,
                 "review_status": punctuation.review_status,
-                "provenance_ref": punctuation.provenance_ref,
+                "provenance_ref": punctuation.provenance_ref,\n                "revision": punctuation.revision,
             })
         if position < len(graphemes):
             pieces.append(graphemes[position])
