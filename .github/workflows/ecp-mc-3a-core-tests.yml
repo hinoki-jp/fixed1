@@ -1,4 +1,4 @@
-name: ECP-MC-3A — Composition Core acceptance tests
+name: ECP-MC Research Core Tests (3A + 3B)
 
 on:
   push:
@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout selected research branch
+      - name: Checkout exact triggering commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Set up Python
@@ -44,13 +44,13 @@ jobs:
           PYTHONPATH: src:tests/research/ecp_mc
         run: |
           set -o pipefail
-          python -m unittest discover -s tests/research/ecp_mc -p "test_*.py" -v 2>&1 | tee ecp-mc-3a-tests.log
+          python -m unittest discover -s tests/research/ecp_mc -p "test_*.py" -v 2>&1 | tee ecp-mc-research-tests.log
 
       - name: Upload test evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ecp-mc-3a-core-test-evidence
+          name: ecp-mc-research-core-test-evidence
           path: ecp-mc-3a-tests.log
           if-no-files-found: warn
           retention-days: 30
