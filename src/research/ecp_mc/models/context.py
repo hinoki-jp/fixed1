@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from dataclasses import dataclass
 from typing import Literal
 
@@ -143,6 +144,12 @@ class ContextSnapshot:
         actual = hashlib.sha256(self.canonical_payload.encode("utf-8")).hexdigest()
         if actual != self.content_sha256 or self.snapshot_id != "ctx-" + actual[:24]:
             raise ValueError("Context Snapshot content hash or ID mismatch")
+        payload = json.loads(self.canonical_payload)
+        policy_hash = hashlib.sha256(
+            json.dumps(payload["policy"], ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        if policy_hash != self.policy_sha256:
+            raise ValueError("Context Snapshot policy fingerprint mismatch")
         if not isinstance(self.ordered_event_ids, tuple) or not isinstance(self.items, tuple) or not isinstance(self.participant_knowledge, tuple):
             raise ValueError("Context Snapshot collections must be immutable tuples")
 
