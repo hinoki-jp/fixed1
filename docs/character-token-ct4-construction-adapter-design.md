@@ -5,7 +5,7 @@
 **Date:** 2026-12-02  
 **Branch:** streamlit-gameplay-realtime-v3  
 **PR:** #30 — Draft / Open / Unmerged  
-**Status:** Character-to-Construction mapping, exact-version profile repository, canonical Context/Intent resolver, strict Scope Registry repository, and S5.0 snapshot assembly boundary implemented; latest CI verification is running. Workspace UI, production profile authoring, and S5.3/Game Submit integration remain unimplemented.  
+**Status:** Character-to-Construction mapping, exact-version profile repository, canonical Context/Intent resolver, strict Scope Registry repository, S5.0 snapshot assembly, and immutable submit-time capture pipeline implemented as pure domain boundaries. Latest CI verification for the capture pipeline is pending. Workspace UI, production profile authoring, and S5.3/Game Submit integration remain unimplemented.  
 **Scope:** Define a safe mapping boundary from Character Composition to existing construction/evaluation contracts
 
 ## 1. Purpose
@@ -534,3 +534,62 @@ No Scenario Schema v1, Scenario JSON, Sentence Engine, SentenceData, GameSession
 3. Build Workspace UI for inventory selection, grouping, particle-role assignment, host selection, Construction Order, edit/undo, and explicit Submit.
 4. Define Challenge/Guided display and hint boundaries without leaking hidden intent.
 5. Only after those steps, review any S5.3 runtime integration as a separate authorization; do not redirect the existing GameSession/C1 Submit path implicitly.
+
+
+## 20. Immutable submit-time capture and Character submission pipeline — 2026-12-02
+
+### 20.1 Purpose
+
+Add a point-in-time capture boundary so Character submission assembly uses one immutable Composition revision, one matching Construction Draft, one exact Character Construction Profile, the corresponding Character Definition/Source Record catalog, and one already-resolved Context/Intent scope result.
+
+This closes the pure capture gap before any UI or S5.3 integration. It does not implement a player-facing Submit action or call an evaluator.
+
+### 20.2 Changed-file audit
+
+| Path | Operation | Before | After |
+|---|---|---|---|
+| `src/game/character_construction/submission_capture.py` | Add | No single immutable envelope joined Composition, Draft, profile, character source records, and resolved scope for one submit-time assembly | Adds `CharacterSubmissionCapture`, deterministic SHA-256 capture digest, strict source-map identity checks, and a pure pipeline from capture through Character mapping and S5.0 assembly |
+| `tests/test_character_submission_capture.py` | Add | No focused capture/pipeline tests | Tests deterministic digest, defensive copying of caller mappings, stale revision rejection, cross-Scenario rejection, mapping-key identity, tamper detection, READY snapshot assembly, and incomplete mapping without snapshot |
+| `src/game/character_construction/__init__.py` | Modify | Capture/pipeline API not exported | Exports capture, factory, error, pipeline, and result contracts |
+
+### 20.3 Capture contract
+
+The immutable capture stores:
+- the exact `CompositionOutput` and its revision;
+- the matching `CharacterConstructionDraft`;
+- the exact Scenario-bound `CharacterConstructionProfile`;
+- immutable tuples of Character Definitions and Character Source Records;
+- the already-resolved Context/Intent `ResolvedScopeBinding`;
+- a deterministic SHA-256 digest over the complete captured input.
+
+Capture rejects mismatched Composition ID, revision, Scenario ID, profile Scenario, or scope Scenario. Mapping keys must match the immutable IDs inside their values. Caller-owned mappings are copied into sorted tuples; the capture retains no mutable dictionary supplied by the caller. The domain records themselves are frozen dataclasses and their nested collections are tuples.
+
+The digest uses canonical JSON (UTF-8, sorted object keys, compact separators, exact Unicode text, and no NaN/Infinity). It covers Composition Output serialization, every explicit Draft grouping/host/order decision, profile slots and version, sorted Definition and Source Record data, and resolved scope IDs, versions, completeness, registry provenance, captured digests, and digest-match flags.
+
+### 20.4 Pipeline behavior
+
+`CharacterSubmissionPipeline.execute(capture)` performs exactly these pure steps for the supplied capture:
+1. Revalidate the immutable capture and its digest.
+2. Build the Character-to-Construction mapping from the captured Composition, Draft, profile, Definitions, and Source Records.
+3. Pass the mapping result and captured resolved scope into the S5.0 snapshot assembly adapter.
+4. Return the capture digest, mapping result, and snapshot assembly result together.
+
+An incomplete Character mapping returns `NOT_READY` and no S5.0 snapshot. A structurally READY mapping may produce the existing COMPLETE/VALID or PARTIAL/NOT_EVALUATED S5.0 snapshot according to the profile requirements. The pipeline does not call S5.3, C1, an Evidence provider, a matcher, or UI code. It does not mutate Composition, Draft, Inventory, or GameSession.
+
+This is a deterministic assembly primitive, not an exactly-once runtime guarantee. A future UI/runtime Submit coordinator must still enforce one authoritative evaluation per explicit player request and stale-result suppression.
+
+### 20.5 Validation
+
+Focused tests were added for the invariants listed above. The first CI pass exposed two test/package import mistakes (CharacterInventory import location and literal escaped newline text in package exports); both were corrected before this document update. The corrected commit is `d31412d2c352f07ef4a97c76a4a4357d76e42c51`. Final workflow conclusions and exact test totals will be recorded only after all three required workflows complete on that exact PR head.
+
+### 20.6 Architecture boundaries
+
+No Scenario Schema v1, Scenario JSON, Sentence Engine, SentenceData, GameSession, SentenceReconstructor, C1 public contract, S5.0/S5.1/S5.2/S5.3 implementation, current Submit path, gameplay UI, `gameplay_test_app.py`, `app.py`, deployment configuration, evidence source, or production scope/profile catalog was changed. The existing empty profile and scope catalogs remain empty; no particle slots, context, intent, or accepted answers were inferred from the existing Scenario dataset.
+
+### 20.7 Remaining work
+
+1. Wait for and verify Character Token Foundation Tests, Full Repository Test Suite, and Streamlit Gameplay Test Lab v2 on the latest PR head.
+2. Add reviewed real Scenario Character Construction Profile and Context/Intent Scope Registry records; do not guess their contents.
+3. Design and implement the Character Composition / Construction Workspace (inventory, spans, explicit lexical/particle designation, particle host, Construction Order, edit/undo, submit).
+4. Add a submit coordinator that binds the capture digest to the exact player request, enforces stale-result invalidation after edits, and calls no evaluator outside explicit Submit.
+5. Keep C1/current GameSession routing unchanged until a separate C3 migration decision and explicit approval.
