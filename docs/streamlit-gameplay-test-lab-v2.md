@@ -215,3 +215,24 @@ This section supersedes earlier historical statements in this document that desc
 - Modified `gameplay_test_app.py`: include Token IDs in snapshots/events, record terminal duration metadata, show telemetry metrics, and add the telemetry summary to JSON export.
 - No changes to `app.py`, Sentence Engine, SentenceData, Scenario Schema v1, C1/S5 contracts, Dictionary Engine, Player Data, deployment target, or PR base.
 - New telemetry commits require focused and full CI validation before being treated as complete. Continuous visual interpolation remains the next movement-presentation task.
+
+
+## Continuous Token movement presentation — 2026-12-02
+
+The previous Cell-snapped presentation has been replaced in the Test Lab with a dedicated animated board.
+
+- Added `src/game/token_motion_presentation.py` to derive a presentation frame from the latest movement event. It is read-only and matches stable Token IDs before animating.
+- The board uses browser `requestAnimationFrame` to interpolate from the event's prior Cell to its destination Cell over 450 ms with smoothstep easing. The movement engine still advances one logical Cell every 2 seconds.
+- A stable UTC event timestamp is used to calculate animation phase on every 250 ms fragment refresh, preventing each refresh from restarting the animation.
+- Q29 blocked moves remain stationary. Q5 exits animate beyond the World boundary and fade; no logical World state is changed by the animation.
+- Expired, collected, or replaced Token IDs suppress stale movement frames. Player collection continues to use exact logical Cell equality.
+- The board is now a visual surface with Up/Down/Left/Right Player controls; these controls call the existing World movement function.
+
+Focused tests: `tests/gameplay/test_token_motion_presentation.py` (9 tests).
+
+Validation on commit `328c82012c0ac9db930def60f58ff0d24d14de78`:
+- Full Repository: 511 passed — [run 46839163991](https://github.com/hinoki-jp/fixed1/actions/runs/46839163991).
+- Character Token Foundation: 153 passed — [run 46839164053](https://github.com/hinoki-jp/fixed1/actions/runs/46839164053).
+- Gameplay Test Lab: 30 passed, application compile passed — [run 46839164022](https://github.com/hinoki-jp/fixed1/actions/runs/46839164022).
+
+Automated validation is complete. Manual verification of the deployed Streamlit rendering remains outstanding and is not inferred from CI.
