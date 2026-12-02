@@ -33,6 +33,8 @@
 
 **สถานะจริง:** นี่คือ Contract/Design Target เท่านั้น ยังไม่มีระบบสร้าง Paragraph, Section หรือ Short Article จริง ตัวอย่างข้อความเป็นเพียงการแสดงหน้าตาของผลลัพธ์ที่ต้องการ ไม่ใช่ผลการรันโปรแกรม
 
+**Short Article length policy decision (2026-12-03):** Project Owner approved a maximum of 400 Unicode extended grapheme clusters for the complete plain-text Short Article body. The versioned policy is `docs/research/short-article-length-policy-v1.0.md`. This records the design constraint only; no runtime length validator or acceptance test has been implemented or executed.
+
 
 ## 1. วัตถุประสงค์
 
@@ -92,6 +94,8 @@ Article project ต้องประกาศ source scope อย่างช�
 | `target_language` | ภาษาที่ต้องการ |
 | `register_tone` | ระดับภาษา/น้ำเสียง |
 | `target_length` | ความยาวเป้าหมายหรือช่วงโดยประมาณ |
+
+สำหรับ Short Article ที่อยู่ใน ECP-MC-3E ให้ใช้เพดานสูงสุด 400 Unicode extended grapheme clusters ตาม Policy ID `ECP-MC-SHORT-ARTICLE-LENGTH` version `1.0` ใน `docs/research/short-article-length-policy-v1.0.md`. นับ plain-text article body รวมอักษร เครื่องหมายวรรคตอน ช่องว่าง และ line breaks; ไม่รวม Markdown/UI decoration หรือ metadata. 400 ผ่าน; 401 ไม่ผ่าน. การกำหนดนี้เป็น owner-approved policy decision; runtime enforcement ยังไม่ implemented.
 | `language_level` | ระดับภาษา เช่น beginner/N5-compatible เมื่อจำเป็น |
 | `source_scope` | รายการ source entity/revision ที่อนุญาต |
 | `inference_policy` | อนุญาต inference แบบใดและต้องติดป้ายอย่างไร |
