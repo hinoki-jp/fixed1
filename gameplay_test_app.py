@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import html as html_lib
 import json
 from pathlib import Path
 import random
@@ -9,6 +10,7 @@ import time
 from uuid import uuid4
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src.game.scenario_repository import ScenarioRepository
 from src.game.world_core import Cell, Direction, GridSize, WorldState
@@ -23,6 +25,7 @@ from src.game.autonomous_token_motion import (
     direction_weights,
     start_token_motion,
 )
+from src.game.token_motion_presentation import build_token_motion_frame
 
 DATASET = Path(__file__).resolve().parent / "data" / "game_scenarios" / "n5_scenarios.json"
 GRID = GridSize(5, 5)
@@ -142,6 +145,10 @@ def _advance_real_time(config: EncounterConfig, word_texts: list[str]) -> None:
             cursor += 1
 
         pre_motion_runtime = runtime
+        pre_motion_token = (
+            pre_motion_runtime.world.active_tokens[0]
+            if pre_motion_runtime.world.active_tokens else None
+        )
         motion = advance_token_motion(
             runtime, motion_state, TOKEN_MOTION_CONFIG, rng
         )
@@ -162,6 +169,11 @@ def _advance_real_time(config: EncounterConfig, word_texts: list[str]) -> None:
             "motion_outcome": motion.outcome.value,
             "motion_direction": motion.direction.value if motion.direction else None,
             "motion_token_id": motion.token_id,
+            "motion_token_text": (
+                pre_motion_token.text
+                if pre_motion_token and pre_motion_token.token_id == motion.token_id
+                else None
+            ),
             "motion_from_cell": (
                 [motion.from_cell.x, motion.from_cell.y] if motion.from_cell else None
             ),
@@ -186,69 +198,244 @@ def _advance_real_time(config: EncounterConfig, word_texts: list[str]) -> None:
     st.session_state.game_last_update = now
 
 
+def _build_world_board_html(
+    player_cell: Cell,
+    active_token,
+    motion_frame: dict | None,
+) -> str:
+    """Render a Cell-based board with presentation-only Token interpolation."""
+    token_text = (
+        active_token.text if active_token is not None
+        else motion_frame.get("text") if motion_frame else None
+    )
+    token_cell = (
+        [active_token.cell.x, active_token.cell.y] if active_token is not None
+        else motion_frame.get("from_cell") if motion_frame else None
+    )
+    cells = []
+    for y in range(GRID.height):
+        for x in range(GRID.width):
+            if (x, y) == (player_cell.x, player_cell.y):
+                content = '<span class="player">🧍<small>YOU</small></span>'
+                extra = " player-cell"
+            else:
+                content = '<span class="empty">·</span>'
+                extra = ""
+            cells.append(
+                f'<div class="cell{extra}" data-x="{x}" data-y="{y}">{content}</div>'
+            )
+
+    token_markup = ""
+    frame_json = "{}"
+    if token_text is not None and token_cell is not None:
+        safe_text = html_lib.escape(str(token_text))
+        token_markup = (
+            f'<div class="token" id="world-token" role="img" '
+            f'data-x="{token_cell[0]}" data-y="{token_cell[1]}" '
+            f'aria-label="Token {safe_text}">{safe_text}</div>'
+        )
+    if motion_frame is not None:
+        frame_json = html_lib.escape(
+            json.dumps(motion_frame, ensure_ascii=False), quote=True
+        )
+
+    return f"""
+<div class="world-shell">
+  <div class="world-board" id="world-board" data-motion-frame="{frame_json}">
+    {''.join(cells)}
+    {token_markup}
+  </div>
+</div>
+<style>
+  html, body {{ margin: 0; padding: 0; background: transparent; }}
+  body {{ font-family: sans-serif; }}
+  .world-shell {{ width: 100%; display: flex; justify-content: flex-start; }}
+  .world-board {{
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    width: min(100%, 420px);
+    aspect-ratio: 1 / 1;
+    overflow: visible;
+  }}
+  .cell {{
+    min-width: 0;
+    min-height: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 11px;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+  }}
+  .player-cell {{ background: #e0f2fe; border-color: #7dd3fc; }}
+  .player {{ display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 23px; line-height: 1.1; }}
+  .player small {{ font-size: 9px; font-weight: 700; letter-spacing: .04em; }}
+  .empty {{ font-size: 20px; }}
+  .token {{
+    position: absolute;
+    z-index: 5;
+    width: calc((100% - 24px) / 5);
+    height: calc((100% - 24px) / 5);
+    box-sizing: border-box;
+    border: 2px solid #d97706;
+    border-radius: 11px;
+    background: #fde68a;
+    color: #78350f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px;
+    text-align: center;
+    font-size: clamp(11px, 3vw, 16px);
+    font-weight: 700;
+    line-height: 1.15;
+    overflow: hidden;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    will-change: left, top, opacity;
+  }}
+</style>
+<script>
+(() => {{
+  const board = document.getElementById("world-board");
+  const marker = document.getElementById("world-token");
+  if (!board || !marker) return;
+  const frame = JSON.parse(board.dataset.motionFrame || "{{}}");
+  const origin = board.querySelector('[data-x="0"][data-y="0"]').getBoundingClientRect();
+  const nextX = board.querySelector('[data-x="1"][data-y="0"]').getBoundingClientRect();
+  const nextY = board.querySelector('[data-x="0"][data-y="1"]').getBoundingClientRect();
+  const boardRect = board.getBoundingClientRect();
+  const stepX = nextX.left - origin.left;
+  const stepY = nextY.top - origin.top;
+  const center = (cell) => ({{
+    x: origin.left + origin.width / 2 + cell[0] * stepX - boardRect.left,
+    y: origin.top + origin.height / 2 + cell[1] * stepY - boardRect.top
+  }});
+  const place = (point) => {{
+    marker.style.left = point.x + "px";
+    marker.style.top = point.y + "px";
+  }};
+
+  if (frame && frame.from_cell && frame.to_cell) {{
+    const from = center(frame.from_cell);
+    const to = center(frame.to_cell);
+    const started = frame.started_at_epoch_ms;
+    const duration = frame.duration_ms;
+    const draw = () => {{
+      const progress = Math.min(1, Math.max(0, (Date.now() - started) / duration));
+      const eased = progress * progress * (3 - 2 * progress);
+      place({{
+        x: from.x + (to.x - from.x) * eased,
+        y: from.y + (to.y - from.y) * eased
+      }});
+      if (frame.outcome === "EXITED_WORLD") marker.style.opacity = String(1 - progress);
+      if (progress < 1) requestAnimationFrame(draw);
+      else if (frame.outcome === "EXITED_WORLD") marker.remove();
+    }};
+    requestAnimationFrame(draw);
+  }} else {{
+    const x = Number(marker.dataset.x);
+    const y = Number(marker.dataset.y);
+    place(center([x, y]));
+  }}
+}})();
+</script>
+"""
+
+def _move_player(direction: Direction) -> None:
+    current: SpawnRuntimeState = st.session_state.game_runtime
+    active_age_before_move = current.active_token_age_ticks
+    moved = move_player_in_runtime(current, direction)
+    st.session_state.game_runtime = moved.state
+    _record_event(
+        "player_move",
+        direction=direction.value,
+        collected=[item.text for item in moved.move.collected],
+        collected_texts=[item.text for item in moved.move.collected],
+        collected_token_ids=[item.token_id for item in moved.move.collected],
+        collected_active_duration_seconds=(
+            active_age_before_move if moved.move.collected else None
+        ),
+    )
+    st.rerun(scope="fragment")
+
+
 def _render_game(scenario, config: EncounterConfig, word_texts: list[str], seed: int) -> None:
     _advance_real_time(config, word_texts)
-    runtime: SpawnRuntimeState = st.session_state.game_runtime
-    player = runtime.world.player_cell
-    token = runtime.world.active_tokens[0] if runtime.world.active_tokens else None
 
     @st.fragment(run_every="250ms")
     def live_board():
-        # The fragment is the real-time game loop. The engine advances in
-        # one-second logical steps; the UI refreshes more frequently for a
-        # responsive timer and movement display.
+        # The simulation remains Cell-based. The iframe animates only the
+        # visual Token marker between authoritative Cell snapshots.
         _advance_real_time(config, word_texts)
         current: SpawnRuntimeState = st.session_state.game_runtime
         current_player = current.world.player_cell
         current_token = current.world.active_tokens[0] if current.world.active_tokens else None
+        active_token_id = current_token.token_id if current_token else None
+        motion_frame = build_token_motion_frame(
+            st.session_state.game_events,
+            active_token_id,
+            int(time.time() * 1000),
+            duration_ms=450,
+        )
 
         board_col, info_col = st.columns((1.15, 1), gap="medium")
         with board_col:
             st.markdown("#### World · 5 × 5")
-            st.caption("Player moves by input; Token moves autonomously one Cell every 2 seconds. Walk onto its exact Cell to collect it.")
-            for y in range(GRID.height):
-                cells = st.columns(GRID.width, gap="small")
-                for x in range(GRID.width):
-                    cell = Cell(x, y)
-                    is_player = cell == current_player
-                    is_token = current_token is not None and cell == current_token.cell
-                    if is_player:
-                        label, kind = "🧍\nYOU", "primary"
-                    elif is_token:
-                        label, kind = f"🟨\n{current_token.text}", "secondary"
-                    else:
-                        label, kind = "·", "tertiary"
-                    direction = DIRECTION_BY_DELTA.get((x - current_player.x, y - current_player.y))
-                    clicked = cells[x].button(
-                        label,
-                        key=f"live-cell-{scenario.scenario_id}-{x}-{y}",
-                        disabled=(direction is None),
-                        type=kind,
-                        use_container_width=True,
-                    )
-                    if clicked and direction is not None:
-                        active_age_before_move = current.active_token_age_ticks
-                        moved = move_player_in_runtime(current, direction)
-                        st.session_state.game_runtime = moved.state
-                        _record_event(
-                            "player_move",
-                            direction=direction.value,
-                            collected=[item.text for item in moved.move.collected],
-                            collected_texts=[item.text for item in moved.move.collected],
-                            collected_token_ids=[item.token_id for item in moved.move.collected],
-                            collected_active_duration_seconds=(
-                                active_age_before_move if moved.move.collected else None
-                            ),
-                        )
-                        st.rerun(scope="fragment")
+            st.caption(
+                "Player moves one Cell by direction controls. Token moves autonomously "
+                "one Cell every 2 seconds; its visual travel is interpolated."
+            )
+            board_html = _build_world_board_html(
+                current_player, current_token, motion_frame
+            )
+            components.html(board_html, height=430, scrolling=False)
 
-            st.caption("🧍 Player　　🟨 Token　　· Empty cell")
+            st.markdown("**Move Player**")
+            top = st.columns(3)
+            with top[1]:
+                if st.button(
+                    "↑", key=f"move-up-{scenario.scenario_id}",
+                    disabled=current_player.y == 0, use_container_width=True,
+                ):
+                    _move_player(Direction.UP)
+            middle = st.columns(3)
+            with middle[0]:
+                if st.button(
+                    "←", key=f"move-left-{scenario.scenario_id}",
+                    disabled=current_player.x == 0, use_container_width=True,
+                ):
+                    _move_player(Direction.LEFT)
+            with middle[1]:
+                st.button("·", key=f"move-center-{scenario.scenario_id}", disabled=True, use_container_width=True)
+            with middle[2]:
+                if st.button(
+                    "→", key=f"move-right-{scenario.scenario_id}",
+                    disabled=current_player.x == GRID.width - 1, use_container_width=True,
+                ):
+                    _move_player(Direction.RIGHT)
+            bottom = st.columns(3)
+            with bottom[1]:
+                if st.button(
+                    "↓", key=f"move-down-{scenario.scenario_id}",
+                    disabled=current_player.y == GRID.height - 1, use_container_width=True,
+                ):
+                    _move_player(Direction.DOWN)
+            st.caption("🧍 Player　　🟨 Token　　· Empty Cell")
 
         with info_col:
             active = current_token
             st.markdown("#### Encounter")
             m1, m2 = st.columns(2)
-            m1.metric("Token Lifetime", f"{current.active_token_age_ticks}s / {config.token_lifetime_ticks}s" if active else "—")
+            m1.metric(
+                "Token Lifetime",
+                f"{current.active_token_age_ticks}s / {config.token_lifetime_ticks}s"
+                if active else "—",
+            )
             m2.metric("Next Spawn", f"{current.ticks_since_spawn}s / {config.spawn_interval_ticks}s")
             st.write(f"**Active Token:** {active.text if active else 'Waiting for spawn'}")
             if active:
