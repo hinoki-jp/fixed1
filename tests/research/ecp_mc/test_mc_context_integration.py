@@ -8,7 +8,7 @@ from research.ecp_mc.context_engine import (
     build_context_snapshot, create_context_state, register_context_item,
 )
 from research.ecp_mc.context_bridge import (
-    create_context_bridge, get_context_bridge_items,
+    context_bridge_participant_knowledge, create_context_bridge, get_context_bridge_items,
     record_context_bridge_acknowledgement, record_context_bridge_delivery,
     review_context_bridge,
 )
@@ -203,6 +203,12 @@ class ContextIntegrationTests(unittest.TestCase):
             evidence_refs=("pilot-bridge-ack:1",),
         )
         self.assertEqual(bridge.knowledge_transfer_status, "ACKNOWLEDGED")
+        bridge_knowledge = context_bridge_participant_knowledge(bridge)
+        self.assertEqual(len(bridge_knowledge), 1)
+        self.assertEqual(bridge_knowledge[0].delivery_status, "DELIVERED")
+        self.assertEqual(bridge_knowledge[0].acknowledgement_status, "ACKNOWLEDGED")
+        self.assertEqual(bridge_knowledge[0].knowledge_status, "UNKNOWN_TO")
+        self.assertEqual(bridge_knowledge[0].acceptance_status, "UNKNOWN")
         self.assertEqual(followup_snapshot.items, ())
         self.assertEqual(followup_snapshot.participant_knowledge, ())
 
