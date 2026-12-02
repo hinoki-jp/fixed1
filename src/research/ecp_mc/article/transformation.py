@@ -225,7 +225,7 @@ def transform_dialogue(
         # Call sites remain declarative; shared immutable inputs are injected exactly once.
         kwargs.pop("selection", None)
         kwargs.pop("brief", None)
-        return _make_sentence(
+        return make_sentence(
             selection=selection, brief=brief,
             ledger_id=ledger.ledger_id, graph_id=graph.graph_id,
             **kwargs,
@@ -271,7 +271,7 @@ def transform_dialogue(
                 template_id="MC-D01-SENTENCE-02", transformation_type="SYNTHESIS",
                 slot_values={"accepted_by": "B", "question_subject": q["subject"]},
             ),
-            _make_sentence(
+            make_sentence(
                 dialogue_id=dialogue_id,
                 text="Aは午前10時を提案しましたが、時間はまだ確定していません。",
                 claims=(answer, time_proposal), selection=selection, brief=brief,
@@ -297,14 +297,14 @@ def transform_dialogue(
                  "D02 acknowledgement is not linked to the prior delivered direction")
         accuracy = _finding(conflict_report, "FACTUAL_ACCURACY_UNVERIFIED", dialogue_id)
         rows = [
-            _make_sentence(
+            make_sentence(
                 dialogue_id=dialogue_id,
                 text="Aは駅の場所を尋ねました。",
                 claims=(question,), selection=selection, brief=brief,
                 template_id="MC-D02-SENTENCE-01", transformation_type="PARAPHRASE",
                 slot_values={"speaker": "A", "subject_source": q["subject"], "subject_ja": "駅の場所"},
             ),
-            _make_sentence(
+            make_sentence(
                 dialogue_id=dialogue_id,
                 text="Bはこの道をまっすぐ進むように案内しました。",
                 claims=(answer, direction), selection=selection, brief=brief,
@@ -313,7 +313,7 @@ def transform_dialogue(
                              "direction_ja": "この道をまっすぐ進む",
                              "accuracy_status": accuracy.status},
             ),
-            _make_sentence(
+            make_sentence(
                 dialogue_id=dialogue_id,
                 text="Aはその案内に礼を述べました。",
                 claims=(acknowledgement,), selection=selection, brief=brief,
@@ -347,7 +347,7 @@ def transform_dialogue(
         _require(alternative_text == "日曜日なら大丈夫です。",
                  "D03 alternative wording no longer matches the exact source Segment")
         rows = [
-            _make_sentence(
+            make_sentence(
                 dialogue_id=dialogue_id,
                 text="AはBに、土曜日に公園でサッカーをしないかと提案しました。",
                 claims=(proposal,), selection=selection, brief=brief,
@@ -356,7 +356,7 @@ def transform_dialogue(
                              "day_ja": "土曜日", "place_source": p["place"], "place_ja": "公園",
                              "activity_source": p["activity"], "activity_invitation_ja": "サッカーをしないか"},
             ),
-            _make_sentence(
+            make_sentence(
                 dialogue_id=dialogue_id,
                 text=f"Bは「{quote}」と述べ、日曜日なら大丈夫だと代案を示しました。",
                 claims=(declined, constraint, alternative), selection=selection, brief=brief,
@@ -364,7 +364,7 @@ def transform_dialogue(
                 slot_values={"declined_by": "B", "constraint_quote": quote,
                              "alternative_source": alternative_text, "alternative_day": "日曜日"},
             ),
-            _make_sentence(
+            make_sentence(
                 dialogue_id=dialogue_id,
                 text="Aは日曜日にすることに同意しました。",
                 claims=(accepted,), selection=selection, brief=brief,
