@@ -1,0 +1,69 @@
+"""Deterministic shared normalized output for both composition modes."""
+from __future__ import annotations
+from dataclasses import dataclass
+from .composition_workspace import CompositionWorkspace
+from .validation import require_valid_workspace
+
+@dataclass(frozen=True, slots=True)
+class ReconstructionResult:
+    session_id: str
+    fixture_revision: str
+    workspace_revision: int
+    composition_mode: str
+    ordered_character_instance_ids: tuple[str, ...]
+    ordered_graphemes: tuple[str, ...]
+    punctuation_instances: tuple[dict, ...]
+    assembled_utterance: str
+    construction_status: str
+    submission_status: str
+    segmentation_policy_id: str = "UAX29-49-UNICODE-18.0.0-regex-2026.11.30"
+
+    def to_dict(self) -> dict:
+        return {
+            "session_id": self.session_id,
+            "fixture_revision": self.fixture_revision,
+            "workspace_revision": self.workspace_revision,
+            "composition_mode": self.composition_mode,
+            "ordered_character_instance_ids": list(self.ordered_character_instance_ids),
+            "ordered_graphemes": list(self.ordered_graphemes),
+            "punctuation_instances": list(self.punctuation_instances),
+            "assembled_utterance": self.assembled_utterance,
+            "construction_status": self.construction_status,
+            "submission_status": self.submission_status,
+            "segmentation_policy_id": self.segmentation_policy_id,
+        }
+
+def reconstruct_utterance(workspace: CompositionWorkspace) -> ReconstructionResult:
+    require_valid_workspace(workspace)
+    token_map = workspace.token_map()
+    ids = workspace.ordered_instance_ids()
+    graphemes = tuple(token_map[item_id].grapheme for item_id in ids)
+    by_position: dict[int, list] = {}
+    for punctuation in workspace.punctuation:
+        by_position.setdefault(punctuation.position, []).append(punctuation)
+    pieces: list[str] = []
+    punctuation_output: list[dict] = []
+    for position in range(len(graphemes) + 1):
+        for punctuation in by_position.get(position, []):
+            pieces.append(punctuation.mark)
+            punctuation_output.append({
+                "punctuation_instance_id": punctuation.punctuation_instance_id,
+                "mark": punctuation.mark,
+                "position": position,
+                "placement_rule": punctuation.placement_rule,
+                "review_status": punctuation.review_status,
+            })
+        if position < len(graphemes):
+            pieces.append(graphemes[position])
+    return ReconstructionResult(
+        session_id=workspace.session_id,
+        fixture_revision=workspace.fixture_revision,
+        workspace_revision=workspace.revision,
+        composition_mode=workspace.mode,
+        ordered_character_instance_ids=ids,
+        ordered_graphemes=graphemes,
+        punctuation_instances=tuple(punctuation_output),
+        assembled_utterance="".join(pieces),
+        construction_status=workspace.construction_status,
+        submission_status=workspace.submission_status,
+    )
