@@ -698,3 +698,54 @@ class TransformationRecord:
             json.loads(self.input_revisions_json)
         except json.JSONDecodeError as exc:
             raise ValueError("TransformationRecord slot values and revisions must be valid JSON") from exc
+
+
+@dataclass(frozen=True, slots=True)
+class ArticleParagraph:
+    """Deterministic paragraph composed from ordered Article Sentences in one Outline slot."""
+
+    paragraph_id: str
+    outline_paragraph_id: str
+    dialogue_id: str
+    text: str
+    sentence_ids: tuple[str, ...]
+    transformation_ids: tuple[str, ...]
+    claim_ids: tuple[str, ...]
+    evidence_ids: tuple[str, ...]
+    source_turn_ids: tuple[str, ...]
+    source_segment_ids: tuple[str, ...]
+    outline_context_snapshot_refs: tuple[tuple[str, str], ...]
+    canonical_context_snapshot_refs: tuple[tuple[str, str], ...]
+    canonical_context_event_ids: tuple[str, ...]
+    source_revision: str
+    brief_id: str
+    brief_revision: str
+    template_version: str
+    editorial_status: str = "NEEDS_REVIEW"
+    provenance_json: str = "{}"
+
+    def __post_init__(self) -> None:
+        required = (
+            self.paragraph_id, self.outline_paragraph_id, self.dialogue_id, self.text,
+            self.source_revision, self.brief_id, self.brief_revision, self.template_version,
+        )
+        if any(not isinstance(value, str) or not value for value in required):
+            raise ValueError("ArticleParagraph identity, text and revisions are required")
+        for name, values in (
+            ("sentence_ids", self.sentence_ids), ("transformation_ids", self.transformation_ids),
+            ("claim_ids", self.claim_ids), ("evidence_ids", self.evidence_ids),
+            ("source_turn_ids", self.source_turn_ids), ("source_segment_ids", self.source_segment_ids),
+            ("canonical_context_event_ids", self.canonical_context_event_ids),
+        ):
+            if not isinstance(values, tuple) or not values or len(values) != len(set(values)):
+                raise ValueError(f"ArticleParagraph {name} must be a non-empty unique tuple")
+        if not isinstance(self.outline_context_snapshot_refs, tuple) or not self.outline_context_snapshot_refs:
+            raise ValueError("ArticleParagraph must preserve Outline Context Snapshot references")
+        if not isinstance(self.canonical_context_snapshot_refs, tuple) or not self.canonical_context_snapshot_refs:
+            raise ValueError("ArticleParagraph must preserve canonical Context Snapshot references")
+        if self.editorial_status != "NEEDS_REVIEW":
+            raise ValueError("AI-only ArticleParagraph must remain NEEDS_REVIEW")
+        try:
+            json.loads(self.provenance_json)
+        except json.JSONDecodeError as exc:
+            raise ValueError("ArticleParagraph provenance must be valid JSON") from exc
