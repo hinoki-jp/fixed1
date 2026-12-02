@@ -65,7 +65,7 @@ def load_character_token_blueprint(
     blueprint_sha256 = hashlib.sha256(blueprint_bytes).hexdigest()
     pilot_sha256 = hashlib.sha256(pilot_bytes).hexdigest()
     fixture_revision = "sha256:" + hashlib.sha256(
-        blueprint_bytes + b"\\0" + pilot_bytes).hexdigest()
+        blueprint_bytes + b"\0" + pilot_bytes).hexdigest()
     if not isinstance(raw, dict) or not isinstance(pilot, dict):
         raise ValueError("blueprint and Pilot roots must be objects")
     if raw.get("blueprint_schema_version") != "ecp-mc-character-token-blueprint-0.1":
