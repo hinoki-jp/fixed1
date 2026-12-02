@@ -371,3 +371,25 @@ Article และ derived artifacts ต้อง export พร้อม:
 - [ ] ไม่มี production integration หรือ protected files ถูกแก้
 
 **Exit condition:** MC-2C พร้อม review เมื่อ Editorial Brief, evidence/claim graph, transformation workflow, contradiction/revision policy และ test cases ครบถ้วน; การผ่านเอกสารนี้ยังไม่อนุญาตให้สร้าง Article Engine runtime.
+
+
+## 15. O-07 / O-08 Design Closure — 2026-12-02
+
+**Status:** O-07 and O-08 CLOSED_FOR_DESIGN. Claim and transformation acceptance remain pending.
+
+### O-07 — Evidence uncertainty
+- Store each Claim-to-Evidence relation individually as SUPPORTS, CONTRADICTS, QUALIFIES or CONTEXTUALIZES, with source revision, exact locator and rationale.
+- Use existing editorial statuses SUPPORTED, QUALIFIED, INFERRED, CONTESTED, UNSUPPORTED, WITHDRAWN and NEEDS_REVIEW.
+- Contradictory or differently scoped evidence remains visible; do not average away or hide it.
+- No scalar confidence score in this baseline because no calibrated dataset/method exists.
+- Evidence quality, Claim editorial status and source approval status remain separate.
+- Missing/inaccessible/stale evidence moves affected claims to NEEDS_REVIEW or CONTESTED as appropriate; preserve all links.
+
+### O-08 — Proposition-preserving transformation
+- Every transformation declares DIRECT, PARAPHRASE, SYNTHESIS, INFERENCE or EDITORIAL_CONNECTIVE, source proposition IDs and source revisions.
+- Review actor/agent, action/state, polarity, modality/commitment, time, location, quantity, condition, comparison, attribution, uncertainty and speech-act force.
+- Simplification may change syntax/register but not truth conditions or pragmatic force. Essential negation, condition, quantity, modality, attribution and commitment cannot be omitted.
+- Preserve ambiguity or mark unresolved; never add facts to make a sentence smoother.
+- AI-only review remains research-only and cannot replace Human Linguistic Review when required.
+
+**Verification boundary:** O07/O08 tests are specified, not executed. MC-2C acceptance requires contradictory/missing-evidence fixtures, transformation lineage, proposition-preservation tests and required editorial review.
