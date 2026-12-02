@@ -356,3 +356,12 @@ AI technical audit ตรวจพบ Test IDs ครบทั้ง 52 หม�
 ECP-MC-3 implementation ยังคง `NOT AUTHORIZED`. การเริ่ม implementation ต้องได้รับคำสั่งอนุมัติแยกต่างหากจาก Project Owner.
 
 **Approval record status:** RECORDED. No additional approval is inferred.
+
+
+## 6. O-01–O-15 Design Closure Update — 2026-12-02
+
+Following the Project Owner instruction to complete O-01–O-15, all fifteen items are now **CLOSED_FOR_DESIGN**. See [O-01–O-15 Design Closure Decision Register](ecp-mc-o01-o15-closure-decision-register-2026-12-02.md) for normative rules and per-item gates.
+
+This update does not convert the conditional MC design baseline into runtime acceptance. O-01–O-10 runtime tests remain unexecuted; Unicode conformance is not run; source roles remain unassigned; D02 route accuracy remains unverified; punctuation scoring and official JLPT claims remain blocked by their stated review/evidence gates.
+
+ECP-1 remains open and non-negotiable. ECP-MC-3 implementation remains NOT AUTHORIZED. Protected game systems remain untouched; no merge/deploy occurred.
