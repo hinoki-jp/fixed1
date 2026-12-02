@@ -527,3 +527,52 @@ The decision is based on the latest 58/58 CI result (Run `46890153141`), inspect
 The acceptance boundary is Composition Core only. MC-47's immutable submitted Workspace snapshot is supplied by 3A; the transient Dialogue Session history collection and Context Item state semantics are assigned to 3B and remain part of the 3B acceptance gate.
 
 This decision activates the existing ECP-MC-3B authorization in Section 6. It does not authorize later milestones, merge/deploy, production integration, or changes to protected game systems.
+
+## 18. ECP-MC-3B Context Continuity Scope Amendment — 2026-12-02
+
+The Project Owner's broad execution authorization covers the documented ECP-MC-3 plan. Review of the source Context Continuity Contract showed that the existing 3B Acceptance Gate includes MC-19–MC-25, while the original 3B file allowlist did not include the Bridge, Thread/Branch, and Knowledge Reuse contracts needed to test those cases. This amendment resolves that mismatch before implementation; it does not remove or weaken any acceptance criterion.
+
+### 18.1 Additional 3B responsibilities
+
+- Implement the Context Item lifecycle taxonomy from the Context Continuity Contract: `ASSERTED`, `PROPOSED`, `QUESTIONED`, `ANSWERED`, `ACCEPTED`, `CONFIRMED`, `DECLINED`, `RETRACTED`, `SUPERSEDED`, and `UNRESOLVED`, with dependency staleness represented separately as `STALE` / `STALE_REVIEW_REQUIRED`.
+- Every status-changing Status Event records the explicit previous/new status, actor, action, target, status scope, source Turn/Pattern/Segment provenance, evidence, and policy/review metadata. Event type must not be silently equated with item status.
+- Participant Knowledge keeps `COMMUNICATED_TO`, `KNOWN_BY` / `UNKNOWN_TO`, `BELIEVED_BY), acknowledgement, acceptance and confirmation as separate participant-scoped relations. Delivery, visibility, acknowledgement, knowledge, belief, acceptance and learner confirmation must not promote one another implicitly.
+- Add read-only Context Bridge views with source/target Dialogue revisions, selected/excluded Context Items, transformation, recipient scope, reason, provenance, review status and explicit knowledge-transfer evidence. Bridge creation or recipient visibility alone must not mutate Participant Knowledge or Context Item status.
+- Add Dialogue Thread/Branch records with explicit parent Dialogue revision. A new Dialogue/Branch starts with isolated Local Context unless a selected Bridge is explicitly supplied.
+- Add a separate Reusable Knowledge Candidate model. Reuse of a candidate must not carry forward event-specific participants, dates, places or other Local Context; candidates remain unapproved until the required human review.
+- Support referent resolution only from the caller-authorized Context Snapshot and explicit referent identity; do not search the transcript as an implicit fallback.
+
+### 18.2 Additional file allowlist
+
+```
+src/research/ecp_mc/
+  models/
+    context_bridge.py
+    dialogue_thread.py
+    reusable_knowledge.py
+  context_bridge.py
+  dialogue_thread.py
+  knowledge_reuse.py
+
+tests/research/ecp_mc/
+  test_context_bridge.py
+  test_dialogue_thread.py
+  test_knowledge_reuse.py
+  test_context_lifecycle.py
+```
+
+The existing 3B allowlist in Section 6.3 remains active. These additional paths are added to it only for the responsibilities listed in this amendment. Existing 3A Composition Core APIs remain read-only dependencies; no duplicate composition logic is permitted.
+
+### 18.3 Acceptance mapping
+
+- MC-19: explicit referent resolution from authorized Context Snapshot.
+- MC-20 and MC-23: selected-item Context Bridge, revision/provenance preservation, and no implicit knowledge/status promotion.
+- MC-21: isolated Dialogue creation without implicit Local Context inheritance.
+- MC-22: dependency-intersection invalidation, upstream-first evidence-backed review, and retained revisions.
+- MC-24: Reusable Knowledge Candidate separated from event-context carry-forward.
+- MC-25: branch parent revision and independent branch state.
+- MC-52: exact source Pattern and Segment mapping for each applicable Status Event.
+
+All additions remain transient, in-memory, research-only. No database, Player Data, login, persistent score, external corpus, production/gameplay entry point, protected system, merge, or deploy is authorized.
+
+**Status:** Scope amendment recorded under the existing broad Project Owner authorization. 3B acceptance remains pending until the full amended MC-08–MC-25 and MC-52 gate is demonstrated by tests and artifact evidence.
