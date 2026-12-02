@@ -2,19 +2,19 @@
 
 **Status:** TEST EVIDENCE MAPPED — OWNER ACCEPTANCE REVIEW STILL OPEN  
 **Branch:** `study/japanese-example-corpus-pipeline`  
-**Tested commit:** `099aa076328609c6480f7101c82d9d804ecb5e06`  
-**CI:** [Run #319](https://github.com/hinoki-jp/fixed1/actions/runs/46915622252)
+**Tested commit:** `27caa038b82b8a7e0feef337cb1716f0fa35d01f`  
+**CI:** [Run #330](https://github.com/hinoki-jp/fixed1/actions/runs/46916570097)
 
 ## 1. Evidence baseline
 
-- ECP-MC isolated suite: **153 passed, 0 failed, 0 skipped**.
+- ECP-MC isolated suite: **156 passed, 0 failed, 0 skipped**.
 - Existing repository suite: **187 passed, 0 failed, 1 skipped**.
 - The one skip is `test_ginza_integration.GiNZAIntegrationTests`: GiNZA and the `ja_ginza` model are not installed in the minimal regression environment. The skip reason is present in the test log. No other existing repository test was skipped.
 - CPython 3.13.18.
 - Exact ECP research dependency `regex==2026.11.30`; full-suite test dependencies also include `SudachiPy==0.7.0` and `sudachidict-core==20261015`.
 - `compileall`: PASS for isolated research package and repository Python sources.
-- Research artifact ID: `15623379793`; SHA-256 `1e3f71f4efb02c6198e1e4a9ce4075045a90a42ff5f383e35e6db11d88235f1d`.
-- Full repository artifact ID: `15623672691`; SHA-256 `5025bb355751c003ee0634464c2dda481a80c0ff5384845ca4135008562f540a`.
+- Research artifact ID: `15625420725`; SHA-256 `0cb526c94ad1ecf7e5c8b9423274208ae015431873ede33a8f175cacb7293b5d`.
+- Full repository artifact ID: `15624668298`; SHA-256 `d24031b1744158d17753076042ac5ea759740033cabb5527246b3a48aa1cac2a`.
 - Both artifacts were downloaded and inspected; test counts and final summaries match the CI job logs.
 
 ## 2. MC-08–MC-18: Dialogue construction and evaluation
@@ -47,7 +47,7 @@ Dialogue Session now owns an explicit Turn Dependency State built only from `dep
 
 | Test | Expected behavior | Test evidence | Result |
 |---|---|---|---|
-| MC-19 | Resolve referents only from the supplied accessible Context Snapshot; no Transcript fallback | `test_context_lifecycle.py`: supplied-snapshot, no-fallback, THREAD_SHARED access-list, ambiguity, stale and exact-access-list tests | PASS |
+| MC-19 | Resolve referents only from the supplied accessible Context Snapshot; no Transcript fallback; do not resolve declined/retracted/superseded/unresolved values as current | `test_context_lifecycle.py`: supplied-snapshot, no-fallback, THREAD_SHARED access-list, ambiguity, stale, exact-access-list and `test_declined_retracted_superseded_and_unresolved_referents_are_not_current` | PASS |
 | MC-20 | Bridge transfers only explicitly selected Context Items with provenance; visibility is not knowledge | `test_context_bridge.py`: explicit selection/exclusion, recipient scope, reference-only, summary mapping, no implicit knowledge | PASS |
 | MC-21 | New Dialogue Branch without a Bridge does not inherit Local Context | `test_dialogue_thread.py::test_new_branch_does_not_inherit_parent_local_context`; `test_thread_model_rejects_implicit_context_inheritance` | PASS |
 | MC-22 | Invalidate only dependency descendants; uncertain impact requires review; preserve history | `test_dependency_tracker.py` transitive/uncertain/overlap/upstream-first tests; `test_context_engine.py::test_dependency_intersection_invalidates_only_dependent_context_item`; `test_separate_invalidation_chains_do_not_reinvalidate_existing_stale_items` | PASS |
@@ -67,4 +67,4 @@ Dialogue Session now owns an explicit Turn Dependency State built only from `dep
 2. The actual Pilot alternative Pattern remains `AI_REVIEWED_RESEARCH_ONLY` and UNVERIFIED. The synthetic human-review test fixture proves the gate behavior; it is not approval of Pilot content.
 3. Grammar, Naturalness, Context and Meaning remain separate. Pattern matching does not assign Good/Acceptable/Needs improvement to any dimension.
 4. The full repository regression has one explicit GiNZA integration skip because the model is not installed in this minimal environment. The separate GiNZA model integration behavior is therefore not verified by Run #318.
-5. This matrix records test evidence, not final Project Owner acceptance. Run #319 additionally verifies that learner confirmation is rejected for stale or superseded Turn revisions. Source-level review and explicit owner closure remain required before 3B is marked accepted or 3C begins.
+5. This matrix records test evidence, not final Project Owner acceptance. Run #330 additionally verifies initial-context provenance, non-current referent handling, and replay/idempotency rules alongside stale/superseded Turn confirmation guards. Source-level review and explicit owner closure remain required before 3B is marked accepted or 3C begins.
