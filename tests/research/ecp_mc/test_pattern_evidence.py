@@ -1,0 +1,120 @@
+import unittest
+
+from research.ecp_mc.models.pattern_evidence import (
+    PatternEvidenceResult, PatternReviewEvidence,
+)
+
+
+class PatternReviewEvidenceTests(unittest.TestCase):
+    def _evidence(self, **overrides):
+        values = {
+            "pattern_id": "pattern-alt-1",
+            "source_dialogue_id": "dialogue-a",
+            "source_turn_id": "turn-3",
+            "relation": "ALTERNATIVE",
+            "source_segment_ids": ("segment-3a", "segment-3b"),
+            "review_status": "NEEDS_REVIEW",
+        }
+        values.update(overrides)
+        return PatternReviewEvidence(**values)
+
+    def _result(self, **overrides):
+        values = {
+            "status": "UNVERIFIED",
+            "pattern_id": "pattern-alt-1",
+            "dialogue_id": "dialogue-a",
+            "turn_id": "turn-3",
+            "source_segment_ids": ("segment-3a", "segment-3b"),
+            "review_status": "NEEDS_REVIEW",
+            "reviewer_id": None,
+            "evidence_refs": (),
+        }
+        values.update(overrides)
+        return PatternEvidenceResult(**values)
+
+    def test_pattern_evidence_defaults_all_four_dimensions_to_unverified(self):
+        evidence = self._evidence()
+        self.assertEqual(
+            dict(evidence.evaluation_status),
+            {
+                "Grammar": "Unverified",
+                "Naturalness": "Unverified",
+                "Context": "Unverified",
+                "Meaning": "Unverified",
+            },
+        )
+
+    def test_human_review_requires_reviewer_and_evidence(self):
+        with self.assertRaises(ValueError):
+            self._evidence(review_status="REVIEWED")
+        with self.assertRaises(ValueError):
+            self._evidence(
+                review_status="APPROVED", reviewer_id="human-reviewer",
+            )
+        reviewed = self._evidence(
+            review_status="APPROVED",
+            reviewer_id="human-reviewer",
+            evidence_refs=("review:alternative-1",),
+        )
+        self.assertEqual(reviewed.review_status, "APPROVED")
+
+    def test_ai_research_review_does_not_count_as_human_approval(self):
+        evidence = self._evidence(review_status="AI_REVIEWED_RESEARCH_ONLY")
+        self.assertEqual(evidence.review_status, "AI_REVIEWED_RESEARCH_ONLY")
+        with self.assertRaises(ValueError):
+            self._result(
+                status="RECOGNIZED_REVIEWED_ALTERNATIVE",
+                review_status="AI_REVIEWED_RESEARCH_ONLY",
+                reviewer_id="ai-agent",
+                evidence_refs=("ai-review:1",),
+            )
+
+    def test_recognized_alternative_requires_human_approved_source(self):
+        with self.assertRaises(ValueError):
+            self._result(
+                status="RECOGNIZED_REVIEWED_ALTERNATIVE",
+                review_status="REVIEWED",
+                reviewer_id="human-reviewer",
+                evidence_refs=("review:1",),
+            )
+        result = self._result(
+            status="RECOGNIZED_REVIEWED_ALTERNATIVE",
+            review_status="APPROVED",
+            reviewer_id="human-reviewer",
+            evidence_refs=("review:approved-alternative",),
+        )
+        self.assertEqual(result.status, "RECOGNIZED_REVIEWED_ALTERNATIVE")
+        self.assertTrue(all(status == "Unverified" for _, status in result.evaluation_status))
+
+    def test_reviewed_alternative_never_promotes_linguistic_dimensions(self):
+        promoted = (
+            ("Grammar", "Good"),
+            ("Naturalness", "Unverified"),
+            ("Context", "Unverified"),
+            ("Meaning", "Unverified"),
+        )
+        with self.assertRaises(ValueError):
+            self._evidence(
+                review_status="APPROVED", reviewer_id="human-reviewer",
+                evidence_refs=("review:1",), evaluation_status=promoted,
+            )
+        with self.assertRaises(ValueError):
+            self._result(evaluation_status=promoted)
+
+    def test_evidence_requires_exact_unique_segment_ids_and_all_dimensions(self):
+        with self.assertRaises(ValueError):
+            self._evidence(source_segment_ids=())
+        with self.assertRaises(ValueError):
+            self._evidence(source_segment_ids=("segment-1", "segment-1"))
+        with self.assertRaises(ValueError):
+            self._evidence(evaluation_status=(("Grammar", "Unverified"),))
+
+    def test_result_rejects_missing_review_evidence_and_duplicate_segments(self):
+        with self.assertRaises(ValueError):
+            self._result(evidence_refs=(" ",))
+        with self.assertRaises(ValueError):
+            self._result(source_segment_ids=("segment-1", "segment-1"))
+
+
+if __name__ == "__main__":
+    unittest.main()
