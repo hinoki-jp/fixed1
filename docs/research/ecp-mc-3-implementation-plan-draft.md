@@ -34,7 +34,7 @@
 |---|---|---|
 | RG-01 Turn semantics | APPROVED | ใช้ one communicative contribution per Turn; multiple explicit Segments allowed |
 | RG-02 Japanese linguistic/context review | AI_REVIEWED_RESEARCH_ONLY | AI review completed under Project Owner-authorized research policy; no Human Review; all dimensions remain Unverified |
-| RG-03 Character Token Blueprint | AI_RESEARCH_BLUEPRINT_DRAFT_READY — OWNER APPROVAL PENDING | Provisional research blueprint generated; source roles and EGC conformance remain open; not a runtime token bank |
+| RG-03 Character Token Blueprint | APPROVED_FOR_RESEARCH_ONLY — runtime/player-facing use NOT APPROVED | Provisional research blueprint generated; source roles and EGC conformance remain open; not a runtime token bank |
 | RG-04 dependency invalidation | APPROVED | dependency-intersection; uncertain impact = STALE_REVIEW_REQUIRED |
 | RG-05 persistence | APPROVED | in-memory/transient Pilot only |
 | RG-06 mode switching | APPROVED | switch only before LEARNER_CONFIRMED; preserve IDs/multiplicity/order/punctuation |
@@ -42,11 +42,11 @@
 | RG-08 prompt language | APPROVED | Thai instructions; Japanese learner output; English gloss optional |
 | RG-09 isolated entry point | APPROVED | no edits to existing app/gameplay entry points |
 | RG-10 source/license | NON-NEGOTIABLE | no external corpus import before ECP-1 gate |
-| MC-1 contract | Draft; explicit approval pending | owner review/approval before implementation |
-| MC-2A Context | Draft; explicit approval pending | owner review/approval before implementation |
-| MC-2B Interoperability | Draft; explicit approval pending | owner review/approval before adapter implementation |
-| MC-2C Article Transformation | Draft; explicit approval pending | owner review/approval before article runtime |
-| MC-2D Composition Core | Draft; explicit approval pending | owner review/approval before Core implementation |
+| MC-1 contract | APPROVED WITH CONDITIONS — design baseline only | implementation requires separate explicit authorization |
+| MC-2A Context | APPROVED WITH CONDITIONS — design baseline only | implementation requires separate explicit authorization |
+| MC-2B Interoperability | APPROVED WITH CONDITIONS — design baseline only | implementation requires separate explicit authorization |
+| MC-2C Article Transformation | APPROVED WITH CONDITIONS — design baseline only | implementation requires separate explicit authorization |
+| MC-2D Composition Core | APPROVED WITH CONDITIONS — design baseline only | implementation requires separate explicit authorization |
 | Fixture F-01–F-07 | Resolution register created | F-01 metadata clarified; F-02 route accuracy remains Unverified; F-03–F-07 annotated/resolved to documented extent |
 
 **สำคัญ:** AI-only review อนุญาตเฉพาะ research-only work; ไม่ใช่ Human Approval, linguistic approval หรือ player-facing release
@@ -428,9 +428,14 @@ Important limitations:
 - punctuation house style remains open.
 - all four language dimensions remain Unverified; no Human Review or player-facing approval is claimed.
 
-**Current status:** RG-02 = AI_REVIEWED_RESEARCH_ONLY; RG-03 = AI research Blueprint draft ready, owner approval pending; MC-1/MC-2A/B/C/D design approval remains pending; ECP-1 external source/license clearance remains a separate gate; ECP-MC-3 implementation is NOT AUTHORIZED.
+**Current status (updated 2026-12-02):** RG-02 = AI_REVIEWED_RESEARCH_ONLY; RG-03 = APPROVED_FOR_RESEARCH_ONLY (runtime/player-facing use not approved); MC-1/MC-2A/B/C/D = APPROVED_WITH_CONDITIONS; ECP-1 external source/license clearance remains a separate open gate; ECP-MC-3 implementation is NOT AUTHORIZED.
 
 
 ### Blueprint validation evidence
 
 The [Character Token Blueprint Structural Validation Report](character-token-blueprint-validation-report-2026-12-02.md) records unique IDs, source provenance, separate punctuation, and exact reconstruction of all 13 Patterns and 15 Segments. It also keeps Unicode 18.0.0 conformance, role assignment and approval as open requirements.
+
+
+## Project Owner approval update — 2026-12-02
+
+The Project Owner approved the MC Design Baseline with conditions and the Character Token Blueprint strictly for research-only use. This plan remains a draft plan for review, not implementation permission. No code, UI, runtime, importer/exporter, Article Engine or game integration is authorized. A separate explicit authorization is required before implementation, and ECP-1 remains an independent source/license gate.
