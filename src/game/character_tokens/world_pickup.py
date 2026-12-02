@@ -1,13 +1,13 @@
-"""World Pickup Entity boundary, kept separate from acquired Character Instances.
+"""World Pickup Entity boundary, separate from acquired Character Instances.
 
-World simulation owns movement, timing, spawning, despawning, and spatial state.
-This module only models one active pickup and the exact-cell collection handoff.
+This contract stores a discrete 2D Cell only. The World simulation owns movement,
+timing, spawning, despawning, and board bounds. Future continuous/3D spatial models
+must be separate contracts rather than widening this current Cell-based model.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from enum import Enum
-import math
 from collections.abc import Mapping
 
 from src.game.character_tokens.character_models import (
@@ -28,16 +28,13 @@ class WorldPickupStatus(str, Enum):
     DESPAWNED = "DESPAWNED"
 
 
-def _validate_position(position: tuple[float, ...], field_name: str) -> None:
-    if not isinstance(position, tuple) or len(position) not in (2, 3):
-        raise WorldPickupError(f"{field_name} must be an immutable 2D or 3D coordinate tuple")
-    if any(
-        isinstance(value, bool)
-        or not isinstance(value, (int, float))
-        or not math.isfinite(value)
-        for value in position
+def _validate_cell(cell: tuple[int, int], field_name: str) -> None:
+    if (
+        not isinstance(cell, tuple)
+        or len(cell) != 2
+        or any(type(value) is not int for value in cell)
     ):
-        raise WorldPickupError(f"{field_name} must contain finite numeric coordinates")
+        raise WorldPickupError(f"{field_name} must be a tuple of two integer Cell coordinates")
 
 
 @dataclass(frozen=True)
@@ -45,7 +42,7 @@ class WorldPickupEntity:
     world_pickup_id: str
     character_definition_id: str
     source_record_id: str
-    position: tuple[float, ...]
+    cell: tuple[int, int]
     spawn_sequence: int
     spawned_at_tick: int
     expires_at_tick: int | None = None
@@ -56,7 +53,7 @@ class WorldPickupEntity:
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise WorldPickupError(f"{name} must be non-empty")
-        _validate_position(self.position, "position")
+        _validate_cell(self.cell, "cell")
         if type(self.spawn_sequence) is not int or self.spawn_sequence < 1:
             raise WorldPickupError("spawn_sequence must be a positive integer")
         if type(self.spawned_at_tick) is not int or self.spawned_at_tick < 0:
@@ -94,7 +91,7 @@ class CharacterPickupAdapter:
     def collect(
         self,
         entity: WorldPickupEntity,
-        player_position: tuple[float, ...],
+        player_cell: tuple[int, int],
         definitions: Mapping[str, CharacterDefinition],
         source_records: Mapping[str, CharacterSourceRecord],
         character_instance_id: str,
@@ -102,10 +99,10 @@ class CharacterPickupAdapter:
     ) -> CharacterPickupResult:
         if not isinstance(entity, WorldPickupEntity):
             raise WorldPickupError("entity must be WorldPickupEntity")
-        _validate_position(player_position, "player_position")
+        _validate_cell(player_cell, "player_cell")
         if entity.status is not WorldPickupStatus.ACTIVE:
             raise WorldPickupError("only ACTIVE World Pickup Entities can be collected")
-        if player_position != entity.position:
+        if player_cell != entity.cell:
             raise WorldPickupError("PICKUP_NOT_ON_EXACT_CELL")
         if not isinstance(definitions, Mapping) or not isinstance(source_records, Mapping):
             raise WorldPickupError("definitions and source_records must be mappings")
@@ -114,9 +111,9 @@ class CharacterPickupAdapter:
         if not isinstance(definition, CharacterDefinition) or not isinstance(source, CharacterSourceRecord):
             raise WorldPickupError("pickup Character Definition or Source Record is missing")
         if (
-            source.source_record_id != entity.source_record_id
+            definition.character_definition_id != entity.character_definition_id
+            or source.source_record_id != entity.source_record_id
             or source.character_definition_id != definition.character_definition_id
-            or source.character_definition_id != entity.character_definition_id
         ):
             raise WorldPickupError("pickup definition/source references disagree")
         if not isinstance(character_instance_id, str) or not character_instance_id.strip():
