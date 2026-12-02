@@ -56,6 +56,8 @@ class InvalidationRecord:
             self.changed_node_ids, self.invalidated_node_ids, self.review_required_node_ids
         )):
             raise ValueError("dependency invalidation IDs must be unique within each role")
+        if not self.changed_node_ids:
+            raise ValueError("dependency invalidation requires at least one changed source node")
         if (self.impact_known and self.review_required_node_ids
                 or not self.impact_known and self.invalidated_node_ids):
             raise ValueError("dependency invalidation status sets must match impact_known")
@@ -134,6 +136,28 @@ class DependencyState:
                 or len(all_revisions) != len(set(all_revisions))
                 or any(value > self.revision for value in all_revisions)):
             raise ValueError("dependency history revisions must be unique, ordered and within the current state")
+        expected_status = {node_id: "FRESH" for node_id in node_ids}
+        expected_node_revision = {node_id: 1 for node_id in node_ids}
+        audit_events = [
+            (record.revision, "INVALIDATION", record) for record in self.history
+        ] + [
+            (record.revision, "REVIEW", record) for record in self.review_history
+        ]
+        for _, event_type, record in sorted(audit_events, key=lambda entry: entry[0]):
+            if event_type == "INVALIDATION":
+                status = "STALE" if record.impact_known else "STALE_REVIEW_REQUIRED"
+                affected = record.invalidated_node_ids if record.impact_known else record.review_required_node_ids
+                for node_id in affected:
+                    expected_status[node_id] = status
+                    expected_node_revision[node_id] += 1
+            else:
+                expected_status[record.node_id] = "FRESH"
+                expected_node_revision[record.node_id] += 1
+        for status in self.statuses:
+            if status.status != expected_status[status.node_id]:
+                raise ValueError("dependency node status does not match its immutable audit history")
+            if status.revision != expected_node_revision[status.node_id]:
+                raise ValueError("dependency node revision does not match its immutable audit history")
         _assert_acyclic(self.edges)
 
 
