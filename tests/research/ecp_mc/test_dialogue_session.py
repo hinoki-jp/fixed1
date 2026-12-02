@@ -1,3 +1,4 @@
+import hashlib
 import unittest
 from dataclasses import replace
 
@@ -97,6 +98,21 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(len(submission.snapshot_sha256), 64)
         with self.assertRaises(ValueError):
             record_submission(session, self._reconstruction(), submission_id="sub-2", expected_revision=1)
+
+    def test_submission_history_rejects_noncanonical_json_even_with_matching_hash(self):
+        session = create_dialogue_session("session-a", "dialogue-a")
+        session = append_turn(session, self._turn(), expected_revision=0)
+        session = record_submission(
+            session, self._reconstruction(), submission_id="sub-1", expected_revision=1
+        )
+        original = session.submissions[0]
+        noncanonical = original.snapshot_json + " "
+        digest = hashlib.sha256(noncanonical.encode("utf-8")).hexdigest()
+        tampered = replace(
+            original, snapshot_json=noncanonical, snapshot_sha256=digest,
+        )
+        with self.assertRaises(ValueError):
+            replace(session, submissions=(tampered,))
 
     def test_learner_confirmation_is_separate_from_submission_and_context(self):
         session = create_dialogue_session("session-a", "dialogue-a")
