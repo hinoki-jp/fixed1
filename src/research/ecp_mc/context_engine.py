@@ -145,6 +145,92 @@ def create_context_state(dialogue_id: str, dialogue_revision: str = "r1") -> Con
     return ContextState(dialogue_id=dialogue_id, dialogue_revision=dialogue_revision)
 
 
+@dataclass(frozen=True, slots=True)
+class ContextReferentResolution:
+    snapshot_id: str
+    dialogue_id: str
+    dialogue_revision: str
+    referent_id: str
+    status: str
+    candidate_context_item_ids: tuple[str, ...] = ()
+    resolved_value: str | None = None
+    evidence_refs: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not all((self.snapshot_id, self.dialogue_id, self.dialogue_revision, self.referent_id)):
+            raise ValueError("Context referent resolution requires exact Snapshot and referent identity")
+        if self.status not in {"RESOLVED", "NOT_FOUND", "AMBIGUOUS", "STALE_REVIEW_REQUIRED"}:
+            raise ValueError("unsupported Context referent resolution status")
+        if (not isinstance(self.candidate_context_item_ids, tuple)
+                or not isinstance(self.evidence_refs, tuple)
+                or any(not isinstance(value, str) or not value
+                       for value in self.candidate_context_item_ids + self.evidence_refs)):
+            raise ValueError("referent candidates and evidence must be immutable non-empty string tuples")
+        if self.status == "RESOLVED" and (not self.candidate_context_item_ids or self.resolved_value is None):
+            raise ValueError("resolved referent requires candidate identity and an explicit value")
+        if self.status != "RESOLVED" and self.resolved_value is not None:
+            raise ValueError("unresolved referent must not expose a resolved value")
+
+
+def resolve_context_referent(
+    snapshot: ContextSnapshot,
+    referent_id: str,
+    *,
+    accessible_context_item_ids: tuple[str, ...] | None = None,
+) -> ContextReferentResolution:
+    """Resolve only against the supplied authorized Snapshot; never search a Transcript."""
+    if not isinstance(referent_id, str) or not referent_id:
+        raise ValueError("referent resolution requires an explicit non-empty referent_id")
+    if accessible_context_item_ids is not None:
+        if (not isinstance(accessible_context_item_ids, tuple)
+                or any(not isinstance(value, str) or not value for value in accessible_context_item_ids)
+                or len(accessible_context_item_ids) != len(set(accessible_context_item_ids))):
+            raise ValueError("accessible Context Item IDs must be an immutable unique tuple")
+        snapshot_ids = {item.context_item_id for item in snapshot.items}
+        if not set(accessible_context_item_ids).issubset(snapshot_ids):
+            raise ValueError("referent access list contains an Item outside the supplied Snapshot")
+        accessible_ids = set(accessible_context_item_ids)
+        allowed_scopes = {"UTTERANCE_LOCAL", "TURN_LOCAL", "DIALOGUE_LOCAL", "THREAD_SHARED"}
+    else:
+        accessible_ids = {item.context_item_id for item in snapshot.items}
+        allowed_scopes = {"UTTERANCE_LOCAL", "TURN_LOCAL", "DIALOGUE_LOCAL"}
+
+    candidates = tuple(
+        item for item in snapshot.items
+        if item.context_item_id in accessible_ids
+        and item.referent_id == referent_id
+        and item.scope_type in allowed_scopes
+        and item.scope_type != "REUSABLE_KNOWLEDGE_CANDIDATE"
+    )
+    ids = tuple(item.context_item_id for item in candidates)
+    evidence = tuple(dict.fromkeys(ref for item in candidates for ref in item.evidence_refs))
+    if not candidates:
+        return ContextReferentResolution(
+            snapshot.snapshot_id, snapshot.dialogue_id, snapshot.dialogue_revision,
+            referent_id, "NOT_FOUND",
+        )
+    if any(item.staleness_status in {"STALE", "STALE_REVIEW_REQUIRED"} for item in candidates):
+        return ContextReferentResolution(
+            snapshot.snapshot_id, snapshot.dialogue_id, snapshot.dialogue_revision,
+            referent_id, "STALE_REVIEW_REQUIRED", ids, evidence_refs=evidence,
+        )
+    semantic_values = {
+        (item.kind, item.subject, item.predicate, item.value, item.target)
+        for item in candidates
+    }
+    if len(semantic_values) != 1:
+        return ContextReferentResolution(
+            snapshot.snapshot_id, snapshot.dialogue_id, snapshot.dialogue_revision,
+            referent_id, "AMBIGUOUS", ids, evidence_refs=evidence,
+        )
+    resolved = next(iter(semantic_values))
+    value = resolved[3] if resolved[3] is not None else resolved[4]
+    return ContextReferentResolution(
+        snapshot.snapshot_id, snapshot.dialogue_id, snapshot.dialogue_revision,
+        referent_id, "RESOLVED", ids, value, evidence,
+    )
+
+
 def register_context_item(
     state: ContextState,
     item: ContextItem,
