@@ -116,7 +116,7 @@ class ContextBridge:
             raise ValueError("carried Context Items require an explicit recipient scope")
         if self.review_status not in {
             "NEEDS_REVIEW", "REVIEWED", "APPROVED", "UNVERIFIED",
-            "AI_REVIEWED_RESEARCH_ONLY", "HUMAN_REVIEWED",
+            "AI_REVIEWED_RESEARCH_ONLY",
         }:
             raise ValueError("unsupported Context Bridge review status")
         if self.review_status in {"REVIEWED", "APPROVED", "HUMAN_REVIEWED"}:
