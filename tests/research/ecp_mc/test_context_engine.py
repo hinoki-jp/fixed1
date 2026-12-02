@@ -249,6 +249,31 @@ class ContextEngineTests(unittest.TestCase):
         self.assertEqual(one.content_sha256, two.content_sha256)
         changed_policy = build_context_snapshot(state, ContextPolicy(policy_version="v2"))
         self.assertNotEqual(one.snapshot_id, changed_policy.snapshot_id)
+        policy_inputs_only = build_context_snapshot(
+            state, ContextPolicy(authorized_confirmers=("reviewer",))
+        )
+        policy_delta = context_delta(one, policy_inputs_only)
+        self.assertFalse(policy_delta.policy_version_changed)
+        self.assertTrue(policy_delta.policy_inputs_changed)
+
+        ordered_state = append_context_event(
+            state, event("e1", 1, "speaker-a", "QUALIFY"),
+            expected_revision=1, policy=ContextPolicy(),
+        )
+        ordered_state = append_context_event(
+            ordered_state, event("e2", 2, "speaker-b", "QUALIFY"),
+            expected_revision=2, policy=ContextPolicy(),
+        )
+        ordered_snapshot = build_context_snapshot(ordered_state, ContextPolicy())
+        reordered_events = (
+            ordered_state.events[0],
+            replace(ordered_state.events[2], sequence_index=1),
+            replace(ordered_state.events[1], sequence_index=2),
+        )
+        reordered_state = replace(ordered_state, events=reordered_events)
+        reordered_snapshot = build_context_snapshot(reordered_state, ContextPolicy())
+        self.assertNotEqual(ordered_snapshot.snapshot_id, reordered_snapshot.snapshot_id)
+        self.assertTrue(context_delta(ordered_snapshot, reordered_snapshot).event_order_changed)
 
     def test_context_policy_rejects_duplicate_or_mutable_policy_inputs(self):
         with self.assertRaises(ValueError):
