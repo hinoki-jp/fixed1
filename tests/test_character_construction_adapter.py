@@ -256,6 +256,29 @@ class CharacterConstructionAdapterTests(unittest.TestCase):
         self.assertIn("occ-10", result.missing_character_occurrence_ids)
         self.assertIn("CONSTRUCTION_ORDER_INCOMPLETE", result.issue_codes)
 
+    def test_punctuation_cannot_be_embedded_in_a_lexical_group(self):
+        draft = replace(
+            self.draft,
+            lexical_occurrences=(
+                self.draft.lexical_occurrences[0],
+                self.draft.lexical_occurrences[1],
+                LexicalOccurrenceDraft("lex-verb", ("occ-6", "occ-7", "occ-8", "occ-9", "occ-10")),
+            ),
+            construction_order=("lex-watashi", "particle-wa", "lex-school", "particle-ni", "lex-verb"),
+        )
+        with self.assertRaises(CharacterConstructionError) as error:
+            self.build(draft=draft)
+        self.assertEqual(error.exception.issue_code, "PUNCTUATION_BOUNDARY_INVALID")
+
+    def test_unknown_construction_order_id_is_rejected(self):
+        draft = replace(
+            self.draft,
+            construction_order=(*self.draft.construction_order[:-1], "not-a-source-occurrence"),
+        )
+        with self.assertRaises(CharacterConstructionError) as error:
+            self.build(draft=draft)
+        self.assertEqual(error.exception.issue_code, "ADAPTER_INPUT_INVALID")
+
     def test_wrong_scenario_profile_is_rejected(self):
         profile = CharacterConstructionProfile("other-scenario", "profile-v1", ())
         with self.assertRaises(CharacterConstructionError) as error:
