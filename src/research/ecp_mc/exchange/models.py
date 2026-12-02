@@ -30,7 +30,7 @@ class EntityRecord:
         if not all((self.canonical_id,self.entity_type,self.owner_namespace,self.revision_id)): raise ValueError("canonical identity/type/owner/revision required")
         if not all(isinstance(x,dict) for x in (self.payload,self.provenance,self.extensions)): raise ValueError("payload/provenance/extensions must be objects")
         if not isinstance(self.local_id_mappings,tuple) or not isinstance(self.dependencies,tuple): raise ValueError("mappings/dependencies must be tuples")
-        if any(m.canonical_id!=self.canonical_id for m in self.local_id_mappings): raise ValueError("mapping canonical ID mismatch")
+        if any(m.status=="ACTIVE" and m.canonical_id!=self.canonical_id for m in self.local_id_mappings): raise ValueError("active mapping canonical ID mismatch")
         if self.scoped_instance and self.scoped_instance.instance_id==self.canonical_id: raise ValueError("scoped instance ID cannot become canonical ID")
 @dataclass(frozen=True, slots=True)
 class RelationRecord:
@@ -46,6 +46,7 @@ class PackageManifest:
     def __post_init__(self):
         if not all((self.package_id,self.package_format_version,self.canonical_contract_version,self.created_at,self.producer_engine_id,self.producer_engine_version,self.producer_adapter_id,self.producer_adapter_version)): raise ValueError("manifest fields required")
         if len(self.included_entity_ids)!=len(set(self.included_entity_ids)): raise ValueError("manifest IDs must be unique")
+        if len(self.export_scope)!=len(set(self.export_scope)): raise ValueError("export scope IDs must be unique")
 @dataclass(frozen=True, slots=True)
 class ExchangePackage:
     manifest:PackageManifest; entities:tuple[EntityRecord,...]; relations:tuple[RelationRecord,...]=(); checksum_sha256:str=""
