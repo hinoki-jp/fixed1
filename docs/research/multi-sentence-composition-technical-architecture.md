@@ -250,6 +250,8 @@ Character Tokens → Word/Phrase → Sentence → Sentence Group → Dialogue A 
 
 **เกณฑ์พร้อมไปขั้นถัดไป:** MC-1 และ MC-2A/B/C/D ต้องผ่าน cross-contract consistency review, explicit review และ design approval ก่อนสร้าง prototype; prototype ต้องอยู่ใน research sandbox และไม่มีการเชื่อมต่อหรือแก้ production/gameplay systems โดยไม่ได้รับอนุมัติแยกต่างหาก.
 
+**Cross-contract review record:** [Multi-Sentence Composition Cross-Contract Consistency Review](multi-sentence-composition-contract-review.md). The review report records corrections and remaining gates; it does not authorize implementation.
+
 ## 10.1 Context and Continuity Contract
 
 **เอกสารสัญญา MC-2A:** [Context and Continuity Contract](multi-sentence-context-continuity-contract.md)
