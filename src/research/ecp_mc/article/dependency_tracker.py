@@ -54,8 +54,24 @@ class ArticleDependencyGraph:
 
 
 @dataclass(frozen=True, slots=True)
+class SourceRevisionChange:
+    source_node_id: str
+    old_revision: str
+    new_revision: str
+
+    def __post_init__(self) -> None:
+        if not all(isinstance(value, str) and value for value in (
+            self.source_node_id, self.old_revision, self.new_revision,
+        )):
+            raise ValueError("Source revision change requires source node and old/new revisions")
+        if self.old_revision == self.new_revision:
+            raise ValueError("Source revision change must identify a changed revision")
+
+
+@dataclass(frozen=True, slots=True)
 class ArticleStalenessReport:
     changed_source_node_ids: tuple[str, ...]
+    revision_changes: tuple[SourceRevisionChange, ...]
     invalidated_node_ids: tuple[str, ...]
     review_required_node_ids: tuple[str, ...]
     affected_claim_ids: tuple[str, ...]
@@ -79,6 +95,10 @@ class ArticleStalenessReport:
             raise ValueError("Article staleness report references must be immutable and unique")
         if not self.changed_source_node_ids:
             raise ValueError("Article staleness report requires changed source references")
+        if not isinstance(self.revision_changes, tuple):
+            raise ValueError("Article staleness report requires immutable source revision changes")
+        if tuple(sorted(row.source_node_id for row in self.revision_changes)) != tuple(sorted(self.changed_source_node_ids)):
+            raise ValueError("Article staleness report must record old/new revisions for every changed source node")
         if type(self.impact_known) is not bool:
             raise ValueError("Article staleness impact status must be explicit")
         if (self.impact_known and self.review_required_node_ids
@@ -261,6 +281,7 @@ def invalidate_article_dependencies(
     changed_source_node_ids: tuple[str, ...],
     *,
     expected_revision: int,
+    revision_changes: tuple[SourceRevisionChange, ...],
     impact_known: bool = False,
 ) -> tuple[ArticleDependencyGraph, ArticleStalenessReport]:
     """Mark only transitive Article descendants STALE_REVIEW_REQUIRED after source changes."""
@@ -275,6 +296,24 @@ def invalidate_article_dependencies(
     unknown = set(changed_source_node_ids) - set(graph.source_node_ids)
     if unknown:
         raise ArticleDependencyError(f"changed source references are outside this Article graph: {sorted(unknown)}")
+    if not isinstance(revision_changes, tuple) or not revision_changes:
+        raise ArticleDependencyError("each changed source node requires an explicit old/new revision record")
+    if {row.source_node_id for row in revision_changes} != set(changed_source_node_ids):
+        raise ArticleDependencyError("old/new revision records must match the changed source nodes exactly")
+    source_revision = graph.source_revision_node_id.partition(":")[2]
+    for change in revision_changes:
+        kind, _, value = change.source_node_id.partition(":")
+        if kind == "SOURCE_REVISION":
+            expected_old_revision = value
+        elif kind == "CONTEXT_SNAPSHOT" and "@" in value:
+            expected_old_revision = value.rsplit("@", 1)[1]
+        else:
+            expected_old_revision = source_revision
+        if change.old_revision != expected_old_revision:
+            raise ArticleDependencyError(
+                f"{change.source_node_id}: old revision {change.old_revision!r} does not match "
+                f"the dependency graph revision {expected_old_revision!r}"
+            )
     try:
         next_state = invalidate_dependents(
             graph.state, changed_source_node_ids,
@@ -291,6 +330,7 @@ def invalidate_article_dependencies(
         by_kind.setdefault(kind, []).append(value)
     report = ArticleStalenessReport(
         changed_source_node_ids=record.changed_node_ids,
+        revision_changes=tuple(sorted(revision_changes, key=lambda row: row.source_node_id)),
         invalidated_node_ids=record.invalidated_node_ids,
         review_required_node_ids=record.review_required_node_ids,
         affected_claim_ids=tuple(sorted(by_kind.get("CLAIM", ()))),
