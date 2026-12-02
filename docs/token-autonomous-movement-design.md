@@ -329,3 +329,25 @@ Use these observations to assess whether the profile causes undesirable early ex
 - No runtime code, tests, Scenario Schema, UI, dependencies, or deployment settings changed.
 - No Python tests run; documentation-only.
 - Remaining: implement the exact profile selection/configuration contract and telemetry in staged runtime work, then evaluate measured Q5 exit and collection rates before changing balance.
+
+
+## 14. Future Character Token architecture boundary — 2026-12-02
+
+The project has approved a separate Character Token & Composition architecture for design/planning. See:
+- [Character Token & Composition Architecture Specification v1](character-token-composition-architecture-v1.md)
+- [Thai explanatory notes](character-token-composition-architecture-notes-th.md)
+
+This movement document describes the current Test Lab's WordToken runtime and the autonomous movement requirement for that prototype. It does not define the future Character Instance model.
+
+For future integration, distinguish:
+- **World Pickup Entity:** the spatial object whose Cell, movement, lifetime, and collection are governed by World/Token runtime.
+- **Character Instance:** the uniquely identified acquired character yielded by a successful pickup.
+- **Character Definition:** the reusable grapheme definition referenced by the acquired instance.
+
+The current implementation still represents the pickup and acquired inventory item using WordToken/InventoryEntry directly. Do not claim this future separation is implemented. Do not change movement, lifecycle, or World Core as a side effect of adding the Character Token architecture. A later CT-6 integration must specify the conversion contract and test Q5/Q29/Q30 lifecycle compatibility.
+
+**Change audit — 2026-12-02**
+- Appended the future Character Token boundary to distinguish this WordToken movement design from the new architecture.
+- No runtime code, tests, dependencies, UI, Scenario Schema, SentenceData, Construction, C1/S5, app.py, or deployment settings changed.
+- No Python tests run; documentation-only.
+- Remaining: implement movement in its separately scoped runtime phase; design Pickup-to-Character-Instance adapter at CT-6.
