@@ -15,6 +15,16 @@ class TokenInventory:
     blueprint_id: str
     tokens: tuple[CharacterTokenInstance, ...]
     punctuation: tuple[PunctuationInstance, ...]
+    dialogue_id: str = ""
+    dialogue_revision: str = "r1"
+    turn_id: str = ""
+    turn_revision: str = "r1"
+    speaker_id: str = ""
+    addressee_id: str | None = None
+    scenario_id: str | None = None
+    selected_pattern_id: str | None = None
+    source_refs: tuple[str, ...] = ()
+    construction_history_ref: str | None = None
     segmentation_policy_id: str = EGC_POLICY_ID
 
     @classmethod
@@ -24,39 +34,36 @@ class TokenInventory:
         tokens = []
         for item in blueprint.character_items:
             item_id = item["item_id"]
-            clusters = segment_graphemes(item["text"])
-            for index, grapheme in enumerate(clusters):
+            for index, grapheme in enumerate(segment_graphemes(item["text"])):
                 instance_id = str(uuid5(NAMESPACE_URL,
                     f"ecp-mc:{scope}:{blueprint.blueprint_id}:{item_id}:{index}"))
                 provenance = tuple(sorted((str(k), str(v)) for k, v in item.get("provenance", {}).items()))
                 tokens.append(CharacterTokenInstance(
-                    character_instance_id=instance_id,
-                    instance_scope=scope,
-                    grapheme=grapheme,
-                    source_blueprint_id=blueprint.blueprint_id,
-                    source_item_id=item_id,
+                    character_instance_id=instance_id, instance_scope=scope, grapheme=grapheme,
+                    source_blueprint_id=blueprint.blueprint_id, source_item_id=item_id,
                     source_role=item.get("source_role", "UNASSIGNED"),
                     applicable_pattern_ids=tuple(item.get("applicable_pattern_ids", ())),
-                    origin_ref=item.get("origin_ref"),
-                    provenance=provenance,
-                    review_status=blueprint.review_status,
-                ))
+                    origin_ref=item.get("origin_ref"), provenance=provenance,
+                    review_status=blueprint.review_status))
         punctuation = []
         for item in blueprint.punctuation_items:
             item_id = item["item_id"]
             punctuation.append(PunctuationInstance(
                 punctuation_instance_id=str(uuid5(NAMESPACE_URL,
                     f"ecp-mc:{scope}:{blueprint.blueprint_id}:punctuation:{item_id}")),
-                mark=item["mark"],
-                source_blueprint_id=blueprint.blueprint_id,
+                mark=item["mark"], source_blueprint_id=blueprint.blueprint_id,
                 applicable_pattern_ids=tuple(item.get("applicable_pattern_ids", ())),
                 placement_rule=item.get("placement_rule", "POSITION_CONSTRAINED"),
-                position=item.get("position", 0),
-                review_status=blueprint.review_status,
-                provenance_ref=item.get("provenance_ref"),
-            ))
-        return cls(blueprint.session_id, blueprint.fixture_revision,
-                   blueprint.blueprint_id, tuple(tokens), tuple(punctuation))
+                position=item.get("position", 0), review_status=blueprint.review_status,
+                provenance_ref=item.get("provenance_ref")))
+        return cls(
+            session_id=blueprint.session_id, fixture_revision=blueprint.fixture_revision,
+            blueprint_id=blueprint.blueprint_id, tokens=tuple(tokens), punctuation=tuple(punctuation),
+            dialogue_id=blueprint.dialogue_id, dialogue_revision=blueprint.dialogue_revision,
+            turn_id=blueprint.turn_id, turn_revision=blueprint.turn_revision,
+            speaker_id=blueprint.speaker_id, addressee_id=blueprint.addressee_id,
+            scenario_id=blueprint.scenario_id, selected_pattern_id=blueprint.selected_pattern_id,
+            source_refs=blueprint.source_refs, construction_history_ref=blueprint.construction_history_ref)
 
     def by_id(self, instance_id: str) -> CharacterTokenInstance:
         for token in self.tokens:
