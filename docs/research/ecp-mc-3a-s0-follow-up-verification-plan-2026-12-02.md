@@ -138,3 +138,24 @@ Current state remains:
 - ECP-MC-3A: **MUST NOT START**.
 
 This document is a prepared verification protocol. It is not evidence that S0V1 has run, and it is not an authorization to start ECP-MC-3A.
+
+
+
+## 9. Proactive execution attempt — blocked by environment network
+
+A disposable environment was created outside the repository and the exact installation command was attempted:
+
+```bash
+python -m venv /mnt/data/ecp_s0v1_venv
+/mnt/data/ecp_s0v1_venv/bin/python -m pip install --disable-pip-version-check regex==2026.11.30
+```
+
+The package-index request failed repeatedly with DNS/network resolution errors (`Temporary failure in name resolution`). Pip consequently reported that it could not find a matching distribution; this is an environment-access failure and **must not** be interpreted as evidence that the release does not exist.
+
+- The disposable environment was removed after the failed install.
+- `regex==2026.11.30` was not installed.
+- No official test-data file was downloaded in this attempt.
+- No full 853-case conformance run was performed.
+- No project dependency, source, application or protected file was changed by this attempt.
+
+**S0V1 execution result: BLOCKED BEFORE CANDIDATE INSTALLATION — NOT RUN.** A network-enabled controlled environment or an owner-provided verified package artifact and test-data artifact is required to continue. All acceptance criteria in Section 6 remain unproven.
