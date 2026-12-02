@@ -60,7 +60,11 @@ def event(event_id, sequence_index, actor, action, **kwargs):
         source_pattern_id=kwargs.pop("source_pattern_id", None),
         source_segment_ids=source_segment_ids,
         previous_status=previous_status, new_status=new_status,
-        status_scope=kwargs.pop("status_scope", "PARTICIPANT_SPECIFIC"),
+        status_scope=kwargs.pop(
+            "status_scope",
+            "SYSTEM_VERIFIED" if action == "CONFIRM"
+            else "PARTICIPANT_SPECIFIC" if action in status_actions else None,
+        ),
         reviewer_id=reviewer_id, review_status=review_status,
         source_segment_id=source_segment_id,
         acceptance_value=acceptance_value,
