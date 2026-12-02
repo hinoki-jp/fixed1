@@ -174,6 +174,8 @@ def append_context_event(
         if recipient != event.actor_id or not delivered:
             raise ValueError("acknowledgement requires prior delivery to the acknowledging participant")
     if event.action == "CONFIRM":
+        if item.status in {"STALE", "STALE_REVIEW_REQUIRED"}:
+            raise ValueError("stale Context Items must complete dependency review before confirmation")
         if event.actor_id not in policy.authorized_confirmers:
             raise PermissionError("actor is not an explicitly authorized Context Item confirmer")
         if policy.require_evidence_for_confirmation and not event.evidence_refs:
@@ -300,8 +302,17 @@ def invalidate_context_dependents(
     """Apply dependency-intersection invalidation to Context Items only."""
     _check_revision(state, expected_context_revision)
     item_ids = {item.context_item_id for item in state.items}
+    if not isinstance(changed_item_ids, tuple) or any(not isinstance(value, str) or not value for value in changed_item_ids):
+        raise ValueError("changed Context Item IDs must be an immutable tuple of non-empty IDs")
     if set(changed_item_ids) - item_ids:
         raise ValueError("changed Context Item IDs must exist in this Dialogue")
+    stale_sources = [
+        item.context_item_id for item in state.items
+        if item.context_item_id in set(changed_item_ids)
+        and item.status in {"STALE", "STALE_REVIEW_REQUIRED"}
+    ]
+    if stale_sources:
+        raise ValueError("stale Context Items must be reviewed before they can be changed: " + ", ".join(stale_sources))
     from .dependency_tracker import invalidate_dependents
     updated_dependencies = invalidate_dependents(
         dependency_state, changed_item_ids,
@@ -489,8 +500,10 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
             confirmations.setdefault(event.context_item_id, []).append(event)
         elif event.action == "DELIVER":
             delivered.add((event.context_item_id, event.recipient_id))
-        elif event.action == "ACKNOWLEDGE" and policy.require_delivery_before_acknowledgement:
-            if (event.context_item_id, event.actor_id) not in delivered:
+        elif event.action == "ACKNOWLEDGE":
+            if event.recipient_id not in {None, event.actor_id}:
+                raise ValueError("snapshot contains acknowledgement attributed to the wrong recipient")
+            if policy.require_delivery_before_acknowledgement and (event.context_item_id, event.actor_id) not in delivered:
                 raise ValueError("snapshot contains acknowledgement without prior delivery")
     latest_status_history: dict[str, tuple[int, str]] = {}
     for record in state.invalidation_history:
@@ -529,5 +542,7 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
 
 
 def _check_revision(state: ContextState, expected_revision: int) -> None:
+    if isinstance(expected_revision, bool) or not isinstance(expected_revision, int):
+        raise ValueError("expected Context State revision must be an integer")
     if expected_revision != state.revision:
         raise ValueError(f"stale Context State revision: expected {expected_revision}, current {state.revision}")
