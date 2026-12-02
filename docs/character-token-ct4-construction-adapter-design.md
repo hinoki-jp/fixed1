@@ -593,3 +593,44 @@ No Scenario Schema v1, Scenario JSON, Sentence Engine, SentenceData, GameSession
 3. Design and implement the Character Composition / Construction Workspace (inventory, spans, explicit lexical/particle designation, particle host, Construction Order, edit/undo, submit).
 4. Add a submit coordinator that binds the capture digest to the exact player request, enforces stale-result invalidation after edits, and calls no evaluator outside explicit Submit.
 5. Keep C1/current GameSession routing unchanged until a separate C3 migration decision and explicit approval.
+
+
+## 21. Initial N5 Character Construction profiles — 2026-12-02
+
+### 21.1 Source and derivation
+
+The Character Construction profile catalog is no longer empty. Six records were added for the six N5 Scenarios currently present in `data/game_scenarios/n5_scenarios.json`.
+
+These are not invented or inferred grammar rules. Each profile copies only the exact existing Scenario Schema v1 `particle_slots` values:
+- `slot_id` → profile `slot_id`;
+- `allowed_particles` → profile `allowed_surfaces`;
+- `required` → profile `required`.
+
+The profile intentionally does not copy the Scenario's `token_id` into a lexical host or infer a host. The player/Construction Draft must still explicitly designate the particle's lexical host. It also does not copy dialogue, context, communicative intent, accepted answers, vocabulary meanings, or evaluation status into the Character Construction Profile.
+
+All six records use profile version `scenario-v1-particle-slots-v1`. This identifies the source contract and sidecar mapping format; any future change to a Scenario's slot facts must be reviewed and reflected in a profile-version update.
+
+### 21.2 Changed-file audit
+
+| Path | Operation | Responsibility |
+|---|---|---|
+| `data/character_construction_profiles/profiles.json` | Modify | Add six Scenario-bound particle-slot profiles copied from the exact Scenario-v1 slot fields |
+| `tests/test_character_construction_profile_repository.py` | Modify | Load the default catalog and assert every profile's slot IDs, allowed surfaces, and required flags exactly match its source Scenario |
+ 
+### 21.3 Boundaries and risks
+
+- Scenario Schema v1 and `data/game_scenarios/n5_scenarios.json` were not changed.
+- The sidecar is a separately versioned copy, not a live fallback to Scenario data. Runtime lookup remains exact Scenario ID + profile version.
+- Profile slots define allowed particle surfaces and required presence only. They do not define host lexical occurrences, accepted answers, or grammatical correctness.
+- Context/Intent Scope Registry remains empty; no scope IDs, versions, or evaluation evidence were fabricated.
+- A future Scenario slot edit can make the sidecar stale. The exact-source regression test will detect drift and require an explicit profile update/version decision.
+
+### 21.4 Validation and remaining work
+
+A focused regression test now checks the complete six-Scenario catalog against the source JSON. Final workflow status and test totals for the latest commit must be checked before release claims.
+
+Remaining work:
+1. Review whether each Scenario's existing particle slot is sufficient for the Character Construction exercise; this copy establishes a structural slot contract only.
+2. Create separately reviewed Context/Intent scope profiles and registry records if approved evaluation is expected.
+3. Build and test the Character Composition / Construction Workspace.
+4. Implement explicit Submit coordination and then separately review S5.3 integration.
