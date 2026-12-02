@@ -159,3 +159,21 @@ The package-index request failed repeatedly with DNS/network resolution errors (
 - No project dependency, source, application or protected file was changed by this attempt.
 
 **S0V1 execution result: BLOCKED BEFORE CANDIDATE INSTALLATION — NOT RUN.** A network-enabled controlled environment or an owner-provided verified package artifact and test-data artifact is required to continue. All acceptance criteria in Section 6 remain unproven.
+
+
+## 10. GitHub Actions execution configuration
+
+The Project Owner approved using a GitHub-hosted ephemeral runner for S0V1. A manual-only workflow has been added:
+
+- Workflow: `.github/workflows/ecp-mc-s0v1-unicode-egc.yml`
+- Trigger: `workflow_dispatch` only; no push, pull-request, schedule, or automatic trigger.
+- Runner: `ubuntu-latest`, with Python 3.13 configured for this job.
+- Candidate: exact `regex==2026.11.30`, installed only in the runner environment with `--no-deps`.
+- Test data: downloaded from the immutable Unicode Consortium `unicodetools` commit/path recorded in Section 2; Git blob SHA-1 is checked before parsing or execution.
+- Gates: exact package version, exact test-data blob, Unicode 18.0.0 header, 853 parsed cases, focused research tests, and 853/853 full conformance with zero failures and zero skips.
+- Evidence: candidate/runtime metadata, source provenance and hashes, focused test log, conformance JSON, stderr, and exit code are uploaded as a 30-day workflow artifact, including on failed runs where files exist.
+- Permissions: workflow token is read-only for repository contents; checkout credentials are not persisted; third-party actions are pinned to commit SHAs.
+
+The workflow file is configuration only. Its creation does not mean the workflow has been dispatched or that S0V1 has run. The GitHub Actions connector available for this session supports reading workflow runs and logs but does not expose a workflow-dispatch write operation. Therefore, the first run must be started by the repository owner from the Actions page using **Run workflow** on branch `study/japanese-example-corpus-pipeline`. Once a run exists, its status, job steps, logs, and artifact metadata can be inspected.
+
+**Current S0V1 execution state remains: READY FOR MANUAL DISPATCH — NOT YET RUN.** No candidate conformance result is claimed.
