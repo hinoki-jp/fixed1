@@ -1,0 +1,3429 @@
+{
+  "blueprint_schema_version": "ecp-mc-character-token-blueprint-0.1",
+  "blueprint_id": "ECP-MC-PILOT-CHARACTER-BLUEPRINT-DRAFT-01",
+  "fixture_set_id": "ECP-MC-PILOT-DRAFT-01",
+  "fixture_source_path": "docs/research/fixtures/multi-sentence-composition-pilot-v0.1.json",
+  "fixture_release_status": "AI_REVIEWED_RESEARCH_ONLY",
+  "status": "AI_REVIEWED_RESEARCH_ONLY",
+  "approval_status": "NOT_APPROVED",
+  "human_review_status": "NOT_PERFORMED",
+  "created_at": "2026-12-02",
+  "purpose": "Research-only, reversible Character Token instance blueprint generated from the AI-reviewed Pilot candidate patterns. Not a production token bank or player-facing content.",
+  "segmentation": {
+    "unit": "Unicode Extended Grapheme Cluster (EGC)",
+    "normative_reference": "Unicode Standard Annex #29",
+    "draft_generator": "ECMAScript Intl.Segmenter with locale ja and granularity grapheme",
+    "runtime_unicode_version": "NOT_EXPOSED_BY_DRAFT_GENERATOR",
+    "conformance_status": "PROVISIONAL_NOT_YET_VERIFIED_AGAINST_PINNED_UNICODE_VERSION_AND_OFFICIAL_GRAPHEME_BREAK_TESTS",
+    "implementation_decision": "NO_LIBRARY_SELECTED",
+    "requirements": [
+      "Pin exact Unicode version and segmentation implementation before runtime use",
+      "Run official GraphemeBreakTest.txt for the pinned Unicode release",
+      "Add Japanese golden tests and combining-mark/variation-selector/ZWJ/emoji edge cases",
+      "Record source offsets in a documented coordinate system; current offsets are UTF-16 code-unit offsets from Intl.Segmenter"
+    ],
+    "source": "https://www.unicode.org/reports/tr29/"
+  },
+  "invariants": {
+    "duplicate_graphemes_remain_distinct_instances": true,
+    "instance_ids_unique_within_pattern": true,
+    "character_and_punctuation_instances_separate": true,
+    "every_instance_has_source_pattern_and_segment_provenance": true,
+    "source_text_is_immutable": true,
+    "candidate_pattern_is_not_approved_answer": true,
+    "source_roles_are_not_inferred_from_candidate_relation": true,
+    "word_groups_are_not_created_in_this_blueprint": true
+  },
+  "source_role_policy": {
+    "allowed_roles": [
+      "REQUIRED",
+      "ALTERNATIVE",
+      "DECOY"
+    ],
+    "current_assignment": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW",
+    "scope": "Role assignment is local to a fixture/turn/pattern and must not become a global linguistic error label",
+    "rationale": "The fixture identifies primary_draft/alternative_draft relations, but those labels alone do not prove which character instances are required, alternative or decoy for a learner task."
+  },
+  "generation_summary": {
+    "dialogue_count": 3,
+    "turn_count": 9,
+    "candidate_pattern_count": 13,
+    "utterance_segment_count": 15,
+    "character_token_instance_count": 177,
+    "punctuation_instance_count": 24,
+    "unique_grapheme_values": 61,
+    "all_pattern_reconstructions_match": true,
+    "all_segment_reconstructions_match": true
+  },
+  "patterns": [
+    {
+      "pattern_id": "D01-T01-P01",
+      "relation": "primary_draft",
+      "source_turn_id": "D01-T01",
+      "source_dialogue_id": "MC-D01",
+      "source_utterance": "明日、図書館へ行きませんか。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P01-C0001",
+          "text": "明"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P01-C0002",
+          "text": "日"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D01-T01-P01-P001",
+          "text": "、"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P01-C0003",
+          "text": "図"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P01-C0004",
+          "text": "書"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P01-C0005",
+          "text": "館"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P01-C0006",
+          "text": "へ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P01-C0007",
+          "text": "行"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P01-C0008",
+          "text": "き"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P01-C0009",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P01-C0010",
+          "text": "せ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P01-C0011",
+          "text": "ん"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P01-C0012",
+          "text": "か"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D01-T01-P01-P002",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D01-T01-P01-C0001",
+          "grapheme_cluster": "明",
+          "sequence_index": 1,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P01-C0002",
+          "grapheme_cluster": "日",
+          "sequence_index": 2,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P01-C0003",
+          "grapheme_cluster": "図",
+          "sequence_index": 4,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P01-C0004",
+          "grapheme_cluster": "書",
+          "sequence_index": 5,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P01-C0005",
+          "grapheme_cluster": "館",
+          "sequence_index": 6,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P01-C0006",
+          "grapheme_cluster": "へ",
+          "sequence_index": 7,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P01-C0007",
+          "grapheme_cluster": "行",
+          "sequence_index": 8,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P01-C0008",
+          "grapheme_cluster": "き",
+          "sequence_index": 9,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P01-C0009",
+          "grapheme_cluster": "ま",
+          "sequence_index": 10,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P01-C0010",
+          "grapheme_cluster": "せ",
+          "sequence_index": 11,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P01-C0011",
+          "grapheme_cluster": "ん",
+          "sequence_index": 12,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 11,
+          "utf16_end": 12,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P01-C0012",
+          "grapheme_cluster": "か",
+          "sequence_index": 13,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 12,
+          "utf16_end": 13,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D01-T01-P01-P001",
+          "text": "、",
+          "sequence_index": 3,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "punctuation_instance_id": "D01-T01-P01-P002",
+          "text": "。",
+          "sequence_index": 14,
+          "source_segment_id": "D01-T01-P01-S01",
+          "utf16_start": 13,
+          "utf16_end": 14,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D01-T01-P01-S01",
+          "source_text": "明日、図書館へ行きませんか。",
+          "ordered_element_ids": [
+            "D01-T01-P01-C0001",
+            "D01-T01-P01-C0002",
+            "D01-T01-P01-P001",
+            "D01-T01-P01-C0003",
+            "D01-T01-P01-C0004",
+            "D01-T01-P01-C0005",
+            "D01-T01-P01-C0006",
+            "D01-T01-P01-C0007",
+            "D01-T01-P01-C0008",
+            "D01-T01-P01-C0009",
+            "D01-T01-P01-C0010",
+            "D01-T01-P01-C0011",
+            "D01-T01-P01-C0012",
+            "D01-T01-P01-P002"
+          ],
+          "reconstructed_text": "明日、図書館へ行きませんか。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "明日、図書館へ行きませんか。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    },
+    {
+      "pattern_id": "D01-T01-P02",
+      "relation": "alternative_draft",
+      "source_turn_id": "D01-T01",
+      "source_dialogue_id": "MC-D01",
+      "source_utterance": "明日、図書館に行きませんか。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P02-C0001",
+          "text": "明"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P02-C0002",
+          "text": "日"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D01-T01-P02-P001",
+          "text": "、"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P02-C0003",
+          "text": "図"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P02-C0004",
+          "text": "書"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P02-C0005",
+          "text": "館"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P02-C0006",
+          "text": "に"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P02-C0007",
+          "text": "行"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P02-C0008",
+          "text": "き"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P02-C0009",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P02-C0010",
+          "text": "せ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P02-C0011",
+          "text": "ん"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T01-P02-C0012",
+          "text": "か"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D01-T01-P02-P002",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D01-T01-P02-C0001",
+          "grapheme_cluster": "明",
+          "sequence_index": 1,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P02-C0002",
+          "grapheme_cluster": "日",
+          "sequence_index": 2,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P02-C0003",
+          "grapheme_cluster": "図",
+          "sequence_index": 4,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P02-C0004",
+          "grapheme_cluster": "書",
+          "sequence_index": 5,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P02-C0005",
+          "grapheme_cluster": "館",
+          "sequence_index": 6,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P02-C0006",
+          "grapheme_cluster": "に",
+          "sequence_index": 7,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P02-C0007",
+          "grapheme_cluster": "行",
+          "sequence_index": 8,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P02-C0008",
+          "grapheme_cluster": "き",
+          "sequence_index": 9,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P02-C0009",
+          "grapheme_cluster": "ま",
+          "sequence_index": 10,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P02-C0010",
+          "grapheme_cluster": "せ",
+          "sequence_index": 11,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P02-C0011",
+          "grapheme_cluster": "ん",
+          "sequence_index": 12,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 11,
+          "utf16_end": 12,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T01-P02-C0012",
+          "grapheme_cluster": "か",
+          "sequence_index": 13,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 12,
+          "utf16_end": 13,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D01-T01-P02-P001",
+          "text": "、",
+          "sequence_index": 3,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "punctuation_instance_id": "D01-T01-P02-P002",
+          "text": "。",
+          "sequence_index": 14,
+          "source_segment_id": "D01-T01-P02-S01",
+          "utf16_start": 13,
+          "utf16_end": 14,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D01-T01-P02-S01",
+          "source_text": "明日、図書館に行きませんか。",
+          "ordered_element_ids": [
+            "D01-T01-P02-C0001",
+            "D01-T01-P02-C0002",
+            "D01-T01-P02-P001",
+            "D01-T01-P02-C0003",
+            "D01-T01-P02-C0004",
+            "D01-T01-P02-C0005",
+            "D01-T01-P02-C0006",
+            "D01-T01-P02-C0007",
+            "D01-T01-P02-C0008",
+            "D01-T01-P02-C0009",
+            "D01-T01-P02-C0010",
+            "D01-T01-P02-C0011",
+            "D01-T01-P02-C0012",
+            "D01-T01-P02-P002"
+          ],
+          "reconstructed_text": "明日、図書館に行きませんか。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "明日、図書館に行きませんか。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    },
+    {
+      "pattern_id": "D01-T02-P01",
+      "relation": "primary_draft",
+      "source_turn_id": "D01-T02",
+      "source_dialogue_id": "MC-D01",
+      "source_utterance": "はい、行きたいです。何時に行きますか。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0001",
+          "text": "は"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0002",
+          "text": "い"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D01-T02-P01-P001",
+          "text": "、"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0003",
+          "text": "行"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0004",
+          "text": "き"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0005",
+          "text": "た"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0006",
+          "text": "い"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0007",
+          "text": "で"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0008",
+          "text": "す"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D01-T02-P01-P002",
+          "text": "。"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0009",
+          "text": "何"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0010",
+          "text": "時"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0011",
+          "text": "に"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0012",
+          "text": "行"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0013",
+          "text": "き"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0014",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0015",
+          "text": "す"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T02-P01-C0016",
+          "text": "か"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D01-T02-P01-P003",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D01-T02-P01-C0001",
+          "grapheme_cluster": "は",
+          "sequence_index": 1,
+          "source_segment_id": "D01-T02-P01-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0002",
+          "grapheme_cluster": "い",
+          "sequence_index": 2,
+          "source_segment_id": "D01-T02-P01-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0003",
+          "grapheme_cluster": "行",
+          "sequence_index": 4,
+          "source_segment_id": "D01-T02-P01-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0004",
+          "grapheme_cluster": "き",
+          "sequence_index": 5,
+          "source_segment_id": "D01-T02-P01-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0005",
+          "grapheme_cluster": "た",
+          "sequence_index": 6,
+          "source_segment_id": "D01-T02-P01-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0006",
+          "grapheme_cluster": "い",
+          "sequence_index": 7,
+          "source_segment_id": "D01-T02-P01-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0007",
+          "grapheme_cluster": "で",
+          "sequence_index": 8,
+          "source_segment_id": "D01-T02-P01-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0008",
+          "grapheme_cluster": "す",
+          "sequence_index": 9,
+          "source_segment_id": "D01-T02-P01-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0009",
+          "grapheme_cluster": "何",
+          "sequence_index": 11,
+          "source_segment_id": "D01-T02-P01-S02",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0010",
+          "grapheme_cluster": "時",
+          "sequence_index": 12,
+          "source_segment_id": "D01-T02-P01-S02",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0011",
+          "grapheme_cluster": "に",
+          "sequence_index": 13,
+          "source_segment_id": "D01-T02-P01-S02",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0012",
+          "grapheme_cluster": "行",
+          "sequence_index": 14,
+          "source_segment_id": "D01-T02-P01-S02",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0013",
+          "grapheme_cluster": "き",
+          "sequence_index": 15,
+          "source_segment_id": "D01-T02-P01-S02",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0014",
+          "grapheme_cluster": "ま",
+          "sequence_index": 16,
+          "source_segment_id": "D01-T02-P01-S02",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0015",
+          "grapheme_cluster": "す",
+          "sequence_index": 17,
+          "source_segment_id": "D01-T02-P01-S02",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T02-P01-C0016",
+          "grapheme_cluster": "か",
+          "sequence_index": 18,
+          "source_segment_id": "D01-T02-P01-S02",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D01-T02-P01-P001",
+          "text": "、",
+          "sequence_index": 3,
+          "source_segment_id": "D01-T02-P01-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "punctuation_instance_id": "D01-T02-P01-P002",
+          "text": "。",
+          "sequence_index": 10,
+          "source_segment_id": "D01-T02-P01-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "punctuation_instance_id": "D01-T02-P01-P003",
+          "text": "。",
+          "sequence_index": 19,
+          "source_segment_id": "D01-T02-P01-S02",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D01-T02-P01-S01",
+          "source_text": "はい、行きたいです。",
+          "ordered_element_ids": [
+            "D01-T02-P01-C0001",
+            "D01-T02-P01-C0002",
+            "D01-T02-P01-P001",
+            "D01-T02-P01-C0003",
+            "D01-T02-P01-C0004",
+            "D01-T02-P01-C0005",
+            "D01-T02-P01-C0006",
+            "D01-T02-P01-C0007",
+            "D01-T02-P01-C0008",
+            "D01-T02-P01-P002"
+          ],
+          "reconstructed_text": "はい、行きたいです。",
+          "reconstruction_matches": true
+        },
+        {
+          "segment_id": "D01-T02-P01-S02",
+          "source_text": "何時に行きますか。",
+          "ordered_element_ids": [
+            "D01-T02-P01-C0009",
+            "D01-T02-P01-C0010",
+            "D01-T02-P01-C0011",
+            "D01-T02-P01-C0012",
+            "D01-T02-P01-C0013",
+            "D01-T02-P01-C0014",
+            "D01-T02-P01-C0015",
+            "D01-T02-P01-C0016",
+            "D01-T02-P01-P003"
+          ],
+          "reconstructed_text": "何時に行きますか。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "はい、行きたいです。何時に行きますか。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    },
+    {
+      "pattern_id": "D01-T03-P01",
+      "relation": "primary_draft",
+      "source_turn_id": "D01-T03",
+      "source_dialogue_id": "MC-D01",
+      "source_utterance": "午前十時に行きましょう。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P01-C0001",
+          "text": "午"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P01-C0002",
+          "text": "前"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P01-C0003",
+          "text": "十"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P01-C0004",
+          "text": "時"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P01-C0005",
+          "text": "に"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P01-C0006",
+          "text": "行"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P01-C0007",
+          "text": "き"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P01-C0008",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P01-C0009",
+          "text": "し"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P01-C0010",
+          "text": "ょ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P01-C0011",
+          "text": "う"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D01-T03-P01-P001",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D01-T03-P01-C0001",
+          "grapheme_cluster": "午",
+          "sequence_index": 1,
+          "source_segment_id": "D01-T03-P01-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P01-C0002",
+          "grapheme_cluster": "前",
+          "sequence_index": 2,
+          "source_segment_id": "D01-T03-P01-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P01-C0003",
+          "grapheme_cluster": "十",
+          "sequence_index": 3,
+          "source_segment_id": "D01-T03-P01-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P01-C0004",
+          "grapheme_cluster": "時",
+          "sequence_index": 4,
+          "source_segment_id": "D01-T03-P01-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P01-C0005",
+          "grapheme_cluster": "に",
+          "sequence_index": 5,
+          "source_segment_id": "D01-T03-P01-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P01-C0006",
+          "grapheme_cluster": "行",
+          "sequence_index": 6,
+          "source_segment_id": "D01-T03-P01-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P01-C0007",
+          "grapheme_cluster": "き",
+          "sequence_index": 7,
+          "source_segment_id": "D01-T03-P01-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P01-C0008",
+          "grapheme_cluster": "ま",
+          "sequence_index": 8,
+          "source_segment_id": "D01-T03-P01-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P01-C0009",
+          "grapheme_cluster": "し",
+          "sequence_index": 9,
+          "source_segment_id": "D01-T03-P01-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P01-C0010",
+          "grapheme_cluster": "ょ",
+          "sequence_index": 10,
+          "source_segment_id": "D01-T03-P01-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P01-C0011",
+          "grapheme_cluster": "う",
+          "sequence_index": 11,
+          "source_segment_id": "D01-T03-P01-S01",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D01-T03-P01-P001",
+          "text": "。",
+          "sequence_index": 12,
+          "source_segment_id": "D01-T03-P01-S01",
+          "utf16_start": 11,
+          "utf16_end": 12,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D01-T03-P01-S01",
+          "source_text": "午前十時に行きましょう。",
+          "ordered_element_ids": [
+            "D01-T03-P01-C0001",
+            "D01-T03-P01-C0002",
+            "D01-T03-P01-C0003",
+            "D01-T03-P01-C0004",
+            "D01-T03-P01-C0005",
+            "D01-T03-P01-C0006",
+            "D01-T03-P01-C0007",
+            "D01-T03-P01-C0008",
+            "D01-T03-P01-C0009",
+            "D01-T03-P01-C0010",
+            "D01-T03-P01-C0011",
+            "D01-T03-P01-P001"
+          ],
+          "reconstructed_text": "午前十時に行きましょう。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "午前十時に行きましょう。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    },
+    {
+      "pattern_id": "D01-T03-P02",
+      "relation": "alternative_draft",
+      "source_turn_id": "D01-T03",
+      "source_dialogue_id": "MC-D01",
+      "source_utterance": "午前十時にしましょう。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P02-C0001",
+          "text": "午"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P02-C0002",
+          "text": "前"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P02-C0003",
+          "text": "十"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P02-C0004",
+          "text": "時"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P02-C0005",
+          "text": "に"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P02-C0006",
+          "text": "し"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P02-C0007",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P02-C0008",
+          "text": "し"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P02-C0009",
+          "text": "ょ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D01-T03-P02-C0010",
+          "text": "う"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D01-T03-P02-P001",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D01-T03-P02-C0001",
+          "grapheme_cluster": "午",
+          "sequence_index": 1,
+          "source_segment_id": "D01-T03-P02-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P02-C0002",
+          "grapheme_cluster": "前",
+          "sequence_index": 2,
+          "source_segment_id": "D01-T03-P02-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P02-C0003",
+          "grapheme_cluster": "十",
+          "sequence_index": 3,
+          "source_segment_id": "D01-T03-P02-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P02-C0004",
+          "grapheme_cluster": "時",
+          "sequence_index": 4,
+          "source_segment_id": "D01-T03-P02-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P02-C0005",
+          "grapheme_cluster": "に",
+          "sequence_index": 5,
+          "source_segment_id": "D01-T03-P02-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P02-C0006",
+          "grapheme_cluster": "し",
+          "sequence_index": 6,
+          "source_segment_id": "D01-T03-P02-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P02-C0007",
+          "grapheme_cluster": "ま",
+          "sequence_index": 7,
+          "source_segment_id": "D01-T03-P02-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P02-C0008",
+          "grapheme_cluster": "し",
+          "sequence_index": 8,
+          "source_segment_id": "D01-T03-P02-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P02-C0009",
+          "grapheme_cluster": "ょ",
+          "sequence_index": 9,
+          "source_segment_id": "D01-T03-P02-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D01-T03-P02-C0010",
+          "grapheme_cluster": "う",
+          "sequence_index": 10,
+          "source_segment_id": "D01-T03-P02-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D01-T03-P02-P001",
+          "text": "。",
+          "sequence_index": 11,
+          "source_segment_id": "D01-T03-P02-S01",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D01-T03-P02-S01",
+          "source_text": "午前十時にしましょう。",
+          "ordered_element_ids": [
+            "D01-T03-P02-C0001",
+            "D01-T03-P02-C0002",
+            "D01-T03-P02-C0003",
+            "D01-T03-P02-C0004",
+            "D01-T03-P02-C0005",
+            "D01-T03-P02-C0006",
+            "D01-T03-P02-C0007",
+            "D01-T03-P02-C0008",
+            "D01-T03-P02-C0009",
+            "D01-T03-P02-C0010",
+            "D01-T03-P02-P001"
+          ],
+          "reconstructed_text": "午前十時にしましょう。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "午前十時にしましょう。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    },
+    {
+      "pattern_id": "D02-T01-P01",
+      "relation": "primary_draft",
+      "source_turn_id": "D02-T01",
+      "source_dialogue_id": "MC-D02",
+      "source_utterance": "すみません、駅はどこですか。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T01-P01-C0001",
+          "text": "す"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T01-P01-C0002",
+          "text": "み"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T01-P01-C0003",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T01-P01-C0004",
+          "text": "せ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T01-P01-C0005",
+          "text": "ん"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D02-T01-P01-P001",
+          "text": "、"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T01-P01-C0006",
+          "text": "駅"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T01-P01-C0007",
+          "text": "は"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T01-P01-C0008",
+          "text": "ど"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T01-P01-C0009",
+          "text": "こ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T01-P01-C0010",
+          "text": "で"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T01-P01-C0011",
+          "text": "す"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T01-P01-C0012",
+          "text": "か"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D02-T01-P01-P002",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D02-T01-P01-C0001",
+          "grapheme_cluster": "す",
+          "sequence_index": 1,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T01-P01-C0002",
+          "grapheme_cluster": "み",
+          "sequence_index": 2,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T01-P01-C0003",
+          "grapheme_cluster": "ま",
+          "sequence_index": 3,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T01-P01-C0004",
+          "grapheme_cluster": "せ",
+          "sequence_index": 4,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T01-P01-C0005",
+          "grapheme_cluster": "ん",
+          "sequence_index": 5,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T01-P01-C0006",
+          "grapheme_cluster": "駅",
+          "sequence_index": 7,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T01-P01-C0007",
+          "grapheme_cluster": "は",
+          "sequence_index": 8,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T01-P01-C0008",
+          "grapheme_cluster": "ど",
+          "sequence_index": 9,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T01-P01-C0009",
+          "grapheme_cluster": "こ",
+          "sequence_index": 10,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T01-P01-C0010",
+          "grapheme_cluster": "で",
+          "sequence_index": 11,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T01-P01-C0011",
+          "grapheme_cluster": "す",
+          "sequence_index": 12,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 11,
+          "utf16_end": 12,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T01-P01-C0012",
+          "grapheme_cluster": "か",
+          "sequence_index": 13,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 12,
+          "utf16_end": 13,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D02-T01-P01-P001",
+          "text": "、",
+          "sequence_index": 6,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "punctuation_instance_id": "D02-T01-P01-P002",
+          "text": "。",
+          "sequence_index": 14,
+          "source_segment_id": "D02-T01-P01-S01",
+          "utf16_start": 13,
+          "utf16_end": 14,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D02-T01-P01-S01",
+          "source_text": "すみません、駅はどこですか。",
+          "ordered_element_ids": [
+            "D02-T01-P01-C0001",
+            "D02-T01-P01-C0002",
+            "D02-T01-P01-C0003",
+            "D02-T01-P01-C0004",
+            "D02-T01-P01-C0005",
+            "D02-T01-P01-P001",
+            "D02-T01-P01-C0006",
+            "D02-T01-P01-C0007",
+            "D02-T01-P01-C0008",
+            "D02-T01-P01-C0009",
+            "D02-T01-P01-C0010",
+            "D02-T01-P01-C0011",
+            "D02-T01-P01-C0012",
+            "D02-T01-P01-P002"
+          ],
+          "reconstructed_text": "すみません、駅はどこですか。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "すみません、駅はどこですか。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    },
+    {
+      "pattern_id": "D02-T02-P01",
+      "relation": "primary_draft",
+      "source_turn_id": "D02-T02",
+      "source_dialogue_id": "MC-D02",
+      "source_utterance": "この道をまっすぐ行ってください。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0001",
+          "text": "こ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0002",
+          "text": "の"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0003",
+          "text": "道"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0004",
+          "text": "を"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0005",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0006",
+          "text": "っ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0007",
+          "text": "す"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0008",
+          "text": "ぐ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0009",
+          "text": "行"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0010",
+          "text": "っ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0011",
+          "text": "て"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0012",
+          "text": "く"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0013",
+          "text": "だ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0014",
+          "text": "さ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T02-P01-C0015",
+          "text": "い"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D02-T02-P01-P001",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D02-T02-P01-C0001",
+          "grapheme_cluster": "こ",
+          "sequence_index": 1,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0002",
+          "grapheme_cluster": "の",
+          "sequence_index": 2,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0003",
+          "grapheme_cluster": "道",
+          "sequence_index": 3,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0004",
+          "grapheme_cluster": "を",
+          "sequence_index": 4,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0005",
+          "grapheme_cluster": "ま",
+          "sequence_index": 5,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0006",
+          "grapheme_cluster": "っ",
+          "sequence_index": 6,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0007",
+          "grapheme_cluster": "す",
+          "sequence_index": 7,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0008",
+          "grapheme_cluster": "ぐ",
+          "sequence_index": 8,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0009",
+          "grapheme_cluster": "行",
+          "sequence_index": 9,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0010",
+          "grapheme_cluster": "っ",
+          "sequence_index": 10,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0011",
+          "grapheme_cluster": "て",
+          "sequence_index": 11,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0012",
+          "grapheme_cluster": "く",
+          "sequence_index": 12,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 11,
+          "utf16_end": 12,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0013",
+          "grapheme_cluster": "だ",
+          "sequence_index": 13,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 12,
+          "utf16_end": 13,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0014",
+          "grapheme_cluster": "さ",
+          "sequence_index": 14,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 13,
+          "utf16_end": 14,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T02-P01-C0015",
+          "grapheme_cluster": "い",
+          "sequence_index": 15,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 14,
+          "utf16_end": 15,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D02-T02-P01-P001",
+          "text": "。",
+          "sequence_index": 16,
+          "source_segment_id": "D02-T02-P01-S01",
+          "utf16_start": 15,
+          "utf16_end": 16,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D02-T02-P01-S01",
+          "source_text": "この道をまっすぐ行ってください。",
+          "ordered_element_ids": [
+            "D02-T02-P01-C0001",
+            "D02-T02-P01-C0002",
+            "D02-T02-P01-C0003",
+            "D02-T02-P01-C0004",
+            "D02-T02-P01-C0005",
+            "D02-T02-P01-C0006",
+            "D02-T02-P01-C0007",
+            "D02-T02-P01-C0008",
+            "D02-T02-P01-C0009",
+            "D02-T02-P01-C0010",
+            "D02-T02-P01-C0011",
+            "D02-T02-P01-C0012",
+            "D02-T02-P01-C0013",
+            "D02-T02-P01-C0014",
+            "D02-T02-P01-C0015",
+            "D02-T02-P01-P001"
+          ],
+          "reconstructed_text": "この道をまっすぐ行ってください。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "この道をまっすぐ行ってください。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    },
+    {
+      "pattern_id": "D02-T03-P01",
+      "relation": "primary_draft",
+      "source_turn_id": "D02-T03",
+      "source_dialogue_id": "MC-D02",
+      "source_utterance": "ありがとうございます。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T03-P01-C0001",
+          "text": "あ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T03-P01-C0002",
+          "text": "り"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T03-P01-C0003",
+          "text": "が"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T03-P01-C0004",
+          "text": "と"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T03-P01-C0005",
+          "text": "う"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T03-P01-C0006",
+          "text": "ご"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T03-P01-C0007",
+          "text": "ざ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T03-P01-C0008",
+          "text": "い"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T03-P01-C0009",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D02-T03-P01-C0010",
+          "text": "す"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D02-T03-P01-P001",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D02-T03-P01-C0001",
+          "grapheme_cluster": "あ",
+          "sequence_index": 1,
+          "source_segment_id": "D02-T03-P01-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T03-P01-C0002",
+          "grapheme_cluster": "り",
+          "sequence_index": 2,
+          "source_segment_id": "D02-T03-P01-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T03-P01-C0003",
+          "grapheme_cluster": "が",
+          "sequence_index": 3,
+          "source_segment_id": "D02-T03-P01-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T03-P01-C0004",
+          "grapheme_cluster": "と",
+          "sequence_index": 4,
+          "source_segment_id": "D02-T03-P01-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T03-P01-C0005",
+          "grapheme_cluster": "う",
+          "sequence_index": 5,
+          "source_segment_id": "D02-T03-P01-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T03-P01-C0006",
+          "grapheme_cluster": "ご",
+          "sequence_index": 6,
+          "source_segment_id": "D02-T03-P01-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T03-P01-C0007",
+          "grapheme_cluster": "ざ",
+          "sequence_index": 7,
+          "source_segment_id": "D02-T03-P01-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T03-P01-C0008",
+          "grapheme_cluster": "い",
+          "sequence_index": 8,
+          "source_segment_id": "D02-T03-P01-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T03-P01-C0009",
+          "grapheme_cluster": "ま",
+          "sequence_index": 9,
+          "source_segment_id": "D02-T03-P01-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D02-T03-P01-C0010",
+          "grapheme_cluster": "す",
+          "sequence_index": 10,
+          "source_segment_id": "D02-T03-P01-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D02-T03-P01-P001",
+          "text": "。",
+          "sequence_index": 11,
+          "source_segment_id": "D02-T03-P01-S01",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D02-T03-P01-S01",
+          "source_text": "ありがとうございます。",
+          "ordered_element_ids": [
+            "D02-T03-P01-C0001",
+            "D02-T03-P01-C0002",
+            "D02-T03-P01-C0003",
+            "D02-T03-P01-C0004",
+            "D02-T03-P01-C0005",
+            "D02-T03-P01-C0006",
+            "D02-T03-P01-C0007",
+            "D02-T03-P01-C0008",
+            "D02-T03-P01-C0009",
+            "D02-T03-P01-C0010",
+            "D02-T03-P01-P001"
+          ],
+          "reconstructed_text": "ありがとうございます。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "ありがとうございます。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    },
+    {
+      "pattern_id": "D03-T01-P01",
+      "relation": "primary_draft",
+      "source_turn_id": "D03-T01",
+      "source_dialogue_id": "MC-D03",
+      "source_utterance": "土曜日に公園でサッカーをしませんか。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0001",
+          "text": "土"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0002",
+          "text": "曜"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0003",
+          "text": "日"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0004",
+          "text": "に"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0005",
+          "text": "公"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0006",
+          "text": "園"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0007",
+          "text": "で"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0008",
+          "text": "サ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0009",
+          "text": "ッ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0010",
+          "text": "カ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0011",
+          "text": "ー"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0012",
+          "text": "を"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0013",
+          "text": "し"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0014",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0015",
+          "text": "せ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0016",
+          "text": "ん"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P01-C0017",
+          "text": "か"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D03-T01-P01-P001",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D03-T01-P01-C0001",
+          "grapheme_cluster": "土",
+          "sequence_index": 1,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0002",
+          "grapheme_cluster": "曜",
+          "sequence_index": 2,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0003",
+          "grapheme_cluster": "日",
+          "sequence_index": 3,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0004",
+          "grapheme_cluster": "に",
+          "sequence_index": 4,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0005",
+          "grapheme_cluster": "公",
+          "sequence_index": 5,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0006",
+          "grapheme_cluster": "園",
+          "sequence_index": 6,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0007",
+          "grapheme_cluster": "で",
+          "sequence_index": 7,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0008",
+          "grapheme_cluster": "サ",
+          "sequence_index": 8,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0009",
+          "grapheme_cluster": "ッ",
+          "sequence_index": 9,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0010",
+          "grapheme_cluster": "カ",
+          "sequence_index": 10,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0011",
+          "grapheme_cluster": "ー",
+          "sequence_index": 11,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0012",
+          "grapheme_cluster": "を",
+          "sequence_index": 12,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 11,
+          "utf16_end": 12,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0013",
+          "grapheme_cluster": "し",
+          "sequence_index": 13,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 12,
+          "utf16_end": 13,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0014",
+          "grapheme_cluster": "ま",
+          "sequence_index": 14,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 13,
+          "utf16_end": 14,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0015",
+          "grapheme_cluster": "せ",
+          "sequence_index": 15,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 14,
+          "utf16_end": 15,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0016",
+          "grapheme_cluster": "ん",
+          "sequence_index": 16,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 15,
+          "utf16_end": 16,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P01-C0017",
+          "grapheme_cluster": "か",
+          "sequence_index": 17,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 16,
+          "utf16_end": 17,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D03-T01-P01-P001",
+          "text": "。",
+          "sequence_index": 18,
+          "source_segment_id": "D03-T01-P01-S01",
+          "utf16_start": 17,
+          "utf16_end": 18,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D03-T01-P01-S01",
+          "source_text": "土曜日に公園でサッカーをしませんか。",
+          "ordered_element_ids": [
+            "D03-T01-P01-C0001",
+            "D03-T01-P01-C0002",
+            "D03-T01-P01-C0003",
+            "D03-T01-P01-C0004",
+            "D03-T01-P01-C0005",
+            "D03-T01-P01-C0006",
+            "D03-T01-P01-C0007",
+            "D03-T01-P01-C0008",
+            "D03-T01-P01-C0009",
+            "D03-T01-P01-C0010",
+            "D03-T01-P01-C0011",
+            "D03-T01-P01-C0012",
+            "D03-T01-P01-C0013",
+            "D03-T01-P01-C0014",
+            "D03-T01-P01-C0015",
+            "D03-T01-P01-C0016",
+            "D03-T01-P01-C0017",
+            "D03-T01-P01-P001"
+          ],
+          "reconstructed_text": "土曜日に公園でサッカーをしませんか。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "土曜日に公園でサッカーをしませんか。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    },
+    {
+      "pattern_id": "D03-T01-P02",
+      "relation": "alternative_draft",
+      "source_turn_id": "D03-T01",
+      "source_dialogue_id": "MC-D03",
+      "source_utterance": "土曜日、公園でサッカーをしませんか。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0001",
+          "text": "土"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0002",
+          "text": "曜"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0003",
+          "text": "日"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D03-T01-P02-P001",
+          "text": "、"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0004",
+          "text": "公"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0005",
+          "text": "園"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0006",
+          "text": "で"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0007",
+          "text": "サ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0008",
+          "text": "ッ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0009",
+          "text": "カ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0010",
+          "text": "ー"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0011",
+          "text": "を"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0012",
+          "text": "し"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0013",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0014",
+          "text": "せ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0015",
+          "text": "ん"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T01-P02-C0016",
+          "text": "か"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D03-T01-P02-P002",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D03-T01-P02-C0001",
+          "grapheme_cluster": "土",
+          "sequence_index": 1,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0002",
+          "grapheme_cluster": "曜",
+          "sequence_index": 2,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0003",
+          "grapheme_cluster": "日",
+          "sequence_index": 3,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0004",
+          "grapheme_cluster": "公",
+          "sequence_index": 5,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0005",
+          "grapheme_cluster": "園",
+          "sequence_index": 6,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0006",
+          "grapheme_cluster": "で",
+          "sequence_index": 7,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0007",
+          "grapheme_cluster": "サ",
+          "sequence_index": 8,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0008",
+          "grapheme_cluster": "ッ",
+          "sequence_index": 9,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0009",
+          "grapheme_cluster": "カ",
+          "sequence_index": 10,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0010",
+          "grapheme_cluster": "ー",
+          "sequence_index": 11,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0011",
+          "grapheme_cluster": "を",
+          "sequence_index": 12,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 11,
+          "utf16_end": 12,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0012",
+          "grapheme_cluster": "し",
+          "sequence_index": 13,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 12,
+          "utf16_end": 13,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0013",
+          "grapheme_cluster": "ま",
+          "sequence_index": 14,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 13,
+          "utf16_end": 14,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0014",
+          "grapheme_cluster": "せ",
+          "sequence_index": 15,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 14,
+          "utf16_end": 15,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0015",
+          "grapheme_cluster": "ん",
+          "sequence_index": 16,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 15,
+          "utf16_end": 16,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T01-P02-C0016",
+          "grapheme_cluster": "か",
+          "sequence_index": 17,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 16,
+          "utf16_end": 17,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D03-T01-P02-P001",
+          "text": "、",
+          "sequence_index": 4,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "punctuation_instance_id": "D03-T01-P02-P002",
+          "text": "。",
+          "sequence_index": 18,
+          "source_segment_id": "D03-T01-P02-S01",
+          "utf16_start": 17,
+          "utf16_end": 18,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D03-T01-P02-S01",
+          "source_text": "土曜日、公園でサッカーをしませんか。",
+          "ordered_element_ids": [
+            "D03-T01-P02-C0001",
+            "D03-T01-P02-C0002",
+            "D03-T01-P02-C0003",
+            "D03-T01-P02-P001",
+            "D03-T01-P02-C0004",
+            "D03-T01-P02-C0005",
+            "D03-T01-P02-C0006",
+            "D03-T01-P02-C0007",
+            "D03-T01-P02-C0008",
+            "D03-T01-P02-C0009",
+            "D03-T01-P02-C0010",
+            "D03-T01-P02-C0011",
+            "D03-T01-P02-C0012",
+            "D03-T01-P02-C0013",
+            "D03-T01-P02-C0014",
+            "D03-T01-P02-C0015",
+            "D03-T01-P02-C0016",
+            "D03-T01-P02-P002"
+          ],
+          "reconstructed_text": "土曜日、公園でサッカーをしませんか。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "土曜日、公園でサッカーをしませんか。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    },
+    {
+      "pattern_id": "D03-T02-P01",
+      "relation": "primary_draft",
+      "source_turn_id": "D03-T02",
+      "source_dialogue_id": "MC-D03",
+      "source_utterance": "すみません、土曜日はちょっと…。日曜日なら大丈夫です。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0001",
+          "text": "す"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0002",
+          "text": "み"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0003",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0004",
+          "text": "せ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0005",
+          "text": "ん"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D03-T02-P01-P001",
+          "text": "、"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0006",
+          "text": "土"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0007",
+          "text": "曜"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0008",
+          "text": "日"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0009",
+          "text": "は"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0010",
+          "text": "ち"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0011",
+          "text": "ょ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0012",
+          "text": "っ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0013",
+          "text": "と"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D03-T02-P01-P002",
+          "text": "…"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D03-T02-P01-P003",
+          "text": "。"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0014",
+          "text": "日"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0015",
+          "text": "曜"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0016",
+          "text": "日"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0017",
+          "text": "な"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0018",
+          "text": "ら"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0019",
+          "text": "大"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0020",
+          "text": "丈"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0021",
+          "text": "夫"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0022",
+          "text": "で"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T02-P01-C0023",
+          "text": "す"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D03-T02-P01-P004",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D03-T02-P01-C0001",
+          "grapheme_cluster": "す",
+          "sequence_index": 1,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0002",
+          "grapheme_cluster": "み",
+          "sequence_index": 2,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0003",
+          "grapheme_cluster": "ま",
+          "sequence_index": 3,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0004",
+          "grapheme_cluster": "せ",
+          "sequence_index": 4,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0005",
+          "grapheme_cluster": "ん",
+          "sequence_index": 5,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0006",
+          "grapheme_cluster": "土",
+          "sequence_index": 7,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0007",
+          "grapheme_cluster": "曜",
+          "sequence_index": 8,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0008",
+          "grapheme_cluster": "日",
+          "sequence_index": 9,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0009",
+          "grapheme_cluster": "は",
+          "sequence_index": 10,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0010",
+          "grapheme_cluster": "ち",
+          "sequence_index": 11,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0011",
+          "grapheme_cluster": "ょ",
+          "sequence_index": 12,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 11,
+          "utf16_end": 12,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0012",
+          "grapheme_cluster": "っ",
+          "sequence_index": 13,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 12,
+          "utf16_end": 13,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0013",
+          "grapheme_cluster": "と",
+          "sequence_index": 14,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 13,
+          "utf16_end": 14,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0014",
+          "grapheme_cluster": "日",
+          "sequence_index": 17,
+          "source_segment_id": "D03-T02-P01-S02",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0015",
+          "grapheme_cluster": "曜",
+          "sequence_index": 18,
+          "source_segment_id": "D03-T02-P01-S02",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0016",
+          "grapheme_cluster": "日",
+          "sequence_index": 19,
+          "source_segment_id": "D03-T02-P01-S02",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0017",
+          "grapheme_cluster": "な",
+          "sequence_index": 20,
+          "source_segment_id": "D03-T02-P01-S02",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0018",
+          "grapheme_cluster": "ら",
+          "sequence_index": 21,
+          "source_segment_id": "D03-T02-P01-S02",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0019",
+          "grapheme_cluster": "大",
+          "sequence_index": 22,
+          "source_segment_id": "D03-T02-P01-S02",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0020",
+          "grapheme_cluster": "丈",
+          "sequence_index": 23,
+          "source_segment_id": "D03-T02-P01-S02",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0021",
+          "grapheme_cluster": "夫",
+          "sequence_index": 24,
+          "source_segment_id": "D03-T02-P01-S02",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0022",
+          "grapheme_cluster": "で",
+          "sequence_index": 25,
+          "source_segment_id": "D03-T02-P01-S02",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T02-P01-C0023",
+          "grapheme_cluster": "す",
+          "sequence_index": 26,
+          "source_segment_id": "D03-T02-P01-S02",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D03-T02-P01-P001",
+          "text": "、",
+          "sequence_index": 6,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "punctuation_instance_id": "D03-T02-P01-P002",
+          "text": "…",
+          "sequence_index": 15,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 14,
+          "utf16_end": 15,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "punctuation_instance_id": "D03-T02-P01-P003",
+          "text": "。",
+          "sequence_index": 16,
+          "source_segment_id": "D03-T02-P01-S01",
+          "utf16_start": 15,
+          "utf16_end": 16,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "punctuation_instance_id": "D03-T02-P01-P004",
+          "text": "。",
+          "sequence_index": 27,
+          "source_segment_id": "D03-T02-P01-S02",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D03-T02-P01-S01",
+          "source_text": "すみません、土曜日はちょっと…。",
+          "ordered_element_ids": [
+            "D03-T02-P01-C0001",
+            "D03-T02-P01-C0002",
+            "D03-T02-P01-C0003",
+            "D03-T02-P01-C0004",
+            "D03-T02-P01-C0005",
+            "D03-T02-P01-P001",
+            "D03-T02-P01-C0006",
+            "D03-T02-P01-C0007",
+            "D03-T02-P01-C0008",
+            "D03-T02-P01-C0009",
+            "D03-T02-P01-C0010",
+            "D03-T02-P01-C0011",
+            "D03-T02-P01-C0012",
+            "D03-T02-P01-C0013",
+            "D03-T02-P01-P002",
+            "D03-T02-P01-P003"
+          ],
+          "reconstructed_text": "すみません、土曜日はちょっと…。",
+          "reconstruction_matches": true
+        },
+        {
+          "segment_id": "D03-T02-P01-S02",
+          "source_text": "日曜日なら大丈夫です。",
+          "ordered_element_ids": [
+            "D03-T02-P01-C0014",
+            "D03-T02-P01-C0015",
+            "D03-T02-P01-C0016",
+            "D03-T02-P01-C0017",
+            "D03-T02-P01-C0018",
+            "D03-T02-P01-C0019",
+            "D03-T02-P01-C0020",
+            "D03-T02-P01-C0021",
+            "D03-T02-P01-C0022",
+            "D03-T02-P01-C0023",
+            "D03-T02-P01-P004"
+          ],
+          "reconstructed_text": "日曜日なら大丈夫です。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "すみません、土曜日はちょっと…。日曜日なら大丈夫です。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    },
+    {
+      "pattern_id": "D03-T03-P01",
+      "relation": "primary_draft",
+      "source_turn_id": "D03-T03",
+      "source_dialogue_id": "MC-D03",
+      "source_utterance": "では、日曜日にしましょう。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P01-C0001",
+          "text": "で"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P01-C0002",
+          "text": "は"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D03-T03-P01-P001",
+          "text": "、"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P01-C0003",
+          "text": "日"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P01-C0004",
+          "text": "曜"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P01-C0005",
+          "text": "日"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P01-C0006",
+          "text": "に"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P01-C0007",
+          "text": "し"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P01-C0008",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P01-C0009",
+          "text": "し"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P01-C0010",
+          "text": "ょ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P01-C0011",
+          "text": "う"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D03-T03-P01-P002",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D03-T03-P01-C0001",
+          "grapheme_cluster": "で",
+          "sequence_index": 1,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P01-C0002",
+          "grapheme_cluster": "は",
+          "sequence_index": 2,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P01-C0003",
+          "grapheme_cluster": "日",
+          "sequence_index": 4,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P01-C0004",
+          "grapheme_cluster": "曜",
+          "sequence_index": 5,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P01-C0005",
+          "grapheme_cluster": "日",
+          "sequence_index": 6,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P01-C0006",
+          "grapheme_cluster": "に",
+          "sequence_index": 7,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P01-C0007",
+          "grapheme_cluster": "し",
+          "sequence_index": 8,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P01-C0008",
+          "grapheme_cluster": "ま",
+          "sequence_index": 9,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P01-C0009",
+          "grapheme_cluster": "し",
+          "sequence_index": 10,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P01-C0010",
+          "grapheme_cluster": "ょ",
+          "sequence_index": 11,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P01-C0011",
+          "grapheme_cluster": "う",
+          "sequence_index": 12,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 11,
+          "utf16_end": 12,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D03-T03-P01-P001",
+          "text": "、",
+          "sequence_index": 3,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "punctuation_instance_id": "D03-T03-P01-P002",
+          "text": "。",
+          "sequence_index": 13,
+          "source_segment_id": "D03-T03-P01-S01",
+          "utf16_start": 12,
+          "utf16_end": 13,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D03-T03-P01-S01",
+          "source_text": "では、日曜日にしましょう。",
+          "ordered_element_ids": [
+            "D03-T03-P01-C0001",
+            "D03-T03-P01-C0002",
+            "D03-T03-P01-P001",
+            "D03-T03-P01-C0003",
+            "D03-T03-P01-C0004",
+            "D03-T03-P01-C0005",
+            "D03-T03-P01-C0006",
+            "D03-T03-P01-C0007",
+            "D03-T03-P01-C0008",
+            "D03-T03-P01-C0009",
+            "D03-T03-P01-C0010",
+            "D03-T03-P01-C0011",
+            "D03-T03-P01-P002"
+          ],
+          "reconstructed_text": "では、日曜日にしましょう。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "では、日曜日にしましょう。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    },
+    {
+      "pattern_id": "D03-T03-P02",
+      "relation": "alternative_draft",
+      "source_turn_id": "D03-T03",
+      "source_dialogue_id": "MC-D03",
+      "source_utterance": "じゃあ、日曜日にしましょう。",
+      "ordered_elements": [
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P02-C0001",
+          "text": "じ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P02-C0002",
+          "text": "ゃ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P02-C0003",
+          "text": "あ"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D03-T03-P02-P001",
+          "text": "、"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P02-C0004",
+          "text": "日"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P02-C0005",
+          "text": "曜"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P02-C0006",
+          "text": "日"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P02-C0007",
+          "text": "に"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P02-C0008",
+          "text": "し"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P02-C0009",
+          "text": "ま"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P02-C0010",
+          "text": "し"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P02-C0011",
+          "text": "ょ"
+        },
+        {
+          "element_type": "CHARACTER_TOKEN",
+          "element_id": "D03-T03-P02-C0012",
+          "text": "う"
+        },
+        {
+          "element_type": "PUNCTUATION",
+          "element_id": "D03-T03-P02-P002",
+          "text": "。"
+        }
+      ],
+      "character_token_instances": [
+        {
+          "character_instance_id": "D03-T03-P02-C0001",
+          "grapheme_cluster": "じ",
+          "sequence_index": 1,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 0,
+          "utf16_end": 1,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P02-C0002",
+          "grapheme_cluster": "ゃ",
+          "sequence_index": 2,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 1,
+          "utf16_end": 2,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P02-C0003",
+          "grapheme_cluster": "あ",
+          "sequence_index": 3,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 2,
+          "utf16_end": 3,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P02-C0004",
+          "grapheme_cluster": "日",
+          "sequence_index": 5,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 4,
+          "utf16_end": 5,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P02-C0005",
+          "grapheme_cluster": "曜",
+          "sequence_index": 6,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 5,
+          "utf16_end": 6,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P02-C0006",
+          "grapheme_cluster": "日",
+          "sequence_index": 7,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 6,
+          "utf16_end": 7,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P02-C0007",
+          "grapheme_cluster": "に",
+          "sequence_index": 8,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 7,
+          "utf16_end": 8,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P02-C0008",
+          "grapheme_cluster": "し",
+          "sequence_index": 9,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 8,
+          "utf16_end": 9,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P02-C0009",
+          "grapheme_cluster": "ま",
+          "sequence_index": 10,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 9,
+          "utf16_end": 10,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P02-C0010",
+          "grapheme_cluster": "し",
+          "sequence_index": 11,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 10,
+          "utf16_end": 11,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P02-C0011",
+          "grapheme_cluster": "ょ",
+          "sequence_index": 12,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 11,
+          "utf16_end": 12,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "character_instance_id": "D03-T03-P02-C0012",
+          "grapheme_cluster": "う",
+          "sequence_index": 13,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 12,
+          "utf16_end": 13,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "punctuation_instances": [
+        {
+          "punctuation_instance_id": "D03-T03-P02-P001",
+          "text": "、",
+          "sequence_index": 4,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 3,
+          "utf16_end": 4,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        },
+        {
+          "punctuation_instance_id": "D03-T03-P02-P002",
+          "text": "。",
+          "sequence_index": 14,
+          "source_segment_id": "D03-T03-P02-S01",
+          "utf16_start": 13,
+          "utf16_end": 14,
+          "source_role": "UNASSIGNED_PENDING_ROLE_REVIEW"
+        }
+      ],
+      "segment_records": [
+        {
+          "segment_id": "D03-T03-P02-S01",
+          "source_text": "じゃあ、日曜日にしましょう。",
+          "ordered_element_ids": [
+            "D03-T03-P02-C0001",
+            "D03-T03-P02-C0002",
+            "D03-T03-P02-C0003",
+            "D03-T03-P02-P001",
+            "D03-T03-P02-C0004",
+            "D03-T03-P02-C0005",
+            "D03-T03-P02-C0006",
+            "D03-T03-P02-C0007",
+            "D03-T03-P02-C0008",
+            "D03-T03-P02-C0009",
+            "D03-T03-P02-C0010",
+            "D03-T03-P02-C0011",
+            "D03-T03-P02-C0012",
+            "D03-T03-P02-P002"
+          ],
+          "reconstructed_text": "じゃあ、日曜日にしましょう。",
+          "reconstruction_matches": true
+        }
+      ],
+      "reconstructed_utterance": "じゃあ、日曜日にしましょう。",
+      "reconstruction_matches": true,
+      "role_assignment_status": "UNASSIGNED_PENDING_EXPLICIT_ROLE_BLUEPRINT_REVIEW"
+    }
+  ]
+}
