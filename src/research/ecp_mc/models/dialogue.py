@@ -80,6 +80,7 @@ class LearnerSubmission:
     session_id: str
     dialogue_id: str
     turn_id: str
+    turn_revision: str
     speaker_id: str
     sequence_index: int
     workspace_revision: int
@@ -92,7 +93,7 @@ class LearnerSubmission:
 
     def __post_init__(self) -> None:
         required = (self.submission_id, self.session_id, self.dialogue_id,
-                    self.turn_id, self.speaker_id, self.snapshot_json)
+                    self.turn_id, self.turn_revision, self.speaker_id, self.snapshot_json)
         if any(not value for value in required) or not self.snapshot_sha256:
             raise ValueError("submission identity, immutable snapshot and snapshot hash are required")
         if (len(self.snapshot_sha256) != 64
