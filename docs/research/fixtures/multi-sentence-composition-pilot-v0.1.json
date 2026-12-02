@@ -113,7 +113,9 @@
                     "entity_type": "TURN",
                     "entity_id": "D01-T01"
                   }
-                ]
+                ],
+                "context_item_id": "plan-proposal-1",
+                "policy_version": "draft-fixture-policy-v0.1"
               },
               "context_item_id": "plan-proposal-1"
             }
@@ -194,7 +196,9 @@
                     "entity_type": "TURN",
                     "entity_id": "D01-T02"
                   }
-                ]
+                ],
+                "context_item_id": "plan-acceptance-1",
+                "policy_version": "draft-fixture-policy-v0.1"
               },
               "context_item_id": "plan-acceptance-1"
             },
@@ -224,7 +228,9 @@
                     "entity_type": "TURN",
                     "entity_id": "D01-T02"
                   }
-                ]
+                ],
+                "context_item_id": "meeting-time-question-1",
+                "policy_version": "draft-fixture-policy-v0.1"
               },
               "context_item_id": "meeting-time-question-1"
             }
@@ -304,7 +310,9 @@
                     "entity_type": "TURN",
                     "entity_id": "D01-T03"
                   }
-                ]
+                ],
+                "context_item_id": "meeting-time-1",
+                "policy_version": "draft-fixture-policy-v0.1"
               },
               "context_item_id": "meeting-time-1"
             }
@@ -453,7 +461,9 @@
                     "entity_type": "TURN",
                     "entity_id": "D02-T01"
                   }
-                ]
+                ],
+                "context_item_id": "station-location-question",
+                "policy_version": "draft-fixture-policy-v0.1"
               },
               "context_item_id": "station-location-question"
             }
@@ -529,7 +539,9 @@
                     "entity_type": "TURN",
                     "entity_id": "D02-T02"
                   }
-                ]
+                ],
+                "context_item_id": "station-direction",
+                "policy_version": "draft-fixture-policy-v0.1"
               },
               "context_item_id": "station-direction"
             }
@@ -602,7 +614,9 @@
                     "entity_type": "TURN",
                     "entity_id": "D02-T03"
                   }
-                ]
+                ],
+                "context_item_id": "directions-acknowledged",
+                "policy_version": "draft-fixture-policy-v0.1"
               },
               "context_item_id": "directions-acknowledged"
             }
@@ -733,7 +747,9 @@
                     "entity_type": "TURN",
                     "entity_id": "D03-T01"
                   }
-                ]
+                ],
+                "context_item_id": "soccer-plan-proposal",
+                "policy_version": "draft-fixture-policy-v0.1"
               },
               "context_item_id": "soccer-plan-proposal"
             }
@@ -810,7 +826,9 @@
                     "entity_type": "TURN",
                     "entity_id": "D03-T02"
                   }
-                ]
+                ],
+                "context_item_id": "saturday-unsuitable",
+                "policy_version": "draft-fixture-policy-v0.1"
               },
               "context_item_id": "saturday-unsuitable"
             },
@@ -840,7 +858,9 @@
                     "entity_type": "TURN",
                     "entity_id": "D03-T02"
                   }
-                ]
+                ],
+                "context_item_id": "sunday-alternative",
+                "policy_version": "draft-fixture-policy-v0.1"
               },
               "context_item_id": "sunday-alternative"
             }
@@ -925,7 +945,9 @@
                     "entity_type": "TURN",
                     "entity_id": "D03-T03"
                   }
-                ]
+                ],
+                "context_item_id": "soccer-plan-revised",
+                "policy_version": "draft-fixture-policy-v0.1"
               },
               "context_item_id": "soccer-plan-revised"
             }
