@@ -22,6 +22,7 @@ class ReconstructionResult:
     construction_status: str
     submission_status: str
     selected_pattern_id: str | None
+    patterns: tuple[dict, ...]
     source_refs: tuple[str, ...]
     source_provenance: tuple[dict, ...]
     workspace_revision: int
@@ -46,6 +47,7 @@ class ReconstructionResult:
             "construction_status": self.construction_status,
             "submission_status": self.submission_status,
             "selected_pattern_id": self.selected_pattern_id,
+            "patterns": list(self.patterns),
             "source_refs": list(self.source_refs),
             "source_provenance": list(self.source_provenance),
             "workspace_revision": self.workspace_revision,
@@ -60,7 +62,8 @@ def reconstruct_utterance(workspace: CompositionWorkspace) -> ReconstructionResu
     graphemes = tuple(token_map[item_id].grapheme for item_id in ids)
     by_position: dict[int, list] = {}
     for punctuation in workspace.punctuation:
-        by_position.setdefault(punctuation.position, []).append(punctuation)
+        if punctuation.current_location == "PUNCTUATION_SEQUENCE":
+            by_position.setdefault(punctuation.position, []).append(punctuation)
     pieces: list[str] = []
     punctuation_output: list[dict] = []
     for position in range(len(graphemes) + 1):
@@ -98,6 +101,13 @@ def reconstruct_utterance(workspace: CompositionWorkspace) -> ReconstructionResu
         ordered_graphemes=graphemes, punctuation_instances=tuple(punctuation_output),
         assembled_utterance="".join(pieces), construction_status=workspace.construction_status,
         submission_status=workspace.submission_status, selected_pattern_id=workspace.selected_pattern_id,
+        patterns=tuple({
+            "pattern_id": p.pattern_id, "label": p.label,
+            "character_item_ids": list(p.character_item_ids),
+            "punctuation_item_ids": list(p.punctuation_item_ids),
+            "review_status": p.review_status,
+            "evaluation_status": dict(p.evaluation_status),
+        } for p in workspace.patterns),
         source_refs=tuple(dict.fromkeys(refs)), source_provenance=provenance,
         workspace_revision=workspace.revision,
         construction_history_ref=workspace.construction_history_ref or workspace.workspace_id)
