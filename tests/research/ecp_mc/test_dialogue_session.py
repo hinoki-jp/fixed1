@@ -58,6 +58,7 @@ class DialogueSessionTests(unittest.TestCase):
         snapshot["assembled_utterance"] = "MUTATED"
         self.assertEqual(submission_snapshot(submission)["assembled_utterance"], "明日、行きます。")
         self.assertEqual(submission.workspace_revision, 7)
+        self.assertEqual(len(submission.snapshot_sha256), 64)
         with self.assertRaises(ValueError):
             record_submission(session, self._reconstruction(), submission_id="sub-2", expected_revision=1)
 
