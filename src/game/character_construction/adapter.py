@@ -234,7 +234,7 @@ class CharacterConstructionAdapter:
             tile_mode=TileMode.SEPARATE,
             source_raw_text=composition.raw_text,
             constructed_surface_text="".join(constructed_parts),
-            source_composition_order=composition.ordered_occurrence_ids,
+            source_composition_order=tuple(item.occurrence_id for item in composition.ordered_occurrences),
             construction_order=draft.construction_order,
             token_occurrences=tuple(token_occurrences),
             particle_assignments=tuple(particle_assignments),
