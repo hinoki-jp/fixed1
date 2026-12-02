@@ -356,7 +356,7 @@ ECP-MC-1 can be marked complete only when:
 
 ## 9. Review gates before implementation
 
-The following require explicit review before ECP-MC-2 (technical prototype design/implementation):
+The following require explicit review before ECP-MC-3 (isolated experimental implementation). MC-2A/B/C record conservative technical defaults to make the design testable; those defaults remain proposals until reviewed:
 
 1. Confirm whether each table row above represents one utterance per turn, or whether multi-sentence turns should be a separate test later.
 2. Review the Japanese wording, register, punctuation, and intended learner level of D01–D03.
