@@ -120,8 +120,17 @@ class ContextItem:
             not isinstance(self.referent_id, str) or not self.referent_id
         ):
             raise ValueError("Context Item referent_id must be absent or a non-empty canonical referent ID")
-        if not isinstance(self.kind, str) or not self.kind:
-            raise ValueError("Context Item kind must be a non-empty string")
+        if self.kind not in {
+            "FACT", "PROPOSAL", "QUESTION", "PREFERENCE",
+            "CONSTRAINT", "DECISION", "REFERENT", "OTHER",
+        }:
+            raise ValueError("unsupported Context Item kind")
+        if self.kind == "REFERENT" and (
+            not self.referent_id or not self.subject or not self.predicate or not self.value
+        ):
+            raise ValueError("REFERENT Context Items require referent_id, subject, predicate and value")
+        if type(self.initial_context) is not bool:
+            raise ValueError("initial_context must be an explicit boolean")
         for field_name in ("subject", "predicate", "value", "attribution", "uncertainty"):
             field_value = getattr(self, field_name)
             if field_value is not None and (not isinstance(field_value, str) or not field_value):
