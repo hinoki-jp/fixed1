@@ -45,6 +45,10 @@ class ContextItem:
         if (not isinstance(self.evidence_refs, tuple) or not isinstance(self.source_segment_ids, tuple)
                 or any(not isinstance(value, str) or not value for value in self.evidence_refs + self.source_segment_ids)):
             raise ValueError("Context Item evidence and Segment provenance must be immutable non-empty string tuples")
+        if self.recipient_id is not None and (not isinstance(self.recipient_id, str) or not self.recipient_id):
+            raise ValueError("Context Item recipient_id must be absent or a non-empty participant ID")
+        if self.source_turn_id is not None and (not isinstance(self.source_turn_id, str) or not self.source_turn_id):
+            raise ValueError("Context Item source_turn_id must be absent or a non-empty Turn ID")
         if self.source_segment_ids and not self.source_turn_id:
             raise ValueError("Segment provenance requires an explicit source Turn ID")
 
@@ -88,6 +92,10 @@ class ContextStatusEvent:
             raise ValueError("Context event policy input keys must be unique")
         if any(not isinstance(value, str) or not value for value in self.evidence_refs + self.source_segment_ids):
             raise ValueError("Context event evidence and Segment provenance must be non-empty strings")
+        if self.recipient_id is not None and (not isinstance(self.recipient_id, str) or not self.recipient_id):
+            raise ValueError("Context event recipient_id must be absent or a non-empty participant ID")
+        if self.source_turn_id is not None and (not isinstance(self.source_turn_id, str) or not self.source_turn_id):
+            raise ValueError("Context event source_turn_id must be absent or a non-empty Turn ID")
         if self.source_segment_ids and not self.source_turn_id:
             raise ValueError("Context event Segment provenance requires a source Turn ID")
         if self.action == "DELIVER" and not self.recipient_id:
@@ -112,17 +120,14 @@ class ContextPolicy:
     require_delivery_before_acknowledgement: bool = True
 
     def __post_init__(self) -> None:
-        if not self.policy_version:
-            raise ValueError("policy_version is required")
+        if not isinstance(self.policy_version, str) or not self.policy_version:
+            raise ValueError("policy_version is required as a non-empty string")
         if (not isinstance(self.authorized_confirmers, tuple)
                 or any(not isinstance(value, str) or not value for value in self.authorized_confirmers)):
             raise ValueError("authorized_confirmers must be a tuple of non-empty participant IDs")
         if len(self.authorized_confirmers) != len(set(self.authorized_confirmers)):
             raise ValueError("authorized confirmer IDs must be unique")
         if type(self.require_evidence_for_confirmation) is not bool or type(self.require_delivery_before_acknowledgement) is not bool:
-            raise ValueError("Context Policy switches must be explicit booleans")
-        if (type(self.require_evidence_for_confirmation) is not bool
-                or type(self.require_delivery_before_acknowledgement) is not bool):
             raise ValueError("Context Policy switches must be explicit booleans")
 
 
@@ -147,6 +152,18 @@ class ParticipantKnowledge:
         if (not isinstance(self.evidence_refs, tuple) or not isinstance(self.latest_event_ids, tuple)
                 or any(not isinstance(value, str) or not value for value in self.evidence_refs + self.latest_event_ids)):
             raise ValueError("Participant Knowledge evidence and event IDs must be immutable string tuples")
+        allowed = {
+            "delivery_status": {"NOT_DELIVERED", "DELIVERED"},
+            "acknowledgement_status": {"NOT_ACKNOWLEDGED", "ACKNOWLEDGED"},
+            "willingness_status": {"UNKNOWN", "WILLING", "UNWILLING"},
+            "belief_status": {"UNKNOWN", "BELIEVES", "DOUBTS", "REJECTS"},
+            "answer_status": {"UNKNOWN", "ANSWERED"},
+            "acceptance_status": {"UNKNOWN", "ACCEPTED", "DECLINED"},
+            "confirmation_status": {"UNKNOWN", "CONFIRMED"},
+            "commitment_status": {"UNKNOWN", "COMMITTED", "NOT_COMMITTED"},
+        }
+        if any(getattr(self, field) not in values for field, values in allowed.items()):
+            raise ValueError("Participant Knowledge contains an unsupported status value")
 
 
 @dataclass(frozen=True, slots=True)
