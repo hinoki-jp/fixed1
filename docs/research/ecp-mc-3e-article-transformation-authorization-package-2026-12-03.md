@@ -1,4 +1,4 @@
-# ECP-MC-3E — Deterministic Dialogue-to-Article Research Prototype Authorization Package
+# ECP-MC-3E — Deterministic Dialogue-to-Article Internal Research Foundation Authorization Package
 
 **Date:** 2026-12-03  
 **Repository:** `hinoki-jp/fixed1`  
@@ -30,7 +30,7 @@ The Project Owner selected and confirmed the following four decisions for ECP-MC
 
 ## 2. Purpose
 
-ECP-MC-3E defines an isolated, deterministic research prototype that transforms eligible existing ECP-MC dialogue fixture data into evidence-linked Paragraphs, Sections and Short Articles.
+ECP-MC-3E defines an isolated, deterministic internal foundation component that transforms eligible existing ECP-MC dialogue fixture data into structured, evidence-linked Paragraphs, Sections and Short Articles for management and reuse by other internal Engines/Adapters. These are internal research records, not end-user deliverables.
 
 The prototype must demonstrate that:
 - factual claims are represented separately from evidence and article wording;
@@ -41,7 +41,7 @@ The prototype must demonstrate that:
 - source revisions invalidate only dependent derived content;
 - article-level research status never promotes source review, linguistic evaluation or approval status.
 
-This is a research transformation engine, not a publication system, language-quality authority, corpus importer or production content pipeline.
+This is an internal research foundation for system-to-system data management and reuse. It is not an end-user content generator, download/export feature, publication system, language-quality authority, corpus importer or production content pipeline.
 
 ## 3. Preconditions and normative inputs
 
@@ -203,7 +203,7 @@ Not included:
 - books, chapters, long-form essays, serialized publications or editorial CMS;
 - translation products and learner-friendly rewrite variants as separate release artifacts;
 - player-facing learning content, scenarios, accepted answers or benchmark gold data;
-- public release, publication, distribution or production approval.
+- end-user delivery, downloadable article files, user-facing export, publication, public distribution or production approval.
 
 The data model may preserve transformation lineage in a way that allows future derived variants, but implementing those variants is outside this milestone.
 
@@ -379,7 +379,7 @@ The initial workflow follows ECP-MC-2C's nine stages, with explicit deterministi
 6. **Draft Composition:** versioned rule/template composition only.
 7. **Traceability Audit:** every factual Article Sentence/Claim traces to Evidence and source revision.
 8. **Editorial Review:** deterministic structural checks and review findings; no linguistic approval.
-9. **Approval/Release Gate:** initial milestone can produce only Research-only draft states; no approval/release.
+9. **Internal Research Status Gate:** initial milestone can record only the defined Research-only internal states; no user-facing release, publication or delivery.
 
 Each stage must have a structured result and explicit failure/warning status. A failed stage cannot be bypassed by continuing with a silently weakened result.
 
@@ -428,11 +428,11 @@ Additional mandatory tests:
 
 ### 11.1 MC-40 is deferred by the separate 3D decision
 
-MC-40 in 2C concerns export/import of Article-specific structures and preservation of IDs, Claim/Evidence Graph and Transformation Lineage.
+MC-40 in 2C concerns internal system-to-system exchange of Article-specific structures between Engines/Adapters under the Canonical Exchange Contract, preserving IDs, Claim/Evidence Graph, provenance and Transformation Lineage. It is not end-user export or publication.
 
 Because the Project Owner selected **3D exchange separate**, MC-40 is **not an acceptance criterion for the 3E Core implementation** and must not be approximated with ad hoc serialization or changes to 3D.
 
-MC-40 becomes a separate Article Exchange Compatibility Gate after 3E Core acceptance. That gate must first verify whether the current 3D canonical contract can represent Article, Section, Paragraph, Article Sentence, Claim, Evidence, relations, dependencies, revisions and review states without semantic loss. Any required 3D contract extension needs its own scope amendment and explicit authorization. Until then, no 3E-to-3D import/export path exists.
+MC-40 becomes a separate internal Article Exchange Compatibility Gate after 3E Core acceptance. That gate must verify whether the current 3D Canonical Exchange Contract can represent Article, Section, Paragraph, Article Sentence, Claim, Evidence, relations, dependencies, revisions and review states without semantic loss. The purpose is interoperability and internal reuse between Engines/Adapters, not delivery of article content to end users. Any required 3D contract extension needs its own scope amendment and explicit authorization. Until then, no 3E-to-3D exchange path exists.
 
 ## 12. Exact implementation file allowlist — proposal for separate authorization
 
@@ -492,7 +492,7 @@ If an essential requirement needs a path outside this allowlist, a protected API
 - 3A Composition, 3B Dialogue/Context, 3C UI and 3D Exchange are read-only dependencies.
 - Use existing 3A/3B contracts and APIs; do not duplicate Context lifecycle, event-state semantics, participant knowledge, referent resolution or source revision logic.
 - No change to canonical exchange models or 3D adapters.
-- No UI, Streamlit page, editor application, HTTP API, plugin, network transport, database, filesystem persistence, cloud sync or production adapter.
+- No UI, Streamlit page, editor application, HTTP API, plugin, network transport, database, filesystem persistence, cloud sync, end-user download/export, publication workflow or production adapter.
 - No global dependency changes; use the existing research environment and pinned dependencies.
 - No changes to fixtures, source dialogue text, source review files or protected app/gameplay paths.
 - No Sentence Engine, Dictionary Engine, Player Data, Scenario, login, score or gameplay integration.
@@ -553,6 +553,8 @@ No silent scope expansion is permitted.
 - 3D exchange = separate.
 
 **Design decision:** `DESIGN_CLOSED`.
+
+**Owner clarification recorded after Design Gate:** ECP-MC-3E is an internal foundation for managing and transforming records between internal systems. References to exchange/import/export in 2C/3D mean system-to-system interoperability only. End-user content delivery, downloadable exports and publication are separate product concerns and are not 3E goals or implicit future requirements. The 2C Section 10 and MC-40 wording is clarified accordingly.
 
 **Implementation authorization:** `NOT_GRANTED`.
 
