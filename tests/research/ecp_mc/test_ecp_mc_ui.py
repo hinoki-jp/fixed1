@@ -21,6 +21,8 @@ class EcpMcUiTests(unittest.TestCase):
 
     def test_duplicate_graphemes_keep_distinct_instance_ids(self):
         at = self.app()
+        at.selectbox(key="turn_picker").select("D01-T02 · B → A").run()
+        self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
         workspace = at.session_state["workspace"]
         ids_by_grapheme = {}
         for token in workspace.tokens:
