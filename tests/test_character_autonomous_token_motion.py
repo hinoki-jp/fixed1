@@ -64,7 +64,7 @@ class AutonomousTokenMotionTests(unittest.TestCase):
 
     def test_token_never_moves_diagonally(self):
         result = advance_token_motion(
-            self.runtime, self.vertical, self.config, FixedDirectionRandom(Direction.DOWN)
+            self.runtime, TokenMotionState(PreferredAxis.VERTICAL, "token-1", 1), self.config, FixedDirectionRandom(Direction.DOWN)
         )
         self.assertEqual(
             (result.to_cell.x - result.from_cell.x, result.to_cell.y - result.from_cell.y),
@@ -75,7 +75,7 @@ class AutonomousTokenMotionTests(unittest.TestCase):
         world = WorldState(self.grid, self.player, (WordToken("token-1", "学校", Cell(2, 1)),), ())
         runtime = SpawnRuntimeState(world, ticks_since_spawn=1, pending_spawn=True, active_token_age_ticks=5)
         state = TokenMotionState(PreferredAxis.VERTICAL, "token-1")
-        result = advance_token_motion(runtime, state, self.config, FixedDirectionRandom(Direction.DOWN))
+        result = advance_token_motion(runtime, TokenMotionState(PreferredAxis.VERTICAL, "token-1", 1), self.config, FixedDirectionRandom(Direction.DOWN))
         self.assertIs(result.outcome, MotionOutcome.BLOCKED_BY_PLAYER)
         self.assertEqual(result.runtime.world.active_tokens[0].cell, Cell(2, 1))
         self.assertEqual(result.runtime.world.inventory, ())
@@ -87,7 +87,7 @@ class AutonomousTokenMotionTests(unittest.TestCase):
         world = WorldState(self.grid, self.player, (WordToken("token-1", "学校", Cell(4, 1)),), ())
         runtime = SpawnRuntimeState(world, ticks_since_spawn=1, active_token_age_ticks=3)
         state = TokenMotionState(PreferredAxis.HORIZONTAL, "token-1")
-        result = advance_token_motion(runtime, state, self.config, FixedDirectionRandom(Direction.RIGHT))
+        result = advance_token_motion(runtime, TokenMotionState(PreferredAxis.HORIZONTAL, "token-1", 1), self.config, FixedDirectionRandom(Direction.RIGHT))
         self.assertIs(result.outcome, MotionOutcome.EXITED_WORLD)
         self.assertEqual(result.direction, Direction.RIGHT)
         self.assertEqual(result.runtime.world.active_tokens, ())
@@ -99,7 +99,7 @@ class AutonomousTokenMotionTests(unittest.TestCase):
         world = WorldState(self.grid, self.player, (WordToken("token-1", "学校", Cell(4, 1)),), ())
         runtime = SpawnRuntimeState(world)
         result = advance_token_motion(
-            runtime, TokenMotionState(PreferredAxis.VERTICAL, "token-1"),
+            runtime, TokenMotionState(PreferredAxis.VERTICAL, "token-1", 1),
             self.config, FixedDirectionRandom(Direction.RIGHT),
         )
         self.assertIs(result.outcome, MotionOutcome.EXITED_WORLD)
