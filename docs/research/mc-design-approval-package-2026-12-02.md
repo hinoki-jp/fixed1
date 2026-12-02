@@ -3,7 +3,7 @@
 **สถานะ:** APPROVED WITH CONDITIONS — PROJECT OWNER DECISION RECORDED 2026-12-02  
 **Workstream:** ECP Multi-Sentence Composition  
 **Branch:** `study/japanese-example-corpus-pipeline`  
-**Purpose:** ขอให้ Project Owner พิจารณาอนุมัติฐานการออกแบบของ MC-1 และ MC-2A/B/C/D และพิจารณาสถานะของ research-only Character Token Blueprint แยกจากกัน  
+**Purpose:** บันทึกคำตัดสิน Project Owner สำหรับ MC-1 / MC-2A/B/C/D และ Character Token Blueprint v0.1 แยกจากกัน  
 **Implementation:** NOT AUTHORIZED
 
 ---
@@ -305,8 +305,8 @@ AI technical audit ตรวจพบ Test IDs ครบทั้ง 52 หม�
 
 | รายการ | สถานะ |
 |---|---|
-| MC Design Baseline | PENDING PROJECT OWNER |
-| Character Token Blueprint research-only approval | PENDING PROJECT OWNER |
+| MC Design Baseline | APPROVED WITH CONDITIONS — 2026-12-02 |
+| Character Token Blueprint research-only approval | APPROVED FOR RESEARCH-ONLY USE — 2026-12-02 |
 | Human linguistic review | NOT PERFORMED |
 | Four linguistic dimensions | UNVERIFIED |
 | ECP-1 source/license clearance | OPEN |
@@ -323,7 +323,7 @@ AI technical audit ตรวจพบ Test IDs ครบทั้ง 52 หม�
 
 ### A. MC Design Baseline
 
-<badge>APPROVED WITH CONDITIONS</badge>
+**Decision: APPROVED WITH CONDITIONS**
 
 อนุมัติ MC-1 และ MC-2A/B/C/D เป็น design baseline โดยมีเงื่อนไข:
 - O-01–O-15 ยังคงเป็น open items และต้องปิดก่อน milestone/acceptance gate ที่เกี่ยวข้องตามตารางในหัวข้อ 5
@@ -333,7 +333,7 @@ AI technical audit ตรวจพบ Test IDs ครบทั้ง 52 หม�
 
 ### B. Character Token Blueprint v0.1
 
-<badge>APPROVED FOR RESEARCH-ONLY USE</badge>
+**Decision: APPROVED FOR RESEARCH-ONLY USE**
 
 อนุมัติ Blueprint เฉพาะการใช้งานเป็น research fixture / test-design artifact ภายใต้เงื่อนไข:
 - `fixture_release_status = AI_REVIEWED_RESEARCH_ONLY`
