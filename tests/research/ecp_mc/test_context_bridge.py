@@ -157,9 +157,18 @@ class ContextBridgeTests(unittest.TestCase):
             evidence_refs=("bridge-review:4",),
         )
         wrong_revision = make_snapshot("dialogue-target", "r3")
+        wrong_hash_same_revision = build_context_snapshot(
+            create_context_state("dialogue-target", "r2"),
+            ContextPolicy(policy_version="context-policy-v2"),
+        )
         with self.assertRaises(ValueError):
             get_context_bridge_items(
                 reviewed, target_snapshot=wrong_revision,
+                recipient_id="participant-b",
+            )
+        with self.assertRaises(ValueError):
+            get_context_bridge_items(
+                reviewed, target_snapshot=wrong_hash_same_revision,
                 recipient_id="participant-b",
             )
         with self.assertRaises(PermissionError):
