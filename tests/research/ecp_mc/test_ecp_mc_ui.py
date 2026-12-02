@@ -1,9 +1,13 @@
 from pathlib import Path
 import unittest
-from streamlit.testing.v1 import AppTest
+try:
+    from streamlit.testing.v1 import AppTest
+except ImportError:  # The 3A/3B core workflow intentionally does not install UI dependencies.
+    AppTest = None
 
 APP = Path(__file__).resolve().parents[3] / "research_apps" / "ecp_mc_app.py"
 
+@unittest.skipIf(AppTest is None, "Streamlit UI dependency is isolated to the 3C workflow")
 class EcpMcUiTests(unittest.TestCase):
     def app(self):
         return AppTest.from_file(str(APP), default_timeout=45).run()
