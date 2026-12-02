@@ -452,3 +452,80 @@ CT-4 ยังเป็น Design Review และต้องปิดประ
 - S5 surface_text ต้องสร้างจาก Construction Order ที่ผู้เล่นกำหนดอย่างชัดเจน ส่วน CompositionOutput.raw_text ต้องเก็บข้อความต้นฉบับของ Composition ไว้ตามเดิม
 
 ดังนั้นการเรียง Construction ใหม่อาจทำให้ constructed surface ต่างจาก raw Composition text ได้ แต่ต้องเป็นการกระทำของผู้เล่นและตรวจสอบย้อนหลังได้ ไม่ใช่การแก้ข้อความอัตโนมัติของระบบ
+
+
+---
+
+# ภาคผนวก CT-4 — การเพิ่ม Character-to-Construction Adapter (2026-12-02)
+
+**สถานะ:** เพิ่ม Core Adapter แบบแยกแพ็กเกจแล้ว ยังไม่เชื่อม UI, GameSession หรือ S5.3
+
+## 1. เหตุผลและขอบเขต
+
+CT-4 เพิ่มตัวเชื่อมจาก Character Composition ไปยังโครงสร้าง Construction โดยไม่แก้ระบบ GameSession / SelectedTile / SentenceReconstructor เดิม และไม่เปลี่ยน Scenario Schema v1 หรือ C1/S5 contracts
+
+Adapter รับ:
+1. CompositionOutput v1.0
+2. CharacterConstructionDraft ที่ผู้เล่นกำหนดกลุ่มตัวอักษรและ Construction Order เอง
+3. CharacterConstructionProfile ซึ่งเป็น sidecar แยกจาก Scenario Schema v1
+4. Character Definitions และ Source Records สำหรับตรวจสอบ Identity
+
+ผลลัพธ์เป็น S5.0 construction components ได้แก่ TokenOccurrence, ParticleHostAssignment, PunctuationMark และ TileMode แต่ยังไม่สร้าง SubmissionSnapshot เต็มรูปแบบและไม่เรียก S5.3
+
+## 2. ค่าเริ่มต้นที่กำหนดสำหรับ CT-4 v1
+
+1. **Particle Slot Source:** ใช้ CharacterConstructionProfile แบบ versioned sidecar มี scenario_id, profile_version, slot_id, allowed_surfaces และ required โดยไม่แก้ Scenario Schema v1
+2. **TileMode:** ใช้ SEPARATE เท่านั้นใน CT-4 v1 เพราะ Lexical และ Particle Construction Occurrences ถูกแทนแยกกัน ไม่เกี่ยวกับ Word-first/Sentence-first หรือ Challenge/Guided
+3. **การกำหนดบทบาท:** ต้องมี LexicalOccurrenceDraft หรือ ParticleOccurrenceDraft อย่างชัดเจน Text Span เป็น provenance ได้ แต่ไม่กำหนดบทบาทภาษาให้อัตโนมัติ
+4. **Incomplete Mapping:** หากมี Character Occurrence ที่ไม่ถูกจัดกลุ่ม หรือ Construction Order ยังขาดรายการ ระบบคืน INCOMPLETE และไม่มี output จึงส่งไป S5.3 ไม่ได้ ผู้เล่นแก้ Draft ต่อได้
+5. **Required Slot ที่ยังขาด:** ไม่ทำให้ mapping เสียโครงสร้าง แต่ส่งรายชื่อ missing_required_slot_ids เพื่อให้ขั้นต่อไปประเมินเป็น PARTIAL
+6. **Punctuation:** ต้องเป็น Occurrence แยกและอยู่ใน Construction Order ห้ามฝังไว้ในกลุ่ม Lexical/Particle
+7. **Particle ซ้ำ:** ทุก Particle ต้องมี occurrence ID และ slot ID เฉพาะตัว พื้นผิวซ้ำได้เมื่อเป็นคนละ slot/occurrence ที่อนุมัติแล้ว
+
+## 3. ลำดับสามชนิดต้องแยกกัน
+
+- Acquisition Order = ลำดับที่ผู้เล่นเก็บตัวอักษร
+- Composition Order = ลำดับ Character Occurrences ใน Workspace
+- Construction Order = ลำดับ Lexical / Particle Occurrences ที่ผู้เล่นจัดเพื่อสร้างประโยค
+
+Adapter เก็บ source_raw_text จาก Composition เดิมไว้ และสร้าง constructed_surface_text จาก Construction Order โดยตรง หากสองข้อความต่างกันต้องเป็นผลจากการจัดลำดับของผู้เล่นและตรวจสอบย้อนหลังได้ ห้ามระบบแก้ข้อความเดิมเอง
+
+## 4. ไฟล์ที่เพิ่ม
+
+| Path | หน้าที่ |
+|---|---|
+| src/game/character_construction/models.py | Data Models และ Output Contract |
+| src/game/character_construction/adapter.py | ตรวจและแปลง Character Composition ไปเป็น S5.0 Components |
+| src/game/character_construction/__init__.py | Public API |
+| tests/test_character_construction_adapter.py | การทดสอบ Adapter |
+
+## 5. การทำงานของ Adapter
+
+- ตรวจ Composition ID, revision และ Scenario ID ให้ตรงกับ Draft/Profile
+- ตรวจ Character Definition และ Source Record ทุก Occurrence
+- ตรวจช่วงตัวอักษรให้ต่อเนื่อง ไม่ซ้ำ ไม่ทับซ้อน
+- ไม่อนุมานว่า Hiragana เป็นคำช่วย
+- ต้องระบุ Lexical/Particle role อย่างชัดเจน
+- Particle ต้องมี slot ที่อนุญาตและ host ที่เป็น Lexical Occurrence จริง
+- สร้าง S5 occurrence sequence ตาม Construction Order
+- สร้าง punctuation boundary_index โดยนับจำนวน Lexical/Particle occurrences ก่อนหน้า
+- เก็บ Character Instance/Definition/Source Record IDs และ Source Type ไว้ใน provenance
+- แยก missing required slots ออกจาก structural validity
+
+## 6. สถานะทดสอบ
+
+- Character Token Foundation CI run 46780622243: 59 tests ผ่านบน CPython 3.14.10 รวม CT-4 adapter tests 18 กรณี
+- Gameplay Test Lab CI run 46780622175: 21 tests ผ่านบน Python 3.14.6
+- Full Repository Test Suite run 46780622198 ยังทำงานอยู่ ณ เวลาที่บันทึกเอกสารนี้
+- ไม่มีการอ้างว่ารัน Python ในเครื่องแล้ว
+
+## 7. สิ่งที่ยังไม่ทำ
+
+- ยังไม่สร้าง SubmissionSnapshot เต็มรูปแบบ
+- ยังไม่ทำ Scope Binding / Registry integration
+- ยังไม่มี Workspace UI สำหรับสร้าง mapping draft
+- ยังไม่เชื่อม GameSession หรือเปลี่ยน SentenceReconstructor
+- ยังไม่เปลี่ยน Scenario Schema v1 หรือ C1/S5
+- ยังไม่เรียก S5.3 จาก Character Composition
+
+เอกสารภาษาอังกฤษฉบับเต็ม: docs/character-token-ct4-construction-adapter-design.md
