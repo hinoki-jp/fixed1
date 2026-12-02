@@ -143,11 +143,14 @@ class ContextEngineTests(unittest.TestCase):
         dependencies = add_dependency(
             dependencies, "ctx-item-1", "ctx-item-2", expected_revision=0
         )
+        before_invalidation = build_context_snapshot(state, ContextPolicy())
         state, dependencies = invalidate_context_dependents(
             state, dependencies, ("ctx-item-1",),
             expected_context_revision=2, expected_dependency_revision=1,
             impact_known=True,
         )
+        after_invalidation = build_context_snapshot(state, ContextPolicy())
+        self.assertTrue(context_delta(before_invalidation, after_invalidation).invalidation_history_changed)
         statuses = {item.context_item_id: item.status for item in state.items}
         self.assertEqual(statuses["ctx-item-1"], "PROPOSED")
         self.assertEqual(statuses["ctx-item-2"], "STALE")
@@ -183,6 +186,7 @@ class ContextEngineTests(unittest.TestCase):
             build_context_snapshot(state, ContextPolicy()).items[1].status,
             "STALE_REVIEW_REQUIRED",
         )
+        stale_snapshot = build_context_snapshot(state, ContextPolicy())
         state, dependencies = resolve_context_dependency_review(
             state, dependencies, "ctx-item-2",
             expected_context_revision=3, expected_dependency_revision=2,
@@ -191,8 +195,10 @@ class ContextEngineTests(unittest.TestCase):
         restored = next(item for item in state.items if item.context_item_id == "ctx-item-2")
         self.assertEqual(restored.status, "PROPOSED")
         self.assertEqual(state.review_resolution_history[-1].prior_status, "STALE_REVIEW_REQUIRED")
+        restored_snapshot = build_context_snapshot(state, ContextPolicy())
+        self.assertTrue(context_delta(stale_snapshot, restored_snapshot).review_resolution_history_changed)
         self.assertEqual(
-            build_context_snapshot(state, ContextPolicy()).items[1].status,
+            restored_snapshot.items[1].status,
             "PROPOSED",
         )
 
@@ -229,6 +235,8 @@ class ContextEngineTests(unittest.TestCase):
         self.assertEqual(delta.added_event_ids, ("e1",))
         self.assertFalse(delta.event_order_changed)
         self.assertFalse(delta.policy_version_changed)
+        self.assertFalse(delta.invalidation_history_changed)
+        self.assertFalse(delta.review_resolution_history_changed)
         policy_delta = context_delta(
             before, build_context_snapshot(state, ContextPolicy(policy_version="context-policy-v2"))
         )
