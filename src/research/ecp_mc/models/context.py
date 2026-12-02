@@ -240,7 +240,8 @@ class ContextDelta:
             raise ValueError("Context Delta requires source and target Snapshot IDs")
         collections = (
             self.added_item_ids, self.removed_item_ids, self.changed_item_ids,
-            self.changed_participant_knowledge, self.added_event_ids, self.removed_event_ids,
+            self.changed_participant_knowledge, self.added_event_ids,
+            self.removed_event_ids, self.changed_event_ids,
         )
         if not all(isinstance(value, tuple) for value in collections):
             raise ValueError("Context Delta collections must be immutable tuples")
