@@ -568,6 +568,10 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
         ]
         if other_events and proposal.sequence_index >= min(other_events):
             raise ValueError("Context Item PROPOSE event must precede its later status events")
+        latest = latest_status_history.get(item_id)
+        if (latest is not None and latest[1] in {"STALE", "STALE_REVIEW_REQUIRED"}
+                and item.status not in {"STALE", "STALE_REVIEW_REQUIRED"}):
+            raise ValueError("stale Context Item status can only be cleared by an evidence-backed review record")
         confirmed = bool(confirmations.get(item_id))
         if item.status == "CONFIRMED" and not confirmed:
             raise ValueError("Context Item cannot be CONFIRMED without an authorized confirmation event")
