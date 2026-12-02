@@ -69,22 +69,23 @@ class PatternReviewEvidenceTests(unittest.TestCase):
                 evidence_refs=("ai-review:1",),
             )
 
-    def test_recognized_alternative_requires_human_approved_source(self):
+    def test_recognized_alternative_requires_human_review_and_evidence(self):
         with self.assertRaises(ValueError):
             self._result(
                 status="RECOGNIZED_REVIEWED_ALTERNATIVE",
-                review_status="REVIEWED",
-                reviewer_id="human-reviewer",
-                evidence_refs=("review:1",),
+                review_status="AI_REVIEWED_RESEARCH_ONLY",
+                reviewer_id="ai-agent",
+                evidence_refs=("ai-review:1",),
             )
-        result = self._result(
-            status="RECOGNIZED_REVIEWED_ALTERNATIVE",
-            review_status="APPROVED",
-            reviewer_id="human-reviewer",
-            evidence_refs=("review:approved-alternative",),
-        )
-        self.assertEqual(result.status, "RECOGNIZED_REVIEWED_ALTERNATIVE")
-        self.assertTrue(all(status == "Unverified" for _, status in result.evaluation_status))
+        for review_status in ("REVIEWED", "APPROVED"):
+            result = self._result(
+                status="RECOGNIZED_REVIEWED_ALTERNATIVE",
+                review_status=review_status,
+                reviewer_id="human-reviewer",
+                evidence_refs=("review:alternative",),
+            )
+            self.assertEqual(result.status, "RECOGNIZED_REVIEWED_ALTERNATIVE")
+            self.assertTrue(all(status == "Unverified" for _, status in result.evaluation_status))
 
     def test_reviewed_alternative_never_promotes_linguistic_dimensions(self):
         promoted = (
