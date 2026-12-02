@@ -70,6 +70,7 @@ jobs:
             echo "bytes=$(wc -c < "$test_file" | tr -d ' ')"
           } | tee test-data-provenance.txt
           python - <<'PY'
+          from pathlib import Path
           from research_apps.ecp_mc_spikes.unicode_egc_spike import validate_test_data
 
           result = validate_test_data("GraphemeBreakTest-18.0.0.txt")
