@@ -12,10 +12,20 @@ from .models.context import (
 
 
 @dataclass(frozen=True, slots=True)
+class ContextInvalidationRecord:
+    revision: int
+    changed_item_ids: tuple[str, ...]
+    stale_item_ids: tuple[str, ...]
+    review_required_item_ids: tuple[str, ...]
+    impact_known: bool
+
+
+@dataclass(frozen=True, slots=True)
 class ContextState:
     dialogue_id: str
     items: tuple[ContextItem, ...] = ()
     events: tuple[ContextStatusEvent, ...] = ()
+    invalidation_history: tuple[ContextInvalidationRecord, ...] = ()
     revision: int = 0
     transient: bool = True
 
@@ -137,9 +147,17 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
             row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
             row["acknowledgement_status"] = "ACKNOWLEDGED"
             _touch(row, event)
+        elif event.action == "EXPRESS_WILLINGNESS":
+            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
+            row["willingness_status"] = event.state_value
+            _touch(row, event)
         elif event.action == "BELIEVE":
             row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
             row["belief_status"] = event.belief_value
+            _touch(row, event)
+        elif event.action == "ANSWER":
+            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
+            row["answer_status"] = "ANSWERED"
             _touch(row, event)
         elif event.action == "ACCEPT":
             row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
@@ -148,6 +166,10 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
         elif event.action == "CONFIRM":
             row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
             row["confirmation_status"] = "CONFIRMED"
+            _touch(row, event)
+        elif event.action == "COMMIT":
+            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
+            row["commitment_status"] = event.state_value
             _touch(row, event)
         elif event.action == "CONTRADICT":
             row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
@@ -162,9 +184,12 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
             context_item_id=item_id, participant_id=participant_id,
             delivery_status=row["delivery_status"],
             acknowledgement_status=row["acknowledgement_status"],
+            willingness_status=row["willingness_status"],
             belief_status=row["belief_status"],
+            answer_status=row["answer_status"],
             acceptance_status=row["acceptance_status"],
             confirmation_status=row["confirmation_status"],
+            commitment_status=row["commitment_status"],
             evidence_refs=tuple(dict.fromkeys(row["evidence_refs"])),
             latest_event_ids=tuple(row["latest_event_ids"]),
         )
@@ -176,6 +201,7 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
         "policy": asdict(policy),
         "ordered_events": [asdict(event) for event in state.events],
         "items": [asdict(item) for item in state.items],
+        "invalidation_history": [asdict(record) for record in state.invalidation_history],
         "participant_knowledge": [asdict(row) for row in knowledge_rows],
     }
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
@@ -187,6 +213,56 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
         items=state.items, participant_knowledge=knowledge_rows,
         canonical_payload=canonical, content_sha256=digest,
     )
+
+
+
+def invalidate_context_dependents(
+    state: ContextState,
+    dependency_state,
+    changed_item_ids: tuple[str, ...],
+    *,
+    expected_context_revision: int,
+    expected_dependency_revision: int,
+    impact_known: bool = True,
+):
+    """Apply dependency-intersection invalidation to Context Items only."""
+    _check_revision(state, expected_context_revision)
+    item_ids = {item.context_item_id for item in state.items}
+    if set(changed_item_ids) - item_ids:
+        raise ValueError("changed Context Item IDs must exist in this Dialogue")
+    from .dependency_tracker import invalidate_dependents
+    updated_dependencies = invalidate_dependents(
+        dependency_state, changed_item_ids,
+        expected_revision=expected_dependency_revision,
+        impact_known=impact_known,
+    )
+    status_by_id = {entry.node_id: entry.status for entry in updated_dependencies.statuses}
+    stale_ids = tuple(sorted(
+        item_id for item_id, status in status_by_id.items()
+        if status == "STALE" and item_id in item_ids
+    ))
+    review_ids = tuple(sorted(
+        item_id for item_id, status in status_by_id.items()
+        if status == "STALE_REVIEW_REQUIRED" and item_id in item_ids
+    ))
+    changed = set(stale_ids) | set(review_ids)
+    items = tuple(
+        replace(item, status=status_by_id[item.context_item_id], revision=item.revision + 1)
+        if item.context_item_id in changed else item
+        for item in state.items
+    )
+    record = ContextInvalidationRecord(
+        revision=state.revision + 1,
+        changed_item_ids=tuple(sorted(set(changed_item_ids))),
+        stale_item_ids=stale_ids,
+        review_required_item_ids=review_ids,
+        impact_known=impact_known,
+    )
+    updated_state = replace(
+        state, items=items, invalidation_history=state.invalidation_history + (record,),
+        revision=state.revision + 1,
+    )
+    return updated_state, updated_dependencies
 
 
 def context_delta(before: ContextSnapshot, after: ContextSnapshot) -> ContextDelta:
@@ -223,9 +299,12 @@ def _empty_knowledge() -> dict:
     return {
         "delivery_status": "NOT_DELIVERED",
         "acknowledgement_status": "NOT_ACKNOWLEDGED",
+        "willingness_status": "UNKNOWN",
         "belief_status": "UNKNOWN",
+        "answer_status": "UNKNOWN",
         "acceptance_status": "UNKNOWN",
         "confirmation_status": "UNKNOWN",
+        "commitment_status": "UNKNOWN",
         "evidence_refs": [],
         "latest_event_ids": [],
     }
@@ -270,6 +349,11 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
         elif event.action == "ACKNOWLEDGE" and policy.require_delivery_before_acknowledgement:
             if (event.context_item_id, event.actor_id) not in delivered:
                 raise ValueError("snapshot contains acknowledgement without prior delivery")
+    stale_history_ids = {
+        item_id
+        for record in state.invalidation_history
+        for item_id in record.stale_item_ids + record.review_required_item_ids
+    }
     for item_id, item in item_by_id.items():
         proposal_events = proposals.get(item_id, [])
         if len(proposal_events) != 1:
@@ -280,8 +364,10 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
         confirmed = bool(confirmations.get(item_id))
         if item.status == "CONFIRMED" and not confirmed:
             raise ValueError("Context Item cannot be CONFIRMED without an authorized confirmation event")
-        if confirmed and item.status != "CONFIRMED":
+        if confirmed and item.status not in {"CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED"}:
             raise ValueError("authorized confirmation event and Context Item status disagree")
+        if item.status in {"STALE", "STALE_REVIEW_REQUIRED"} and item_id not in stale_history_ids:
+            raise ValueError("stale Context Item requires an explicit dependency invalidation record")
 
 
 def _check_revision(state: ContextState, expected_revision: int) -> None:
