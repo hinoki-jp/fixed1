@@ -50,8 +50,7 @@ class CharacterCompositionWorkflow:
         moving whole groups is handled by reorder_word_spans().
         """
         self._require_mode(composition, CompositionMode.WORD_FIRST)
-        if not isinstance(ordered_occurrence_ids, tuple):
-            raise CompositionWorkflowError("ordered_occurrence_ids must be a tuple")
+        self._require_id_tuple(ordered_occurrence_ids, "ordered_occurrence_ids")
         current_ids = composition.ordered_occurrence_ids
         if len(ordered_occurrence_ids) != len(current_ids) or set(ordered_occurrence_ids) != set(current_ids):
             raise CompositionWorkflowError("reorder must contain every occurrence exactly once")
@@ -101,8 +100,9 @@ class CharacterCompositionWorkflow:
         them linguistic roles.
         """
         self._require_mode(composition, CompositionMode.WORD_FIRST)
-        if not isinstance(ordered_text_span_ids, tuple):
-            raise CompositionWorkflowError("ordered_text_span_ids must be a tuple")
+        self._require_id_tuple(ordered_text_span_ids, "ordered_text_span_ids")
+        if composition.is_empty and not composition.text_spans and not ordered_text_span_ids:
+            return composition
         spans_by_id = {span.text_span_id: span for span in composition.text_spans}
         if (
             len(ordered_text_span_ids) != len(spans_by_id)
@@ -144,6 +144,15 @@ class CharacterCompositionWorkflow:
             return self._engine.to_output(composition)
         except CompositionEngineError as exc:
             raise CompositionWorkflowError(str(exc)) from exc
+
+    @staticmethod
+    def _require_id_tuple(values: tuple[str, ...], field_name: str) -> None:
+        if not isinstance(values, tuple) or any(
+            not isinstance(item, str) or not item.strip() for item in values
+        ):
+            raise CompositionWorkflowError(
+                f"{field_name} must be a tuple of non-empty string IDs"
+            )
 
     @staticmethod
     def _require_mode(composition: Composition, required: CompositionMode) -> None:
