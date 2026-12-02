@@ -76,7 +76,7 @@ Context Item ต้องแยก identity ออกจากข้อควา
 ทุกการเปลี่ยน `status` ต้องมี Status Event ที่ตรวจสอบย้อนกลับได้ อย่างน้อยประกอบด้วย:
 
 - `status_event_id` และ `context_item_id`
-- `event_type`: เช่น PROPOSAL_MADE, PROPOSAL_ACCEPTED, QUESTION_RAISED, INFORMATION_PROVIDED, CONSTRAINT_ASSERTED, ACKNOWLEDGEMENT
+- `event_type`: เช่น PROPOSAL_MADE, PROPOSAL_ACCEPTED, PROPOSAL_DECLINED, QUESTION_RAISED, QUESTION_ANSWERED, INFORMATION_PROVIDED, CONSTRAINT_ASSERTED, ACKNOWLEDGEMENT
 - `previous_status` และ `new_status` โดย `new_status` ต้องใช้ taxonomy ในข้อ 3.2
 - `actor_participant_ids`: ผู้กระทำ/ผู้กล่าวที่มีหลักฐาน
 - `source_turn_id` และ `source_utterance_segment_id` เมื่อมี
@@ -96,6 +96,7 @@ Context Item ต้องแยก identity ออกจากข้อควา
 - `ASSERTED`: มีผู้กล่าวอ้าง แต่ยังไม่ยืนยันว่าเป็นข้อเท็จจริงร่วม
 - `PROPOSED`: มีการเสนอแผน/ตัวเลือก
 - `QUESTIONED`: เป็นคำถามที่ยังรอคำตอบ
+- `ANSWERED`: คำถามได้รับคำตอบ/response แล้ว แต่ไม่ได้แปลว่าคำตอบนั้นได้รับการยอมรับหรือยืนยันความจริง
 - `ACCEPTED`: ผู้เกี่ยวข้องยอมรับข้อเสนอ/ข้อตกลงตามเงื่อนไขที่ระบุ
 - `CONFIRMED`: ได้รับการยืนยันตามหลักฐาน/กติกาของ Fixture
 - `DECLINED`: ถูกปฏิเสธ
@@ -140,6 +141,17 @@ Context Item ต้องมีขอบเขตชัดเจน อย่า
 ### 5.1 Snapshot
 
 ก่อนเริ่ม Turn ต้องสร้างหรืออ้างอิง `context_before` ซึ่งเป็น snapshot ของข้อมูลที่ Turn นั้นได้รับอนุญาตให้ใช้ โดยต้องระบุ revision และ source lineage
+
+Snapshot หรือ Snapshot Reference ต้องระบุอย่างน้อย:
+- `context_snapshot_id` และ `snapshot_revision`
+- `dialogue_id` และ `dialogue_revision`
+- `before_turn_id` หรือ event sequence boundary
+- Context Item IDs พร้อม status revisions ที่ active ใน snapshot
+- Participant Knowledge references ที่ Turn นี้เข้าถึงได้ (อาจเป็นรายการว่างได้)
+- Status Event IDs ที่ใช้สร้าง state นี้ และ policy version
+- `review_status` / staleness status
+
+ข้อความสรุปแบบ prose เช่น `context_before_turn` ใช้อธิบายให้คนอ่านได้ แต่ไม่แทน Snapshot Reference ที่มี identity/revision ชัดเจน Snapshot ต้องสร้างซ้ำได้จาก initial context + ordered events + policy version เดียวกัน
 
 ### 5.2 Delta
 
