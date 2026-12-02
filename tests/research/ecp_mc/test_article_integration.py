@@ -108,6 +108,10 @@ class ArticleIntegrationTests(unittest.TestCase):
         )
         bad_conflicts = analyze_conflicts(self.selection, bad_graph)
         self.assertTrue(bad_conflicts.composition_blocked)
+        mismatch = next(row for row in bad_conflicts.findings
+                        if row.finding_type == "CLAIM_SOURCE_STATUS_MISMATCH")
+        self.assertEqual(mismatch.status, "CONTESTED")
+        self.assertTrue(mismatch.blocks_composition)
         with self.assertRaises(UnsupportedTransformationError):
             transform_dialogue(
                 "MC-D01", self.selection, self.brief, self.bundle.ledger,
@@ -117,6 +121,7 @@ class ArticleIntegrationTests(unittest.TestCase):
     def test_mc39_language_target_and_linguistic_review_are_not_factual_approval(self):
         self.assertEqual(self.bundle.brief.target_language, "ja")
         self.assertEqual(self.bundle.brief.target_level, "N5-compatible target; not verified")
+        self.assertEqual(self.bundle.brief.register, "plain explanatory style")
         self.assertEqual(self.bundle.article.article_status, "REVIEW_REQUIRED")
         self.assertEqual(self.bundle.article.human_review_status, "NOT_PERFORMED")
         self.assertEqual(
