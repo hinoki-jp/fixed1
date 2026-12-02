@@ -6,12 +6,8 @@ import hashlib
 import json
 from typing import Any
 
-from .models import (
-    ClaimGraph,
-    EvidenceLedger,
-    PropositionValidationReport,
-    SourceSelection,
-)
+from .models import ClaimGraph, EvidenceLedger, PropositionValidationReport, SourceSelection
+from .evidence_ledger import _evidence_id
 
 
 class PropositionValidationError(ValueError):
@@ -27,10 +23,10 @@ def validate_propositions(
     ledger: EvidenceLedger,
     graph: ClaimGraph,
 ) -> PropositionValidationReport:
-    """Verify each Claim preserves its exact source update and required evidence.
+    """Verify source propositions and both source/canonical Context lineage.
 
-    This checks structured proposition preservation. It does not certify Japanese
-    linguistic quality, factual truth beyond the source, or Human Review.
+    This does not certify Japanese linguistic quality, factual truth beyond the
+    supplied source, or Human Review.
     """
     if ledger.selection_id != selection.selection_id or graph.selection_id != selection.selection_id:
         raise PropositionValidationError("selection, Evidence Ledger and ClaimGraph identities differ")
@@ -56,11 +52,23 @@ def validate_propositions(
             if after is None:
                 raise PropositionValidationError(f"{turn['turn_id']}: post-Turn Snapshot is missing")
             for update in turn["state_updates"]:
-                evidence = update["status_evidence"]
-                event_id = evidence["status_event_id"]
+                source_evidence = update["status_evidence"]
+                event_id = source_evidence["status_event_id"]
                 source_attributes = {
                     key: value for key, value in update.items()
                     if key not in {"status_evidence", "status", "context_item_id", "fact_id"}
+                }
+                try:
+                    projection = ledger.get_projection(event_id)
+                except KeyError as exc:
+                    raise PropositionValidationError(f"{event_id}: canonical 3B projection is missing") from exc
+                canonical_event_evidence_ids = {
+                    _evidence_id("3B_EVENT", dialogue["dialogue_id"], value)
+                    for value in projection.canonical_event_ids
+                }
+                canonical_snapshot_evidence_ids = {
+                    _evidence_id("3B_SNAPSHOT", dialogue["dialogue_id"], value)
+                    for value, _ in projection.canonical_snapshot_refs
                 }
                 source_events[event_id] = {
                     "dialogue_id": dialogue["dialogue_id"],
@@ -69,27 +77,28 @@ def validate_propositions(
                     "status": update["status"],
                     "attributes_json": _canonical(source_attributes),
                     "source_turn_id": turn["turn_id"],
-                    "source_pattern_id": evidence["source_pattern_id"],
-                    "source_segment_id": evidence["source_utterance_segment_id"],
+                    "source_pattern_id": source_evidence["source_pattern_id"],
+                    "source_segment_id": source_evidence["source_utterance_segment_id"],
                     "evidence_ids": {
-                        f"EV:EVENT:{dialogue['dialogue_id']}:{event_id}",
-                        f"EV:SEGMENT:{dialogue['dialogue_id']}:{evidence['source_utterance_segment_id']}",
-                        f"EV:SNAPSHOT:{dialogue['dialogue_id']}:{before['context_snapshot_id']}",
-                        f"EV:SNAPSHOT:{dialogue['dialogue_id']}:{after['context_snapshot_id']}",
+                        _evidence_id("EVENT", dialogue["dialogue_id"], event_id),
+                        _evidence_id("SEGMENT", dialogue["dialogue_id"], source_evidence["source_utterance_segment_id"]),
+                        _evidence_id("SNAPSHOT", dialogue["dialogue_id"], before["context_snapshot_id"]),
+                        _evidence_id("SNAPSHOT", dialogue["dialogue_id"], after["context_snapshot_id"]),
+                        *canonical_event_evidence_ids,
+                        *canonical_snapshot_evidence_ids,
                         *(
-                            f"EV:KNOWLEDGE:{dialogue['dialogue_id']}:{row['knowledge_ref_id']}"
+                            _evidence_id("KNOWLEDGE", dialogue["dialogue_id"], row["knowledge_ref_id"])
                             for row in knowledge_by_event.get(event_id, [])
                         ),
                     },
-                    "snapshot_refs": (
-                        (before["context_snapshot_id"], before["snapshot_revision"]),
-                        (after["context_snapshot_id"], after["snapshot_revision"]),
-                    ),
+                    "snapshot_refs": projection.source_snapshot_refs,
+                    "canonical_context_item_id": projection.canonical_context_item_id,
+                    "canonical_snapshot_refs": projection.canonical_snapshot_refs,
+                    "canonical_event_ids": projection.canonical_event_ids,
+                    "projection_type": projection.projection_type,
                     "knowledge_refs": tuple(
                         row["knowledge_ref_id"] for row in knowledge_by_event.get(event_id, [])
                     ),
-                    "source_status": "AI_REVIEWED_RESEARCH_ONLY",
-                    "human_review_status": "NOT_PERFORMED",
                 }
 
     issues: list[str] = []
@@ -119,10 +128,14 @@ def validate_propositions(
             ("source_segment_id", claim.source_segment_id, source["source_segment_id"]),
             ("context_snapshot_refs", claim.context_snapshot_refs, source["snapshot_refs"]),
             ("participant_knowledge_refs", claim.participant_knowledge_refs, source["knowledge_refs"]),
+            ("canonical_context_item_id", claim.canonical_context_item_id, source["canonical_context_item_id"]),
+            ("canonical_context_snapshot_refs", claim.canonical_context_snapshot_refs, source["canonical_snapshot_refs"]),
+            ("canonical_context_event_ids", claim.canonical_context_event_ids, source["canonical_event_ids"]),
+            ("context_projection_type", claim.context_projection_type, source["projection_type"]),
         )
         for label, actual, expected in checks:
             if actual != expected:
-                issues.append(f"{claim.claim_id}: {label} differs from pinned source record")
+                issues.append(f"{claim.claim_id}: {label} differs from pinned source/projection record")
         if set(claim.evidence_ids) != source["evidence_ids"]:
             issues.append(f"{claim.claim_id}: Evidence references are incomplete or contain extras")
         if claim.editorial_status != "NEEDS_REVIEW" or claim.is_inference:
@@ -136,11 +149,7 @@ def validate_propositions(
         (selection.selection_id + "\0" + graph.graph_id + "\0" + "\0".join(report_issues)).encode("utf-8")
     ).hexdigest()[:20]
     return PropositionValidationReport(
-        report_id=report_id,
-        selection_id=selection.selection_id,
-        evidence_ledger_id=ledger.ledger_id,
-        claim_graph_id=graph.graph_id,
-        checked_claim_ids=checked,
-        issues=report_issues,
-        valid=not report_issues,
+        report_id=report_id, selection_id=selection.selection_id,
+        evidence_ledger_id=ledger.ledger_id, claim_graph_id=graph.graph_id,
+        checked_claim_ids=checked, issues=report_issues, valid=not report_issues,
     )
