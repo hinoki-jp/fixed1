@@ -1,7 +1,7 @@
 # Character Token & Composition Architecture Specification v1
 
 **Project:** ことばの使い方ラボ (Kotoba no Tsukaikata Lab)  
-**Status:** Architecture baseline approved; CT-1 and CT-2 core slices implemented; CT-3 mode-aware workflow API added, CI validation pending; Workspace UI and CT-4+ not implemented  
+**Status:** Architecture baseline approved; CT-1 and CT-2 core slices implemented; CT-3 mode-aware workflow API implemented and CI passed; CT-4 adapter design recorded, runtime integration not implemented  
 **Version:** 1.0  
 **Decision date:** 2026-12-02  
 **Compatibility target:** Existing World / Game / Construction / Sentence / Language Evaluation architecture
@@ -626,3 +626,16 @@ The workflow facade is a use-case boundary only. It does not add UI, linguistic 
 Implementation audit: docs/character-token-ct3-dual-composition-workflows.md.
 
 CT-3 core workflow tests have been authored. The latest PR CI result must be checked before this phase is marked validated. Workspace UI, undo/redo interaction, CT-4 Construction Adapter, CT-5 Challenge/Guided integration, and CT-6 World Pickup conversion remain separate work.
+
+
+## 24. CT-3 validation and CT-4 design update — 2026-12-02
+
+CT-3 validation on code commit 43c2cf1ce6a8b0fb5f59262d6a39fccd705fb5a9:
+- Character Token Foundation CI: 41 tests passed on CPython 3.14.10.
+- Gameplay Test Lab CI: 21 tests passed on Python 3.14.6.
+- Full Repository Test Suite: 392 tests passed on Python 3.12, including dependency consistency and real ja_ginza 5.3.0 model loading.
+All three workflows succeeded.
+
+CT-4 compatibility and adapter contract design is recorded in docs/character-token-ct4-construction-adapter-design.md. It confirms that Text Span is not automatically a Lexical Occurrence and that explicit character-range designation, explicit particle role/slot/host, exact raw-text reconstruction, punctuation boundaries, and trace mapping are required.
+
+CT-4 remains design-only. Six decisions block safe runtime implementation: Character particle-slot source, S5 TileMode mapping, construction designation UX, incomplete-mapping submission behavior, punctuation inside groups, and repeated particle/slot policy. No existing Construction, GameSession, SentenceReconstructor, Scenario Schema v1, C1/S5, or Submit runtime has been changed.
