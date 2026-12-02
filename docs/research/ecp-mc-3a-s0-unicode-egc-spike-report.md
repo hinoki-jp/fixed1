@@ -4,131 +4,172 @@
 **Repository:** `hinoki-jp/fixed1`  
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **Authorization:** ECP-MC-3A-S0 only  
-**Status:** `PARTIAL — OFFICIAL CONFORMANCE NOT RUN; CANDIDATE VERSION NOT VERIFIED`
+**Decision status:** `CLOSED_WITH_NO_GO — NOT ACCEPTED FOR ECP-MC-3A`
 
-## 1. Executive result
+## 1. Executive decision
 
-The isolated spike harness and Japanese-focused golden tests have been implemented. The focused test suite passes **10/10** tests in the available execution environment.
+S0 is closed as a bounded technical investigation, but **it has not passed its acceptance gate**. No EGC implementation is approved or selected for Composition Core.
 
-This is not an S0 pass. The available `regex` package is version `2026.5.9`, but its exact Unicode data version could not be established from installed package metadata or local introspection. `PyICU` is not installed. The official Unicode 18.0.0 `GraphemeBreakTest.txt` was not successfully retrieved into the execution environment, so the full official conformance suite has **not** been run.
+The evidence establishes:
+- The normative target is Unicode 18.0.0 / UAX #29 Revision 49.
+- The official Unicode 18.0.0 GraphemeBreakTest has 853 test cases.
+- The available local Python environment (`regex 2026.5.9`, Python 3.13.5) passes the 10 focused Japanese/parser checks but fails the 10 known Unicode 18.0.0 GB9c conformance cases.
+- The available JavaScript `Intl.Segmenter` diagnostic also fails those same 10 cases (843/853 pass). Its underlying ICU/Unicode version is not exposed in this runtime, so this result is diagnostic only and is not attributed to a Python candidate.
+- `regex 2026.11.30` is a promising Python candidate: its PyPI documentation states Unicode 18.0.0 support; upstream records the GB9c `\\X` regression as fixed in 2026.11.15; and the 2026.11.30 upstream CI run completed successfully on Linux, macOS, and Windows. However, this spike did not execute the complete official 853-case file against that exact Python package version. Upstream's standard CI command runs `regex.tests.test_regex`, not the official Unicode conformance file.
+- PyICU was not installed in the available environment.
 
-No candidate is selected for implementation. The result is a reproducible harness plus an evidence-backed blocker list for the next isolated verification step.
+**Decision:** do not proceed to ECP-MC-3A on the basis of this S0. A later, separately authorized verification task must run the full version-pinned Unicode 18.0.0 test file against `regex==2026.11.30` (or a later explicitly reviewed release) and record the complete result before any implementation selection.
 
 ## 2. Scope and files
 
-Only the three S0 allowlisted files are in scope:
-
+Only the three S0 allowlisted files are present in the target branch:
 - `research_apps/ecp_mc_spikes/unicode_egc_spike.py`
 - `tests/research/ecp_mc/test_unicode_egc_spike.py`
 - `docs/research/ecp-mc-3a-s0-unicode-egc-spike-report.md`
 
 The harness does not normalize source text, classify punctuation into a future data model, create Character Token instances, or create a runtime/player-facing token bank.
 
-## 3. Normative target
+No official test-data file was added to the repository.
+
+## 3. Normative target and official test-data provenance
 
 - Unicode version: **18.0.0**
 - UAX #29 revision: **49**
-- UAX #29 Revision 49 is identified by Unicode as the Unicode 18.0.0 text segmentation annex, dated 2026-09-01.
-- Official test data target: `https://www.unicode.org/Public/18.0.0/ucd/auxiliary/GraphemeBreakTest.txt`
+- UAX #29 Revision 49 is the Unicode 18.0.0 text segmentation annex, dated 2026-09-01.
+- Official test-data URL: `https://www.unicode.org/Public/18.0.0/ucd/auxiliary/GraphemeBreakTest.txt`
+- The Unicode 18.0.0 components page lists `GraphemeBreakTest.txt` under Auxiliary Data for UAX #14 and UAX #29.
+- The pinned Unicode Consortium GitHub mirror copy was retrieved from:
+  `https://github.com/unicode-org/unicodetools/blob/013a5971c6dd7b2129a4048a58a0db38d289f2dd/unicodetools/data/ucd/18.0.0/auxiliary/GraphemeBreakTest.txt`
+- Retrieved Git blob SHA: `75196cefa5ad20776d7737fc9f3a37c53c87c231`
+- File header: `GraphemeBreakTest-18.0.0.txt`; declared line count: **853**; retrieved text length: **130,964 characters**.
 
-The Unicode web retrieval path available during this spike rewrote the versioned test-data URL to a `Public/draft` URL and exposed only its header, not the complete file. The complete version-pinned data file was therefore not available to the test runner. No substitute or unverified mirror was treated as the official test input.
+The direct Unicode versioned endpoint was not retrievable through the available download path in this environment. The pinned Unicode Consortium repository copy was therefore used for inspection and diagnostic execution; no draft or unversioned latest file was substituted. The file was not added to this project's repository.
+
+Normative references:
+- UAX #29 Revision 49: `https://www.unicode.org/reports/tr29/tr29-49.html`
+- Unicode 18.0.0 components: `https://www.unicode.org/versions/Unicode18.0.0/`
+- Official GraphemeBreakTest directory listing: `https://ftp.unicode.org/Public/18.0.0/ucd/auxiliary/`
 
 ## 4. Candidate comparison
 
-| Candidate | Observed environment state | Unicode 18.0.0 evidence | S0 assessment |
-|---|---|---|---|
-| Python `regex` using `\\X` | Installed, version `2026.5.9` | Installed package does not expose a machine-readable Unicode data version; exact version support remains unverified | Useful candidate for further testing; not approved |
-| PyICU `BreakIterator` | Not installed | No local ICU runtime/version evidence | Candidate unavailable in this environment |
-| Python standard-library `unicodedata` | Python 3.13.5; UCD `15.1.0` | UCD is older than target and this module is not itself an EGC segmenter | Not a conforming segmenter candidate for this target |
+| Candidate | Evidence | Result |
+|---|---|---|
+| Python `regex 2026.5.9` | Installed locally; package version observed; local conformance probes against all 10 known changed-GB9c cases fail | **REJECT for Unicode 18.0.0** |
+| Python `regex 2026.11.30` | PyPI states Unicode 18.0.0 support; upstream says the `\\X` GB9c regression was fixed in 2026.11.15; upstream added a GB9c regression test; release CI succeeded on Linux/macOS/Windows | **PROMISING, NOT CONFORMANCE-ACCEPTED** |
+| PyICU / ICU BreakIterator | PyICU not installed; no local ICU/Unicode runtime version or full conformance result | **NOT EVALUATED** |
+| Python standard-library `unicodedata` | Python 3.13.5 reports UCD 15.1.0; this module is not an EGC segmenter | **NOT A CANDIDATE** |
+| JavaScript `Intl.Segmenter` diagnostic | Full 853-case run in the available V8 runtime; runtime ICU/Unicode version not exposed | **DIAGNOSTIC ONLY; 10 FAILURES** |
 
-The current PyPI project documentation for a later `regex` release (`2026.11.30`) states Unicode 18.0.0 support. That statement does not establish the Unicode version used by the installed `2026.5.9` package and is not treated as evidence that the installed version conforms. A disposable-environment test of a pinned release may be considered within S0, without changing project/global dependencies.
+### 4.1 Critical upstream regression history for Python regex
 
-## 5. Local test evidence
+The Unicode 18.0.0 GB9c rule changed to:
 
-### Environment
+`InCB=Linker InCB=Extend* × InCB=Consonant`
+
+Upstream issue #626 reported that `regex 2026.9.29` failed 10 of the 853 official cases, all under rule GB9c. Issue #636 then documented a regression in `regex 2026.11.7`–`2026.11.9` where `\\X` failed to apply GB9c. The maintainer explicitly confirmed that issue #636 was fixed in `regex 2026.11.15`.
+
+The `regex 2026.11.30` source includes a regression assertion for an Indic conjunct in `regex/tests/test_regex.py`. Its tagged GitHub Actions run (run ID `46403574860`) completed successfully; the three standard test jobs (Ubuntu, macOS, Windows) all succeeded. The workflow command is `python -m unittest -v regex.tests.test_regex`; it does **not** establish that the complete official Unicode 18.0.0 GraphemeBreakTest was run.
+
+Upstream references:
+- Issue #626: `https://github.com/mrabarnett/mrab-regex/issues/626`
+- Issue #636: `https://github.com/mrabarnett/mrab-regex/issues/636`
+- Changelog at tag 2026.11.30: `https://github.com/mrabarnett/mrab-regex/blob/2026.11.30/changelog.txt`
+- Test source at tag 2026.11.30: `https://github.com/mrabarnett/mrab-regex/blob/2026.11.30/regex/tests/test_regex.py`
+- Successful upstream workflow: `https://github.com/mrabarnett/mrab-regex/actions/runs/46403574860`
+- PyPI release documentation: `https://pypi.org/project/regex/2026.11.30/`
+
+## 5. Local focused tests and conformance diagnostics
+
+### 5.1 Local environment
 
 - Python: `3.13.5`
-- `regex`: `2026.5.9`
-- Python standard-library `unicodedata.unidata_version`: `15.1.0`
+- Installed `regex`: `2026.5.9`
+- Python `unicodedata.unidata_version`: `15.1.0`
 - PyICU: unavailable
 
-### Exact command
+### 5.2 Japanese golden/parser checks
 
-```bash
-python -m unittest discover -s tests/research/ecp_mc -p 'test_*.py' -v
-```
-
-### Result
+The 10 focused checks were executed against the installed local `regex 2026.5.9` implementation:
 
 - Total: **10**
 - Passed: **10**
 - Failed: **0**
-- Skipped: **0**
 
-### Covered cases
-
-1. Hiragana, Katakana, Kanji, and small kana code-point boundaries
+Coverage:
+1. Hiragana, Katakana, Kanji, and small kana boundaries
 2. Prolonged sound mark preservation
 3. Combining dakuten preservation without normalization
 4. Combining handakuten preservation without normalization
 5. Half-width kana plus voiced mark preservation
-6. Duplicate grapheme values remain duplicate list entries
-7. Japanese punctuation boundaries remain visible in the segmentation output
-8. Unpaired surrogate preservation as an edge-input check
+6. Duplicate grapheme values remain duplicate entries
+7. Japanese punctuation boundaries remain visible
+8. Unpaired surrogate round-trip preservation
 9. Empty input
-10. Parser behavior against a small, authored conformance-format fixture
+10. Conformance-format parser behavior using an authored mini fixture
 
-These are focused golden/structural tests, not a substitute for the official Unicode conformance suite.
+These checks establish the limited Japanese golden behavior only. They do not establish Unicode 18.0.0 conformance.
 
-## 6. Invariants observed in the harness
+### 5.3 Known Unicode 18.0.0 GB9c cases
 
-- Segmentation output concatenates back to the exact original input for tested cases.
-- No NFC/NFD/NFKC/NFKD normalization is applied.
-- Duplicate grapheme values remain duplicate output entries; no deduplication occurs.
-- Punctuation boundaries are visible in the EGC sequence. A future punctuation-instance model remains outside S0.
-- The official test parser reads explicit `÷` and `×` markers and records source line numbers for failure reporting.
-- Candidate Unicode versions are reported as unknown when they cannot be established; the harness does not infer a version from a package release date.
+The official issue #626 identifies these 10 failing official test lines: **179, 180, 659, 660, 859, 860, 871, 875, 876, 879**.
 
-## 7. Acceptance matrix
+A local Python probe using `regex 2026.5.9` against the 10 corresponding GB9c sequences produced:
+- Passed: **0**
+- Failed: **10**
 
-| S0 acceptance item | Result | Evidence / limitation |
+This confirms that the locally installed package is not suitable for the Unicode 18.0.0 target.
+
+### 5.4 Full official-data diagnostic using JavaScript Intl.Segmenter
+
+The pinned Unicode Consortium mirror file was parsed and compared against the available JavaScript `Intl.Segmenter`:
+- Total official cases: **853**
+- Passed: **843**
+- Failed: **10**
+- Failed cases: the same 10 GB9c lines listed above
+
+This is not a Python candidate test. The runtime did not expose its ICU/Unicode version, so no Unicode-version claim is made for this JavaScript implementation. The diagnostic demonstrates why an actual version-pinned candidate run is essential.
+
+## 6. Acceptance matrix — final S0 decision
+
+| S0 acceptance item | Final result | Evidence / limitation |
 |---|---|---|
-| Identify Unicode version for each candidate | **PARTIAL** | Python UCD is 15.1.0; installed `regex` version is known but its Unicode data version is not; PyICU unavailable |
-| Establish UAX #29 Revision 49 / Unicode 18 target | **PASS** | Official Unicode UAX #29 Revision 49 reference |
-| Run official Unicode 18.0.0 GraphemeBreakTest | **NOT RUN** | Versioned data retrieval did not provide the complete file to the test runner |
-| Japanese golden coverage | **PASS — focused set** | 10 local tests; coverage listed above |
-| No silent source normalization | **PASS — tested cases** | Combining and half-width input exact round-trip checks |
-| Punctuation boundaries preserved | **PASS — focused structural check** | `猫、犬。` remains four visible EGCs; punctuation data model not implemented |
-| Record counts, versions, commands | **PASS — local evidence** | Sections 5 and 8 |
-| No global dependency changes | **PASS** | No project dependency file changed; no package installed |
-| No runtime/player-facing token bank | **PASS** | No runtime or player-facing code created |
-| Candidate recommendation with trade-offs | **PARTIAL** | `regex \\X` is a testable candidate but cannot be selected before version-pinned official conformance |
+| Identify Unicode version for each candidate | **PARTIAL** | Local regex 2026.5.9 known; regex 2026.11.30 documented as Unicode 18.0.0; ICU unavailable |
+| Establish UAX #29 Revision 49 / Unicode 18.0.0 target | **PASS** | Unicode normative publication |
+| Obtain and identify official Unicode 18.0.0 GraphemeBreakTest | **PASS WITH PROVENANCE NOTE** | Pinned Unicode Consortium mirror; blob SHA and header recorded; direct official download route unavailable |
+| Run full official suite on selected Python candidate | **NOT RUN** | No isolated install/run of regex 2026.11.30 available in this environment |
+| Japanese golden coverage | **PASS — FOCUSED ONLY** | 10/10 local checks |
+| No silent source normalization | **PASS — TESTED CASES** | Combining and half-width cases preserve exact input |
+| Punctuation boundaries preserved | **PASS — FOCUSED STRUCTURAL CHECK** | Japanese punctuation boundaries visible; punctuation model remains out of scope |
+| Record counts, versions, commands/evidence | **PASS WITH LIMITATION** | Local versions and counts recorded; no full Python-candidate conformance command/result |
+| No global dependency changes | **PASS** | No project dependency file changed or package installed |
+| No runtime/player-facing token bank | **PASS** | None created |
+| Candidate recommendation with trade-offs | **PASS — PROVISIONAL ONLY** | regex 2026.11.30 is the next candidate to verify, not an accepted implementation |
 
-## 8. Reproducibility and references
+### Final decision
 
-Normative and candidate references consulted:
+**S0 is CLOSED WITH NO-GO for ECP-MC-3A.**
 
-- UAX #29 Revision 49: `https://www.unicode.org/reports/tr29/tr29-49.html`
-- Unicode 18.0.0 release information: `https://www.unicode.org/versions/Unicode18.0.0/`
-- Official test-data URL: `https://www.unicode.org/Public/18.0.0/ucd/auxiliary/GraphemeBreakTest.txt`
-- `regex` project documentation: `https://pypi.org/project/regex/2026.11.30/`
-- Python 3.13 `unicodedata` documentation: `https://docs.python.org/3.13/library/unicodedata.html`
+This is a decision closure, not a successful conformance acceptance. The evidence is sufficient to reject the locally installed `regex 2026.5.9` and to identify `regex 2026.11.30` as the best next candidate to verify. It is not sufficient to claim that any Python candidate has passed the complete official Unicode 18.0.0 suite.
 
-No checksum is reported because the exact versioned official test-data bytes were not obtained. No external corpus was acquired or imported.
+No implementation library is selected. No ECP-MC-3A work is authorized by this result.
 
-## 9. Risks and next verification steps within S0
+## 7. Conditions for any future re-opening of S0
 
-1. Obtain the exact Unicode 18.0.0 `GraphemeBreakTest.txt` bytes from the version-pinned official endpoint in a controlled environment; record SHA-256 and file header before running it.
-2. Test a version-pinned `regex` release whose upstream documentation explicitly states Unicode 18.0.0 support in an isolated temporary environment; do not modify repository/global dependency files.
-3. If available without broad environment changes, compare an ICU/PyICU build whose ICU and Unicode versions can be reported explicitly.
-4. Run the full official suite for each candidate and record total/pass/fail/skipped plus first failing source lines.
-5. Select no implementation until the Unicode version and official conformance evidence are established.
+A future, separately authorized verification must:
+1. Create a disposable Python environment; do not change project/global dependencies.
+2. Install an exact pinned package version, initially `regex==2026.11.30`.
+3. Verify the installed version at runtime.
+4. Supply the exact Unicode 18.0.0 `GraphemeBreakTest.txt` from the version-pinned source above.
+5. Run all 853 cases with the S0 harness and record exact command, environment, total/pass/fail/skipped, first failing lines, and SHA-256 of the actual test-data bytes.
+6. Require **853/853 pass** before accepting the candidate. Any failure blocks selection.
+7. Optionally compare an explicitly versioned ICU/PyICU candidate using the same test file.
+8. Return the evidence to the Project Owner for a separate decision before ECP-MC-3A.
 
-## 10. Scope and change-control statement
+## 8. Scope and change-control statement
 
 - No `requirements.txt` or global dependency changes.
 - No protected game, Sentence Engine, Dictionary Engine, CTF, Player Data, or application entry-point changes.
 - No `jitendex.db`, CT-5, external corpus, persistence, runtime token bank, merge, or deploy.
-- No files outside the three S0 allowlisted paths are intended to be created or modified.
+- No files outside the three S0 allowlisted paths were created or modified.
 
-**Final S0 status: PARTIAL — HARNESS AND JAPANESE GOLDEN TESTS COMPLETE; OFFICIAL UNICODE 18.0.0 CONFORMANCE AND CANDIDATE VERSION VERIFICATION REMAIN OPEN.**
+**Terminal status: CLOSED_WITH_NO_GO — S0 INVESTIGATION CLOSED; UNICODE 18.0.0 PYTHON CONFORMANCE NOT ACCEPTED; ECP-MC-3A MUST NOT START.**
