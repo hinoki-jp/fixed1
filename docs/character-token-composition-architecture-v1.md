@@ -1,7 +1,7 @@
 # Character Token & Composition Architecture Specification v1
 
 **Project:** ことばの使い方ラボ (Kotoba no Tsukaikata Lab)  
-**Status:** Architecture baseline approved; CT-1 and CT-2 core data/engine slices implemented and focused CI passed; CT-3 not started  
+**Status:** Architecture baseline approved; CT-1 and CT-2 core slices implemented; CT-3 mode-aware workflow API added, CI validation pending; Workspace UI and CT-4+ not implemented  
 **Version:** 1.0  
 **Decision date:** 2026-12-02  
 **Compatibility target:** Existing World / Game / Construction / Sentence / Language Evaluation architecture
@@ -609,3 +609,20 @@ Latest CI on commit 6644765ddb19e559f48ebe6db3a06d48c8abe536:
 - All three PR workflows completed successfully.
 
 Canonical digest, Workspace UI, undo/redo, Construction adapter, World integration, Windows/local, and target deployment validation remain open.
+
+
+## 23. CT-3 Dual Composition Workflow implementation update — 2026-12-02
+
+The additive mode-aware workflow facade is implemented in src/game/character_tokens/composition_workflows.py and exported through the character_tokens package.
+
+Adopted workflow defaults:
+- Word-first permits character arrangement while forming Text Spans. Once spans exist, character-level rearrangement preserves their relative span order. Reordering complete Text Spans is a separate operation and requires every Character Occurrence to belong to exactly one span. Single-character spans are valid.
+- Sentence-first permits direct Character Occurrence ordering. Text Spans are optional and remain player-authored.
+- Both modes preserve stable Character Instance / Character Occurrence identity and use Composition Output Contract v1.0.
+- Lossless mode switching preserves raw text, identities, span membership, and provenance; it does not segment or rewrite text.
+
+The workflow facade is a use-case boundary only. It does not add UI, linguistic interpretation, Dictionary/GiNZA dependencies, Construction mapping, Scenario Schema fields, or Evaluation behavior.
+
+Implementation audit: docs/character-token-ct3-dual-composition-workflows.md.
+
+CT-3 core workflow tests have been authored. The latest PR CI result must be checked before this phase is marked validated. Workspace UI, undo/redo interaction, CT-4 Construction Adapter, CT-5 Challenge/Guided integration, and CT-6 World Pickup conversion remain separate work.
