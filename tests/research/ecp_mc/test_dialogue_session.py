@@ -45,6 +45,17 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(turn.speaker_id, "speaker-a")
         self.assertEqual([s.sequence_index for s in turn.segments], [0, 1])
 
+    def test_turn_segments_require_contiguous_explicit_indexes(self):
+        with self.assertRaises(ValueError):
+            DialogueTurn(
+                turn_id="turn-gap", sequence_index=0, speaker_id="speaker-a",
+                addressee_id="speaker-b",
+                segments=(
+                    DialogueSegment("seg-a", 0, "明日"),
+                    DialogueSegment("seg-b", 2, "行きます"),
+                ),
+            )
+
     def test_turn_append_uses_revision_precondition_and_order(self):
         session = create_dialogue_session("session-a", "dialogue-a")
         session = append_turn(session, self._turn(), expected_revision=0)
