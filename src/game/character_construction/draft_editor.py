@@ -55,6 +55,7 @@ class CharacterConstructionDraftEditor:
             not last_edit.operation.startswith("set_mode:")
             or last_edit.before_order != current_ids
             or last_edit.after_order != current_ids
+            or last_edit.affected_occurrence_ids != current_ids
         ):
             self._fail("ADAPTER_INPUT_INVALID", "draft can only be rebound after a mode-only Composition edit")
         rebound = replace(draft, composition_revision=composition.composition_revision)
