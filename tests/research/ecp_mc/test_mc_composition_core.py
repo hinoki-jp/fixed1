@@ -1,9 +1,10 @@
 from __future__ import annotations
 import unittest
+from pathlib import Path
 from fixtures import sample_blueprint
 from research.ecp_mc.token_inventory import TokenInventory
 from research.ecp_mc.fixture_loader import load_character_token_blueprint
-from research.ecp_mc.composition_operations import create_workspace, place_instance, create_group, switch_mode
+from research.ecp_mc.composition_operations import create_workspace, place_instance, create_group, switch_mode, place_punctuation
 from research.ecp_mc.utterance_reconstructor import reconstruct_utterance
 from research.ecp_mc.validation import validate_workspace
 
@@ -24,7 +25,7 @@ class CompositionCoreIntegrationTests(unittest.TestCase):
         self.assertEqual(validate_workspace(sentence), [])
 
     def test_actual_blueprint_patterns_reconstruct_exactly_with_segment_provenance(self):
-        repo_root=__import__("pathlib").Path(__file__).resolve().parents[3]
+        repo_root=Path(__file__).resolve().parents[3]
         blueprints=load_character_token_blueprint(
             repo_root/"docs/research/fixtures/multi-sentence-character-token-blueprint-v0.1.json",
             repo_root/"docs/research/fixtures/multi-sentence-composition-pilot-v0.1.json")
@@ -43,7 +44,7 @@ class CompositionCoreIntegrationTests(unittest.TestCase):
             for punctuation in sorted(
                 inventory.punctuation,
                 key=lambda item: int(dict(item.provenance)["source_sequence_index"])):
-                workspace=__import__("research.ecp_mc.composition_operations", fromlist=["place_punctuation"]).place_punctuation(
+                workspace=place_punctuation(
                     workspace, punctuation.punctuation_instance_id,
                     punctuation.suggested_position, workspace.revision)
             result=reconstruct_utterance(workspace).to_dict()
