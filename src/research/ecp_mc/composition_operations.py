@@ -1,65 +1,202 @@
-"""Pure, revision-guarded workspace operations with atomic failure semantics."""
+"""Atomic, immutable and revision-guarded Composition Workspace operations."""
 from __future__ import annotations
 from dataclasses import replace
 from uuid import uuid4
 from .composition_workspace import CompositionWorkspace, WordGroup
-from .models.character_token import CharacterTokenInstance
-from .models.punctuation import PunctuationInstance
 from .validation import require_valid_workspace
 
 class StaleWorkspaceRevision(RuntimeError):
     pass
 
-def _check(workspace: CompositionWorkspace, expected_revision: int) -> None:
-    if workspace.revision != expected_revision:
-        raise StaleWorkspaceRevision(
-            f"stale workspace revision: expected {expected_revision}, current {workspace.revision}"
-        )
+def _check(ws, expected):
+    if ws.revision != expected:
+        raise StaleWorkspaceRevision(f"expected revision {expected}, current revision {ws.revision}")
 
-def _finish(workspace: CompositionWorkspace, expected_revision: int, **changes) -> CompositionWorkspace:
-    _check(workspace, expected_revision)
-    candidate = workspace.next_revision(**changes)
+def _finish(ws, expected, **changes):
+    _check(ws, expected)
+    candidate = ws.next_revision(**changes)
     require_valid_workspace(candidate)
     return candidate
 
-def create_workspace(inventory, mode: str = "WORD_FIRST") -> CompositionWorkspace:
+def create_workspace(inventory, mode="WORD_FIRST"):
     if mode not in {"WORD_FIRST", "SENTENCE_FIRST"}:
         raise ValueError("mode must be WORD_FIRST or SENTENCE_FIRST")
-    workspace = CompositionWorkspace(
-        workspace_id=str(uuid4()),
-        session_id=inventory.session_id,
-        fixture_revision=inventory.fixture_revision,
-        mode=mode,
-        tokens=inventory.tokens,
-        punctuation=inventory.punctuation,
-    )
-    require_valid_workspace(workspace)
-    return workspace
+    ws = CompositionWorkspace(str(uuid4()), inventory.session_id,
+        inventory.fixture_revision, mode, inventory.tokens, inventory.punctuation)
+    require_valid_workspace(ws)
+    return ws
 
-def place_instance(workspace: CompositionWorkspace, instance_id: str, target_index: int,
-                   expected_revision: int) -> CompositionWorkspace:
-    _check(workspace, expected_revision)
-    token_map = workspace.token_map()
-    token = token_map.get(instance_id)
+def place_instance(ws, instance_id, target_index, expected_revision):
+    _check(ws, expected_revision)
+    token = ws.token_map().get(instance_id)
     if token is None:
         raise KeyError(instance_id)
     if token.current_location != "SOURCE_POOL":
         raise ValueError("instance must be in SOURCE_POOL before placement")
-    if workspace.mode == "SENTENCE_FIRST":
-        ordered = list(workspace.sentence_order)
-        if not 0 <= target_index <= len(ordered):
+    if ws.mode == "SENTENCE_FIRST":
+        order = list(ws.sentence_order)
+        if not 0 <= target_index <= len(order):
             raise IndexError("target index outside sentence sequence")
-        ordered.insert(target_index, instance_id)
-        tokens = tuple(t.with_location("SENTENCE_SEQUENCE") if t.character_instance_id == instance_id else t
-                       for t in workspace.tokens)
-        changes = {"sentence_order": tuple(ordered), "tokens": tokens}
+        order.insert(target_index, instance_id)
+        key, value, location = "sentence_order", tuple(order), "SENTENCE_SEQUENCE"
     else:
-        atoms = list(workspace.word_order)
-        if not 0 <= target_index <= len(atoms):
+        order = list(ws.word_order)
+        if not 0 <= target_index <= len(order):
             raise IndexError("target index outside word-first arrangement")
-        atoms.insert(target_index, f"token:{instance_id}")
-        tokens = tuple(t.with_location("WORD_SEQUENCE") if t.character_instance_id == instance_id else t
-                       for t in workspace.tokens)
-        changes = {"word_order": tuple(atoms), "tokens": tokens}
-    return _finish(workspace, expected_revision, construction_status="IN_PROGRESS", **changes)
+        order.insert(target_index, "token:" + instance_id)
+        key, value, location = "word_order", tuple(order), "WORD_SEQUENCE"
+    tokens = tuple(t.with_location(location) if t.character_instance_id == instance_id else t
+                   for t in ws.tokens)
+    return _finish(ws, expected_revision, **{key:value, "tokens":tokens,
+                   "construction_status":"IN_PROGRESS"})
 
+def remove_instance(ws, instance_id, expected_revision):
+    _check(ws, expected_revision)
+    if instance_id not in ws.token_map():
+        raise KeyError(instance_id)
+    tokens = list(ws.tokens)
+    for i, token in enumerate(tokens):
+        if token.character_instance_id == instance_id:
+            tokens[i] = token.with_location("SOURCE_POOL")
+            break
+    if ws.mode == "SENTENCE_FIRST":
+        changes = {"sentence_order":tuple(x for x in ws.sentence_order if x != instance_id)}
+    else:
+        atoms = list(ws.word_order)
+        groups = []
+        for group in ws.groups:
+            if instance_id not in group.member_instance_ids:
+                groups.append(group)
+                continue
+            members = tuple(x for x in group.member_instance_ids if x != instance_id)
+            atom = "group:" + group.group_id
+            if len(members) == 1:
+                atoms[atoms.index(atom)] = "token:" + members[0]
+                for i, token in enumerate(tokens):
+                    if token.character_instance_id == members[0]:
+                        tokens[i] = token.with_location("WORD_SEQUENCE")
+            elif members:
+                groups.append(replace(group, member_instance_ids=members, revision=group.revision+1))
+            else:
+                atoms.remove(atom)
+        atoms = [a for a in atoms if a != "token:" + instance_id]
+        changes = {"word_order":tuple(atoms), "groups":tuple(groups),
+                   "group_order":tuple(a.split(":",1)[1] for a in atoms if a.startswith("group:"))}
+    return _finish(ws, expected_revision, tokens=tuple(tokens),
+                   construction_status="IN_PROGRESS", **changes)
+
+def create_group(ws, member_instance_ids, expected_revision, group_id=None):
+    _check(ws, expected_revision)
+    if ws.mode != "WORD_FIRST":
+        raise ValueError("groups are available only in WORD_FIRST mode")
+    members = tuple(member_instance_ids)
+    if len(members) < 2 or len(members) != len(set(members)):
+        raise ValueError("a group requires at least two distinct instances")
+    atoms = list(ws.word_order)
+    wanted = ["token:" + item for item in members]
+    positions = [atoms.index(item) for item in wanted if item in atoms]
+    if len(positions) != len(members):
+        raise ValueError("all group members must be individually placed")
+    if positions != list(range(min(positions), min(positions)+len(positions))):
+        raise ValueError("group members must be contiguous")
+    if [atoms[i] for i in positions] != wanted:
+        raise ValueError("group members must follow current visible order")
+    gid = group_id or str(uuid4())
+    if gid in ws.group_map():
+        raise ValueError("group ID already exists")
+    index = min(positions)
+    atoms = [a for a in atoms if a not in set(wanted)]
+    atoms.insert(index, "group:" + gid)
+    tokens = tuple(t.with_location("WORD_GROUP:" + gid) if t.character_instance_id in members else t
+                   for t in ws.tokens)
+    group = WordGroup(gid, members)
+    groups = ws.groups + (group,)
+    group_order = tuple(a.split(":",1)[1] for a in atoms if a.startswith("group:"))
+    return _finish(ws, expected_revision, tokens=tokens, groups=groups,
+                   group_order=group_order, word_order=tuple(atoms),
+                   construction_status="IN_PROGRESS")
+
+def ungroup(ws, group_id, expected_revision):
+    _check(ws, expected_revision)
+    if ws.mode != "WORD_FIRST":
+        raise ValueError("groups are available only in WORD_FIRST mode")
+    group = ws.group_map().get(group_id)
+    if group is None:
+        raise KeyError(group_id)
+    atoms = list(ws.word_order)
+    index = atoms.index("group:" + group_id)
+    atoms[index:index+1] = ["token:" + item for item in group.member_instance_ids]
+    members = set(group.member_instance_ids)
+    tokens = tuple(t.with_location("WORD_SEQUENCE") if t.character_instance_id in members else t
+                   for t in ws.tokens)
+    groups = tuple(g for g in ws.groups if g.group_id != group_id)
+    group_order = tuple(a.split(":",1)[1] for a in atoms if a.startswith("group:"))
+    return _finish(ws, expected_revision, tokens=tokens, groups=groups,
+                   group_order=group_order, word_order=tuple(atoms),
+                   construction_status="IN_PROGRESS")
+
+def reorder(ws, ordered_refs, expected_revision):
+    _check(ws, expected_revision)
+    requested = tuple(ordered_refs)
+    current = ws.sentence_order if ws.mode == "SENTENCE_FIRST" else ws.word_order
+    if len(requested) != len(current) or set(requested) != set(current):
+        raise ValueError("reorder must be a permutation of all placed items")
+    if ws.mode == "SENTENCE_FIRST":
+        changes = {"sentence_order":requested}
+    else:
+        changes = {"word_order":requested,
+                   "group_order":tuple(a.split(":",1)[1] for a in requested if a.startswith("group:"))}
+    return _finish(ws, expected_revision, construction_status="IN_PROGRESS", **changes)
+
+def move_punctuation(ws, punctuation_id, position, expected_revision):
+    _check(ws, expected_revision)
+    if not isinstance(position, int) or not 0 <= position <= len(ws.ordered_instance_ids()):
+        raise IndexError("punctuation position outside construction")
+    found, items = False, []
+    for item in ws.punctuation:
+        if item.punctuation_instance_id == punctuation_id:
+            found = True
+            items.append(replace(item, position=position))
+        else:
+            items.append(item)
+    if not found:
+        raise KeyError(punctuation_id)
+    return _finish(ws, expected_revision, punctuation=tuple(items))
+
+def switch_mode(ws, target_mode, expected_revision):
+    _check(ws, expected_revision)
+    if target_mode not in {"WORD_FIRST", "SENTENCE_FIRST"}:
+        raise ValueError("unknown composition mode")
+    if target_mode == ws.mode:
+        return ws
+    ordered = ws.ordered_instance_ids()
+    placed = set(ordered)
+    if target_mode == "SENTENCE_FIRST":
+        tokens = tuple(t.with_location("SENTENCE_SEQUENCE") if t.character_instance_id in placed else t
+                       for t in ws.tokens)
+        return _finish(ws, expected_revision, mode=target_mode, tokens=tokens,
+            sentence_order=ordered, groups=(), group_order=(), word_order=(),
+            mode_history=ws.mode_history+("WORD_FIRST_GROUPS_RETAINED_IN_HISTORY",))
+    tokens = tuple(t.with_location("WORD_SEQUENCE") if t.character_instance_id in placed else t
+                   for t in ws.tokens)
+    # Do not infer word boundaries: each token becomes an independent atom.
+    return _finish(ws, expected_revision, mode=target_mode, tokens=tokens,
+        sentence_order=(), groups=(), group_order=(),
+        word_order=tuple("token:"+item for item in ordered),
+        mode_history=ws.mode_history+("SENTENCE_FIRST_FLATTENED_TO_UNGROUPED_TOKENS",))
+
+def mark_incomplete(ws, expected_revision):
+    return _finish(ws, expected_revision, construction_status="INCOMPLETE",
+                   submission_status="DRAFT")
+
+def submit(ws, expected_revision, structurally_complete=False):
+    # The caller may assert structural completeness only after applying an explicit
+    # task-scoped structural policy. This is not a linguistic correctness verdict.
+    status = "STRUCTURALLY_COMPLETE" if structurally_complete else "INCOMPLETE"
+    submission = "SUBMITTED" if structurally_complete else "DRAFT"
+    return _finish(ws, expected_revision, construction_status=status, submission_status=submission)
+
+def learner_confirm(ws, expected_revision):
+    if ws.submission_status != "SUBMITTED":
+        raise ValueError("only a submitted construction may be learner-confirmed")
+    return _finish(ws, expected_revision, submission_status="LEARNER_CONFIRMED")
