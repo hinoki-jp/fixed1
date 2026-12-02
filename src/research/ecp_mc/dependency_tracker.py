@@ -173,7 +173,7 @@ def add_dependency_node(
     *,
     expected_revision: int,
 ) -> DependencyState:
-    """Add a new graph node before invalidation history begins."""
+    """Add a node at the current graph revision without discarding prior audit history."""
     _check_revision(state, expected_revision)
     if not isinstance(node_id, str) or not node_id:
         raise ValueError("dependency node ID must be a non-empty string")
