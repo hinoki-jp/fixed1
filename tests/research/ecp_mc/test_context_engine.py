@@ -162,7 +162,7 @@ class ContextEngineTests(unittest.TestCase):
             state, question,
             event("e1", 1, "speaker-a", "QUESTION", context_item_id="ctx-question-1",
                   target_id="when", recipient_id="speaker-b",
-                  evidence_refs=("source:question",)),
+                  evidence_refs=("source:question",), source_turn_id=None),
             expected_revision=1,
         )
         policy = ContextPolicy()
@@ -174,7 +174,7 @@ class ContextEngineTests(unittest.TestCase):
         state = append_context_event(
             state, event("e3", 3, "speaker-b", "ANSWER",
                          context_item_id="ctx-question-1", target_id="when",
-                         previous_status="QUESTIONED"),
+                         previous_status="QUESTIONED", source_turn_id=None),
             expected_revision=3, policy=policy,
         )
         state = append_context_event(
@@ -239,7 +239,7 @@ class ContextEngineTests(unittest.TestCase):
         )
         proposal = event("e1", 1, "speaker-a", "PROPOSE",
                          context_item_id="ctx-item-2", target_id="Sunday", recipient_id="speaker-b",
-                         evidence_refs=("source:turn-2",))
+                         evidence_refs=("source:turn-2",), source_turn_id=None)
         state = register_context_item(state, second, proposal, expected_revision=1)
         dependencies = create_dependency_state(("ctx-item-1", "ctx-item-2", "unrelated"))
         dependencies = add_dependency(
@@ -255,9 +255,10 @@ class ContextEngineTests(unittest.TestCase):
         self.assertTrue(context_delta(before_invalidation, after_invalidation).invalidation_history_changed)
         statuses = {item.context_item_id: item.status for item in state.items}
         self.assertEqual(statuses["ctx-item-1"], "PROPOSED")
-        self.assertEqual(statuses["ctx-item-2"], "STALE")
+        self.assertEqual(statuses["ctx-item-2"], "PROPOSED")
+        self.assertEqual(state.items[1].staleness_status, "STALE")
         snapshot = build_context_snapshot(state, ContextPolicy())
-        self.assertEqual(snapshot.items[1].status, "STALE")
+        self.assertEqual(snapshot.items[1].staleness_status, "STALE")
         self.assertEqual(state.invalidation_history[-1].stale_item_ids, ("ctx-item-2",))
 
     def test_uncertain_context_dependency_impact_requires_review(self):
@@ -272,7 +273,7 @@ class ContextEngineTests(unittest.TestCase):
             state, second,
             event("e1", 1, "speaker-a", "PROPOSE", context_item_id="ctx-item-2",
                   target_id="Sunday", recipient_id="speaker-b",
-                  evidence_refs=("source:turn-2",)),
+                  evidence_refs=("source:turn-2",), source_turn_id=None),
             expected_revision=1,
         )
         dependencies = create_dependency_state(("ctx-item-1", "ctx-item-2"))
@@ -283,11 +284,11 @@ class ContextEngineTests(unittest.TestCase):
             impact_known=False,
         )
         self.assertEqual(
-            next(item for item in state.items if item.context_item_id == "ctx-item-2").status,
+            next(item for item in state.items if item.context_item_id == "ctx-item-2").staleness_status,
             "STALE_REVIEW_REQUIRED",
         )
         self.assertEqual(
-            build_context_snapshot(state, ContextPolicy()).items[1].status,
+            build_context_snapshot(state, ContextPolicy()).items[1].staleness_status,
             "STALE_REVIEW_REQUIRED",
         )
         with self.assertRaises(ValueError):
@@ -306,7 +307,7 @@ class ContextEngineTests(unittest.TestCase):
         )
         restored = next(item for item in state.items if item.context_item_id == "ctx-item-2")
         self.assertEqual(restored.status, "PROPOSED")
-        self.assertEqual(state.review_resolution_history[-1].prior_status, "STALE_REVIEW_REQUIRED")
+        self.assertEqual(state.review_resolution_history[-1].prior_staleness_status, "STALE_REVIEW_REQUIRED")
         restored_snapshot = build_context_snapshot(state, ContextPolicy())
         self.assertTrue(context_delta(stale_snapshot, restored_snapshot).review_resolution_history_changed)
         self.assertEqual(
