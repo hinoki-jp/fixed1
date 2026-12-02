@@ -102,3 +102,23 @@ class CharacterInstance:
             _require_id(self.reserved_by_composition_id, "reserved_by_composition_id")
         elif self.reserved_by_composition_id is not None:
             raise CharacterTokenError("reserved_by_composition_id is only valid for RESERVED instances")
+
+
+def validate_character_instance_references(
+    instance: CharacterInstance,
+    definitions: dict[str, CharacterDefinition],
+    source_records: dict[str, CharacterSourceRecord],
+) -> None:
+    """Validate an acquired instance against its definition and Scenario source."""
+    if not isinstance(instance, CharacterInstance):
+        raise TypeError("instance must be a CharacterInstance")
+    if not isinstance(definitions, dict) or not isinstance(source_records, dict):
+        raise TypeError("definitions and source_records must be dictionaries")
+    definition = definitions.get(instance.character_definition_id)
+    if not isinstance(definition, CharacterDefinition):
+        raise CharacterTokenError("instance references an unknown character_definition_id")
+    source = source_records.get(instance.source_record_id)
+    if not isinstance(source, CharacterSourceRecord):
+        raise CharacterTokenError("instance references an unknown source_record_id")
+    if source.character_definition_id != instance.character_definition_id:
+        raise CharacterTokenError("source record and instance reference different Character Definitions")
