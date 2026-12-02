@@ -26,8 +26,9 @@ CT-2 does not implement JSON serialization, Workspace UI, undo/redo UI, Characte
 | src/game/character_tokens/composition_models.py | Add then modify | No Composition records | Adds CharacterOccurrence, TextSpan, CompositionEdit, Composition, CompositionOutput, mode enum, versioned logical output contract; later enforces one EGC per occurrence surface |
 | src/game/character_tokens/composition_engine.py | Add then modify | No Composition operations | Adds pure selection, removal, clear, reorder, span edit, mode switch, output operations; later requires matching CharacterSourceRecord and keeps span order aligned during reorder |
 | src/game/character_tokens/__init__.py | Modify | Exposed CT-1 models only | Exports CT-2 models, engine, and errors |
-| tests/test_character_composition.py | Add | No CT-2 tests | 13 focused tests for composition identity, modes, spans, reservation, raw text, punctuation, history, and output validation |
+| tests/test_character_composition.py | Add then modify | No CT-2 tests | 16 focused tests for composition identity, modes, spans, reservation, raw text, punctuation, history, output validation, and JSON round-trip/strict parsing |
 | .github/workflows/character-token-foundation-tests.yml | Modify | Ran only CT-1 test file | Runs all tests matching test_character_*.py, covering CT-1 and CT-2 |
+| .github/workflows/full-repository-test-suite.yml | Modify | Did not run for this PR branch/base; application dependency step omitted regex | Adds current Test Lab PR base/head to triggers and installs pinned regex before full suite |
 
 The CT-1 package files and requirements pin were not changed by CT-2 except the public package export file noted above.
 
@@ -64,7 +65,8 @@ The CT-1 package files and requirements pin were not changed by CT-2 except the 
 - Word-first and Sentence-first use the same Composition records and Output Contract.
 - Mode switching preserves occurrence identity, order, spans, and raw text.
 - Composition Output v1.0 includes ordered occurrences, spans, raw text, punctuation occurrence IDs, provenance, mode, Scenario ID, and exact revision.
-- Output validation reconstructs the Composition invariants and rejects mismatched raw text or punctuation references.
+- Strict JSON to_dict/from_dict/to_json/from_json is implemented; unknown/missing keys and inconsistent raw text/punctuation references are rejected.
+- JSON output is deterministic (sorted keys, compact separators, ensure_ascii=False) and preserves Japanese raw surfaces.
 - Unicode surfaces are validated as exactly one EGC; no normalization or text substitution is performed.
 
 ### 3.4 Inventory behavior
@@ -79,26 +81,34 @@ The CT-1 package files and requirements pin were not changed by CT-2 except the 
 
 ### 4.1 CT-1 + CT-2 focused CI
 
-Workflow: [Character Token Foundation Tests](https://github.com/hinoki-jp/fixed1/actions/runs/46778107004)
+Workflow: [Character Token Foundation Tests](https://github.com/hinoki-jp/fixed1/actions/runs/46778402444)
 
-- Commit: bbb519fa901bb79d603fc311fbd474a5acdc47f6
+- Commit: 6644765ddb19e559f48ebe6db3a06d48c8abe536
 - Runtime: CPython 3.14.10
 - Dependency: regex==2026.11.30 exact-version verification passed
 - Package compile: passed
 - Test command: python -m unittest discover -s tests -p "test_character_*.py" -v
-- Result: **30 tests passed; OK**
+- Result: **33 tests passed; OK**
 - Overall workflow: success
 
 ### 4.2 Existing gameplay regression tests
 
-Workflow: [Streamlit Gameplay Test Lab v2](https://github.com/hinoki-jp/fixed1/actions/runs/46778107165)
+Workflow: [Streamlit Gameplay Test Lab v2](https://github.com/hinoki-jp/fixed1/actions/runs/46778402515)
 
 - Runtime: Python 3.14.6
 - Application/gameplay compile: passed
 - Existing gameplay unit tests: **21 tests passed; OK**
 - Overall workflow: success
 
-The full repository-wide test suite has not been run.
+### 4.3 Full repository regression suite
+
+Workflow: [Full Repository Test Suite](https://github.com/hinoki-jp/fixed1/actions/runs/46778402497)
+
+- Runtime: Python 3.12
+- Pinned NLP dependencies and real ja_ginza model verification: passed
+- Test command: python -m unittest discover -s tests -p "test_*.py" -v
+- Result: **384 tests passed; OK**
+- Overall workflow: success
 
 ## 5. Architecture boundaries verified
 
@@ -135,7 +145,7 @@ The Composition package depends only on the new Character Token models, inventor
 
 ## 7. Remaining work
 
-1. Add JSON serialization/canonical digest rules for Composition Output.
+1. Canonical digest algorithm for Composition Output remains open; strict JSON serialization is implemented.
 2. Define explicit Composition state and completeness mapping without conflating structural state with language evaluation.
 3. Design Character-to-Construction Adapter against existing C2.4/S5 contracts; do not infer Text Span = Lexical Occurrence.
 4. Add undo/redo or revision restoration operations if needed by Workspace.
