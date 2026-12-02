@@ -17,7 +17,7 @@ CT-2 adds an isolated, immutable Character Composition model and pure editing op
 - Selection/reservation, removal/release, clear, reorder, span create/split/merge/ungroup, mode switch, and output generation.
 - Structural validation for identity, sequence, span references, overlap, contiguity, raw text, and punctuation occurrence references.
 
-CT-2 does not implement JSON serialization, Workspace UI, undo/redo UI, Character-to-Construction mapping, Word recognition, dictionary lookup, linguistic segmentation, Scenario integration, or World Pickup conversion.
+CT-2 implements strict JSON-compatible Composition Output serialization and parsing (`to_dict`, `from_dict`, deterministic `to_json`, and `from_json`) with round-trip and rejection tests. CT-2 does not implement a canonical digest, Workspace UI, undo/redo UI, Character-to-Construction mapping, Word recognition, dictionary lookup, linguistic segmentation, Scenario integration, or World Pickup conversion.
 
 ## 2. Exact file change audit
 
@@ -162,3 +162,10 @@ The Composition package depends only on the new Character Token models, inventor
 - No existing World, GameSession, Construction, Sentence, Scenario v1, C1/S5, Dictionary, app.py, or deployment behavior was modified.
 - PR #30 remains Draft/Open/Unmerged; no merge performed.
 - The delivered result is a data model and pure composition engine, not a playable Workspace or integrated Japanese sentence game.
+
+
+## Audit correction — JSON Output status (2026-12-02)
+
+- Corrected the Scope Delivered section: the previous sentence incorrectly listed JSON serialization as not implemented, despite the implementation details and tests later in this same report documenting it.
+- Strict JSON v1.0 serialization/parsing is implemented and tested. Canonical digest remains open.
+- No runtime or test files changed in this correction; no tests run (documentation-only).
