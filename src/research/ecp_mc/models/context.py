@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-ContextItemStatus = Literal["PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED", "REJECTED"]
+ContextItemStatus = Literal["PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED"]
 ContextAction = Literal["PROPOSE", "DELIVER", "ACKNOWLEDGE", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"]
 BeliefValue = Literal["BELIEVES", "DOUBTS", "REJECTS"]
 AcceptanceValue = Literal["ACCEPTED", "DECLINED"]
@@ -34,9 +34,9 @@ class ContextItem:
                     self.actor_id, self.action, self.target, self.scope)
         if any(not value for value in required):
             raise ValueError("Context Item requires explicit identity, proposition fields and scope")
-        if self.revision < 1:
-            raise ValueError("Context Item revision must be positive")
-        if self.status not in {"PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED", "REJECTED"}:
+        if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1:
+            raise ValueError("Context Item revision must be a positive integer")
+        if self.status not in {"PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED"}:
             raise ValueError("unsupported Context Item status")
         if self.speech_act not in {"INFORMATION", "WILLINGNESS", "PROPOSAL", "ANSWER", "ACCEPTANCE", "CONFIRMATION", "COMMITMENT", "REQUEST", "QUESTION", "OTHER"}:
             raise ValueError("unsupported speech-act distinction")
@@ -65,8 +65,8 @@ class ContextStatusEvent:
         required = (self.event_id, self.dialogue_id, self.context_item_id, self.actor_id, self.action)
         if any(not value for value in required):
             raise ValueError("Context Status Event identity and actor/action are required")
-        if isinstance(self.sequence_index, bool) or self.sequence_index < 0:
-            raise ValueError("event sequence_index must be non-negative")
+        if isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int) or self.sequence_index < 0:
+            raise ValueError("event sequence_index must be a non-negative integer")
         if not self.scope or not self.target_id:
             raise ValueError("Context events require explicit target_id and scope")
         if self.action == "DELIVER" and not self.recipient_id:
