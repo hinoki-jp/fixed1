@@ -191,7 +191,7 @@ Engine ที่ไม่รองรับ capability บางอย่าง�
 
 ## 10. Test Contract Additions
 
-ต่อจาก MC-01–MC-18 ใน `multi-sentence-composition-test-contract.md` เสนอเพิ่ม:
+ต่อจาก MC-01–MC-18 ใน `multi-sentence-composition-test-contract.md` เพิ่ม test groups MC-19–MC-50 ตามสัญญา MC-2A/B/C/D:
 
 | ID | กรณีทดสอบ |
 |---|---|
@@ -224,8 +224,9 @@ Character Tokens → Word/Phrase → Sentence → Sentence Group → Dialogue A 
 - **ECP-MC-2A — Context and continuity model:** นิยาม Context State, Context Bridge, Dialogue Thread และ dependency semantics
 - **ECP-MC-2B — Interoperability contract:** นิยาม Adapter Contract, capabilities, canonical package และ import/export rules
 - **ECP-MC-2C — Article transformation model:** นิยาม Paragraph/Section/Document และ provenance ของ editorial transformations
-- **ECP-MC-3 — Isolated prototype:** สร้าง prototype ใน research sandbox เท่านั้น หลัง contract ผ่าน review
-- **ECP-MC-4 — Validation:** ทดสอบ MC-01–MC-34 และ end-to-end growth test
+- **ECP-MC-2D — Composition core and workspace:** นิยาม Character Token instance lifecycle, workspace invariants, mode parity, state transitions และ shared output
+- **ECP-MC-3 — Isolated prototype:** สร้าง prototype ใน research sandbox เท่านั้น หลัง MC-1 และ MC-2A/B/C/D ผ่าน review และ explicit approval
+- **ECP-MC-4 — Validation:** ทดสอบ MC-01–MC-50 และ end-to-end growth test
 - **ECP-MC-5 — Integration proposal:** เสนอแนวทางเชื่อมกับ Engines อื่นเป็นเอกสารแยก ต้องได้รับอนุมัติก่อนแตะระบบจริง
 
 ## 12. ข้อห้ามและจุดที่ต้องระวัง
@@ -247,7 +248,7 @@ Character Tokens → Word/Phrase → Sentence → Sentence Group → Dialogue A 
 
 ---
 
-**เกณฑ์พร้อมไปขั้นถัดไป:** MC-2A/B/C ต้องผ่านการ review และมี testable contracts ก่อนสร้าง prototype; prototype ต้องอยู่ใน research sandbox และไม่มีการเชื่อมต่อหรือแก้ production/gameplay systems โดยไม่ได้รับอนุมัติแยกต่างหาก.
+**เกณฑ์พร้อมไปขั้นถัดไป:** MC-1 และ MC-2A/B/C/D ต้องผ่าน cross-contract consistency review, explicit review และ design approval ก่อนสร้าง prototype; prototype ต้องอยู่ใน research sandbox และไม่มีการเชื่อมต่อหรือแก้ production/gameplay systems โดยไม่ได้รับอนุมัติแยกต่างหาก.
 
 ## 10.1 Context and Continuity Contract
 
