@@ -211,6 +211,15 @@ class ContextEngineTests(unittest.TestCase):
         changed_policy = build_context_snapshot(state, ContextPolicy(policy_version="v2"))
         self.assertNotEqual(one.snapshot_id, changed_policy.snapshot_id)
 
+    def test_context_policy_rejects_duplicate_or_mutable_policy_inputs(self):
+        with self.assertRaises(ValueError):
+            ContextPolicy(authorized_confirmers=["reviewer"])
+        with self.assertRaises(ValueError):
+            ContextPolicy(authorized_confirmers=("reviewer", "reviewer"))
+        with self.assertRaises(ValueError):
+            event("e1", 1, "speaker-a", "DELIVER",
+                  policy_inputs=(("mode", "strict"), ("mode", "loose")))
+
     def test_snapshot_rejects_projection_fields_that_diverge_from_canonical_payload(self):
         snapshot = build_context_snapshot(self._state(), ContextPolicy())
         with self.assertRaises(ValueError):
