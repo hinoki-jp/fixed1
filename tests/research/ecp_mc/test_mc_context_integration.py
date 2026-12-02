@@ -26,12 +26,54 @@ from research.ecp_mc.dialogue_session import (
 from research.ecp_mc.evaluation_contract import create_unverified_evaluation
 from research.ecp_mc.fixture_loader import load_character_token_blueprint
 from research.ecp_mc.models.context import ContextItem, ContextPolicy, ContextStatusEvent
+from research.ecp_mc.models.pattern_evidence import PatternReviewEvidence
+from research.ecp_mc.pattern_evidence import evaluate_pattern_evidence
 from research.ecp_mc.models.dialogue import DialogueSegment, DialogueTurn
 from research.ecp_mc.token_inventory import TokenInventory
 from research.ecp_mc.utterance_reconstructor import reconstruct_utterance
 
 
 class ContextIntegrationTests(unittest.TestCase):
+    def test_actual_pilot_alternative_pattern_remains_unverified_without_human_review(self):
+        repo_root = Path(__file__).resolve().parents[3]
+        blueprints = load_character_token_blueprint(
+            repo_root / "docs/research/fixtures/multi-sentence-character-token-blueprint-v0.1.json",
+            repo_root / "docs/research/fixtures/multi-sentence-composition-pilot-v0.1.json",
+        )
+        blueprint = next(
+            item for item in blueprints
+            if any(pattern["relation"] == "alternative_draft" for pattern in item.patterns)
+        )
+        pattern = next(
+            value for value in blueprint.patterns
+            if value["relation"] == "alternative_draft"
+        )
+        segment_ids = tuple(
+            segment["segment_id"] for segment in pattern["segment_records"]
+        )
+        evidence = PatternReviewEvidence(
+            pattern_id=pattern["pattern_id"],
+            source_dialogue_id=blueprint.dialogue_id,
+            source_turn_id=blueprint.turn_id,
+            relation=pattern["relation"],
+            source_segment_ids=segment_ids,
+            review_status="AI_REVIEWED_RESEARCH_ONLY",
+        )
+        result = evaluate_pattern_evidence(
+            evidence,
+            submitted_pattern_id=pattern["pattern_id"],
+            source_dialogue_id=blueprint.dialogue_id,
+            source_turn_id=blueprint.turn_id,
+            source_segment_ids=segment_ids,
+        )
+        self.assertEqual(result.status, "UNVERIFIED")
+        self.assertEqual(result.review_status, "AI_REVIEWED_RESEARCH_ONLY")
+        self.assertIsNone(result.reviewer_id)
+        self.assertEqual(result.evidence_refs, ())
+        self.assertTrue(all(
+            status == "Unverified" for _, status in result.evaluation_status
+        ))
+
     def test_actual_pilot_composition_submission_dialogue_history_and_context_remain_separate(self):
         repo_root = Path(__file__).resolve().parents[3]
         blueprints = load_character_token_blueprint(
