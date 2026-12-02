@@ -186,9 +186,15 @@ class ContextSnapshot:
         payload_event_ids = tuple(event["event_id"] for event in payload["ordered_events"])
         if payload_event_ids != self.ordered_event_ids:
             raise ValueError("Context Snapshot event index does not match its canonical payload")
-        if payload["items"] != [asdict(item) for item in self.items]:
+        projected_items = json.loads(json.dumps(
+            [asdict(item) for item in self.items], ensure_ascii=False
+        ))
+        projected_knowledge = json.loads(json.dumps(
+            [asdict(row) for row in self.participant_knowledge], ensure_ascii=False
+        ))
+        if payload["items"] != projected_items:
             raise ValueError("Context Snapshot Items do not match its canonical payload")
-        if payload["participant_knowledge"] != [asdict(row) for row in self.participant_knowledge]:
+        if payload["participant_knowledge"] != projected_knowledge:
             raise ValueError("Context Snapshot participant knowledge does not match its canonical payload")
 
 
