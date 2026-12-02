@@ -200,7 +200,9 @@ def move_punctuation(ws, punctuation_id, position, expected_revision):
     for item in ws.punctuation:
         if item.punctuation_instance_id == punctuation_id:
             found = True
-            if item.current_location != "PUNCTUATION_SEQUENCE":\n                raise ValueError("punctuation must be placed before it can be moved")\n            items.append(replace(item, position=position, revision=item.revision+1))
+            if item.current_location != "PUNCTUATION_SEQUENCE":
+                raise ValueError("punctuation must be placed before it can be moved")
+            items.append(replace(item, position=position, revision=item.revision+1))
         else:
             items.append(item)
     if not found:
