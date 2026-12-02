@@ -73,16 +73,14 @@ class ContextBridgeTests(unittest.TestCase):
         source, target, bridge = self._bridge()
         with self.assertRaises(PermissionError):
             get_context_bridge_items(
-                bridge, target_dialogue_id="dialogue-target",
-                target_dialogue_revision="r2", recipient_id="participant-b",
+                bridge, target_snapshot=target, recipient_id="participant-b",
             )
         reviewed = review_context_bridge(
             bridge, reviewer_id="human-reviewer",
             evidence_refs=("bridge-review:1",),
         )
         selected = get_context_bridge_items(
-            reviewed, target_dialogue_id="dialogue-target",
-            target_dialogue_revision="r2", recipient_id="participant-b",
+            reviewed, target_snapshot=target, recipient_id="participant-b",
         )
         self.assertEqual(tuple(item.context_item_id for item in selected), ("ctx-share",))
         self.assertEqual(selected[0].status, "PROPOSED")
@@ -100,8 +98,7 @@ class ContextBridgeTests(unittest.TestCase):
             evidence_refs=("bridge-review:2",), approve=True,
         )
         get_context_bridge_items(
-            reviewed, target_dialogue_id="dialogue-target",
-            target_dialogue_revision="r2", recipient_id="participant-b",
+            reviewed, target_snapshot=target, recipient_id="participant-b",
         )
         self.assertEqual(reviewed.knowledge_events, ())
         self.assertEqual(reviewed.knowledge_transfer_status, "NONE")
@@ -138,20 +135,21 @@ class ContextBridgeTests(unittest.TestCase):
         )
 
     def test_bridge_rejects_wrong_target_revision_and_out_of_scope_recipient(self):
-        _, _, bridge = self._bridge()
+        _, target, bridge = self._bridge()
         reviewed = review_context_bridge(
             bridge, reviewer_id="human-reviewer",
             evidence_refs=("bridge-review:4",),
         )
+        wrong_revision = make_snapshot("dialogue-target", "r3")
         with self.assertRaises(ValueError):
             get_context_bridge_items(
-                reviewed, target_dialogue_id="dialogue-target",
-                target_dialogue_revision="r3", recipient_id="participant-b",
+                reviewed, target_snapshot=wrong_revision,
+                recipient_id="participant-b",
             )
         with self.assertRaises(PermissionError):
             get_context_bridge_items(
-                reviewed, target_dialogue_id="dialogue-target",
-                target_dialogue_revision="r2", recipient_id="participant-c",
+                reviewed, target_snapshot=target,
+                recipient_id="participant-c",
             )
 
     def test_reference_only_bridge_does_not_carry_context_items(self):
@@ -175,8 +173,7 @@ class ContextBridgeTests(unittest.TestCase):
         )
         self.assertEqual(
             get_context_bridge_items(
-                reviewed, target_dialogue_id="dialogue-target",
-                target_dialogue_revision="r2", recipient_id="participant-b",
+                reviewed, target_snapshot=target, recipient_id="participant-b",
             ),
             (),
         )
