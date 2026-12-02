@@ -439,3 +439,16 @@ CT-3 ผ่าน CI บน code commit 43c2cf1ce6a8b0fb5f59262d6a39fccd705fb5a9
 - Full Repository: 392 tests ผ่านบน Python 3.12 พร้อมตรวจ dependency และโหลด ja_ginza 5.3.0 จริงสำเร็จ
 
 CT-4 ยังเป็น Design Review และต้องปิดประเด็น 6 ข้อก่อนเริ่ม Adapter Runtime
+
+
+### เพิ่มเติมที่ต้องรักษา: Composition Order ≠ Construction Order
+
+ต้องรักษาหลักการ Acquisition Order, Composition Order และ Construction Order เป็นคนละลำดับ
+
+- Composition Order คือ ลำดับ Character Occurrences ใน Workspace ต้นฉบับ
+- Construction Order คือ ลำดับ Lexical / Particle Occurrences ที่ผู้เล่นจัดเพื่อสร้างประโยค
+- Adapter ห้ามแก้ Composition ต้นฉบับเพื่อให้ตรงกับ Construction
+- ต้องเก็บทั้งสองลำดับใน provenance
+- S5 surface_text ต้องสร้างจาก Construction Order ที่ผู้เล่นกำหนดอย่างชัดเจน ส่วน CompositionOutput.raw_text ต้องเก็บข้อความต้นฉบับของ Composition ไว้ตามเดิม
+
+ดังนั้นการเรียง Construction ใหม่อาจทำให้ constructed surface ต่างจาก raw Composition text ได้ แต่ต้องเป็นการกระทำของผู้เล่นและตรวจสอบย้อนหลังได้ ไม่ใช่การแก้ข้อความอัตโนมัติของระบบ
