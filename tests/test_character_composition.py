@@ -252,5 +252,40 @@ class CharacterCompositionTests(unittest.TestCase):
         )
 
 
+    def test_composition_output_json_round_trip_preserves_japanese_and_provenance(self):
+        self.select("char-watashi", "occ-1")
+        self.select("char-wa", "occ-2")
+        self.select("char-period", "occ-3")
+        self.composition = self.engine.create_span(
+            self.composition, "span-prefix", ("occ-1", "occ-2")
+        )
+        output = self.engine.to_output(self.composition)
+        encoded = output.to_json()
+        self.assertIn("私は。", encoded)
+        decoded = type(output).from_json(encoded)
+        self.assertEqual(decoded, output)
+        self.assertEqual(decoded.raw_text, "私は。")
+        self.assertEqual(decoded.text_spans[0].occurrence_ids, ("occ-1", "occ-2"))
+
+    def test_composition_output_json_rejects_unknown_fields(self):
+        self.select("char-watashi", "occ-1")
+        payload = self.engine.to_output(self.composition).to_dict()
+        payload["unrecognized"] = True
+        from src.game.character_tokens import CharacterCompositionError
+        with self.assertRaises(CharacterCompositionError):
+            type(self.engine.to_output(self.composition)).from_dict(payload)
+
+    def test_composition_output_json_rejects_invalid_json_and_wrong_raw_text(self):
+        self.select("char-watashi", "occ-1")
+        output = self.engine.to_output(self.composition)
+        from src.game.character_tokens import CharacterCompositionError
+        with self.assertRaises(CharacterCompositionError):
+            type(output).from_json("{not-json")
+        payload = output.to_dict()
+        payload["raw_text"] = "違う"
+        with self.assertRaises(CharacterCompositionError):
+            type(output).from_dict(payload)
+
+
 if __name__ == "__main__":
     unittest.main()
