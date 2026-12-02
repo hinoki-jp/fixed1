@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from research.ecp_mc.composition_operations import (
     create_workspace, place_instance, place_punctuation, submit,
@@ -11,72 +12,149 @@ from research.ecp_mc.dialogue_session import (
     submission_snapshot,
 )
 from research.ecp_mc.evaluation_contract import create_unverified_evaluation
+from research.ecp_mc.fixture_loader import load_character_token_blueprint
 from research.ecp_mc.models.context import ContextItem, ContextPolicy, ContextStatusEvent
 from research.ecp_mc.models.dialogue import DialogueSegment, DialogueTurn
 from research.ecp_mc.token_inventory import TokenInventory
 from research.ecp_mc.utterance_reconstructor import reconstruct_utterance
-from fixtures import sample_blueprint
 
 
 class ContextIntegrationTests(unittest.TestCase):
-    def test_composition_submission_dialogue_history_and_context_remain_separate(self):
-        inventory = TokenInventory.from_blueprint(sample_blueprint())
-        workspace = create_workspace(inventory)
-        for index, token in enumerate(inventory.tokens):
+    def test_actual_pilot_composition_submission_dialogue_history_and_context_remain_separate(self):
+        repo_root = Path(__file__).resolve().parents[3]
+        blueprints = load_character_token_blueprint(
+            repo_root / "docs/research/fixtures/multi-sentence-character-token-blueprint-v0.1.json",
+            repo_root / "docs/research/fixtures/multi-sentence-composition-pilot-v0.1.json",
+        )
+        blueprint = next(
+            item for item in blueprints
+            if len(item.patterns[0]["segment_records"]) > 1
+        )
+        pattern = blueprint.patterns[0]
+        segment_records = pattern["segment_records"]
+        self.assertGreater(len(segment_records), 1)
+
+        inventory = TokenInventory.from_blueprint(blueprint)
+        self.assertTrue(all(token.source_role == "UNASSIGNED" for token in inventory.tokens))
+        workspace = create_workspace(inventory, "SENTENCE_FIRST")
+        tokens = sorted(
+            inventory.tokens,
+            key=lambda token: int(dict(token.provenance)["source_sequence_index"]),
+        )
+        for token in tokens:
             workspace = place_instance(
-                workspace, token.character_instance_id, index,
+                workspace, token.character_instance_id, len(workspace.sentence_order),
                 expected_revision=workspace.revision,
             )
-        workspace = place_punctuation(
-            workspace, inventory.punctuation[0].punctuation_instance_id,
-            len(inventory.tokens), expected_revision=workspace.revision,
+        punctuation = sorted(
+            inventory.punctuation,
+            key=lambda item: int(dict(item.provenance)["source_sequence_index"]),
         )
-        workspace = submit(workspace, expected_revision=workspace.revision, structural_policy_passed=True)
+        for item in punctuation:
+            workspace = place_punctuation(
+                workspace, item.punctuation_instance_id, item.suggested_position,
+                expected_revision=workspace.revision,
+            )
+        workspace = submit(
+            workspace, expected_revision=workspace.revision,
+            structural_policy_passed=True,
+        )
         reconstruction = reconstruct_utterance(workspace)
-
-        session = create_dialogue_session("session-01", "dialogue-01")
-        turn = DialogueTurn(
-            turn_id="turn-01", sequence_index=0, speaker_id="learner",
-            addressee_id="partner",
-            segments=(DialogueSegment("segment-1", 0, reconstruction.assembled_utterance),),
+        self.assertEqual(reconstruction.assembled_utterance, pattern["source_utterance"])
+        self.assertEqual(
+            reconstruction.ordered_character_instance_ids,
+            tuple(token.character_instance_id for token in tokens),
         )
+
+        session = create_dialogue_session(
+            blueprint.session_id, blueprint.dialogue_id, blueprint.dialogue_revision,
+        )
+        turn_segments = tuple(
+            DialogueSegment(
+                segment_id=segment["segment_id"],
+                sequence_index=segment["sequence_index"],
+                text=segment["source_text"],
+                communicative_function=segment["communicative_function"],
+                source_refs=(pattern["pattern_id"],),
+                review_status="AI_REVIEWED_RESEARCH_ONLY",
+            )
+            for segment in segment_records
+        )
+        turn = DialogueTurn(
+            turn_id=blueprint.turn_id, sequence_index=0,
+            speaker_id=blueprint.speaker_id, addressee_id=blueprint.addressee_id,
+            segments=turn_segments, turn_revision=blueprint.turn_revision,
+            source_refs=blueprint.source_refs,
+            provenance=(
+                ("pattern_id", pattern["pattern_id"]),
+                ("source_dialogue_id", blueprint.dialogue_id),
+                ("source_turn_id", blueprint.turn_id),
+                ("fixture_revision", blueprint.fixture_revision),
+            ),
+        )
+        self.assertEqual("".join(segment.text for segment in turn.segments), reconstruction.assembled_utterance)
         session = append_turn(session, turn, expected_revision=0)
         session = record_submission(
-            session, reconstruction, submission_id="submission-1", expected_revision=1,
+            session, reconstruction, submission_id="pilot-submission-1",
+            expected_revision=1,
         )
         stored_before = session.submissions[0].snapshot_json
         self.assertEqual(
             submission_snapshot(session.submissions[0])["ordered_character_instance_ids"],
             list(reconstruction.ordered_character_instance_ids),
         )
+        self.assertEqual(len(session.submissions[0].snapshot_sha256), 64)
 
         session = confirm_submission(
-            session, event_id="learner-confirm-1", submission_id="submission-1",
-            learner_id="learner", expected_revision=2,
+            session, event_id="learner-confirm-1",
+            submission_id="pilot-submission-1",
+            learner_id=blueprint.speaker_id, expected_revision=2,
         )
         self.assertEqual(session.submissions[0].snapshot_json, stored_before)
+        self.assertEqual(session.learner_confirmation_events[0].learner_id, blueprint.speaker_id)
 
-        context = create_context_state("dialogue-01")
+        context = create_context_state(blueprint.dialogue_id)
+        segment_ids = tuple(segment["segment_id"] for segment in segment_records)
         context_item = ContextItem(
-            context_item_id="context-proposal-1", dialogue_id="dialogue-01",
-            proposition_type="learner_intent", actor_id="learner", action="intend",
-            target="practice Japanese", recipient_id="partner", scope="dialogue-01",
-            source_turn_id="turn-01", source_segment_ids=("segment-1",),
+            context_item_id="pilot-context-proposal-1",
+            dialogue_id=blueprint.dialogue_id,
+            proposition_type="utterance_record",
+            actor_id=blueprint.speaker_id, action="utter",
+            target=pattern["source_utterance"],
+            recipient_id=blueprint.addressee_id,
+            scope=blueprint.dialogue_id,
+            evidence_refs=blueprint.source_refs,
+            source_turn_id=blueprint.turn_id,
+            source_segment_ids=segment_ids,
+            speech_act="INFORMATION",
         )
         proposal = ContextStatusEvent(
-            event_id="context-event-1", dialogue_id="dialogue-01", sequence_index=0,
-            context_item_id="context-proposal-1", actor_id="learner", action="PROPOSE",
-            target_id="practice Japanese", recipient_id="partner", scope="dialogue-01",
-            source_turn_id="turn-01", source_segment_ids=("segment-1",),
+            event_id="pilot-context-event-1",
+            dialogue_id=blueprint.dialogue_id, sequence_index=0,
+            context_item_id="pilot-context-proposal-1",
+            actor_id=blueprint.speaker_id, action="PROPOSE",
+            target_id=pattern["source_utterance"],
+            recipient_id=blueprint.addressee_id,
+            scope=blueprint.dialogue_id,
+            evidence_refs=blueprint.source_refs,
+            source_turn_id=blueprint.turn_id,
+            source_segment_ids=segment_ids,
         )
         context = register_context_item(context, context_item, proposal, expected_revision=0)
         snapshot = build_context_snapshot(context, ContextPolicy())
         self.assertEqual(snapshot.items[0].status, "PROPOSED")
+        self.assertEqual(snapshot.items[0].source_segment_ids, segment_ids)
 
-        evaluation = create_unverified_evaluation("evaluation-1", "submission-1")
-        self.assertTrue(all(item.status == "Unverified" for item in evaluation.assessments))
+        evaluation = create_unverified_evaluation("pilot-evaluation-1", "pilot-submission-1")
+        self.assertEqual(
+            {item.dimension: item.status for item in evaluation.assessments},
+            {"Grammar": "Unverified", "Naturalness": "Unverified",
+             "Context": "Unverified", "Meaning": "Unverified"},
+        )
         self.assertEqual(len(session.learner_confirmation_events), 1)
         self.assertEqual(snapshot.items[0].status, "PROPOSED")
+        self.assertTrue(session.transient)
+        self.assertTrue(context.transient)
 
 
 if __name__ == "__main__":
