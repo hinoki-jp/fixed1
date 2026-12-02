@@ -27,8 +27,12 @@ class CharacterTokenInstance:
             raise ValueError(f"unsupported task-scoped source role: {self.source_role}")
         if self.instance_revision < 1:
             raise ValueError("instance_revision must be >= 1")
-        if len(self.grapheme) == 0:
-            raise ValueError("grapheme must contain one EGC")
+        # Enforce the model invariant even when an instance is constructed
+        # outside TokenInventory. Do not normalize or rewrite the supplied text.
+        from ..grapheme_segmenter import segment_graphemes
+        clusters = segment_graphemes(self.grapheme)
+        if len(clusters) != 1 or clusters[0] != self.grapheme:
+            raise ValueError("grapheme must contain exactly one Unicode EGC")
 
     def with_location(self, location: str) -> "CharacterTokenInstance":
         from dataclasses import replace
