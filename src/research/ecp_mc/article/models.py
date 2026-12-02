@@ -241,6 +241,67 @@ class EvidenceRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class ContextProjectionRecord:
+    """Explicit mapping from a fixture Context event to the canonical 3B Context API."""
+
+    selection_id: str
+    dialogue_id: str
+    source_status_event_id: str
+    source_context_item_id: str
+    canonical_context_item_id: str
+    projection_type: str
+    mapping_basis: str
+    source_turn_id: str
+    source_pattern_id: str
+    source_segment_id: str
+    source_status: str
+    canonical_status: str
+    source_policy_version: str
+    canonical_policy_version: str
+    source_snapshot_refs: tuple[tuple[str, str], ...]
+    canonical_snapshot_refs: tuple[tuple[str, str], ...]
+    canonical_event_ids: tuple[str, ...]
+    participant_knowledge_refs: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        required = (
+            self.selection_id, self.dialogue_id, self.source_status_event_id,
+            self.source_context_item_id, self.canonical_context_item_id,
+            self.projection_type, self.mapping_basis, self.source_turn_id,
+            self.source_pattern_id, self.source_segment_id, self.source_status,
+            self.canonical_status, self.source_policy_version, self.canonical_policy_version,
+        )
+        if any(not isinstance(value, str) or not value for value in required):
+            raise ValueError("ContextProjectionRecord requires complete source and canonical identities")
+        if self.projection_type not in {
+            "LIFECYCLE_STATUS_EVENT", "PARTICIPANT_ACKNOWLEDGEMENT", "CONTEXT_QUALIFICATION"
+        }:
+            raise ValueError("unsupported Context projection type")
+        if self.mapping_basis not in {
+            "DIRECT_CONTEXT_ITEM_ID",
+            "REPLY_TO_TURN_AND_PRIOR_DELIVERED_INFORMATION_TO_ACKNOWLEDGER",
+            "REPLY_TO_TURN_AND_PRIOR_PROPOSAL_TO_CONSTRAINT_SPEAKER",
+        }:
+            raise ValueError("unsupported Context projection mapping basis")
+        if not all(isinstance(value, tuple) for value in (
+            self.source_snapshot_refs, self.canonical_snapshot_refs,
+            self.canonical_event_ids, self.participant_knowledge_refs,
+        )):
+            raise ValueError("Context projection references must be immutable tuples")
+        if len(self.source_snapshot_refs) != 2 or len(self.canonical_snapshot_refs) != 2:
+            raise ValueError("Context projection requires before/after Snapshot pairs")
+        for refs in (self.source_snapshot_refs, self.canonical_snapshot_refs):
+            if any(not isinstance(row, tuple) or len(row) != 2
+                   or any(not isinstance(value, str) or not value for value in row)
+                   for row in refs):
+                raise ValueError("Snapshot references must contain exact ID/revision pairs")
+        if not self.canonical_event_ids or len(self.canonical_event_ids) != len(set(self.canonical_event_ids)):
+            raise ValueError("Context projection requires unique canonical Event IDs")
+        if len(self.participant_knowledge_refs) != len(set(self.participant_knowledge_refs)):
+            raise ValueError("Context projection Participant Knowledge refs must be unique")
+
+
+@dataclass(frozen=True, slots=True)
 class EvidenceLedger:
     """Ordered evidence inventory for one exact SourceSelection."""
 
@@ -248,6 +309,7 @@ class EvidenceLedger:
     selection_id: str
     source_revision: str
     records: tuple[EvidenceRecord, ...]
+    context_projection_records: tuple[ContextProjectionRecord, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.ledger_id or not self.selection_id or not self.source_revision:
@@ -260,12 +322,25 @@ class EvidenceLedger:
         if any(record.selection_id != self.selection_id or record.source_revision != self.source_revision
                for record in self.records):
             raise ValueError("EvidenceRecord source scope/revision differs from its ledger")
+        if not isinstance(self.context_projection_records, tuple):
+            raise ValueError("Context projection records must be an immutable tuple")
+        projection_ids = [row.source_status_event_id for row in self.context_projection_records]
+        if len(projection_ids) != len(set(projection_ids)):
+            raise ValueError("source Context Status Event projection IDs must be unique")
+        if any(row.selection_id != self.selection_id for row in self.context_projection_records):
+            raise ValueError("Context projection source scope differs from its ledger")
 
     def get(self, evidence_id: str) -> EvidenceRecord:
         for record in self.records:
             if record.evidence_id == evidence_id:
                 return record
         raise KeyError(evidence_id)
+
+    def get_projection(self, source_status_event_id: str) -> ContextProjectionRecord:
+        for record in self.context_projection_records:
+            if record.source_status_event_id == source_status_event_id:
+                return record
+        raise KeyError(source_status_event_id)
 
 
 @dataclass(frozen=True, slots=True)
@@ -308,6 +383,10 @@ class ClaimRecord:
     editorial_status: str = "NEEDS_REVIEW"
     transformation_type: str = "DIRECT"
     is_inference: bool = False
+    canonical_context_item_id: str | None = None
+    canonical_context_snapshot_refs: tuple[tuple[str, str], ...] = ()
+    canonical_context_event_ids: tuple[str, ...] = ()
+    context_projection_type: str = "LIFECYCLE_STATUS_EVENT"
 
     def __post_init__(self) -> None:
         required = (
@@ -339,6 +418,12 @@ class ClaimRecord:
             raise ValueError("Claim Evidence IDs must be unique")
         if not isinstance(self.context_snapshot_refs, tuple) or not isinstance(self.participant_knowledge_refs, tuple):
             raise ValueError("Claim lineage collections must be immutable tuples")
+        if self.canonical_context_item_id is not None and not self.canonical_context_item_id:
+            raise ValueError("canonical_context_item_id must be absent or non-empty")
+        if not isinstance(self.canonical_context_snapshot_refs, tuple) or not isinstance(self.canonical_context_event_ids, tuple):
+            raise ValueError("canonical Context lineage collections must be immutable tuples")
+        if self.context_projection_type not in {"LIFECYCLE_STATUS_EVENT", "PARTICIPANT_ACKNOWLEDGEMENT", "CONTEXT_QUALIFICATION"}:
+            raise ValueError("unsupported Claim Context projection type")
         try:
             attributes = json.loads(self.attributes_json)
         except json.JSONDecodeError as exc:
