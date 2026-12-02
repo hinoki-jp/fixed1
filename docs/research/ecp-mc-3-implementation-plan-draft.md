@@ -439,3 +439,12 @@ The [Character Token Blueprint Structural Validation Report](character-token-blu
 ## Project Owner approval update — 2026-12-02
 
 The Project Owner approved the MC Design Baseline with conditions and the Character Token Blueprint strictly for research-only use. This plan remains a draft plan for review, not implementation permission. No code, UI, runtime, importer/exporter, Article Engine or game integration is authorized. A separate explicit authorization is required before implementation, and ECP-1 remains an independent source/license gate.
+
+
+## 12. O-01–O-15 Design Closure Update — 2026-12-02
+
+The O-01–O-15 design questions are now **CLOSED_FOR_DESIGN** under the [O-01–O-15 Design Closure Decision Register](ecp-mc-o01-o15-closure-decision-register-2026-12-02.md). This resolves the design prerequisites sufficiently to prepare a separate implementation authorization decision.
+
+The plan remains **DRAFT / NOT AUTHORIZED**. No source code, UI, runtime, importer/exporter, Article Engine, corpus acquisition/import or integration may begin from this status update. ECP-1 remains an independent hard gate. O-item runtime tests, Unicode conformance, source-role assignment and other evidence gates must be handled within their respective authorized milestones.
+
+Any future authorization must specify the exact milestone(s), file allowlist, test scope and acceptance evidence. No protected game system, CT-5, merge or deploy is included.
