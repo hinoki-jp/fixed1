@@ -70,7 +70,7 @@
         "proposals": [],
         "decisions": [],
         "unresolved_questions": [],
-        "objective": "Invite B to go to the library tomorrow, receive a response and agree on a time."
+        "objective": "Invite B to go to the library tomorrow, receive B's response, ask about the time and propose 10:00; the proposed time remains unconfirmed."
       },
       "turn_order": [
         "D01-T01",
@@ -756,7 +756,14 @@
           "review_status": "NEEDS_REVIEW",
           "staleness_status": "CURRENT"
         }
-      ]
+      ],
+      "research_annotations": {
+        "finding_id": "F-01",
+        "change_type": "METADATA_CLARIFICATION_ONLY",
+        "rationale": "The existing dialogue contains A's proposal of 10:00 but no confirmation Turn from B. The objective is narrowed to what the current three Turns demonstrate.",
+        "preserved": "All original Japanese utterances, Turn order, proposal status and source provenance remain unchanged.",
+        "remaining_context": "meeting-time-1 remains PROPOSED; mutual confirmation has not occurred."
+      }
     },
     {
       "dialogue_id": "MC-D02",
@@ -1350,7 +1357,14 @@
           "review_status": "NEEDS_REVIEW",
           "staleness_status": "CURRENT"
         }
-      ]
+      ],
+      "research_annotations": {
+        "finding_id": "F-02",
+        "direction_accuracy_status": "UNVERIFIED",
+        "clarification": "D02-T02 provides a direction response. Under MC-2A, QUESTION status ANSWERED means a response was provided; it does not establish that the route is factually correct or that the station is located along that road.",
+        "missing_evidence": "No map, landmark, route distance or explicit spatial fact in the fixture independently verifies that following this road reaches the station.",
+        "action": "Do not invent a spatial fact. Keep route-to-station accuracy unverified and do not use this dialogue as a verified navigation answer."
+      }
     },
     {
       "dialogue_id": "MC-D03",
@@ -1701,7 +1715,17 @@
           "context_before_snapshot_revision": "0.1-draft",
           "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
           "human_review_status": "NOT_PERFORMED",
-          "ai_review_record_ref": "docs/research/multi-sentence-pilot-ai-review-2026-12-02.md"
+          "ai_review_record_ref": "docs/research/multi-sentence-pilot-ai-review-2026-12-02.md",
+          "research_annotations": {
+            "finding_id": "F-03",
+            "segment_interpretation": {
+              "D03-T02-P01-S01": "Explicit indirect refusal / Saturday constraint.",
+              "D03-T02-P01-S02": "Explicit statement of Sunday availability; its function as an alternative proposal is pragmatically inferred from the prior invitation."
+            },
+            "alternative_explicitness": "IMPLIED_NOT_EXPLICIT",
+            "proposal_event_handling": "Retain the existing proposal event only as an availability-based implied alternative; do not represent it as a direct question or explicit offer.",
+            "confirmation": "B's availability is not mutual agreement until A responds in D03-T03."
+          }
         },
         {
           "turn_id": "D03-T03",
@@ -1780,7 +1804,8 @@
               ],
               "segment_boundary_review_status": "NEEDS_REVIEW",
               "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
-              "human_review_status": "NOT_PERFORMED"
+              "human_review_status": "NOT_PERFORMED",
+              "register_note": "Relatively more formal/neater connective; not a different core proposition."
             },
             {
               "pattern_id": "D03-T03-P02",
@@ -1799,7 +1824,8 @@
               ],
               "segment_boundary_review_status": "NEEDS_REVIEW",
               "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
-              "human_review_status": "NOT_PERFORMED"
+              "human_review_status": "NOT_PERFORMED",
+              "register_note": "More conversational/casual connective; not interchangeable with では in register."
             }
           ],
           "punctuation_blueprint": [
@@ -2093,5 +2119,27 @@
       "F-06",
       "F-07"
     ]
-  }
+  },
+  "internal_level_rubric_ref": "docs/research/ecp-internal-n5-compatible-target-rubric.md",
+  "research_revision_log": [
+    {
+      "revision_id": "ECP-MC-PILOT-RESEARCH-METADATA-01",
+      "date": "2026-12-02",
+      "reviewer_type": "AI",
+      "status": "AI_REVIEWED_RESEARCH_ONLY",
+      "changes": [
+        "Clarified D01 objective to match the existing proposal-only ending",
+        "Added D02 route-accuracy limitation without inventing spatial facts",
+        "Recorded D03 implied-alternative pragmatic force",
+        "Added D03-T03 register notes for では / じゃあ"
+      ],
+      "unchanged": [
+        "All Japanese utterance text",
+        "All Turn and Pattern IDs",
+        "All original provenance",
+        "All four evaluation dimension statuses",
+        "Human review status"
+      ]
+    }
+  ]
 }
