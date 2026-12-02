@@ -129,6 +129,15 @@ def invalidate_dependents(
                 descendants.add(child)
                 frontier.append(child)
     status_map = {item.node_id: item for item in state.statuses}
+    already_stale = [
+        node_id for node_id in descendants
+        if status_map.get(node_id, DependencyStatus(node_id=node_id)).status != "FRESH"
+    ]
+    if already_stale:
+        raise ValueError(
+            "resolve existing stale dependents before applying another overlapping invalidation: "
+            + ", ".join(sorted(already_stale))
+        )
     prior_statuses = tuple(
         (node_id, status_map.get(node_id, DependencyStatus(node_id=node_id)).status,
          status_map.get(node_id, DependencyStatus(node_id=node_id)).revision)
