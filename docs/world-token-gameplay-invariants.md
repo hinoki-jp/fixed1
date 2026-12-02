@@ -606,3 +606,18 @@ This section supersedes earlier historical implementation-status statements that
 - Pre-telemetry baseline: PR #30 head `19724d890151aa3803fe7afe09967db7f0f4fb9c`; Full Repository workflow `46836503345` passed **507 tests**.
 - The telemetry change adds one pure aggregator, one focused test module, and a Test Lab adapter/export update. Its own CI result must be checked separately.
 - No change to `app.py`, Sentence Engine, SentenceData, Scenario Schema v1, C1/S5, Dictionary Engine, Player Data, deployment target, or PR base is part of this telemetry slice.
+
+
+## 22. Continuous Token presentation invariants — 2026-12-02
+
+- `src/game/token_motion_presentation.py` derives a transient animation descriptor from the movement event log; it has no authority to change World or Lifecycle state.
+- The authoritative Token position remains an integer Cell in `WorldState`. The browser animates only the visual marker between Cells over 450 ms; the logical cadence remains 2 seconds per movement event.
+- The event timestamp is the stable animation origin across 250 ms Streamlit fragment refreshes. Refresh frequency does not change movement selection, movement cadence, or World outcomes.
+- MOVED animates from the recorded prior Cell to destination Cell only when the same Token ID is still active.
+- Q29 BLOCKED_BY_PLAYER has no animation and retains the previous Cell.
+- Q5 EXITED_WORLD may animate the marker beyond the boundary and fade it out only when no replacement Token is active. The World removal is already authoritative before the visual exit.
+- A collected, expired, or replaced Token cannot continue an obsolete animation. Intermediate visual coordinates are never collision or collection coordinates.
+- Player movement controls call the existing `move_player_in_runtime`; collection still requires exact equality with the Token's logical Cell.
+- Test Lab visual rendering uses a separate Streamlit HTML component. No movement logic was added to the browser layer.
+- Automated validation on `328c82012c0ac9db930def60f58ff0d24d14de78`: Full Repository 511 passed (run 46839163991), Character Token Foundation 153 passed (run 46839164053), Gameplay Test Lab 30 passed (run 46839164022).
+- Manual browser verification on the target Streamlit deployment remains a separate required check.
