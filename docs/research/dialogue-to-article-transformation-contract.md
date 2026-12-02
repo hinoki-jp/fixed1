@@ -1,0 +1,364 @@
+# ECP-MC-2C — Dialogue-to-Article Transformation Contract
+
+**สถานะ:** Research contract / Draft for review  
+**Workstream:** ECP Multi-Sentence Composition  
+**Branch:** `study/japanese-example-corpus-pipeline`  
+**ขอบเขต:** การเปลี่ยนข้อมูลจากหลาย Sentence/Turn/Dialogue ให้เป็น Paragraph, Section และ Short Article  
+**ความสัมพันธ์:** ใช้ Context semantics จาก ECP-MC-2A และ Exchange semantics จาก ECP-MC-2B; ไม่ใช่ Article Engine implementation หรือ content approval
+
+---
+
+## 1. วัตถุประสงค์
+
+กำหนดวิธีเปลี่ยนบทสนทนาหลายชุดให้เป็นเนื้อหาเชิงบรรยายที่อ่านต่อเนื่องได้ ตั้งแต่ประโยค → กลุ่มประโยค → บทสนทนา → Dialogue Thread → Paragraph → Section → Short Article โดย:
+
+- รักษาความหมายและข้อเท็จจริงที่แหล่งข้อมูลรองรับ
+- ไม่ต่อ raw transcript เป็นบทความโดยตรง
+- ไม่สร้างข้อเท็จจริงใหม่แล้วอ้างว่าเป็นสิ่งที่ผู้พูดกล่าวไว้
+- แยกข้อมูลที่มีหลักฐานตรง การสรุปความ และการอนุมาน
+- ย้อนกลับจาก Article Sentence/Claim ไปยัง Turn/Utterance Segment ต้นทางได้
+- เมื่อข้อมูลต้นทางเปลี่ยน สามารถระบุส่วนของบทความที่ต้อง review ใหม่ได้
+- ส่งออก/นำเข้าบทความพร้อม provenance ผ่าน Canonical Exchange Contract
+
+## 2. ขอบเขตของแหล่งข้อมูล
+
+### 2.1 Source selection
+
+Article project ต้องประกาศ source scope อย่างชัดเจน เช่น:
+- Turn IDs ที่เลือก
+- Dialogue IDs และ revision ที่เลือก
+- Dialogue Thread revision
+- Sentence Group หรือ curated source records
+- Context Bridge ที่อนุญาตให้ใช้ข้อมูลข้าม Dialogue
+
+การเลือก Dialogue หลายชุดมาอยู่ในบทความเดียวกันไม่ได้แปลว่า Dialogue เหล่านั้นเป็นเหตุการณ์ต่อเนื่องกัน หากไม่มีหลักฐานหรือ Bridge ห้ามเขียนให้ผู้อ่านเข้าใจว่าเป็นเหตุการณ์เดียวกัน
+
+### 2.2 Source eligibility
+
+ก่อนใช้ source:
+- ตรวจ source provenance และ review status
+- ตรวจ usage/license scope ตาม ECP-1
+- ตรวจ revision ที่เลือก
+- ตรวจว่า content เป็น transcript, draft, reviewed หรือ approved
+- แยก source ที่ยัง NEEDS_REVIEW/UNVERIFIED ออกจาก approved evidence
+
+ข้อมูล draft อาจใช้ใน research-only transformation test ได้ แต่ Article ที่สร้างจาก draft ต้องคงสถานะ draft และห้ามปล่อยเป็น approved/player-facing content
+
+### 2.3 No raw concatenation
+
+ห้าม:
+- นำ Turn ทั้งหมดมาต่อกันแล้วเรียกว่า Article
+- ลบ speaker/turn boundaries โดยไม่ผ่าน editorial transformation
+- สรุปข้อเสนอให้กลายเป็นข้อเท็จจริงที่ยืนยันแล้ว
+- รวมคน เวลา สถานที่ หรือเหตุการณ์จากคนละ Dialogue โดยไม่มีหลักฐานความสัมพันธ์
+- เติมเหตุผล แรงจูงใจ หรือผลลัพธ์ที่ไม่มีใน source โดยไม่ติดป้าย inference
+
+## 3. Editorial Brief
+
+ก่อนสร้างบทความ ต้องมี Editorial Brief ระบุ:
+
+| Field | ความหมาย |
+|---|---|
+| `brief_id` | Stable ID |
+| `topic` | หัวข้อบทความ |
+| `purpose` | จุดประสงค์ เช่น เล่าเหตุการณ์ อธิบายแผน สรุปการแลกเปลี่ยน |
+| `target_audience` | ผู้อ่านเป้าหมาย |
+| `target_language` | ภาษาที่ต้องการ |
+| `register_tone` | ระดับภาษา/น้ำเสียง |
+| `target_length` | ความยาวเป้าหมายหรือช่วงโดยประมาณ |
+| `language_level` | ระดับภาษา เช่น beginner/N5-compatible เมื่อจำเป็น |
+| `source_scope` | รายการ source entity/revision ที่อนุญาต |
+| `inference_policy` | อนุญาต inference แบบใดและต้องติดป้ายอย่างไร |
+| `quotation_policy` | อนุญาตคำพูดตรงหรือไม่ และมีข้อจำกัดอย่างไร |
+| `review_requirements` | ผู้ตรวจ/มิติที่ต้องตรวจ |
+
+หากไม่มี Brief ที่ชัดเจน ระบบอาจสร้าง outline candidate ได้ แต่ไม่ควรสร้างบทความ final ที่อ้างว่าตรงตามวัตถุประสงค์ใดโดยพลการ
+
+## 4. Editorial Data Model
+
+### 4.1 Evidence Record
+
+Evidence Record เป็นข้อมูลต้นทางที่รองรับ claim หนึ่งหรือหลาย claim
+
+ขั้นต่ำ:
+- evidence_id
+- source_entity_id และ source_revision
+- source_dialogue_id / turn_id / utterance_segment_id (ตามที่มี)
+- exact source span หรือ source locator
+- source text reference
+- speaker / timestamp (ถ้ามี)
+- source review status
+- provenance/license reference
+
+ห้ามคัดลอก source text มาโดยสูญเสีย source locator หรือ revision
+
+### 4.2 Claim Record
+
+Claim คือข้อความย่อยที่บทความต้องการกล่าวอ้าง
+
+ขั้นต่ำ:
+- claim_id
+- claim_text หรือ normalized proposition
+- claim_type
+- evidence_refs
+- support_relation
+- certainty/qualification
+- editorial_status
+- reviewer/provenance
+- derived_from_revision
+
+Claim types:
+- `DIRECT`: มีข้อความต้นทางระบุโดยตรง
+- `PARAPHRASE`: เรียบเรียงใหม่แต่คง proposition เดิม
+- `SYNTHESIS`: สังเคราะห์จากหลาย Evidence Records ที่สนับสนุนร่วมกัน
+- `INFERENCE`: อนุมานจากหลักฐาน; ต้องแสดงสถานะและขอบเขต
+- `EDITORIAL_CONNECTIVE`: ข้อความเชื่อมโครงสร้างที่ไม่เพิ่มข้อเท็จจริงใหม่
+
+Editorial status:
+- `SUPPORTED`
+- `QUALIFIED`
+- `INFERRED`
+- `CONTESTED`
+- `UNSUPPORTED`
+- `WITHDRAWN`
+- `NEEDS_REVIEW`
+
+สถานะเหล่านี้ไม่ใช่ Grammar/Naturalness/Context/Meaning และไม่ใช่สถานะ approval ของ source
+
+### 4.3 Article Structure
+
+โครงสร้างเชิงแนวคิด:
+
+`Article → Section → Paragraph → Article Sentence → Claim → Evidence → Source Turn/Utterance`
+
+หนึ่ง Article Sentence อาจมีหลาย Claims และหนึ่ง Claim อาจอาศัย Evidence หลายชิ้น
+
+แต่ละ node ต้องมี:
+- stable ID
+- revision
+- parent/ordering relation
+- source mapping
+- editorial status
+- provenance
+
+### 4.4 Transformation Record
+
+ทุก transformation ต้องบันทึก:
+- transformation_id
+- input source IDs/revisions
+- editorial brief ID/revision
+- transformation type (extract, paraphrase, synthesize, reorder, summarize, translate, etc.)
+- output entity IDs
+- transformation policy/version
+- human/editor/agent identity ตามที่มี
+- review status
+- warnings, assumptions, inference references
+
+การแปลเป็น transformation ที่ต้องเก็บ source mapping และไม่ควรถูกถือเป็นข้อความต้นฉบับ
+
+## 5. Evidence Ledger และ Claim Traceability
+
+ก่อนเขียน Paragraph ต้องสร้าง Evidence Ledger:
+
+| Claim candidate | Evidence | Relationship | Limitation |
+|---|---|---|---|
+| สิ่งที่ source พูดโดยตรง | Turn/Segment ที่อ้างอิง | DIRECT | จำกัดตามถ้อยคำต้นทาง |
+| ความหมายที่เรียบเรียงใหม่ | หนึ่งหรือหลาย source spans | PARAPHRASE | ห้ามเพิ่มข้อเท็จจริง |
+| ประเด็นร่วมจากหลาย Dialogue | หลาย source records | SYNTHESIS | ห้ามสมมติว่าเป็นเหตุการณ์เดียว |
+| ข้อสรุปที่อนุมาน | หลักฐานที่ใช้อนุมาน | INFERENCE | ต้องติดป้ายและอธิบายเหตุผล |
+
+กติกา:
+1. ทุก factual claim ต้องมี Evidence Reference หรือระบุชัดว่าเป็น inference/editorial connective
+2. Claim ที่ไม่มี evidence ต้องเป็น UNSUPPORTED และไม่ควรอยู่ใน final draft
+3. Claim ที่มี evidence ขัดแย้งกันต้องเป็น CONTESTED หรือ QUALIFIED จนกว่าจะ review
+4. การสรุปต้องไม่ยกระดับ PROPOSED เป็น CONFIRMED
+5. การสรุปต้องไม่เปลี่ยนผู้พูดหรือผู้รับสาร
+6. ห้ามอ้างว่าเป็นคำพูดตรงหากมีการ paraphrase
+7. หากใช้หลาย Dialogue ต้องรักษาขอบเขตเหตุการณ์/เวลา/participant ของแต่ละแหล่ง
+
+## 6. Editorial Workflow
+
+### Stage 1 — Source Selection
+
+เลือก source IDs/revisions และตรวจสิทธิ์/สถานะก่อนเริ่ม
+
+### Stage 2 — Brief and Scope
+
+กำหนดหัวข้อ จุดประสงค์ ผู้อ่าน ภาษา น้ำเสียง ความยาว และ inference policy
+
+### Stage 3 — Evidence Extraction
+
+ดึง proposition, questions, proposals, decisions, facts, unresolved points และ source spans โดยไม่เปลี่ยนสถานะเดิม
+
+### Stage 4 — Conflict and Context Review
+
+ตรวจ:
+- ข้อมูลขัดแย้งกันหรือไม่
+- เป็นคน/เหตุการณ์เดียวกันจริงหรือไม่
+- วันเวลา/สถานที่ถูกเปลี่ยน revision หรือไม่
+- ข้อมูลใดเป็นข้อเสนอ ไม่ใช่ข้อยืนยัน
+- Participant ใดเป็นผู้รู้/ผู้กล่าว
+- มีข้อมูลที่ไม่ควรถูกส่งข้าม Dialogue หรือไม่
+
+### Stage 5 — Outline
+
+กำหนด Section/Paragraph sequence และผูก claim candidates กับแต่ละส่วนก่อนร่าง
+
+### Stage 6 — Drafting
+
+เรียบเรียงตาม Brief โดยใช้เฉพาะ claims ที่มีสถานะรองรับหรือ qualified/inferred ตาม policy
+
+### Stage 7 — Traceability Audit
+
+ตรวจทุก Article Sentence/Claim กลับไปยัง Evidence และ Source revision
+
+### Stage 8 — Editorial Review
+
+ตรวจความครบถ้วน ความต่อเนื่อง ความชัดเจน น้ำเสียง ระดับภาษา และการไม่เพิ่มข้อเท็จจริงเกิน source
+
+### Stage 9 — Approval and Release
+
+แยก Article Draft, Reviewed Article และ Approved Article ตามวัตถุประสงค์/สิทธิ์ใช้งาน
+
+## 7. Handling Contradictions, Revisions และ Missing Information
+
+### 7.1 Contradiction
+
+เมื่อ source ขัดแย้งกัน:
+- ห้ามเลือก source หนึ่งทิ้งโดยอัตโนมัติ
+- เก็บทั้ง evidence records และ context/revision
+- แสดงความขัดแย้งหรือใช้ qualified wording เมื่อเหมาะสม
+- หากแก้ไม่ได้ ให้คง NEEDS_REVIEW/CONTESTED
+
+### 7.2 Source Revision
+
+เมื่อ Turn/Dialogue ที่เป็นต้นทางเปลี่ยน:
+1. ระบุ source revision เดิมและใหม่
+2. ค้น Claims ที่อ้างอิง source นั้น
+3. คำนวณ Article Sentences/Paragraphs/Sections ที่พึ่ง Claims เหล่านั้น
+4. ทำเครื่องหมาย `STALE_REVIEW_REQUIRED` เฉพาะส่วนที่ได้รับผล
+5. เก็บ Article revision เดิม
+6. สร้าง revision ใหม่หลัง review
+
+### 7.3 Missing Information
+
+ระบบต้องยอมให้บทความมีช่องว่างหรือข้อความที่ qualified แทนการเติมข้อมูลเอง เช่น:
+- ไม่ทราบเวลาแน่นอน
+- ยังไม่ยืนยันสถานที่
+- ไม่ทราบว่าใครเป็นผู้ตัดสินใจ
+- ไม่ทราบว่าข้อเสนอได้รับการยอมรับหรือยัง
+
+## 8. Dialogue Thread กับ Independent Dialogue Sources
+
+บทความอาจสร้างจาก:
+- Dialogue เดียว
+- Dialogue Thread ที่เชื่อมผ่าน Context Bridge
+- หลาย Dialogue อิสระที่มีหัวข้อร่วม
+- Dialogue และ source records ประเภทอื่นที่ผ่านสิทธิ์/การตรวจสอบ
+
+การรวมแหล่งอิสระต้องระบุว่าเป็น topic-level synthesis ไม่ใช่ narrative continuity
+
+ตัวอย่าง:
+- Dialogue A กล่าวถึงการวางแผนไปห้องสมุด
+- Dialogue B กล่าวถึงการเปลี่ยนแผนในอีกวันหนึ่ง
+- Article อาจสรุป "รูปแบบการวางแผนกิจกรรมของเพื่อนสองคน" ได้เมื่อมีหลักฐานรองรับ
+- แต่ห้ามเขียนว่า B เป็นเหตุการณ์ต่อจาก A หากไม่มี Bridge หรือ evidence ที่ยืนยัน
+
+## 9. Japanese Language Learning Considerations
+
+เมื่อบทความมีเป้าหมายเป็นสื่อเรียนภาษาญี่ปุ่น:
+- แยกความถูกต้องของเนื้อหาออกจากความเหมาะสมของระดับภาษา
+- ระบุ target level และ register ใน Editorial Brief
+- ห้ามลดความซับซ้อนจนทำให้ข้อเท็จจริงหรือความสัมพันธ์ของเหตุการณ์เปลี่ยน
+- สามารถมี original source, learner-friendly rewrite และ translation เป็นคนละ derived artifacts
+- ทุก version ต้องเชื่อมกลับไปยัง Article revision และ source claims
+- Grammar, Naturalness, Context และ Meaning ต้อง review แยกตามนโยบาย ECP
+- การทำให้ง่ายขึ้นหรือแปลไม่ใช่หลักฐานว่าข้อมูลต้นฉบับได้รับการอนุมัติ
+
+## 10. Export and Reuse
+
+Article และ derived artifacts ต้อง export พร้อม:
+- Article/Section/Paragraph/Sentence IDs และ revisions
+- Editorial Brief
+- Claim/Evidence graph
+- source IDs/revisions
+- transformation records
+- review/approval status
+- license/provenance metadata
+- unresolved/contested claims
+- stale dependency markers
+
+การนำ Article เข้า Engine อื่นต้องใช้ MC-2B:
+- preserve canonical IDs
+- preserve source mapping
+- preserve transformation lineage
+- report unsupported fields/loss
+- ห้าม auto-promote approval status
+
+## 11. Test Contract MC-26 ถึง MC-28 และ MC-35 ถึง MC-40
+
+| Test ID | Setup / action | Expected result |
+|---|---|---|
+| MC-26 | สร้าง Paragraph จากหลาย Turn | ทุก factual claim trace กลับ source spans ได้ |
+| MC-27 | สร้าง Short Article จากหลาย Paragraph/Dialogue | รักษา claim graph, context boundaries และ provenance |
+| MC-28 | ใส่ claim ที่ไม่มี source หรือเป็น inference | Unsupported ถูกปฏิเสธ/แสดงชัด; inference ถูกติดป้าย |
+| MC-35 | รวม Dialogue อิสระที่หัวข้อคล้ายกัน | ระบบไม่เขียนให้เป็นเหตุการณ์ต่อเนื่องโดยไม่มี Bridge |
+| MC-36 | Source มี PROPOSED แต่ไม่มี ACCEPTED/CONFIRMED | Article ห้ามเขียนเป็นข้อตกลงที่ยืนยันแล้ว |
+| MC-37 | Source มีข้อเท็จจริงขัดแย้งกัน | Claim ถูก mark CONTESTED/QUALIFIED และไม่เลือกทิ้งเงียบ ๆ |
+| MC-38 | แก้ source Turn หลัง Article Draft | เฉพาะ downstream claims/paragraphs ที่ได้รับผลเป็น stale |
+| MC-39 | สร้างบทความภาษาญี่ปุ่นตาม target level | Language level/register review แยกจาก factual traceability |
+| MC-40 | Export Article ไป Adapter อื่นแล้วนำกลับ | IDs, claim/evidence graph และ transformation lineage คงอยู่หรือมี loss report |
+
+### Additional editorial invariants
+
+1. Article Sentence ทุกประโยคต้องมี source mapping หรือระบุว่าเป็น editorial connective/inference
+2. Claim หนึ่งอาจมีหลาย Evidence Records
+3. Evidence หนึ่งอาจรองรับหลาย Claims
+4. Source status ไม่ถูกยกระดับด้วยการเรียบเรียง
+5. PROPOSED/UNRESOLVED ไม่กลายเป็น CONFIRMED
+6. Dialogue อิสระไม่กลายเป็นเหตุการณ์เดียวกันโดยปริยาย
+7. Contradictions ไม่ถูกซ่อนด้วยการเลือกข้อมูลเพียงด้านเดียว
+8. Source revision ทำให้ derived content ที่ได้รับผลต้อง stale
+9. Translation/paraphrase/simplification ต้องบันทึก transformation lineage
+10. Unsupported factual claim ไม่เข้าสู่ approved article
+
+## 12. ค่าเริ่มต้นที่เสนอ
+
+| เรื่อง | ค่าเริ่มต้น |
+|---|---|
+| Source selection | Explicit IDs + revisions |
+| Multiple independent dialogues | Topic-level synthesis; ไม่สมมติ continuity |
+| Factual claim without evidence | UNSUPPORTED |
+| Inference | ต้องระบุและมีเหตุผล |
+| Contradiction | CONTESTED/NEEDS_REVIEW |
+| Proposed event/plan | คงสถานะ PROPOSED |
+| Source revision | Dependency-based stale propagation |
+| Language level | กำหนดใน Editorial Brief; ไม่อนุมานจาก source |
+| Draft from NEEDS_REVIEW sources | Research-only และคง draft status |
+| Final approval | Human review ตาม intended use |
+
+## 13. สิ่งที่ยังไม่อนุญาต
+
+- ยังไม่สร้าง Article Engine, editor UI หรือ automatic summarization runtime
+- ยังไม่สร้าง LLM-based authoring/evaluation pipeline
+- ยังไม่เปลี่ยน Dialogue fixture เป็น approved content
+- ยังไม่เผยแพร่/นำ Article ไปใช้ในเกม
+- ยังไม่สร้าง corpus importer หรือ license bypass
+- ไม่แก้ CTF, Scenario v1, SentenceData v2, Sentence Engine, Dictionary Engine, Player Data, `app.py`, `gameplay_test_app.py`, `prototype_app.py`
+- ไม่เริ่ม CT-5 และไม่ merge/deploy
+
+## 14. Acceptance Criteria ของ ECP-MC-2C
+
+- [ ] Editorial Brief และ explicit source scope ถูกกำหนด
+- [ ] Evidence, Claim, Article Structure และ Transformation Record แยกกัน
+- [ ] ทุก factual claim trace กลับ source revision ได้
+- [ ] DIRECT/PARAPHRASE/SYNTHESIS/INFERENCE/EDITORIAL_CONNECTIVE แยกชัด
+- [ ] Contradiction, proposal, unresolved และ missing information ไม่ถูกเขียนเกินหลักฐาน
+- [ ] Source revision ทำให้ derived article nodes ที่ได้รับผล stale
+- [ ] Dialogue Thread และ independent dialogue synthesis แยก semantics
+- [ ] Language level/register review แยกจาก factual approval
+- [ ] Export รักษา claim/evidence graph และ provenance
+- [ ] MC-26–MC-28 และ MC-35–MC-40 มี expected results ที่ทดสอบได้
+- [ ] ไม่มี production integration หรือ protected files ถูกแก้
+
+**Exit condition:** MC-2C พร้อม review เมื่อ Editorial Brief, evidence/claim graph, transformation workflow, contradiction/revision policy และ test cases ครบถ้วน; การผ่านเอกสารนี้ยังไม่อนุญาตให้สร้าง Article Engine runtime.
