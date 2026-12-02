@@ -106,6 +106,12 @@ class DialogueSession:
             if canonical_snapshot != item.snapshot_json:
                 raise ValueError("learner submission snapshot must use canonical deterministic JSON")
             turn = turns_by_id[item.turn_id]
+            known_turn_revisions = {turn.turn_revision} | {
+                value.turn_revision for value in self.turn_revision_history
+                if value.turn_id == item.turn_id
+            }
+            if item.turn_revision not in known_turn_revisions:
+                raise ValueError("submission references a Turn revision absent from immutable revision history")
             if (snapshot.get("session_id") != self.session_id
                     or snapshot.get("dialogue_id") != self.dialogue_id
                     or snapshot.get("turn_id") != item.turn_id
@@ -341,6 +347,17 @@ def confirm_submission(
         raise ValueError("cannot confirm an unknown learner submission")
     if learner_id != submission.speaker_id:
         raise PermissionError("only the submitting learner may confirm their submission")
+    current_turn = next(
+        turn for turn in session.turns if turn.turn_id == submission.turn_id
+    )
+    if submission.turn_revision != current_turn.turn_revision:
+        raise ValueError("cannot confirm a submission for a superseded Turn revision")
+    current_dependency_status = next(
+        item.status for item in session.turn_dependency_state.statuses
+        if item.node_id == submission.turn_id
+    )
+    if current_dependency_status != "FRESH":
+        raise ValueError("cannot confirm a submission for a stale Turn before dependency review")
     if any(item.event_id == event_id for item in session.learner_confirmation_events):
         raise ValueError(f"duplicate learner confirmation event ID: {event_id}")
     event = LearnerConfirmationEvent(

@@ -212,6 +212,18 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(dialogue_turn_dependency_status(session, "turn-3"), "FRESH")
         with self.assertRaises(ValueError):
             submit_turn(session, turn1, "stale-submission-turn-1")
+        with self.assertRaisesRegex(ValueError, "superseded Turn revision"):
+            confirm_submission(
+                session, event_id="confirm-superseded-turn-0",
+                submission_id="old-submission-turn-0", learner_id="speaker-a",
+                expected_revision=session.revision,
+            )
+        with self.assertRaisesRegex(ValueError, "stale Turn"):
+            confirm_submission(
+                session, event_id="confirm-stale-turn-1",
+                submission_id="old-submission-turn-1", learner_id="speaker-a",
+                expected_revision=session.revision,
+            )
         session = submit_turn(session, turn3, "independent-submission-turn-3")
 
         with self.assertRaises(ValueError):
