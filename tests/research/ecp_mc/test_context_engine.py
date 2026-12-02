@@ -211,6 +211,36 @@ class ContextEngineTests(unittest.TestCase):
             "PROPOSED",
         )
 
+    def test_stale_context_item_cannot_be_confirmed_before_dependency_review(self):
+        state = self._state()
+        second = ContextItem(
+            context_item_id="ctx-item-2", dialogue_id="dialogue-1",
+            proposition_type="availability", actor_id="speaker-a", action="available",
+            target="Sunday", recipient_id="speaker-b", scope="dialogue-1",
+        )
+        state = register_context_item(
+            state, second,
+            event("e1", 1, "speaker-a", "PROPOSE", context_item_id="ctx-item-2",
+                  target_id="Sunday", recipient_id="speaker-b"),
+            expected_revision=1,
+        )
+        dependencies = create_dependency_state(("ctx-item-1", "ctx-item-2"))
+        dependencies = add_dependency(
+            dependencies, "ctx-item-1", "ctx-item-2", expected_revision=0
+        )
+        state, dependencies = invalidate_context_dependents(
+            state, dependencies, ("ctx-item-1",),
+            expected_context_revision=2, expected_dependency_revision=1,
+        )
+        with self.assertRaises(ValueError):
+            append_context_event(
+                state, event("e2", 2, "reviewer", "CONFIRM",
+                             context_item_id="ctx-item-2", target_id="Sunday",
+                             evidence_refs=("review:2",)),
+                expected_revision=3,
+                policy=ContextPolicy(authorized_confirmers=("reviewer",)),
+            )
+
     def test_snapshot_is_deterministic_and_policy_inputs_are_versioned(self):
         state = self._state()
         one = build_context_snapshot(state, ContextPolicy())
