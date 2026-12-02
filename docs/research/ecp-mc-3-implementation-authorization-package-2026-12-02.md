@@ -604,7 +604,7 @@ Latest CI:
 
 The implementation now covers transient Dialogue Session history/restart, Context Items/Status Events/Snapshots/Deltas, Participant Knowledge, dependency invalidation/review, exact-snapshot Context Bridge access, Branch parent and Bridge revision pinning, referent resolution without Transcript fallback, reviewed Reusable Knowledge, and exact alternative Pattern evidence without linguistic score promotion.
 
-**Acceptance boundary:** 144/144 applies only to `tests/research/ecp_mc`. The full existing repository regression suite has not yet been run at this 3B candidate commit. The MC-08–MC-25 and MC-52 acceptance matrix still requires explicit source-level mapping and final review. Therefore 3B remains `IMPLEMENTATION_IN_PROGRESS — ACCEPTANCE NOT YET CLOSED`.
+**Acceptance boundary:** 144/144 applies only to `tests/research/ecp_mc`. The first full-repository regression attempt (#293) did not reach test execution: installing the existing unpinned requirements attempted to build `spacy → thinc → blis` from source under CPython 3.13.18 and Cython failed at `blis/py.pyx`. The isolated ECP-MC job still passed. The workflow's full-repository job now uses Python 3.12 to test compatible binary wheels; this is a CI-only environment choice, not a project runtime change. The retry result is pending. The MC-08–MC-25 and MC-52 acceptance matrix also still requires explicit source-level mapping and final review. Therefore 3B remains `IMPLEMENTATION_IN_PROGRESS — ACCEPTANCE NOT YET CLOSED`.
 
 See [ECP-MC-3B Progress Report](ecp-mc-3b-implementation-progress-2026-12-02.md).
 
