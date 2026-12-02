@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 
+from ..grapheme_segmenter import segment_graphemes
 from .models import (
     ArticleReviewReport, EditorialBrief, PropositionValidationReport,
     ShortArticle, SourceSelection, TraceabilityAuditReport, TransformationRecord,
@@ -23,6 +24,10 @@ def review_article_candidate(
         issues.append("Article source selection/revision differs from SourceSelection")
     if article.brief_id != brief.brief_id or article.brief_revision != brief.revision:
         issues.append("Article Editorial Brief revision differs")
+    if article.title != brief.topic:
+        issues.append("Article title differs from the explicit Editorial Brief topic")
+    if len(segment_graphemes(article.body)) != article.measured_grapheme_clusters:
+        issues.append("Article EGC measurement differs from its exact body")
     if (article.length_policy_id, article.length_policy_version) != (
         "ECP-MC-SHORT-ARTICLE-LENGTH", "1.0"
     ):
