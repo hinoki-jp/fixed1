@@ -3,7 +3,7 @@
 **วันที่:** 2026-12-02  
 **Repository:** `hinoki-jp/fixed1`  
 **Branch:** `study/japanese-example-corpus-pipeline`  
-**สถานะ:** UPDATED_AFTER_OWNER_AUTHORIZATION — 3A ACCEPTED_FOR_RESEARCH_ONLY — 3B IMPLEMENTATION IN PROGRESS — 3B ACCEPTANCE NOT YET CLOSED  
+**สถานะ:** UPDATED_AFTER_OWNER_AUTHORIZATION — 3A ACCEPTED_FOR_RESEARCH_ONLY — 3B ACCEPTED_FOR_RESEARCH_ONLY — ACCEPTANCE GATE CLOSED  
 **ฐานการออกแบบ:** MC-1, MC-2A, MC-2B, MC-2C, MC-2D, RG-01–RG-10 และ O-01–O-15 Closure Decision Register  
 **ขอบเขตเอกสารนี้:** กำหนด milestone, authorization boundary, file allowlist, test gates, stop conditions และหลักฐานที่ต้องส่งมอบก่อนเริ่ม ECP-MC-3
 
@@ -17,8 +17,8 @@ Current state:
 1. EGC target remains Unicode 18.0.0 / UAX #29 Revision 49; S0V1 passed 853/853 with 0 failures and 0 skips.
 2. `regex==2026.11.30` is selected only for the isolated research package; no global dependency change was made.
 3. ECP-MC-3A is `ACCEPTED_FOR_RESEARCH_ONLY` based on Run #40 and source-level review.
-4. ECP-MC-3B is `IMPLEMENTATION_IN_PROGRESS`; Run #289 passed 144/144 isolated ECP-MC tests, but the 3B Acceptance Gate remains open.
-5. ECP-MC-3C remains blocked until 3B acceptance. 3D/3E remain separately staged and subject to their documented evidence/source gates.
+4. ECP-MC-3B is `ACCEPTED_FOR_RESEARCH_ONLY`; Run #330 passed 156/156 isolated ECP-MC tests and 187 full-repository tests with one explicit optional GiNZA integration skip; the amended MC-08–MC-25/MC-52 and O-01/O-02 evidence matrix is complete.
+5. ECP-MC-3C remains blocked pending separate authorization. 3D/3E remain separately staged and subject to their documented evidence/source gates.
 
 **Recommended next action:** complete the 3B source-level acceptance matrix and full-repository regression verification. See [ECP-MC-3B Progress Report](ecp-mc-3b-implementation-progress-2026-12-02.md).
 
@@ -37,7 +37,7 @@ Current state:
 | Human linguistic review | NOT PERFORMED | Grammar, Naturalness, Context, Meaning ยังคง UNVERIFIED |
 | Source roles | UNASSIGNED | ห้ามอนุมาน REQUIRED / ALTERNATIVE / DECOY จากชื่อ pattern |
 | EGC runtime conformance | S0V1 PASS — 853/853 | ผ่านสำหรับ candidate `regex==2026.11.30` ใน isolated CPython 3.13.18 CI เท่านั้น |
-| ECP-MC-3 implementation | 3A ACCEPTED_FOR_RESEARCH_ONLY; 3B IMPLEMENTATION_IN_PROGRESS | 3B acceptance remains open; 3C is blocked pending 3B acceptance |
+| ECP-MC-3 implementation | 3A and 3B ACCEPTED_FOR_RESEARCH_ONLY | 3C remains blocked pending separate authorization and its own acceptance gates |
 
 คำว่า “อนุมัติ” ในเอกสารนี้ต้องระบุ milestone และขอบเขตไฟล์อย่างชัดเจน การอนุมัติ milestone หนึ่งไม่ครอบคลุม milestone ถัดไปโดยปริยาย
 
@@ -234,20 +234,22 @@ tests/
 ### 6.4 3B Acceptance Gate
 
 ต้องผ่าน MC-08–MC-18, MC-19–MC-25 และ MC-52:
-- [ ] Turn = one communicative contribution by one Speaker; multiple Segments ต้อง explicit
-- [ ] Transcript, Dialogue State และ Participant Knowledge แยกจากกัน
-- [ ] Snapshot deterministic และ versioned
-- [ ] event order และ explicit policy inputs มีผลที่ reproducible
-- [ ] recipient delivery ไม่ได้แปลว่า recipient belief/acceptance
-- [ ] willingness, proposal, acceptance, answer, confirmation และ commitment ไม่ถูกรวมเป็นสถานะเดียว
-- [ ] learner confirmation ไม่ได้อนุมัติ linguistic correctness หรือ context facts
-- [ ] dependency-intersection invalidation กระทบเฉพาะ downstream ที่เกี่ยวข้อง
-- [ ] uncertain impact -> STALE_REVIEW_REQUIRED
-- [ ] prior revisions ยังคงตรวจสอบย้อนกลับได้
-- [ ] unknown evaluation dimensions คง UNVERIFIED
-- [ ] session เป็น in-memory/transient; ไม่มี Player Data, login, persistent score หรือ long-term storage
-- [ ] integration tests ใช้โมดูลจริงและแสดง provenance ครบ
+- [x] Turn = one communicative contribution by one Speaker; multiple Segments ต้อง explicit
+- [x] Transcript, Dialogue State และ Participant Knowledge แยกจากกัน
+- [x] Snapshot deterministic และ versioned
+- [x] event order และ explicit policy inputs มีผลที่ reproducible
+- [x] recipient delivery ไม่ได้แปลว่า recipient belief/acceptance
+- [x] willingness, proposal, acceptance, answer, confirmation และ commitment ไม่ถูกรวมเป็นสถานะเดียว
+- [x] learner confirmation ไม่ได้อนุมัติ linguistic correctness หรือ context facts
+- [x] dependency-intersection invalidation กระทบเฉพาะ downstream ที่เกี่ยวข้อง
+- [x] uncertain impact -> STALE_REVIEW_REQUIRED
+- [x] prior revisions ยังคงตรวจสอบย้อนกลับได้
+- [x] unknown evaluation dimensions คง UNVERIFIED
+- [x] session เป็น in-memory/transient; ไม่มี Player Data, login, persistent score หรือ long-term storage
+- [x] integration tests ใช้โมดูลจริงและแสดง provenance ครบ
 
+
+**Evidence:** [ECP-MC-3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md); Run #330; 156/156 isolated tests and 187 full-repository tests with one explicit optional GiNZA integration skip.
 ---
 
 ## 7. ECP-MC-3C — Isolated Research UI (separate authorization)
@@ -585,10 +587,10 @@ The existing 3B allowlist in Section 6.3 remains active. These additional paths 
 
 All additions remain transient, in-memory, research-only. No database, Player Data, login, persistent score, external corpus, production/gameplay entry point, protected system, merge, or deploy is authorized.
 
-**Status:** Scope amendment recorded under the existing broad Project Owner authorization. 3B acceptance remains pending until the full amended MC-08–MC-25 and MC-52 gate is demonstrated by tests and artifact evidence.
+**Status:** Scope amendment recorded under the existing broad Project Owner authorization. The full amended MC-08–MC-25 and MC-52 gate is demonstrated by Run #330 tests and artifacts; see Section 21 for final Research-only closure.
 
 
-## 20. ECP-MC-3B implementation progress — 2026-12-02
+## 20. ECP-MC-3B implementation progress — 2026-12-02 (historical checkpoint; superseded by Section 21)
 
 The isolated 3B implementation is in progress under the Section 19 scope amendment.
 
@@ -609,3 +611,33 @@ The implementation now covers transient Dialogue Session history/restart, Contex
 See [ECP-MC-3B Progress Report](ecp-mc-3b-implementation-progress-2026-12-02.md).
 
 No 3C UI work, merge, deploy, protected-system changes, external corpus import, persistent Player Data or production integration is authorized by this progress record.
+
+
+## 21. ECP-MC-3B Final Acceptance Closure — 2026-12-02
+
+**Status:** `ACCEPTED_FOR_RESEARCH_ONLY` — 3B Acceptance Gate CLOSED under the Project Owner's instruction in chat on 2026-12-02.
+
+### Final verification
+- Branch: `study/japanese-example-corpus-pipeline`
+- Tested commit: `27caa038b82b8a7e0feef337cb1716f0fa35d01f`
+- CI: [Run #330](https://github.com/hinoki-jp/fixed1/actions/runs/46916570097); both jobs PASS.
+- ECP-MC research suite: **156 passed, 0 failed, 0 skipped**.
+- Full existing repository regression: **187 tests, 0 failures, 1 explicit optional GiNZA integration skip**.
+- CPython 3.13.18; `regex==2026.11.30`; compile checks passed.
+- Research artifact: `15625420725`, SHA-256 `0cb526c94ad1ecf7e5c8b9423274208ae015431873ede33a8f175cacb7293b5d`.
+- Full regression artifact: `15624668298`, SHA-256 `d24031b1744158d17753076042ac5ea759740033cabb5527246b3a48aa1cac2a`.
+- Complete test mapping and limitations: [ECP-MC-3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md).
+
+### Acceptance boundary
+- MC-08–MC-18, MC-19–MC-25, MC-52 and O-01/O-02 runtime invariants are covered by the mapped tests.
+- Context Items require source Turn provenance or explicit `initial_context=True`; follow-up Status Events preserve their own exact Turn/Pattern/Segment provenance.
+- Dialogue Turn revisions are immutable and revision-traceable; only explicit dependency descendants become stale; stale/superseded submissions cannot be newly confirmed; stale descendants require evidence-backed upstream-first review.
+- The actual Pilot alternative remains AI-reviewed research-only and Unverified. No linguistic dimension is promoted by structural matching or learner confirmation.
+- The single skipped test is the optional GiNZA model integration test; no other full-repository test was skipped.
+
+### Explicitly not authorized by 3B closure
+- ECP-MC-3C UI, new player-facing features, or production integration.
+- Changes to `app.py`, `gameplay_test_app.py`, `prototype_app.py`, Gameplay Test Lab, Sentence Engine, Dictionary Engine, Player Data or other protected systems.
+- External corpus acquisition/import, source/license approval, official JLPT claims, route accuracy claims, linguistic approval, merge or deployment.
+
+**Next milestone:** ECP-MC-3C requires a separate authorization and its own allowlist/acceptance gate. 3B closure does not automatically authorize it.

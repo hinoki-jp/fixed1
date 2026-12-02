@@ -1,6 +1,6 @@
 # ECP-MC-3B Acceptance Evidence Matrix — 2026-12-02
 
-**Status:** TEST EVIDENCE MAPPED — OWNER ACCEPTANCE REVIEW STILL OPEN  
+**Status:** ACCEPTED_FOR_RESEARCH_ONLY — 3B ACCEPTANCE GATE CLOSED UNDER PROJECT OWNER DIRECTION  
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **Tested commit:** `27caa038b82b8a7e0feef337cb1716f0fa35d01f`  
 **CI:** [Run #330](https://github.com/hinoki-jp/fixed1/actions/runs/46916570097)
@@ -15,7 +15,7 @@
 - `compileall`: PASS for isolated research package and repository Python sources.
 - Research artifact ID: `15625420725`; SHA-256 `0cb526c94ad1ecf7e5c8b9423274208ae015431873ede33a8f175cacb7293b5d`.
 - Full repository artifact ID: `15624668298`; SHA-256 `d24031b1744158d17753076042ac5ea759740033cabb5527246b3a48aa1cac2a`.
-- Both artifacts were downloaded and inspected; test counts and final summaries match the CI job logs.
+- Both Run #330 artifacts were downloaded and inspected; test counts and final summaries match the CI job logs.
 
 ## 2. MC-08–MC-18: Dialogue construction and evaluation
 
@@ -39,7 +39,7 @@ Dialogue Session now owns an explicit Turn Dependency State built only from `dep
 - stores the prior immutable `DialogueTurn` revision in transient revision history;
 - preserves earlier LearnerSubmission snapshots with the exact `turn_revision` they recorded;
 - invalidates only transitive dependent Turn IDs;
-- blocks new submissions for stale Turns;
+- blocks new submissions and learner confirmation for stale or superseded Turns;
 - requires evidence-backed, upstream-first review before stale descendants can be submitted again;
 - permits adding new Turn nodes/edges after review, provided all new dependency endpoints are fresh.
 
@@ -61,10 +61,23 @@ Dialogue Session now owns an explicit Turn Dependency State built only from `dep
 |---|---|---|---|
 | MC-52 | Each Context Status Event cites the exact source Pattern and Segment for the event; a later Turn may cite its own Segment without overwriting the Context Item's origin | `test_context_engine.py::test_initial_status_event_must_match_context_item_origin_provenance`; `test_followup_context_event_keeps_its_own_source_segment_mapping`; D01/D02/D03 assertions in `test_mc_context_integration.py::test_pilot_mc09_mc10_mc11_context_progression_tracks_each_turn_source` | PASS |
 
-## 5. Important interpretation limits
+## 5. O-01/O-02 additional invariants
+
+| Invariant | Expected behavior | Test evidence | Result |
+|---|---|---|---|
+| O-01 — deterministic replay | Rebuild the same Snapshot from initial Context, ordered Events and the same policy; canonical payload/hash must match | `test_context_engine.py::test_context_snapshot_replay_matches_and_late_event_creates_new_immutable_revision`; `test_snapshot_is_deterministic_and_policy_inputs_are_versioned` | PASS |
+| O-01 — late events | A late Event creates a new Snapshot revision and does not mutate the prior Snapshot | `test_context_engine.py::test_context_snapshot_replay_matches_and_late_event_creates_new_immutable_revision` | PASS |
+| O-01 — duplicate IDs | Exact duplicate Event replay is idempotent; conflicting payload under the same ID is rejected | `test_context_engine.py::test_duplicate_context_event_id_is_idempotent_and_conflicting_replay_is_rejected` | PASS |
+| O-01 — provenance | Every Context Item has source Turn provenance or is explicitly marked as initial Context; initial Status Event must match that origin | `test_context_engine.py::test_context_item_requires_turn_provenance_or_explicit_initial_context`; `test_initial_status_event_must_match_context_item_origin_provenance` | PASS |
+| O-01 — selective staleness | Only affected dependency descendants become stale; uncertain impact requires review; previous revisions remain traceable | `test_context_engine.py` selective invalidation tests; `test_dependency_tracker.py` transitive, overlap and upstream-first tests | PASS |
+| O-02 — actor/scope/evidence | State transitions require actor, action, target, scope and evidence; missing authority/evidence is rejected | `test_context_engine.py::test_context_confirmation_requires_authority_and_evidence`; `test_context_engine.py::test_rejects_stale_revision_and_ambiguous_event_scope` | PASS |
+| O-02 — knowledge semantics | Addressing, delivery, acknowledgement, knowledge, belief, acceptance and learner confirmation remain distinct and participant-specific | `test_context_engine.py::test_delivery_acknowledgement_belief_and_acceptance_are_separate`; `test_acknowledgement_without_delivery_is_rejected`; `test_context_bridge.py` non-promotion tests; `test_dialogue_session.py::test_learner_confirmation_is_separate_from_submission_and_context` | PASS |
+| O-02 — multi-segment provenance | Each event cites its own exact source Turn/Pattern/Segment without overwriting the Context Item's origin | MC-52 evidence in Section 4 and D01/D02/D03 Pilot integration test | PASS |
+
+## 6. Important interpretation limits
 
 1. PASS means the coded structural/behavioral test passed. It does not mean the Japanese wording, Segment boundaries, or linguistic interpretation have received Human Linguistic Review.
 2. The actual Pilot alternative Pattern remains `AI_REVIEWED_RESEARCH_ONLY` and UNVERIFIED. The synthetic human-review test fixture proves the gate behavior; it is not approval of Pilot content.
 3. Grammar, Naturalness, Context and Meaning remain separate. Pattern matching does not assign Good/Acceptable/Needs improvement to any dimension.
-4. The full repository regression has one explicit GiNZA integration skip because the model is not installed in this minimal environment. The separate GiNZA model integration behavior is therefore not verified by Run #318.
+4. The full repository regression has one explicit GiNZA integration skip because the model is not installed in this minimal environment. The separate GiNZA model integration behavior is therefore not verified by Run #330.
 5. This matrix records test evidence, not final Project Owner acceptance. Run #330 additionally verifies initial-context provenance, non-current referent handling, and replay/idempotency rules alongside stale/superseded Turn confirmation guards. Source-level review and explicit owner closure remain required before 3B is marked accepted or 3C begins.
