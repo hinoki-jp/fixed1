@@ -8,7 +8,7 @@
 **Related contracts:** ECP-MC-2A Context; ECP-MC-2B Engine Interoperability  
 **Predecessors:** ECP-MC-3A/3B ACCEPTED_FOR_RESEARCH_ONLY; 3C isolated Research Lab implemented and verified; 3D ACCEPTED_FOR_RESEARCH_ONLY  
 **Design status:** `DESIGN_CLOSED`  
-**Implementation authorization:** `NOT_GRANTED — REQUIRES SEPARATE EXPLICIT PROJECT-OWNER APPROVAL`  
+**Implementation authorization:** `GRANTED — PROJECT OWNER APPROVAL RECORDED 2026-12-03`  
 **Current implementation status:** `NOT_STARTED`
 
 ## อ่านสั้น ๆ ก่อน: ผลลัพธ์ที่ต้องทำให้ได้ (Expected Outcome)
@@ -616,8 +616,10 @@ No silent scope expansion is permitted.
 
 **Source eligibility for internal Research-only scope:** `ACCEPTED_BY_PROJECT_OWNER`.
 
-**Implementation authorization:** `NOT_GRANTED`.
+**Implementation authorization:** `GRANTED` — the Project Owner explicitly approved ECP-MC-3E implementation on 2026-12-03 and accepted this package's exact allowlist and constraints.
 
-To start implementation, the Project Owner must explicitly authorize ECP-MC-3E implementation and confirm that this package's exact allowlist and constraints are accepted. The provenance clarification and length-policy decision do not constitute implementation authorization. A request to prepare, review or close the design package is not implementation authorization.
+**Authorization record — 2026-12-03:** The Project Owner's explicit instruction, “ขออนุมัติ3E ทำทีละขั้นตอนเริ่มได้”, grants implementation authorization and accepts the exact file allowlist and protected boundaries in this package. The authorization baseline is branch HEAD `da456c49babce738d7966724a90fd53389a022ef`; implementation changes must be limited to the allowlist and compared against this baseline. All commits must use the PASTA GitHub account (`rex3981`).
 
-**Current status:** no ECP-MC-3E code, tests, workflow or runtime has been implemented under this package.
+The provenance clarification and length-policy decision alone did not constitute implementation authorization; the explicit Project Owner instruction above does. Work must proceed in verified stages. If any expected outcome cannot be achieved without weakening an invariant or exceeding scope, stop rather than claim success.
+
+**Current status:** `AUTHORIZED — IMPLEMENTATION NOT YET STARTED`. No ECP-MC-3E code, tests, workflow or runtime has been implemented under this package.
