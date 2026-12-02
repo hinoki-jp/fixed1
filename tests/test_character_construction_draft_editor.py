@@ -99,11 +99,15 @@ class CharacterConstructionDraftEditorTests(unittest.TestCase):
             self.editor.add_lexical(self.draft, self.composition, "lex-punct", ("p1",))
         self.assertEqual(error.exception.issue_code, "PUNCTUATION_BOUNDARY_INVALID")
 
-    def test_text_span_is_provenance_not_implicit_role(self):
+    def test_text_span_does_not_create_a_lexical_role_automatically(self):
         fresh = self.editor.create(self.composition)
-        with self.assertRaises(CharacterConstructionError) as error:
-            self.editor.add_lexical(fresh, self.composition, "lex-bad-span", ("c1", "c3"), "span-school")
-        self.assertEqual(error.exception.issue_code, "CHARACTER_RANGE_NOT_CONTIGUOUS")
+        self.assertEqual(fresh.lexical_occurrences, ())
+        self.assertEqual(len(self.composition.text_spans), 2)
+        designated = self.editor.add_lexical(
+            fresh, self.composition, "lex-school-explicit", ("c1", "c2"), "span-school"
+        )
+        self.assertEqual(len(designated.lexical_occurrences), 1)
+        self.assertEqual(designated.lexical_occurrences[0].source_text_span_id, "span-school")
 
     def test_construction_order_is_player_authored_and_may_be_incomplete(self):
         draft = self.editor.set_construction_order(
