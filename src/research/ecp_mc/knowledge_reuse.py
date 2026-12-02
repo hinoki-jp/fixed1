@@ -76,21 +76,22 @@ def reuse_knowledge_candidate(
     candidate: ReusableKnowledgeCandidate,
     *,
     reuse_id: str,
-    target_dialogue_id: str,
-    target_dialogue_revision: str,
+    target_snapshot: ContextSnapshot,
     reuse_scope: str,
 ) -> KnowledgeReuseReference:
     if candidate.review_status != "APPROVED" or not candidate.reviewer_id or not candidate.review_evidence_refs:
         raise PermissionError("only a human-approved Knowledge Candidate may be reused")
     source_dialogues = tuple(sorted({item.dialogue_id for item in candidate.source_examples}))
-    if target_dialogue_id in source_dialogues:
+    if target_snapshot.dialogue_id in source_dialogues:
         raise ValueError("Knowledge Candidate reuse target must be a distinct Dialogue")
     return KnowledgeReuseReference(
         reuse_id=reuse_id,
         candidate_id=candidate.candidate_id,
         candidate_sha256=candidate.candidate_sha256,
-        target_dialogue_id=target_dialogue_id,
-        target_dialogue_revision=target_dialogue_revision,
+        target_dialogue_id=target_snapshot.dialogue_id,
+        target_dialogue_revision=target_snapshot.dialogue_revision,
+        target_snapshot_id=target_snapshot.snapshot_id,
+        target_snapshot_sha256=target_snapshot.content_sha256,
         reuse_scope=reuse_scope,
         knowledge_type=candidate.knowledge_type,
         generalized_content=candidate.generalized_content,
