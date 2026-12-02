@@ -116,6 +116,16 @@ class ContextItem:
             raise ValueError("Segment provenance requires explicit source Turn and Pattern IDs")
         if self.source_pattern_id is not None and (not isinstance(self.source_pattern_id, str) or not self.source_pattern_id):
             raise ValueError("Context Item source_pattern_id must be absent or a non-empty Pattern ID")
+        if self.referent_id is not None and (
+            not isinstance(self.referent_id, str) or not self.referent_id
+        ):
+            raise ValueError("Context Item referent_id must be absent or a non-empty canonical referent ID")
+        if not isinstance(self.kind, str) or not self.kind:
+            raise ValueError("Context Item kind must be a non-empty string")
+        for field_name in ("subject", "predicate", "value", "attribution", "uncertainty"):
+            field_value = getattr(self, field_name)
+            if field_value is not None and (not isinstance(field_value, str) or not field_value):
+                raise ValueError(f"Context Item {field_name} must be absent or a non-empty string")
 
 
 @dataclass(frozen=True, slots=True)
