@@ -9,7 +9,7 @@
 **Predecessors:** ECP-MC-3A/3B ACCEPTED_FOR_RESEARCH_ONLY; 3C isolated Research Lab implemented and verified; 3D ACCEPTED_FOR_RESEARCH_ONLY  
 **Design status:** `DESIGN_CLOSED`  
 **Implementation authorization:** `GRANTED — PROJECT OWNER APPROVAL RECORDED 2026-12-03`  
-**Current implementation status:** `IN_PROGRESS — deterministic Sentence Transformation implemented; Paragraph composition added and awaiting CI verification; Section and Short Article composition not yet implemented`
+**Current implementation status:** `IN_PROGRESS — deterministic Sentence, Paragraph, Section and Short Article composition implemented and CI-verified; dependency-based stale propagation and final end-to-end acceptance remain pending`
 
 ## อ่านสั้น ๆ ก่อน: ผลลัพธ์ที่ต้องทำให้ได้ (Expected Outcome)
 
@@ -24,7 +24,7 @@
 
 **จะตรวจอย่างไร?** ใช้ Fixture จริง ทดสอบการสร้างซ้ำให้ได้ผลเหมือนเดิม ตรวจหลักฐานย้อนกลับ และทดสอบกรณีข้อมูลขาดหรือขัดแย้ง
 
-> **Implementation update (2026-12-03):** The approved implementation has started. Deterministic source selection, Evidence Ledger, Claim Graph, Context/Conflict review, Outline and finite-template Article Sentence transformation are present. Paragraph composition has passed focused and full-repository CI verification. Deterministic Section composition has now been added as a separate provenance-preserving step and is awaiting CI verification. Short Article assembly, the 400-grapheme runtime gate, dependency-based stale propagation and end-to-end acceptance remain incomplete. This status update does not relax any acceptance criterion or authorize external use.
+> **Implementation update (2026-12-03):** Deterministic Source Selection, Evidence Ledger, Claim Graph, 3B Context projection, Conflict review, Outline, finite-template Article Sentence transformation, Paragraph Composer, Section Composer and Short Article Composer are implemented. The runtime enforces Short Article Length Policy v1.0 using the pinned Unicode EGC segmenter. Focused Research Core CI passed 282 tests with 0 failures and 9 expected skips; full repository regression passed 187 tests with 0 failures and 1 optional GiNZA skip; 3C and 3D regression workflows also passed on commit `934faacfdc7d2b8d03f65735b11ec36bda938940`. Dependency-based stale propagation, complete acceptance coverage for MC-26–MC-39 and final end-to-end verification remain pending. This status update does not relax any acceptance criterion or authorize external use.
 
 ---
 
@@ -62,7 +62,13 @@
 
 **ผลลัพธ์ที่คาดหวัง:** ได้เนื้อหาที่อ่านต่อเนื่องขึ้น แต่ทุกข้อเท็จจริงตรวจกลับไปยังหลักฐานต้นทางได้ แยกข้อเท็จจริง ข้อเสนอ และการอนุมานออกจากกัน และตรวจพบส่วนที่ล้าสมัยเมื่อข้อมูลต้นทางเปลี่ยน
 
-**สถานะจริง:** 3E ยังเป็น Design/Authorization Package เท่านั้น ยังไม่มี Transformation Engine ที่สร้าง Paragraph, Section หรือ Short Article จริง และเอกสารนี้ไม่ใช่การอนุมัติให้เริ่ม implementation
+**สถานะการ Implement ที่ตรวจสอบแล้ว:** โปรแกรมสร้าง Article Sentence จาก finite templates, รวมเป็น Paragraph ตาม Outline, รวมเป็น Section ตาม Dialogue และประกอบเป็น Short Article จาก Sections ที่เลือกแล้วได้จริงในชุดทดสอบ 3E โดยผลลัพธ์ทุกระดับยังเป็น Research-only / NEEDS_REVIEW หรือ REVIEW_REQUIRED ไม่ใช่ Approved content
+
+**ตัวอย่างผลจริงที่ผ่าน Test:** `MC-D01` ถูกแปลงเป็น Article Sentences สามประโยค ได้แก่ `AはBに、明日図書館へ行かないかと誘いました。`, `Bはその誘いを受け入れ、行く時間を尋ねました。` และ `Aは午前10時を提案しましたが、時間はまだ確定していません。` จากนั้น Paragraph Composer รวมข้อความตามลำดับโดยไม่เปลี่ยนประโยค และตรวจ Claim IDs กับ Outline Paragraph slots แบบ exact order
+
+**การเชื่อมต่อจริง:** 3B Context Engine APIs → Evidence Ledger / Context Projection → Claim Graph + Conflict Report → Outline → Sentence Transformer → Paragraph Composer → Section Composer → Short Article Composer; ทุกขั้นส่ง immutable records พร้อม IDs, source revision, Evidence, Context Snapshot/Event และ Participant Knowledge references ต่อไปยังขั้นถัดไป
+
+**ข้อจำกัดที่ยังเหลือ:** Dependency-based stale propagation และการทดสอบ acceptance ทั้งชุด MC-26–MC-39 ยังไม่เสร็จ; MC-40 ยังคงเป็น compatibility gate แยกต่างหาก และยังไม่มี UI, persistence, external API, publication หรือ player-facing delivery.
 
 ## 1. Owner decisions and Design Gate closure
 
