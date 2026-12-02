@@ -1,7 +1,7 @@
 from __future__ import annotations
 import unittest
 from dataclasses import replace
-from tests.research.ecp_mc.fixtures import sample_blueprint
+from fixtures import sample_blueprint
 from research.ecp_mc.fixture_validator import validate_blueprint, require_valid_blueprint
 
 class FixtureValidatorTests(unittest.TestCase):
