@@ -1,7 +1,7 @@
 # Character Token & Composition Architecture Specification v1
 
 **Project:** ことばの使い方ラボ (Kotoba no Tsukaikata Lab)  
-**Status:** Architecture baseline approved; CT-1/CT-2 core slices and CT-3 mode-aware workflow API implemented; CT-4 explicit Character-to-Construction adapter, exact-version Character Profile Repository, and C2.4-compatible Context/Intent scope resolver implemented; Scope Registry persistence, S5 Snapshot assembly, Workspace UI, CT-5 and CT-6 remain  
+**Status:** Architecture baseline approved; CT-1/CT-2 core slices and CT-3 mode-aware workflow API implemented; CT-4 mapping adapter, Character Profile Repository, Context/Intent resolver, Scope Registry Repository, and S5.0 Snapshot assembly boundary implemented; Workspace UI, CT-5 and CT-6 remain  
 **Version:** 1.0  
 **Decision date:** 2026-12-02  
 **Compatibility target:** Existing World / Game / Construction / Sentence / Language Evaluation architecture
@@ -692,3 +692,31 @@ The resolver follows C2.4 canonical JSON rules: UTF-8, recursively sorted object
 This resolver does not persist registry records, create SubmissionSnapshot, call S5.3, load Evidence, or change Scenario Schema v1. The next implementation slice is strict Scope Registry persistence followed by a Snapshot Assembly Adapter that requires READY CharacterConstructionOutput and an explicit resolved scope result. Structurally incomplete mapping must never reach S5.3.
 
 No current GameSession, SentenceReconstructor, C1 Submit path, S5 contract, Scenario Schema v1, app.py, gameplay_test_app.py, or deployment setting was changed.
+
+
+## 25. CT-4 Scope Registry Repository and Snapshot Assembly — 2026-12-02
+
+Added:
+- src/game/character_construction/scope_registry_repository.py
+- data/evaluation_scope_registry/registry.json
+- tests/test_character_scope_registry_repository.py
+- src/game/character_construction/snapshot_adapter.py
+- tests/test_character_submission_snapshot_adapter.py
+- Updated src/game/character_construction/__init__.py exports.
+
+The Scope Registry Repository uses its own strict versioned JSON catalog. It rejects unknown fields, duplicate record IDs, and duplicate active Scenario IDs. Lookup is exact and never falls back. The committed catalog is intentionally empty until reviewed Context/Intent profile bindings are authored.
+
+The Snapshot Assembly Adapter accepts only CharacterConstructionResult plus an explicit ResolvedScopeBinding:
+- INCOMPLETE character mapping yields NOT_READY and no SubmissionSnapshot.
+- Structurally READY mapping with all required particle slots yields COMPLETE / VALID.
+- Structurally READY mapping with missing required slots yields PARTIAL / NOT_EVALUATED; it must not enter S5.3.
+- Missing or stale Context/Intent scope remains NOT_DEFINED for the affected scope; no profile ID/version is fabricated.
+- S5 surface_text comes from explicit Construction Order, while source Composition raw text and both order sequences remain in the trace.
+- TileMode is explicit SEPARATE for CT-4 v1.
+- Snapshot digest is bound to a separate immutable CharacterSubmissionTrace.
+
+This is snapshot assembly only. It does not call S5.3, C1, an Evidence provider, or the current Game Submit path. It does not modify Scenario Schema v1, GameSession, SentenceReconstructor, C1/S5 contracts, app.py, gameplay_test_app.py, or deployment configuration.
+
+Character Token Foundation CI passed 99 tests and Gameplay Test Lab CI passed on commit 808f1b8a815fc338ae3df8a4fe57b40210ba81d8. Full Repository CI was still pending at the time of the initial verification; final full-suite status must be checked on the latest PR head.
+
+Remaining CT-4 work is reviewed production profile authoring, immutable submit-time capture/revision lifecycle, and Workspace UI. CT-5 Challenge/Guided presentation and CT-6 gameplay integration remain subsequent phases.
