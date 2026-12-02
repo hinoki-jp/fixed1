@@ -69,10 +69,10 @@ The app should make the core workflow observable:
 ## 6. Approved technical baseline and verified installation
 
 - Python: CPython 3.13.18, matching the verified research CI baseline.
-- Proposed isolated UI pin: `streamlit==1.67.0`, in a new UI-only requirements file; do not modify global `requirements.txt`.
+- Verified isolated UI pin: `streamlit==1.67.0`, in the new UI-only requirements file; global `requirements.txt` remains unchanged.
 - Continue using the exact research pin through `requirements-ecp-mc-research.txt`.
 - Use Streamlit's native `streamlit.testing.v1.AppTest` for headless UI regression tests. AppTest simulates the app, allows widget/session-state manipulation and inspects rendered elements without requiring a browser; see [Streamlit AppTest documentation](https://docs.streamlit.io/develop/api-reference/app-testing/st.testing.v1.apptest).
-- Streamlit 1.67.0 is proposed as a stable pin that predates the newly released 1.68.0; PyPI lists 1.67.0 as supporting Python 3.13. The exact pin remains subject to an isolated installation/smoke test before implementation. See [PyPI Streamlit 1.67.0](https://pypi.org/project/streamlit/1.67.0/) and [current release history](https://pypi.org/project/streamlit/).
+- Streamlit 1.67.0 installed successfully under Python 3.13.18 and the AppTest suite passed in the isolated 3C workflow. See [PyPI Streamlit 1.67.0](https://pypi.org/project/streamlit/1.67.0/) and [current release history](https://pypi.org/project/streamlit/).
 
 The isolated requirements file was created only after explicit authorization. The exact Streamlit pin installed successfully in the 3C workflow.
 
@@ -108,7 +108,7 @@ No other file is implicitly included. In particular, `src/research/ecp_mc/` is r
 
 ## 9. Implemented CI and evidence
 
-The new workflow should:
+The implemented workflow:
 - Trigger on push to `study/japanese-example-corpus-pipeline` only; no `main` workflow copy or default-branch write is included.
 - Use read-only repository permissions.
 - Install the exact UI-only requirements in a fresh Python 3.13.18 environment.
