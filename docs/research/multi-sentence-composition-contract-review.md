@@ -77,6 +77,16 @@ The review focused on preventing accidental authority escalation, information le
 
 **Resolution:** Corrected the capability spelling.
 
+### CR-07 — Context status transitions needed explicit actor and scope evidence
+
+**Risk:** A Context Item status such as ACCEPTED could be interpreted as a collective agreement even when the source utterance only evidenced one participant's acceptance.
+
+**Resolution in MC-2A and the pilot fixture:**
+- Added Context Status Event references with previous/new status, actor participants, source Turn/Segment, status scope, evidence, and policy version.
+- Clarified that participant-specific acceptance does not imply collective agreement.
+- Added actor-scoped draft evidence to each pilot state update, using the enclosing Turn's Speaker as the draft actor.
+- All added status evidence remains `NEEDS_REVIEW`; this is structural provenance, not linguistic approval.
+
 ## 3. Test ID allocation and coverage map
 
 The current allocation is non-overlapping and intentionally grouped by behavior:
