@@ -224,6 +224,7 @@ with right:
                 ws["composition"] = ENGINE.create_span(
                     ws["composition"], span_id, selected_range(output, start, int(length))
                 )
+                ws["draft"] = DRAFT_EDITOR.create(current_output(ws))
                 st.session_state.character_workspace_result = None
                 st.rerun()
             except Exception as exc:
