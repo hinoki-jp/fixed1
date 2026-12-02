@@ -170,6 +170,19 @@ def resolve_stale_node(
     current = status_map.get(node_id)
     if current is None or current.status == "FRESH":
         raise ValueError("node is not stale")
+    latest_invalidation = next((
+        record for record in reversed(state.history)
+        if node_id in record.invalidated_node_ids or node_id in record.review_required_node_ids
+    ), None)
+    if latest_invalidation is None:
+        raise ValueError("stale node has no invalidation history")
+    prior_status = next(
+        (status for candidate_id, status, _ in latest_invalidation.prior_statuses
+         if candidate_id == node_id),
+        "FRESH",
+    )
+    if prior_status in {"STALE", "STALE_REVIEW_REQUIRED"}:
+        raise ValueError("earlier dependency invalidation must be resolved first")
     record = ReviewResolutionRecord(
         revision=state.revision + 1, node_id=node_id,
         prior_status=current.status, prior_node_revision=current.revision,
