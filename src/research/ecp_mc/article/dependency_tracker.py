@@ -1,0 +1,301 @@
+"""Article-specific dependency adapter over the existing ECP-MC dependency tracker."""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, replace
+
+from research.ecp_mc.dependency_tracker import (
+    DependencyState, add_dependency, create_dependency_state, invalidate_dependents,
+)
+from .models import (
+    ArticleParagraph, ArticleSection, ArticleSentence, ClaimGraph, EvidenceLedger,
+    ShortArticle, SourceSelection, TransformationRecord,
+)
+
+
+class ArticleDependencyError(ValueError):
+    """Article dependency metadata is missing, inconsistent or outside source scope."""
+
+
+def source_node_id(kind: str, value: str) -> str:
+    allowed = {
+        "SOURCE_REVISION", "TURN", "SEGMENT", "CONTEXT_ITEM",
+        "CONTEXT_SNAPSHOT", "CONTEXT_EVENT", "PARTICIPANT_KNOWLEDGE",
+    }
+    if kind not in allowed or not isinstance(value, str) or not value:
+        raise ValueError("unsupported or empty Article dependency source reference")
+    return f"{kind}:{value}"
+
+
+def derived_node_id(kind: str, value: str) -> str:
+    allowed = {"EVIDENCE", "CLAIM", "TRANSFORMATION", "SENTENCE", "PARAGRAPH", "SECTION", "ARTICLE"}
+    if kind not in allowed or not isinstance(value, str) or not value:
+        raise ValueError("unsupported or empty Article dependency entity reference")
+    return f"{kind}:{value}"
+
+
+@dataclass(frozen=True, slots=True)
+class ArticleDependencyGraph:
+    state: DependencyState
+    source_revision_node_id: str
+    source_node_ids: tuple[str, ...]
+    article_node_id: str
+
+    def __post_init__(self) -> None:
+        if not self.source_revision_node_id or not self.article_node_id:
+            raise ValueError("Article dependency graph requires source revision and Article nodes")
+        if not isinstance(self.source_node_ids, tuple) or not self.source_node_ids:
+            raise ValueError("Article dependency graph requires explicit source nodes")
+        known = {row.node_id for row in self.state.statuses}
+        if not set(self.source_node_ids).issubset(known):
+            raise ValueError("Article dependency source nodes are absent from the dependency state")
+        if self.source_revision_node_id not in self.source_node_ids or self.article_node_id not in known:
+            raise ValueError("Article dependency root or Article node is absent")
+
+
+@dataclass(frozen=True, slots=True)
+class ArticleStalenessReport:
+    changed_source_node_ids: tuple[str, ...]
+    invalidated_node_ids: tuple[str, ...]
+    review_required_node_ids: tuple[str, ...]
+    affected_claim_ids: tuple[str, ...]
+    affected_evidence_ids: tuple[str, ...]
+    affected_sentence_ids: tuple[str, ...]
+    affected_paragraph_ids: tuple[str, ...]
+    affected_section_ids: tuple[str, ...]
+    affected_article_ids: tuple[str, ...]
+    impact_known: bool
+    dependency_revision: int
+
+    def __post_init__(self) -> None:
+        collections = (
+            self.changed_source_node_ids, self.invalidated_node_ids,
+            self.review_required_node_ids, self.affected_claim_ids,
+            self.affected_evidence_ids, self.affected_sentence_ids,
+            self.affected_paragraph_ids, self.affected_section_ids,
+            self.affected_article_ids,
+        )
+        if any(not isinstance(row, tuple) or len(row) != len(set(row)) for row in collections):
+            raise ValueError("Article staleness report references must be immutable and unique")
+        if not self.changed_source_node_ids:
+            raise ValueError("Article staleness report requires changed source references")
+        if type(self.impact_known) is not bool:
+            raise ValueError("Article staleness impact status must be explicit")
+        if (self.impact_known and self.review_required_node_ids
+                or not self.impact_known and self.invalidated_node_ids):
+            raise ValueError("Article staleness sets do not match impact-known status")
+        if isinstance(self.dependency_revision, bool) or not isinstance(self.dependency_revision, int):
+            raise ValueError("Article dependency revision must be an integer")
+
+
+def build_article_dependency_graph(
+    selection: SourceSelection,
+    ledger: EvidenceLedger,
+    claim_graph: ClaimGraph,
+    sentences: tuple[ArticleSentence, ...],
+    transformations: tuple[TransformationRecord, ...],
+    paragraphs: tuple[ArticleParagraph, ...],
+    sections: tuple[ArticleSection, ...],
+    article: ShortArticle,
+) -> ArticleDependencyGraph:
+    """Map source→Evidence→Claim→Sentence→Paragraph→Section→Article lineage."""
+    if ledger.selection_id != selection.selection_id or ledger.source_revision != selection.source_revision:
+        raise ArticleDependencyError("Evidence Ledger does not match selected source revision")
+    if (claim_graph.selection_id != selection.selection_id
+            or claim_graph.source_revision != selection.source_revision
+            or claim_graph.evidence_ledger_id != ledger.ledger_id):
+        raise ArticleDependencyError("ClaimGraph does not match selected Evidence Ledger")
+    if (article.source_selection_id != selection.selection_id
+            or article.source_revision != selection.source_revision
+            or article.claim_graph_id != claim_graph.graph_id):
+        raise ArticleDependencyError("ShortArticle does not match selected source/ClaimGraph")
+    for name, values in (
+        ("sentences", sentences), ("transformations", transformations),
+        ("paragraphs", paragraphs), ("sections", sections),
+    ):
+        if not isinstance(values, tuple) or not values:
+            raise ArticleDependencyError(f"{name} must be a non-empty immutable tuple")
+    if tuple(row.sentence_id for row in sentences) != article.sentence_ids:
+        raise ArticleDependencyError("Article Sentence order differs from ShortArticle")
+    if tuple(row.paragraph_id for row in paragraphs) != article.paragraph_ids:
+        raise ArticleDependencyError("Article Paragraph order differs from ShortArticle")
+    if tuple(row.section_id for row in sections) != article.section_ids:
+        raise ArticleDependencyError("Article Section order differs from ShortArticle")
+    if tuple(row.transformation_id for row in transformations) != article.transformation_ids:
+        raise ArticleDependencyError("TransformationRecord order differs from ShortArticle")
+
+    claims_by_id = {row.claim_id: row for row in claim_graph.claims}
+    evidence_by_id = {row.evidence_id: row for row in ledger.records}
+    article_claims, article_evidence = set(article.claim_ids), set(article.evidence_ids)
+    if not article_claims.issubset(claims_by_id):
+        raise ArticleDependencyError("ShortArticle references a Claim missing from ClaimGraph")
+    if not article_evidence.issubset(evidence_by_id):
+        raise ArticleDependencyError("ShortArticle references Evidence missing from Evidence Ledger")
+    if any(not set(claims_by_id[value].evidence_ids).issubset(article_evidence) for value in article_claims):
+        raise ArticleDependencyError("Article Evidence lineage is incomplete for one or more Claims")
+
+    sentence_ids, paragraph_ids = set(article.sentence_ids), set(article.paragraph_ids)
+    source_nodes: set[str] = set()
+    edges: set[tuple[str, str]] = set()
+    revision_node = source_node_id("SOURCE_REVISION", selection.source_revision)
+    source_nodes.add(revision_node)
+
+    def add_source(kind: str, value: str) -> str:
+        node = source_node_id(kind, value)
+        source_nodes.add(node)
+        edges.add((revision_node, node))
+        return node
+
+    def derived(kind: str, value: str) -> str:
+        return derived_node_id(kind, value)
+
+    for turn_id in selection.turn_ids:
+        add_source("TURN", turn_id)
+    for segment_id in selection.segment_ids:
+        add_source("SEGMENT", segment_id)
+
+    for evidence_id in article.evidence_ids:
+        evidence = evidence_by_id[evidence_id]
+        evidence_node = derived("EVIDENCE", evidence_id)
+        locator = json.loads(evidence.source_locator_json)
+        for snapshot_id, snapshot_revision in evidence.context_snapshot_refs:
+            edges.add((add_source("CONTEXT_SNAPSHOT", f"{snapshot_id}@{snapshot_revision}"), evidence_node))
+        for knowledge_ref in evidence.participant_knowledge_refs:
+            edges.add((add_source("PARTICIPANT_KNOWLEDGE", knowledge_ref), evidence_node))
+        if evidence.evidence_kind == "UTTERANCE_SEGMENT":
+            turn_id, segment_id = locator.get("turn_id"), locator.get("segment_id")
+            if not turn_id or not segment_id:
+                raise ArticleDependencyError(f"{evidence_id}: exact Turn/Segment locator is missing")
+            edges.add((add_source("TURN", turn_id), evidence_node))
+            edges.add((add_source("SEGMENT", segment_id), evidence_node))
+        elif evidence.evidence_kind == "CONTEXT_SNAPSHOT":
+            snapshot_id = locator.get("context_snapshot_id") or locator.get("source_fixture_snapshot_id")
+            snapshot_revision = locator.get("snapshot_revision") or locator.get("source_fixture_snapshot_revision")
+            if snapshot_id and snapshot_revision:
+                edges.add((add_source("CONTEXT_SNAPSHOT", f"{snapshot_id}@{snapshot_revision}"), evidence_node))
+            canonical_id, canonical_revision = locator.get("canonical_snapshot_id"), locator.get("content_sha256")
+            if canonical_id and canonical_revision:
+                edges.add((add_source("CONTEXT_SNAPSHOT", f"{canonical_id}@{canonical_revision}"), evidence_node))
+        elif evidence.evidence_kind == "CONTEXT_STATUS_EVENT":
+            event_id = locator.get("status_event_id") or locator.get("source_status_event_id")
+            if event_id:
+                edges.add((add_source("CONTEXT_EVENT", event_id), evidence_node))
+            canonical_event = locator.get("canonical_event")
+            if isinstance(canonical_event, dict) and canonical_event.get("event_id"):
+                edges.add((add_source("CONTEXT_EVENT", canonical_event["event_id"]), evidence_node))
+        elif evidence.evidence_kind == "PARTICIPANT_KNOWLEDGE":
+            knowledge_ref = locator.get("knowledge_ref_id") or evidence.source_entity_id
+            edges.add((add_source("PARTICIPANT_KNOWLEDGE", knowledge_ref), evidence_node))
+
+    for claim_id in article.claim_ids:
+        claim = claims_by_id[claim_id]
+        claim_node = derived("CLAIM", claim_id)
+        edges.add((add_source("TURN", claim.source_turn_id), claim_node))
+        edges.add((add_source("SEGMENT", claim.source_segment_id), claim_node))
+        edges.add((add_source("CONTEXT_ITEM", claim.context_item_id), claim_node))
+        if claim.canonical_context_item_id:
+            edges.add((add_source("CONTEXT_ITEM", claim.canonical_context_item_id), claim_node))
+        for snapshot_id, revision in claim.context_snapshot_refs + claim.canonical_context_snapshot_refs:
+            edges.add((add_source("CONTEXT_SNAPSHOT", f"{snapshot_id}@{revision}"), claim_node))
+        for event_id in (claim.status_event_id,) + claim.canonical_context_event_ids:
+            edges.add((add_source("CONTEXT_EVENT", event_id), claim_node))
+        for knowledge_ref in claim.participant_knowledge_refs:
+            edges.add((add_source("PARTICIPANT_KNOWLEDGE", knowledge_ref), claim_node))
+
+    relation_pairs = set()
+    for relation in claim_graph.relations:
+        if relation.claim_id in article_claims and relation.evidence_id in article_evidence:
+            edges.add((derived("EVIDENCE", relation.evidence_id), derived("CLAIM", relation.claim_id)))
+            relation_pairs.add((relation.claim_id, relation.evidence_id))
+    required_pairs = {
+        (claim_id, evidence_id)
+        for claim_id in article_claims for evidence_id in claims_by_id[claim_id].evidence_ids
+    }
+    if not required_pairs.issubset(relation_pairs):
+        raise ArticleDependencyError("Claim-to-Evidence dependency edges are incomplete")
+
+    for record in transformations:
+        transform_node = derived("TRANSFORMATION", record.transformation_id)
+        for claim_id in record.input_claim_ids:
+            if claim_id not in article_claims:
+                raise ArticleDependencyError("Transformation references Claim outside Article")
+            edges.add((derived("CLAIM", claim_id), transform_node))
+        for evidence_id in record.input_evidence_ids:
+            if evidence_id not in article_evidence:
+                raise ArticleDependencyError("Transformation references Evidence outside Article")
+            edges.add((derived("EVIDENCE", evidence_id), transform_node))
+        if len(record.output_entity_ids) != 1 or record.output_entity_ids[0] not in sentence_ids:
+            raise ArticleDependencyError("Transformation output does not resolve to one Article Sentence")
+        edges.add((transform_node, derived("SENTENCE", record.output_entity_ids[0]))
+
+    for sentence in sentences:
+        sentence_node = derived("SENTENCE", sentence.sentence_id)
+        for claim_id in sentence.claim_ids:
+            edges.add((derived("CLAIM", claim_id), sentence_node))
+    for paragraph in paragraphs:
+        paragraph_node = derived("PARAGRAPH", paragraph.paragraph_id)
+        for sentence_id in paragraph.sentence_ids:
+            if sentence_id not in sentence_ids:
+                raise ArticleDependencyError("Paragraph references Sentence outside Article")
+            edges.add((derived("SENTENCE", sentence_id), paragraph_node))
+    for section in sections:
+        section_node = derived("SECTION", section.section_id)
+        for paragraph_id in section.paragraph_ids:
+            if paragraph_id not in paragraph_ids:
+                raise ArticleDependencyError("Section references Paragraph outside Article")
+            edges.add((derived("PARAGRAPH", paragraph_id), section_node))
+    article_node = derived("ARTICLE", article.article_id)
+    for section_id in article.section_ids:
+        edges.add((derived("SECTION", section_id), article_node))
+
+    node_ids = {node for edge in edges for node in edge}
+    node_ids.add(article_node)
+    state = create_dependency_state(tuple(sorted(node_ids)))
+    for source_id, dependent_id in sorted(edges):
+        state = add_dependency(state, source_id, dependent_id, expected_revision=state.revision)
+    return ArticleDependencyGraph(state, revision_node, tuple(sorted(source_nodes)), article_node)
+
+
+def invalidate_article_dependencies(
+    graph: ArticleDependencyGraph,
+    changed_source_node_ids: tuple[str, ...],
+    *,
+    expected_revision: int,
+    impact_known: bool = True,
+) -> tuple[ArticleDependencyGraph, ArticleStalenessReport]:
+    """Invalidate only transitive Article descendants of explicit changed source nodes."""
+    if not isinstance(changed_source_node_ids, tuple) or not changed_source_node_ids:
+        raise ArticleDependencyError("changed source references must be a non-empty immutable tuple")
+    if len(changed_source_node_ids) != len(set(changed_source_node_ids)):
+        raise ArticleDependencyError("changed source references must be unique")
+    unknown = set(changed_source_node_ids) - set(graph.source_node_ids)
+    if unknown:
+        raise ArticleDependencyError(f"changed source references are outside this Article graph: {sorted(unknown)}")
+    try:
+        next_state = invalidate_dependents(
+            graph.state, changed_source_node_ids,
+            expected_revision=expected_revision, impact_known=impact_known,
+        )
+    except ValueError as exc:
+        raise ArticleDependencyError(str(exc)) from exc
+
+    record = next_state.history[-1]
+    affected = record.invalidated_node_ids + record.review_required_node_ids
+    by_kind: dict[str, list[str]] = {}
+    for node_id in affected:
+        kind, _, value = node_id.partition(":")
+        by_kind.setdefault(kind, []).append(value)
+    report = ArticleStalenessReport(
+        changed_source_node_ids=record.changed_node_ids,
+        invalidated_node_ids=record.invalidated_node_ids,
+        review_required_node_ids=record.review_required_node_ids,
+        affected_claim_ids=tuple(sorted(by_kind.get("CLAIM", ()))),
+        affected_evidence_ids=tuple(sorted(by_kind.get("EVIDENCE", ()))),
+        affected_sentence_ids=tuple(sorted(by_kind.get("SENTENCE", ()))),
+        affected_paragraph_ids=tuple(sorted(by_kind.get("PARAGRAPH", ()))),
+        affected_section_ids=tuple(sorted(by_kind.get("SECTION", ()))),
+        affected_article_ids=tuple(sorted(by_kind.get("ARTICLE", ()))),
+        impact_known=impact_known,
+        dependency_revision=next_state.revision,
+    )
+    return replace(graph, state=next_state), report
