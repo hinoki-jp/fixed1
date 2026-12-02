@@ -248,3 +248,10 @@ Character Tokens → Word/Phrase → Sentence → Sentence Group → Dialogue A 
 ---
 
 **เกณฑ์พร้อมไปขั้นถัดไป:** MC-2A/B/C ต้องผ่านการ review และมี testable contracts ก่อนสร้าง prototype; prototype ต้องอยู่ใน research sandbox และไม่มีการเชื่อมต่อหรือแก้ production/gameplay systems โดยไม่ได้รับอนุมัติแยกต่างหาก.
+
+## 10.1 Context and Continuity Contract
+
+**เอกสารสัญญา MC-2A:** [Context and Continuity Contract](multi-sentence-context-continuity-contract.md)
+
+เอกสาร MC-2A ขยาย Context Item, Context Snapshot/Delta, Participant Knowledge, dependency impact, staleness, Context Bridge และ MC-19–MC-25 ให้เป็นกติกาที่ทดสอบได้ โดยยังคงเป็น Research contract และไม่อนุญาตให้เริ่ม runtime implementation
+
