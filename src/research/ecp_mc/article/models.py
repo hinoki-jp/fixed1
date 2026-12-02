@@ -953,3 +953,32 @@ class TraceabilityAuditReport:
                 raise ValueError(f"TraceabilityAuditReport {name} must be immutable and unique")
         if type(self.valid) is not bool or self.valid != (not self.issues):
             raise ValueError("TraceabilityAuditReport valid flag must match its issues")
+
+
+@dataclass(frozen=True, slots=True)
+class ArticleReviewReport:
+    review_id: str
+    article_id: str
+    structural_status: str
+    editorial_status: str
+    human_review_status: str
+    required_reviews: tuple[str, ...]
+    linguistic_dimensions: tuple[tuple[str, str], ...]
+    issues: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if not all(isinstance(value, str) and value for value in (
+            self.review_id, self.article_id, self.structural_status,
+            self.editorial_status, self.human_review_status,
+        )):
+            raise ValueError("ArticleReviewReport identity/status is required")
+        if self.structural_status not in {"PASS", "BLOCKED"}:
+            raise ValueError("ArticleReviewReport structural status is invalid")
+        if self.editorial_status != "REVIEW_REQUIRED" or self.human_review_status != "NOT_PERFORMED":
+            raise ValueError("ArticleReviewReport cannot promote editorial or Human Review status")
+        if not isinstance(self.required_reviews, tuple) or len(self.required_reviews) != len(set(self.required_reviews)):
+            raise ValueError("ArticleReviewReport required reviews must be immutable and unique")
+        if not isinstance(self.linguistic_dimensions, tuple) or not isinstance(self.issues, tuple):
+            raise ValueError("ArticleReviewReport collections must be immutable")
+        if self.structural_status != ("PASS" if not self.issues else "BLOCKED"):
+            raise ValueError("ArticleReviewReport structural status must match issues")
