@@ -1,0 +1,57 @@
+name: ECP-MC 3C isolated Streamlit UI tests
+
+on:
+  push:
+    branches:
+      - study/japanese-example-corpus-pipeline
+    paths:
+      - "research_apps/ecp_mc_app.py"
+      - "tests/research/ecp_mc/test_ecp_mc_ui.py"
+      - "requirements-ecp-mc-ui.txt"
+      - ".github/workflows/ecp-mc-3c-ui-tests.yml"
+      - "src/research/ecp_mc/**"
+      - "tests/research/ecp_mc/**"
+      - "docs/research/fixtures/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ecp-mc-3c-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.18"
+          cache: pip
+      - name: Install isolated research and UI dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-ecp-mc-ui.txt
+      - name: Capture runtime and dependency evidence
+        if: always()
+        run: |
+          mkdir -p artifacts/ecp-mc-3c
+          python --version | tee artifacts/ecp-mc-3c/python-version.txt
+          python -m pip freeze | tee artifacts/ecp-mc-3c/pip-freeze.txt
+      - name: Compile research core and isolated app
+        run: python -m compileall -q src/research/ecp_mc research_apps
+      - name: Run focused ECP-MC core and UI regression
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests/research/ecp_mc -p "test_*.py" -q 2>&1 | tee artifacts/ecp-mc-3c/focused-tests.log
+      - name: Run full repository regression
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -q 2>&1 | tee artifacts/ecp-mc-3c/full-regression.log
+      - name: Upload 3C evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecp-mc-3c-ui-evidence
+          path: artifacts/ecp-mc-3c/
+          if-no-files-found: warn
+          retention-days: 30
