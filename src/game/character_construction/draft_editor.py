@@ -50,7 +50,7 @@ class CharacterConstructionDraftEditor:
         if not composition.provenance:
             self._fail("ADAPTER_INPUT_INVALID", "mode-only revision must have edit provenance")
         last_edit = composition.provenance[-1]
-        current_ids = composition.ordered_occurrence_ids
+        current_ids = tuple(item.occurrence_id for item in composition.ordered_occurrences)
         if (
             not last_edit.operation.startswith("set_mode:")
             or last_edit.before_order != current_ids
