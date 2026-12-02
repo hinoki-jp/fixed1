@@ -96,6 +96,39 @@ class DialogueThreadTests(unittest.TestCase):
                 context_bridge=bridge,
             )
 
+    def test_branch_rejects_bridge_from_another_dialogue_in_the_same_thread(self):
+        thread = create_dialogue_thread("thread-1", "dialogue-a", "r1")
+        thread = create_dialogue_branch(
+            thread,
+            dialogue_id="dialogue-c", dialogue_revision="r1",
+            branch_id="branch-c", parent_dialogue_id="dialogue-a",
+            parent_revision="r1", expected_revision=1,
+        )
+        bridge = reviewed_reference_bridge("dialogue-a", "r1", "dialogue-b", "r1")
+        with self.assertRaises(ValueError):
+            create_dialogue_branch(
+                thread,
+                dialogue_id="dialogue-b", dialogue_revision="r1",
+                branch_id="branch-b", parent_dialogue_id="dialogue-c",
+                parent_revision="r1", expected_revision=2,
+                context_bridge=bridge,
+            )
+
+    def test_branch_rejects_bridge_from_a_different_parent_revision(self):
+        thread = create_dialogue_thread("thread-1", "dialogue-a", "r1")
+        thread = revise_dialogue_thread_node(
+            thread, "dialogue-a", "r2", expected_revision=1,
+        )
+        bridge = reviewed_reference_bridge("dialogue-a", "r1", "dialogue-b", "r1")
+        with self.assertRaises(ValueError):
+            create_dialogue_branch(
+                thread,
+                dialogue_id="dialogue-b", dialogue_revision="r1",
+                branch_id="branch-b", parent_dialogue_id="dialogue-a",
+                parent_revision="r2", expected_revision=2,
+                context_bridge=bridge,
+            )
+
     def test_branch_requires_exact_parent_revision_and_expected_thread_revision(self):
         thread = create_dialogue_thread("thread-1", "dialogue-a", "r1")
         with self.assertRaises(ValueError):
