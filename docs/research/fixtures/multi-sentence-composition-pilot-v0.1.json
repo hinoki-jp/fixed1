@@ -91,7 +91,16 @@
               "type": "PROPOSAL",
               "activity": "go to the library",
               "day": "tomorrow",
-              "status": "PROPOSED"
+              "status": "PROPOSED",
+              "status_evidence": {
+                "actor_participant_ids": [
+                  "A"
+                ],
+                "source_turn_id": "D01-T01",
+                "evidence_kind": "UTTERANCE_DRAFT",
+                "status_scope": "PARTICIPANT_SPECIFIC",
+                "review_status": "NEEDS_REVIEW"
+              }
             }
           ],
           "candidate_patterns": [
@@ -148,13 +157,31 @@
               "fact_id": "plan-acceptance-1",
               "type": "DECISION",
               "accepted_proposal_id": "plan-proposal-1",
-              "status": "ACCEPTED"
+              "status": "ACCEPTED",
+              "status_evidence": {
+                "actor_participant_ids": [
+                  "B"
+                ],
+                "source_turn_id": "D01-T02",
+                "evidence_kind": "UTTERANCE_DRAFT",
+                "status_scope": "PARTICIPANT_SPECIFIC",
+                "review_status": "NEEDS_REVIEW"
+              }
             },
             {
               "fact_id": "meeting-time-question-1",
               "type": "UNRESOLVED_QUESTION",
               "subject": "time",
-              "status": "OPEN"
+              "status": "OPEN",
+              "status_evidence": {
+                "actor_participant_ids": [
+                  "B"
+                ],
+                "source_turn_id": "D01-T02",
+                "evidence_kind": "UTTERANCE_DRAFT",
+                "status_scope": "PARTICIPANT_SPECIFIC",
+                "review_status": "NEEDS_REVIEW"
+              }
             }
           ],
           "candidate_patterns": [
@@ -210,7 +237,16 @@
               "type": "PROPOSAL",
               "time": "10:00",
               "day_part": "morning",
-              "status": "PROPOSED"
+              "status": "PROPOSED",
+              "status_evidence": {
+                "actor_participant_ids": [
+                  "A"
+                ],
+                "source_turn_id": "D01-T03",
+                "evidence_kind": "UTTERANCE_DRAFT",
+                "status_scope": "PARTICIPANT_SPECIFIC",
+                "review_status": "NEEDS_REVIEW"
+              }
             }
           ],
           "candidate_patterns": [
@@ -335,7 +371,16 @@
               "fact_id": "station-location-question",
               "type": "UNRESOLVED_QUESTION",
               "subject": "station location",
-              "status": "OPEN"
+              "status": "OPEN",
+              "status_evidence": {
+                "actor_participant_ids": [
+                  "A"
+                ],
+                "source_turn_id": "D02-T01",
+                "evidence_kind": "UTTERANCE_DRAFT",
+                "status_scope": "PARTICIPANT_SPECIFIC",
+                "review_status": "NEEDS_REVIEW"
+              }
             }
           ],
           "candidate_patterns": [
@@ -387,7 +432,16 @@
               "fact_id": "station-direction",
               "type": "INFORMATION",
               "direction": "go straight along this road",
-              "status": "PROVIDED"
+              "status": "PROVIDED",
+              "status_evidence": {
+                "actor_participant_ids": [
+                  "B"
+                ],
+                "source_turn_id": "D02-T02",
+                "evidence_kind": "UTTERANCE_DRAFT",
+                "status_scope": "PARTICIPANT_SPECIFIC",
+                "review_status": "NEEDS_REVIEW"
+              }
             }
           ],
           "candidate_patterns": [
@@ -436,7 +490,16 @@
             {
               "fact_id": "directions-acknowledged",
               "type": "ACKNOWLEDGEMENT",
-              "status": "ACKNOWLEDGED"
+              "status": "ACKNOWLEDGED",
+              "status_evidence": {
+                "actor_participant_ids": [
+                  "A"
+                ],
+                "source_turn_id": "D02-T03",
+                "evidence_kind": "UTTERANCE_DRAFT",
+                "status_scope": "PARTICIPANT_SPECIFIC",
+                "review_status": "NEEDS_REVIEW"
+              }
             }
           ],
           "candidate_patterns": [
@@ -543,7 +606,16 @@
               "day": "Saturday",
               "place": "park",
               "activity": "play soccer",
-              "status": "PROPOSED"
+              "status": "PROPOSED",
+              "status_evidence": {
+                "actor_participant_ids": [
+                  "A"
+                ],
+                "source_turn_id": "D03-T01",
+                "evidence_kind": "UTTERANCE_DRAFT",
+                "status_scope": "PARTICIPANT_SPECIFIC",
+                "review_status": "NEEDS_REVIEW"
+              }
             }
           ],
           "candidate_patterns": [
@@ -596,13 +668,31 @@
               "fact_id": "saturday-unsuitable",
               "type": "CONSTRAINT",
               "day": "Saturday",
-              "status": "UNSUITABLE_FOR_B"
+              "status": "UNSUITABLE_FOR_B",
+              "status_evidence": {
+                "actor_participant_ids": [
+                  "B"
+                ],
+                "source_turn_id": "D03-T02",
+                "evidence_kind": "UTTERANCE_DRAFT",
+                "status_scope": "PARTICIPANT_SPECIFIC",
+                "review_status": "NEEDS_REVIEW"
+              }
             },
             {
               "fact_id": "sunday-alternative",
               "type": "PROPOSAL",
               "day": "Sunday",
-              "status": "PROPOSED"
+              "status": "PROPOSED",
+              "status_evidence": {
+                "actor_participant_ids": [
+                  "B"
+                ],
+                "source_turn_id": "D03-T02",
+                "evidence_kind": "UTTERANCE_DRAFT",
+                "status_scope": "PARTICIPANT_SPECIFIC",
+                "review_status": "NEEDS_REVIEW"
+              }
             }
           ],
           "candidate_patterns": [
@@ -663,7 +753,16 @@
               "day": "Sunday",
               "place": "park",
               "activity": "play soccer",
-              "status": "ACCEPTED"
+              "status": "ACCEPTED",
+              "status_evidence": {
+                "actor_participant_ids": [
+                  "A"
+                ],
+                "source_turn_id": "D03-T03",
+                "evidence_kind": "UTTERANCE_DRAFT",
+                "status_scope": "PARTICIPANT_SPECIFIC",
+                "review_status": "NEEDS_REVIEW"
+              }
             }
           ],
           "candidate_patterns": [
