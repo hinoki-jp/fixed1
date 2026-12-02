@@ -1,5 +1,9 @@
 """Character Composition to Construction adapter boundary."""
 from src.game.character_construction.adapter import CharacterConstructionAdapter
+from src.game.character_construction.scope_registry_repository import (
+    ScenarioScopeRegistryRepository,
+    ScenarioScopeRegistryRepositoryError,
+)
 from src.game.character_construction.scope_binding import (
     CharacterScenarioScopeResolver,
     CharacterScopeBindingError,
@@ -38,6 +42,8 @@ __all__ = [
     "CharacterScopeBindingError",
     "ResolvedScopeBinding",
     "ScenarioScopeRegistryRecord",
+    "ScenarioScopeRegistryRepository",
+    "ScenarioScopeRegistryRepositoryError",
     "ScopeProfileBinding",
     "canonical_scenario_object_digest",
     "qualify_scope_profile_version",
