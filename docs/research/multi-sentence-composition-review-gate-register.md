@@ -122,7 +122,7 @@ Mode switching ใน Pilot ควรทำเฉพาะก่อน `LEARNER_
 
 ## 5. Review Sequence ก่อน ECP-MC-3
 
-1. ตรวจรายงาน Cross-Contract Consistency Review และยืนยันว่าการแก้ semantics ใน MC-2A/B/C/D ตรงตามเป้าหมาย
+1. ตรวจรายงาน Cross-Contract Consistency Review และยืนยันว่าการแก้ semantics ใน MC-2A/B/C/D ตรงตามเป้าหมาย รวมถึง actor/scope/evidence ของ Context Status Events
 2. ตัดสิน RG-01 และ RG-04–RG-09 หรืออนุมัติค่าเริ่มต้นเป็นรายข้อ
 3. ทำ Human review D01–D03 ตาม RG-02; อย่าแก้ review status ด้วยการคาดเดา
 4. หลัง pattern review จึงสร้าง/ตรวจ Character Token blueprint ตาม RG-03
