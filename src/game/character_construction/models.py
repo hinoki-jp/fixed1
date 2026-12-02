@@ -48,7 +48,13 @@ class CharacterParticleSlot:
                 "PARTICLE_NOT_ALLOWED_FOR_SLOT", "allowed particle surfaces must be unique"
             )
         for surface in self.allowed_surfaces:
-            if any(cluster.isspace() for cluster in split_graphemes(surface)):
+            try:
+                clusters = split_graphemes(surface)
+            except ValueError as exc:
+                raise CharacterConstructionError(
+                    "PARTICLE_NOT_ALLOWED_FOR_SLOT", "particle surface is not valid grapheme text"
+                ) from exc
+            if any(cluster.isspace() for cluster in clusters):
                 raise CharacterConstructionError(
                     "PARTICLE_NOT_ALLOWED_FOR_SLOT", "particle surface cannot contain whitespace"
                 )
@@ -198,7 +204,7 @@ class CharacterConstructionOutput:
                 raise CharacterConstructionError("ADAPTER_INPUT_INVALID", f"{name} must be non-empty")
         if type(self.composition_revision) is not int or self.composition_revision < 0:
             raise CharacterConstructionError("ADAPTER_INPUT_INVALID", "composition_revision must be non-negative")
-        if self.composition_mode not in {"WORD_FIRST", "SENTENCE_FIRST"}:
+        if not isinstance(self.composition_mode, str) or self.composition_mode not in {"WORD_FIRST", "SENTENCE_FIRST"}:
             raise CharacterConstructionError("ADAPTER_INPUT_INVALID", "unsupported composition_mode")
         if not isinstance(self.source_raw_text, str) or not isinstance(self.constructed_surface_text, str):
             raise CharacterConstructionError("ADAPTER_INPUT_INVALID", "source and constructed text must be strings")
@@ -228,8 +234,10 @@ class CharacterConstructionOutput:
             not isinstance(x, CharacterConstructionTrace) for x in self.provenance
         ):
             raise CharacterConstructionError("ADAPTER_INPUT_INVALID", "provenance is invalid")
-        if not isinstance(self.missing_required_slot_ids, tuple) or len(self.missing_required_slot_ids) != len(set(self.missing_required_slot_ids)):
-            raise CharacterConstructionError("ADAPTER_INPUT_INVALID", "missing_required_slot_ids must be unique tuple")
+        if not isinstance(self.missing_required_slot_ids, tuple) or any(
+            not isinstance(x, str) or not x.strip() for x in self.missing_required_slot_ids
+        ) or len(self.missing_required_slot_ids) != len(set(self.missing_required_slot_ids)):
+            raise CharacterConstructionError("ADAPTER_INPUT_INVALID", "missing_required_slot_ids must be unique non-empty IDs")
         if [x.sequence_index for x in self.token_occurrences] != list(range(len(self.token_occurrences))):
             raise CharacterConstructionError("ADAPTER_INPUT_INVALID", "token occurrence indices must be contiguous")
         token_by_id = {x.occurrence_id: x for x in self.token_occurrences}
