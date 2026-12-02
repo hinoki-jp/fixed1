@@ -7,6 +7,7 @@ from src.game.character_tokens.character_models import (
     CharacterTokenError,
     InventoryStatus,
     TokenSourceType,
+    validate_character_instance_references,
 )
 from src.game.character_tokens.grapheme_segmenter import (
     GraphemeSegmentationError,
@@ -27,6 +28,7 @@ __all__ = [
     "GraphemeSegmentationError",
     "InventoryStatus",
     "TokenSourceType",
+    "validate_character_instance_references",
     "UNICODE_EGC_POLICY_VERSION",
     "require_single_grapheme",
     "split_graphemes",
