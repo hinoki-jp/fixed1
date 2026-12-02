@@ -14,6 +14,7 @@ from src.game.character_tokens import (
     TokenSourceType,
     UNICODE_EGC_POLICY_VERSION,
     split_graphemes,
+    validate_character_instance_references,
 )
 
 
@@ -116,6 +117,26 @@ class CharacterTokenModelTests(unittest.TestCase):
                 "instance-1", "char-gaku", "source-required", 1,
                 lifecycle_status=InventoryStatus.RESERVED,
             )
+
+
+    def test_instance_references_must_resolve_to_same_definition(self):
+        instance = CharacterInstance("instance-1", "char-gaku", "source-required", 1)
+        definitions = {"char-gaku": self.definition}
+        sources = {"source-required": self.source}
+        validate_character_instance_references(instance, definitions, sources)
+
+        wrong_source = CharacterSourceRecord(
+            "source-wrong", "scenario-n5-02", "char-school", TokenSourceType.DECOY
+        )
+        with self.assertRaises(CharacterTokenError):
+            validate_character_instance_references(
+                instance, definitions, {"source-wrong": wrong_source}
+            )
+
+    def test_punctuation_and_long_vowel_mark_are_separate_categories(self):
+        punctuation = CharacterDefinition("period", "。", CharacterCategory.PUNCTUATION)
+        long_vowel = CharacterDefinition("long-vowel", "ー", CharacterCategory.LONG_VOWEL_MARK)
+        self.assertNotEqual(punctuation.category, long_vowel.category)
 
 
 if __name__ == "__main__":
