@@ -9,7 +9,7 @@
 **Predecessors:** ECP-MC-3A/3B ACCEPTED_FOR_RESEARCH_ONLY; 3C isolated Research Lab implemented and verified; 3D ACCEPTED_FOR_RESEARCH_ONLY  
 **Design status:** `DESIGN_CLOSED`  
 **Implementation authorization:** `GRANTED — PROJECT OWNER APPROVAL RECORDED 2026-12-03`  
-**Current implementation status:** `IN_PROGRESS — complete in-memory Sentence-to-Short-Article pipeline, dependency invalidation, Traceability Audit and structural Review gate implemented; 315 focused tests and 3A/3B/3C/3D regressions pass; MC-26–MC-39 sign-off remains partial where the Pilot Fixture lacks Context Bridge/Delta and DIRECT/EDITORIAL_CONNECTIVE examples`
+**Current implementation status:** `IN_PROGRESS — complete in-memory Sentence-to-Short-Article pipeline, dependency invalidation, Traceability Audit and structural Review gate implemented; all four transformation types exercised; 316 focused tests and 3A/3B/3C/3D regressions pass; MC-27/MC-38 sign-off remains partial because the Pilot Fixture lacks Context Bridge/Delta examples`
 
 ## อ่านสั้น ๆ ก่อน: ผลลัพธ์ที่ต้องทำให้ได้ (Expected Outcome)
 
@@ -24,7 +24,7 @@
 
 **จะตรวจอย่างไร?** ใช้ Fixture จริง ทดสอบการสร้างซ้ำให้ได้ผลเหมือนเดิม ตรวจหลักฐานย้อนกลับ และทดสอบกรณีข้อมูลขาดหรือขัดแย้ง
 
-> **Implementation update (2026-12-03):** The complete in-memory Research-only composition path is implemented: Source Selection → Evidence Ledger → Claim Graph → 3B Context projection → Conflict Analysis → Proposition Validation → Outline → finite-template Sentence Transformation → Paragraph/Section/Short Article composition → Dependency Graph → Traceability Audit → Structural Review gate. The runtime enforces Short Article Length Policy v1.0 with the pinned Unicode EGC segmenter. On commit `967cce6cc3863984bf9298c2773e2d56bcc2a118`, focused Research Core CI passed 315 tests with 0 failures and 9 expected skips; full repository regression passed 187 tests with 0 failures and 1 optional GiNZA skip; 3C isolated UI regression passed; 3D isolated interoperability regression passed. MC-38 source-dependent invalidation records old/new revisions and marks descendants `STALE_REVIEW_REQUIRED`; unrelated Dialogue branches remain `FRESH`. The end-to-end candidate passes proposition validation, exact source/Article traceability and structural review while remaining `REVIEW_REQUIRED`. Complete acceptance sign-off remains partial: this Pilot Fixture has no Context Bridge/Delta examples, and only PARAPHRASE/SYNTHESIS transformation templates are exercised; DIRECT/EDITORIAL_CONNECTIVE acceptance examples remain pending. MC-40 remains a separate deferred compatibility gate. This status update does not authorize external use.
+> **Implementation update (2026-12-03):** The complete in-memory Research-only composition path is implemented: Source Selection → Evidence Ledger → Claim Graph → 3B Context projection → Conflict Analysis → Proposition Validation → Outline → finite-template Sentence Transformation → Paragraph/Section/Short Article composition → Dependency Graph → Traceability Audit → Structural Review gate. The runtime enforces Short Article Length Policy v1.0 with the pinned Unicode EGC segmenter. On commit `c0435565d794614ee0d069e4d089780221815dc0`, focused Research Core CI passed 316 tests with 0 failures and 9 expected skips; full repository regression passed 187 tests with 0 failures and 1 optional GiNZA skip; 3C isolated UI regression passed; 3D isolated interoperability regression passed. MC-38 source-dependent invalidation records old/new revisions and marks descendants `STALE_REVIEW_REQUIRED`; unrelated Dialogue branches remain `FRESH`. The end-to-end candidate passes proposition validation, exact source/Article traceability and structural review while remaining `REVIEW_REQUIRED`. All four transformation types (DIRECT, PARAPHRASE, SYNTHESIS, EDITORIAL_CONNECTIVE) are now exercised with exact quote/turn-order provenance. Complete acceptance sign-off remains partial because this Pilot Fixture has no Context Bridge/Delta examples. MC-40 remains a separate deferred compatibility gate. This status update does not authorize external use.
 
 ---
 
@@ -68,7 +68,7 @@
 
 **การเชื่อมต่อจริง:** 3B Context Engine APIs → Evidence Ledger / Context Projection → Claim Graph + Conflict Report → Outline → Sentence Transformer → Paragraph/Section/Short Article functions ภายใน allowlisted `article_composer.py` → Article Dependency Adapter ใน `article/dependency_tracker.py` → Existing `research.ecp_mc.dependency_tracker`; ทุกขั้นส่ง immutable records พร้อม IDs, Source Revision, Evidence, Context Snapshot/Event และ Participant Knowledge references ต่อไปยังขั้นถัดไป
 
-**ข้อจำกัดที่ยังเหลือ:** MC-27/MC-38 ยังไม่มี Fixture เพื่อทดสอบ Context Bridge/Delta; finite-template Pilot ยังไม่ได้ใช้ DIRECT/EDITORIAL_CONNECTIVE; Human Review และ Linguistic Review ยังไม่เกิดขึ้น; MC-40 ยังคงเป็น compatibility gate แยกต่างหาก; ไม่มี UI, persistence, external API, publication หรือ player-facing delivery.
+**ข้อจำกัดที่ยังเหลือ:** MC-27/MC-38 ยังไม่มี Fixture เพื่อทดสอบ Context Bridge/Delta; Human Review และ Linguistic Review ยังไม่เกิดขึ้น; MC-40 ยังคงเป็น compatibility gate แยกต่างหาก; ไม่มี UI, persistence, external API, publication หรือ player-facing delivery.
 
 ## 1. Owner decisions and Design Gate closure
 

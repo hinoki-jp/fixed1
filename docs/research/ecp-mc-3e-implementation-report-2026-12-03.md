@@ -2,7 +2,7 @@
 
 **Repository:** \`hinoki-jp/fixed1\`  
 **Branch:** \`study/japanese-example-corpus-pipeline\`  
-**Implementation commit verified:** \`967cce6cc3863984bf9298c2773e2d56bcc2a118\`  
+**Implementation commit verified:** \`c0435565d794614ee0d069e4d089780221815dc0\`  
 **Authorization:** Project Owner approval recorded 2026-12-03  
 **Implementation scope:** Exact allowlist in \`ecp-mc-3e-article-transformation-authorization-package-2026-12-03.md\`  
 **Status:** \`IMPLEMENTED — CI VERIFIED — ACCEPTANCE SIGN-OFF PARTIAL\`
@@ -21,7 +21,7 @@ On commit \`967cce6cc3863984bf9298c2773e2d56bcc2a118\`:
 
 | Verification | Result |
 |---|---:|
-| ECP-MC Research Core focused suite | 315 tests, 0 failures, 9 expected skips |
+| ECP-MC Research Core focused suite | 316 tests, 0 failures, 9 expected skips |
 | Full repository regression | 187 tests, 0 failures, 1 optional GiNZA skip |
 | 3C isolated Streamlit UI regression | PASS |
 | 3D isolated interoperability regression | PASS |
@@ -63,12 +63,12 @@ The 3C/3D workflows are regression checks. Their success does not mean that 3E h
 - **ทำอะไรได้:** สร้าง Outline slots จาก Claims และแปลงแต่ละ Dialogue ด้วย finite, versioned templates ที่ตรวจ source slots ก่อนสร้าง ArticleSentence และ TransformationRecord
 - **ตัวอย่างผลลัพธ์:** \`MC-D01\` → \`AはBに、明日図書館へ行かないかと誘いました。\`; \`Bはその誘いを受け入れ、行く時間を尋ねました。\`; \`Aは午前10時を提案しましたが、時間はまだ確定していません。\`
 - **เชื่อมกับ:** Claim Graph + Conflict Report + Editorial Brief → Outline → \`transform_dialogue\` → ArticleSentence / TransformationRecord
-- **ข้อจำกัด:** Template set เป็น Pilot-specific; unknown template, unknown slot, unsupported language, mismatched source scope หรือ blocking Conflict จะ fail closed. มีการใช้ PARAPHRASE/SYNTHESIS ใน Pilot; DIRECT/EDITORIAL_CONNECTIVE ยังไม่มี acceptance examples
+- **ข้อจำกัด:** Template set เป็น Pilot-specific; unknown template, unknown slot, unsupported language, mismatched source scope หรือ blocking Conflict จะ fail closed. Pilot now exercises DIRECT, PARAPHRASE, SYNTHESIS and EDITORIAL_CONNECTIVE; this does not imply general-purpose coverage beyond these finite templates.
 
 ### 3.6 Paragraph, Section and Short Article Composition
 
 - **ทำอะไรได้:** รวม ArticleSentence ตาม Outline Paragraph slots, รวม Paragraphs ภายใน Dialogue เป็น Section และประกอบ Sections ที่เลือกเป็น Short Article
-- **ตัวอย่างผลลัพธ์:** 3 Dialogues → 9 Article Sentences → 3 Paragraphs → 3 Sections → 1 Short Article; Dialogue แต่ละชุดยังแยกเป็น Section ของตนเอง
+- **ตัวอย่างผลลัพธ์:** 3 Dialogues → 10 Article Sentences → 3 Paragraphs → 3 Sections → 1 Short Article; Dialogue แต่ละชุดยังแยกเป็น Section ของตนเอง
 - **เชื่อมกับ:** Outline + ArticleSentence + TransformationRecord → functions ภายใน allowlisted \`article_composer.py\` → ArticleParagraph / ArticleSection / ShortArticle
 - **ข้อจำกัด:** in-memory only; no UI, persistent storage, publishing, player-facing delivery or external API
 
@@ -144,18 +144,17 @@ The returned \`ArticleCompositionBundle\` contains the selected source, Editoria
 - Fixture snapshot remains unchanged during composition: PASS
 - Old/new revision records required; missing/mismatched revisions rejected: PASS
 - Human Review and Linguistic Review: NOT PERFORMED — correctly remain required
-- DIRECT and EDITORIAL_CONNECTIVE template examples: NOT YET TESTED
+- DIRECT and EDITORIAL_CONNECTIVE template examples: PASS; finite Pilot examples only
 - Context Bridge/Delta invalidation: NOT TESTED — absent from Pilot Fixture
 
 ## 6. Current boundaries and remaining work
 
 1. Do not mark ECP-MC-3E accepted as complete until remaining acceptance gaps are resolved or explicitly waived by the Project Owner.
 2. Add approved Pilot cases for Context Bridge/Delta only if the source fixture and design scope are separately updated.
-3. Add finite-template acceptance examples for DIRECT and EDITORIAL_CONNECTIVE, or formally narrow the transformation-type baseline through an authorized design decision.
-4. Complete MC-27/MC-38 coverage for any newly approved Context Bridge/Delta source types.
-5. Keep all Article candidates Research-only and REVIEW_REQUIRED until Human and Linguistic Review actually occur.
-6. MC-40 remains a separate Article Exchange Compatibility Gate with 3D; do not implement exchange serialization or alter 3D under this report.
-7. No persistence, database, UI, network, external API, external corpus, cloud sync, publication, download/export, player/game integration, merge or deployment.
+3. Complete MC-27/MC-38 coverage for any newly approved Context Bridge/Delta source types.
+4. Keep all Article candidates Research-only and REVIEW_REQUIRED until Human and Linguistic Review actually occur.
+5. MC-40 remains a separate Article Exchange Compatibility Gate with 3D; do not implement exchange serialization or alter 3D under this report.
+6. No persistence, database, UI, network, external API, external corpus, cloud sync, publication, download/export, player/game integration, merge or deployment.
 
 ## 7. File-scope verification
 
