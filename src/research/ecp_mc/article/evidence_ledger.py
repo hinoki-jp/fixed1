@@ -256,6 +256,7 @@ def build_evidence_ledger(selection: SourceSelection) -> EvidenceLedger:
             ))
 
 
+    # Keep fixture snapshots as source evidence; these additional records are produced by the existing 3B Context Engine.
     for dialogue_id, source_snapshot, canonical_snapshot in projection["snapshots"]:
         locator = {
             "snapshot_origin": "3B_CONTEXT_ENGINE_CANONICAL",
