@@ -9,6 +9,17 @@
 
 ---
 
+## ความสามารถของ Composition Core ในการใช้งานจริง
+
+Composition Core รับ Character Token instances ที่มี identity และ provenance กำกับอยู่แล้ว แล้วให้จัดเรียงเป็นข้อความผ่าน Word-first หรือ Sentence-first โดยมี inventory เดียวกัน การจัดกลุ่ม/ยกเลิกกลุ่ม และการวาง punctuation แยกจาก Character Token
+
+**ตัวอย่างผลลัพธ์:** จาก Pilot Pattern `D01-T01-P01` ที่มีข้อความ `明日、図書館へ行きませんか。` ระบบสามารถจัดเรียง Character Token และ punctuation instances แล้ว Reconstruction กลับเป็นข้อความเดียวกัน พร้อม ordered instance IDs, Turn/Speaker, Pattern reference, Segment provenance และ workspace revision
+
+**การเชื่อมต่อ:** ผล Reconstruction สามารถส่งเข้า Dialogue Session ของ 3B เพื่อบันทึก Submission; 3C เรียก API ของ Composition Core เพื่อแสดงการทดลอง; 3D สามารถแลกเปลี่ยน Snapshot ผ่าน Canonical Exchange Contract
+
+**ผลลัพธ์ที่คาดหวัง:** ผู้ใช้จัดเรียง Token แล้วได้ข้อความที่สร้างกลับได้ตรงตามลำดับที่เลือก โดยตรวจสอบย้อนกลับไปยัง instance และ Segment ต้นทางได้ ทั้งนี้ตัวอย่างนี้ไม่ใช่การตัดคำอัตโนมัติ ไม่ใช่การตรวจไวยากรณ์ และไม่ใช่ Production Game Tile
+
+
 ## 1. วัตถุประสงค์
 
 กำหนดพฤติกรรมภายใน Composition Workspace ให้ทดสอบได้ โดยยังไม่ผูกกับ UI หรือ framework ใดเป็นพิเศษ
