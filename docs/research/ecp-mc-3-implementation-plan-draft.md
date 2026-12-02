@@ -38,7 +38,7 @@
 | RG-04 dependency invalidation | APPROVED | dependency-intersection; uncertain impact = STALE_REVIEW_REQUIRED |
 | RG-05 persistence | APPROVED | in-memory/transient Pilot only |
 | RG-06 mode switching | APPROVED | switch only before LEARNER_CONFIRMED; preserve IDs/multiplicity/order/punctuation |
-| RG-07 Unicode EGC | APPROVED | UAX #29; pin Unicode/segmentation version; Japanese golden tests |
+| RG-07 Unicode EGC | DESIGN BASELINE APPROVED; IMPLEMENTATION GATE BLOCKED | Unicode 18.0.0 / UAX #29 Rev 49 target; S0 closed NO-GO; no library selected; require S0V1 853/853 and owner library decision before 3A |
 | RG-08 prompt language | APPROVED | Thai instructions; Japanese learner output; English gloss optional |
 | RG-09 isolated entry point | APPROVED | no edits to existing app/gameplay entry points |
 | RG-10 source/license | NON-NEGOTIABLE | no external corpus import before ECP-1 gate |
@@ -227,34 +227,62 @@ Any need to touch a file outside this allowlist requires a written scope change 
 
 ---
 
-## 5. Unicode EGC implementation research decision
+## 5. Unicode EGC implementation research decision — superseding S0 result
 
-RG-07 has approved UAX #29 Extended Grapheme Clusters, but no implementation library has been selected.
+RG-07 remains the approved design baseline: Character Token segmentation must use Unicode Extended Grapheme Clusters under Unicode 18.0.0 / UAX #29 Revision 49. This is a normative target, not proof that a runtime implementation has been accepted.
 
-Repository observation:
-- Current `requirements.txt` includes Streamlit, pandas, SudachiPy, SudachiDict, GiNZA and ja_ginza.
-- No dedicated grapheme segmentation dependency is currently declared.
+### 5.1 S0 decision
 
-Research observations:
-- Unicode Consortium UAX #29 is the normative segmentation specification: https://www.unicode.org/reports/tr29/
-- Python standard `re` does not provide the `\X` grapheme-cluster matcher; third-party regex implementations may provide it.
-- `uniseg` documents Unicode 16.0 support and conformance tests: https://pypi.org/project/uniseg/
-- `grapheme` historically documents Unicode 13.0 support: https://pypi.org/project/grapheme/
-- The `graphemeu` fork reports Unicode 17.0 support: https://github.com/timendum/grapheme
-- The current Unicode annex is newer than some candidate library data versions, so package feature claims alone are not sufficient.
+The isolated ECP-MC-3A-S0 spike closed on 2026-12-02 as:
 
-**Recommendation:** In the first technical spike, compare candidate libraries against the exact Unicode version pinned for the project and the official GraphemeBreakTest data for that version. Prefer a maintained implementation that can state its Unicode data version and pass the official conformance test. Do not choose a library solely because it can split common kana/kanji examples. Do not add a dependency to global `requirements.txt` until this comparison and scope approval are complete.
+**`CLOSED_WITH_NO_GO — NOT ACCEPTED FOR ECP-MC-3A`.**
 
-Japanese-focused golden cases should include:
-- ordinary Hiragana/Katakana/Kanji
-- small kana (ゃゅょっ)
-- prolonged sound mark (ー)
-- combining dakuten/handakuten sequences where applicable
-- half-width kana and combining marks
-- punctuation kept outside Character Token inventory
-- duplicate grapheme instances
-- empty string / isolated combining mark / malformed input policy
-- Unicode normalization policy (preserve source sequence unless normalization is explicitly defined; never silently rewrite source text)
+Evidence:
+- Local Python `regex 2026.5.9`: 10/10 known Unicode 18.0.0 GB9c cases failed; reject this installed version for the target.
+- `regex 2026.11.30`: promising based on upstream Unicode 18.0.0 support and a GB9c regression fix, but it was not installed and did not run the official 853-case suite in the S0 environment.
+- JavaScript `Intl.Segmenter` diagnostic: 843/853 passed, 10 GB9c failures; runtime Unicode/ICU version unknown, so diagnostic only.
+- PyICU was unavailable.
+- No EGC implementation library is selected and no dependency is approved.
+
+See [S0 Technical Spike Report](ecp-mc-3a-s0-unicode-egc-spike-report.md).
+
+### 5.2 Harness hardening
+
+The S0 research harness now:
+- checks the exact `GraphemeBreakTest-18.0.0.txt` header before a full run;
+- checks the expected 853 parsed test cases;
+- records SHA-256 and byte count of the exact input bytes;
+- reports pass/fail/skipped/total and first failing source lines;
+- exits non-zero when conformance failures occur.
+
+The focused harness tests now cover these metadata and fail-closed checks. Their passing result validates the harness, not a segmentation candidate.
+
+### 5.3 Required next gate: S0V1
+
+Before selecting a library or starting ECP-MC-3A:
+1. Use a disposable Python environment; do not change project/global dependencies.
+2. Install exact `regex==2026.11.30` (or a later release only after separate review).
+3. Verify the installed package version at runtime.
+4. Obtain the exact Unicode 18.0.0 test data from the pinned source and record provenance, header, 853-case count, byte count and SHA-256.
+5. Run all 853 cases with the hardened harness; record command, Python/package/platform versions, pass/fail/skipped/total and first failures.
+6. Require **853/853 pass, 0 fail, 0 skipped**. Any mismatch or failure blocks acceptance.
+7. Return the evidence for a separate Project Owner decision on the library and dependency strategy.
+
+The detailed protocol is in [S0 Follow-up Verification Plan](ecp-mc-3a-s0-follow-up-verification-plan-2026-12-02.md).
+
+**A passing S0V1 result is necessary but not sufficient for ECP-MC-3A authorization.** It does not approve a library automatically and does not authorize Composition Core, UI, runtime, or global dependency changes.
+
+### 5.4 Japanese-focused golden coverage
+
+Japanese golden cases must continue to include:
+- ordinary Hiragana/Katakana/Kanji and small kana;
+- prolonged sound mark (ー);
+- combining dakuten/handakuten sequences;
+- half-width kana and combining marks;
+- punctuation kept outside Character Token inventory;
+- duplicate grapheme instances;
+- empty string, isolated combining mark and malformed input policy;
+- exact source-sequence preservation; never silently normalize or rewrite source text.
 
 ---
 
@@ -447,4 +475,4 @@ The O-01–O-15 design questions are now **CLOSED_FOR_DESIGN** under the [O-01�
 
 The plan remains **DRAFT / NOT AUTHORIZED**. No source code, UI, runtime, importer/exporter, Article Engine, corpus acquisition/import or integration may begin from this status update. ECP-1 remains an independent hard gate. O-item runtime tests, Unicode conformance, source-role assignment and other evidence gates must be handled within their respective authorized milestones.
 
-Any future authorization must specify the exact milestone(s), file allowlist, test scope and acceptance evidence. No protected game system, CT-5, merge or deploy is included.
+Any future authorization must specify the exact milestone(s), file allowlist, test scope and acceptance evidence. No protected game system, CT-5, merge or deploy is included.\n\n## 13. Unicode EGC S0 closure and S0V1 verification gate — 2026-12-02\n\nThe later S0 report supersedes earlier planning language that described official Unicode conformance as simply pending. S0 is now CLOSED_WITH_NO_GO, not passed. The hardened harness has metadata-integrity checks but no Python candidate has yet demonstrated 853/853 conformance. `regex==2026.11.30` is the first candidate proposed for S0V1, not an accepted dependency. ECP-MC-3A remains blocked until S0V1 evidence, an explicit library decision, and a separate implementation authorization are all recorded.\n
