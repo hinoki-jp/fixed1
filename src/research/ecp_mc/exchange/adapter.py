@@ -17,6 +17,7 @@ class InMemoryAdapter:
         return tuple(self._entities[k] for k in sorted(self._entities) if self._entities[k].entity_type in self.manifest.entity_types_read)
     def validate_package(self,package):
         issues=[]; losses=[]
+        if package.manifest.partial: issues.append(ReportIssue("PARTIAL_PACKAGE_REJECTED","ERROR","Partial package cannot be imported as complete"))
         if not package.checksum_sha256 or package.checksum_sha256!=package_checksum(package): issues.append(ReportIssue("PACKAGE_INTEGRITY_FAILURE","ERROR","Package checksum missing or invalid"))
         if package.manifest.canonical_contract_version not in self.manifest.supported_contracts: issues.append(ReportIssue("UNSUPPORTED_CONTRACT","ERROR","Canonical contract unsupported"))
         incoming={e.canonical_id:e for e in package.entities}
@@ -48,8 +49,10 @@ class InMemoryAdapter:
         for e in package.entities:
             new_id=idmap[e.canonical_id]; mapping=LocalIdMapping(new_id,self.manifest.engine_id,self.manifest.adapter_id,self.manifest.adapter_version,f"local:{uuid4()}",provenance_ref=e.canonical_id)
             provenance=dict(e.provenance); provenance.update(exchange_source_canonical_id=e.canonical_id,exchange_source_owner_namespace=e.owner_namespace)
+            provenance["source_local_id_mappings"]=[{"canonical_id":m.canonical_id,"engine_id":m.engine_id,"adapter_id":m.adapter_id,"adapter_version":m.adapter_version,"local_id":m.local_id,"status":m.status,"provenance_ref":m.provenance_ref,"revision":m.revision} for m in e.local_id_mappings]
+            historical=tuple(replace(m,status="HISTORICAL") for m in e.local_id_mappings)
             deps=tuple(Dependency(idmap.get(d.canonical_id,d.canonical_id),d.kind) for d in e.dependencies)
-            self._entities[new_id]=replace(e,canonical_id=new_id,owner_namespace=self.manifest.engine_id,revision_id="imported:"+e.revision_id,local_id_mappings=(mapping,),provenance=provenance,dependencies=deps); created.append(new_id)
+            self._entities[new_id]=replace(e,canonical_id=new_id,owner_namespace=self.manifest.engine_id,revision_id="imported:"+e.revision_id,local_id_mappings=(mapping,)+historical,provenance=provenance,dependencies=deps); created.append(new_id)
         for r in package.relations:
             nr=replace(r,relation_id=f"{self.manifest.engine_id}:{uuid4()}",source_id=idmap.get(r.source_id,r.source_id),target_id=idmap.get(r.target_id,r.target_id),revision_id="imported:"+r.revision_id); self._relations[nr.relation_id]=nr
         result={"status":"SUCCESS","created_entity_ids":tuple(created),"idempotency_key":idempotency_key}; self.receipts[idempotency_key]=result; return result
