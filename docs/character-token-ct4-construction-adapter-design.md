@@ -102,7 +102,7 @@ Rules:
 
 ### 5.3 Construction order
 
-The mapping draft must provide the intended ordered list of lexical and particle construction occurrence IDs, or the adapter must derive it deterministically from the first source Character Occurrence position after all groups are explicitly defined.
+The mapping draft must provide an explicit ordered list of lexical and particle construction occurrence IDs and punctuation occurrence IDs. This Construction Order is distinct from Character Acquisition Order and Composition Order. The adapter must preserve both the original Composition sequence and the final Construction sequence.
 
 The adapter must reject:
 - overlapping source character ranges;
@@ -111,7 +111,7 @@ The adapter must reject:
 - a group whose members are not contiguous;
 - ordering that cannot reproduce the exact source raw text.
 
-The adapter may not reorder the player's Composition to make a mapping pass.
+The adapter may not reorder or rewrite the source Composition to make a mapping pass. Construction Order is a separate player-authored sequence.
 
 ## 6. Coverage and incomplete drafts
 
@@ -131,12 +131,13 @@ Punctuation remains a separate Character Token category and a Character Occurren
 
 For each punctuation occurrence:
 - preserve the exact punctuation occurrence ID and surface;
-- derive its S5 boundary from the ordered lexical/particle construction occurrences before it;
+- include it explicitly in Construction Order;
+- derive its S5 boundary from the ordered lexical/particle construction occurrences before it in Construction Order;
 - preserve multiple punctuation marks at one boundary using stable ordinals;
 - require punctuation to occupy a boundary between construction occurrences for the initial adapter;
 - reject punctuation embedded inside a lexical/particle group unless a future contract explicitly supports that structure.
 
-The boundary index counts S5 construction occurrences, not Unicode code points, grapheme clusters, or source Character Occurrence indices.
+The boundary index counts S5 construction occurrences preceding the punctuation in Construction Order, not Unicode code points, grapheme clusters, or source Character Occurrence indices.
 
 No punctuation is inserted, normalized, moved, or guessed.
 
@@ -156,9 +157,9 @@ For a fully validated construction draft, the adapter may create the following S
 | ParticleHostAssignment.slot_id | Explicit Scenario/Encounter slot reference |
 | PunctuationMark.punctuation_id | Original punctuation Character Occurrence ID or a stable adapter ID linked to it |
 | PunctuationMark.boundary_index | Count of preceding lexical/particle occurrences |
-| SubmissionSnapshot.surface_text | Exact CompositionOutput.raw_text |
+| SubmissionSnapshot.surface_text | Exact constructed surface reconstructed from explicit Construction Order |
 
-Before constructing the snapshot, the adapter must verify that concatenating the ordered lexical and particle surfaces with the explicit punctuation boundaries reproduces CompositionOutput.raw_text exactly.
+Before constructing the snapshot, the adapter must verify that concatenating the ordered lexical, particle, and punctuation surfaces in Construction Order reproduces the exact constructed surface. Preserve CompositionOutput.raw_text separately as the source Composition text; do not overwrite it. If Construction Order differs from Composition Order, record the difference and both sequences in provenance. The S5 surface_text is the explicitly constructed sentence, not an inferred or rewritten version of the source Composition text.
 
 The adapter must preserve a separate trace mapping each S5 occurrence back to:
 - Character Occurrence IDs;
