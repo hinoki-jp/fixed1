@@ -170,18 +170,29 @@ def register_context_item(
         raise ValueError("PROPOSE event actor/target must match the Context Item proposition")
     if proposal_event.scope != item.scope:
         raise ValueError("PROPOSE event scope must match the Context Item scope")
-    if proposal_event.recipient_id != item.recipient_id:
-        raise ValueError("PROPOSE event recipient must match the Context Item recipient")
-    if proposal_event.evidence_refs != item.evidence_refs:
-        raise ValueError("PROPOSE event evidence must match the Context Item evidence")
+    if item.recipient_id is not None and item.recipient_id not in proposal_event.recipient_participant_ids:
+        raise ValueError("initial Status Event must include the Context Item recipient")
+    if not proposal_event.evidence_refs:
+        raise ValueError("initial Context Item status requires explicit evidence")
+    if item.source_segment_ids and (
+        proposal_event.source_segment_id not in item.source_segment_ids
+        or proposal_event.source_segment_id not in proposal_event.source_segment_ids
+    ):
+        raise ValueError("initial Status Event must cite the exact source Segment")
+    if proposal_event.status_scope == "COLLECTIVE":
+        if not item.required_participant_ids or not set(item.required_participant_ids).issubset(proposal_event.actor_participant_ids):
+            raise ValueError("collective initial status requires all explicitly required participants")
     if proposal_event.source_turn_id != item.source_turn_id:
         raise ValueError("PROPOSE event Turn provenance must match the Context Item")
     if proposal_event.source_pattern_id != item.source_pattern_id:
         raise ValueError("PROPOSE event Pattern provenance must match the Context Item")
     if proposal_event.source_segment_ids != item.source_segment_ids:
         raise ValueError("initial Status Event Segment provenance must match the Context Item")
-    if proposal_event.review_status != item.review_status:
-        raise ValueError("initial Status Event review status must match the Context Item")
+    item = replace(
+        item, status_scope=proposal_event.status_scope,
+        status_evidence_refs=proposal_event.evidence_refs,
+        review_status=proposal_event.review_status,
+    )
     if proposal_event.sequence_index != len(state.events):
         raise ValueError("proposal event must use the next ordered event index")
     if any(existing.context_item_id == item.context_item_id for existing in state.items):
