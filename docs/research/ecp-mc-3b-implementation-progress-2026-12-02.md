@@ -106,7 +106,7 @@ No changes were present in `app.py`, `gameplay_test_app.py`, `prototype_app.py`,
 **3B is not yet accepted.** Before closure, the remaining work is:
 
 1. Complete a source-level audit against every MC-08–MC-25 and MC-52 acceptance item, recording exact test/evidence mapping and any uncovered criteria.
-2. Run the full existing repository regression suite as required by the implementation plan. The first full-suite CI attempt (#293) failed during dependency installation before any repository tests ran: the unpinned existing requirements attempted to build `spacy → thinc → blis` from source under CPython 3.13.18 and Cython failed compiling `blis/py.pyx`. This is an environment/dependency-build failure, not a test assertion or 3B code failure. The workflow's full-repository job now uses Python 3.12 to test whether the existing dependency set can use compatible wheels; the isolated ECP-MC job remains on Python 3.13.18. The retry result is pending.
+2. Run the full existing repository regression suite as required by the implementation plan. The first full-suite CI attempt (#293) failed during dependency installation before any repository tests ran: the unpinned existing requirements attempted to build `spacy → thinc → blis` from source under CPython 3.13.18 and Cython failed compiling `blis/py.pyx`. This is an environment/dependency-build failure, not a test assertion or 3B code failure. A second attempt on Python 3.12 failed for the same legacy dependency path: the unpinned requirements resolved to spaCy 3.6.1 / thinc 8.1.12 and failed while compiling `thinc/backends/numpy_ops.pyx` because its build environment used Cython 0.29.37 against NumPy 2 headers. To avoid turning this research milestone into a global dependency migration, the full-suite job now installs only the pinned ECP dependency plus the repository's existing Sudachi runtime packages (`sudachipy==0.7.0`, `sudachidict_core==20261015`) and runs the complete `tests/` tree. The optional real-GiNZA integration test is expected to skip because the large model is not installed; all non-GiNZA tests should execute. The ECP-MC job remains on Python 3.13.18.
 3. Verify the changed-file and protected-file scope again at the final 3B candidate commit.
 4. Review any remaining edge cases in Context lifecycle, Bridge recipient-level evidence, Branch revision references and Knowledge reuse invalidation.
 5. Update the acceptance matrix only after the above evidence exists.
@@ -131,3 +131,12 @@ Continue the 3B source-level acceptance audit and full-repository regression ver
 - No full-repository test result can be claimed from this run.
 - The full-repository job's Python version was changed to 3.12 only for the regression environment, aiming to use compatible binary wheels. This does not change the project's runtime requirement or the 3A/3B research dependency pin.
 - Retry awaits the next workflow run.
+
+
+### Full-repository regression attempts #293–#296
+
+- #293 (CPython 3.13.18): the full-repository job failed during installation because the unpinned requirements backtracked to an older spaCy/thinc/blis build chain; no tests ran.
+- #294 (CPython 3.12.16): the same dependency backtracking selected spaCy 3.6.1 and thinc 8.1.12; Cython 0.29.37 failed against the NumPy 2 build headers before test execution.
+- #295/#296 confirmed the ECP-MC isolated job continued to pass, but the full-suite environment issue was not resolved by changing Python minor version alone.
+- The workflow now avoids installing unrelated production/app requirements for regression tests. It installs exact `regex==2026.11.30`, `sudachipy==0.7.0`, and `sudachidict_core==20261015`, then runs all test modules under `tests/`. The optional GiNZA integration test may report a skip because its model is not installed; the skip will be explicitly recorded.
+- This is a CI-only test-environment choice. No production requirements file has been changed.
