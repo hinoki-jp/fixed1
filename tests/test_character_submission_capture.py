@@ -23,7 +23,8 @@ from src.game.character_tokens.character_models import (
 )
 from src.game.character_tokens.composition_models import CompositionMode, CompositionOutput
 from src.game.character_tokens.composition_engine import CharacterCompositionEngine
-from src.game.character_tokens.character_models import CharacterInstance\nfrom src.game.character_tokens.inventory import CharacterInventory
+from src.game.character_tokens.character_models import CharacterInstance
+from src.game.character_tokens.inventory import CharacterInventory
 
 
 class CharacterSubmissionCaptureTests(unittest.TestCase):
