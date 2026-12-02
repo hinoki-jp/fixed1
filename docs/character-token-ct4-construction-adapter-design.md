@@ -5,7 +5,7 @@
 **Date:** 2026-12-02  
 **Branch:** streamlit-gameplay-realtime-v3  
 **PR:** #30 — Draft / Open / Unmerged  
-**Status:** Pure Character-to-Construction mapping adapter implemented; Character Token CI 59 tests, Gameplay CI 21 tests, and Full Repository CI 410 tests passed. Workspace and full S5 SubmissionSnapshot integration remain unimplemented.  
+**Status:** Pure Character-to-Construction mapping adapter and exact-version profile repository implemented; CI verification is running for the latest changes. Workspace and full S5 SubmissionSnapshot / Scope Registry integration remain unimplemented.  
 **Scope:** Define a safe mapping boundary from Character Composition to existing construction/evaluation contracts
 
 ## 1. Purpose
@@ -364,3 +364,57 @@ The latest PR head at verification time was 1ac4763f47815a5a6ef28b3a5818cf68a379
 - Gameplay Test Lab run 46780930584: 21 tests passed.
 - Full Repository Test Suite run 46780930573: 410 tests passed; ja_ginza 5.3.0 loaded successfully.
 No code changes were made after the tested CT-4 implementation commit; the commits through this head were documentation and PR metadata updates.
+
+
+## 17. CT-4 profile repository slice — 2026-12-02
+
+### 17.1 Purpose and boundary
+
+A versioned JSON repository now loads CharacterConstructionProfile sidecars independently of Scenario Schema v1. It provides exact lookup by `(scenario_id, profile_version)`; it does not infer the newest version, fall back to another Scenario, or derive profiles from the existing word-token Scenario schema.
+
+### 17.2 Changed files
+
+| Path | Operation | Responsibility |
+|---|---|---|
+| `src/game/character_construction/profile_repository.py` | Add | Strict JSON loading, schema validation, duplicate identity rejection, exact version lookup, and version listing |
+| `src/game/character_construction/__init__.py` | Modify | Export the repository and its error type |
+| `tests/test_character_construction_profile_repository.py` | Add | Exact lookup, no fallback, malformed schema, duplicate records/slots, and empty catalog tests |
+| `data/character_construction_profiles/profiles.json` | Add | Version-1 empty profile catalog; no unreviewed production Scenario profiles are invented |
+
+### 17.3 Runtime behavior
+
+- Root schema must contain exactly `schema_version` and `profiles`; only integer version 1 is accepted.
+- Each profile must contain exactly `scenario_id`, `profile_version`, and `particle_slots`.
+- Each slot must contain exactly `slot_id`, `allowed_surfaces`, and `required`.
+- Duplicate `(scenario_id, profile_version)` identities and duplicate slot IDs are rejected.
+- Particle surfaces pass through the existing CharacterParticleSlot validation.
+- `get(scenario_id, profile_version)` performs exact lookup only. Missing version or Scenario returns `None`; it never selects a fallback.
+- `versions_for(scenario_id)` returns versions in source-file order; it does not claim that the final item is the latest version.
+- Loaded records are cached as an immutable tuple for the repository object's lifetime. Recreate the repository object to load a changed file.
+
+### 17.4 Architecture checks
+
+No Scenario Schema v1 fields, existing Scenario JSON, GameSession, SentenceReconstructor, C1/S5 contracts, evaluation runtime, UI, `app.py`, or current Submit path were changed. The empty catalog is intentional: the repository mechanism is ready, but actual per-Scenario slot profiles still require reviewed authoring input. Context/Intent scope IDs and profile versions are not stored in this repository.
+
+### 17.5 Validation
+
+Focused tests cover:
+1. exact Scenario + profile-version lookup;
+2. missing-version and missing-Scenario no-fallback behavior;
+3. duplicate profile identity rejection;
+4. strict unknown-field rejection at profile and slot levels;
+5. duplicate slot rejection;
+6. invalid particle surface rejection;
+7. strict integer schema-version validation (boolean is not accepted as integer);
+8. valid empty catalog behavior.
+
+CI run IDs and exact test totals will be recorded only after the latest commit's workflow results are complete.
+
+### 17.6 Remaining work
+
+1. Author reviewed CharacterConstructionProfile records for actual Scenarios; do not populate the empty catalog by guessing from Scenario Schema v1.
+2. Implement the separate C2.4-compatible canonical Scenario capture and Scope Registry binding.
+3. Assemble an immutable S5.0 SubmissionSnapshot only after exact context/intent scope resolution; missing/stale scope must remain incomplete and must never be fabricated.
+4. Add the player-facing Character Composition / Construction Workspace.
+5. Define Challenge/Guided presentation and hidden-goal boundaries for Character mode.
+6. Keep the existing GameSession and C1 Submit route unchanged until a separately reviewed migration decision.
