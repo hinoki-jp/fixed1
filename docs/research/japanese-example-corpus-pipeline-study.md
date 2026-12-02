@@ -644,3 +644,11 @@ Corpus ไม่ควรแบ่งคำแล้วสร้าง Word Toke
 
 **สถานะ:** Research / Architecture Proposal เท่านั้น ยังไม่ใช่ implementation approval และไม่เปลี่ยนขอบเขตข้อห้ามในเอกสารนี้
 
+## 18. ECP-MC-2A — Context and Continuity Contract
+
+**เอกสารสัญญา:** [ECP-MC-2A — Context and Continuity Contract](multi-sentence-context-continuity-contract.md)
+
+MC-2A กำหนดการแยก Transcript, Dialogue State และ Participant Knowledge; Context Item/Scope/Status; Snapshot/Delta; dependency graph; การแก้ Turn ย้อนหลังและ staleness; Context Bridge ระหว่าง Dialogue; และความแตกต่างระหว่าง Context Carry-forward กับ Reusable Knowledge
+
+**สถานะ:** Research contract / Draft for review เท่านั้น ยังไม่มี Context runtime, database, UI หรือการเชื่อมต่อกับ Engine จริง
+
