@@ -71,6 +71,8 @@ def build_token_motion_frame(
         if not isinstance(details, Mapping):
             raise TokenMotionPresentationError("event details must be a mapping")
         outcome = details.get("motion_outcome")
+        if outcome is not None and not isinstance(outcome, str):
+            raise TokenMotionPresentationError("motion_outcome must be a string")
         if outcome in KNOWN_MOTION_OUTCOMES:
             latest = (event, details, outcome)
             break
