@@ -116,6 +116,14 @@ class ContextState:
         history_revisions = [record.revision for record in self.invalidation_history]
         review_revisions = [record.revision for record in self.review_resolution_history]
         all_history_revisions = history_revisions + review_revisions
+        known_item_ids = set(ids)
+        for record in self.invalidation_history:
+            referenced = set(record.changed_item_ids + record.stale_item_ids + record.review_required_item_ids)
+            referenced.update(row[0] for row in record.prior_item_statuses)
+            if not referenced.issubset(known_item_ids):
+                raise ValueError("Context invalidation history references an unknown Context Item")
+        if any(record.context_item_id not in known_item_ids for record in self.review_resolution_history):
+            raise ValueError("Context review history references an unknown Context Item")
         if (history_revisions != sorted(history_revisions)
                 or review_revisions != sorted(review_revisions)
                 or len(all_history_revisions) != len(set(all_history_revisions))
