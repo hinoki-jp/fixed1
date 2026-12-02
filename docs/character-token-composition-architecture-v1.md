@@ -343,7 +343,7 @@ Rules:
 8. The implementation must pin and test a Unicode segmentation implementation/version before CT-1 runtime code. Python's built-in string iteration is not a grapheme segmenter.
 9. Unsupported or malformed grapheme input must fail validation explicitly; no silent substitution.
 
-**Selected for CT-1:** regex==2026.11.30 using the module's \\X grapheme matcher and Unicode 18.0.0 support. The policy identifier is UAX29-EGC-Unicode18.0.0-regex2026.11.30. The package is directly pinned in requirements.txt. Normalization comparison policy remains separate and open; raw surfaces are never rewritten.
+**Selected and implemented for CT-1:** regex==2026.11.30 using the module's \\X grapheme matcher and Unicode 18.0.0 support. The policy identifier is UAX29-EGC-Unicode18.0.0-regex2026.11.30. The package is directly pinned in requirements.txt. CT-1/CT-2 Linux CI passed on CPython 3.14; Windows/local and target deployment validation remain pending. Normalization comparison policy remains separate and open; raw surfaces are never rewritten.
 
 ## 15. Workspace and interaction contract
 
@@ -515,7 +515,7 @@ This specification does not authorize:
 | O-07 | Inventory capacity | Unbounded in foundation; product tuning open |
 | O-08 | Return/discard/consume | No implicit discard/consume; explicit future rule required |
 | O-09 | Alternative/Decoy authoring | Scenario-authored, not arbitrary generation (adopted default) |
-| O-10 | Unicode implementation | UAX #29 EGC via regex==2026.11.30 / Unicode 18.0.0; selected for CT-1, platform CI validation in progress |
+| O-10 | Unicode implementation | UAX #29 EGC via regex==2026.11.30 / Unicode 18.0.0; CT-1/CT-2 Linux CI passed on CPython 3.14; Windows/deployment validation pending |
 | O-11 | Output serialization | Strict JSON v1.0 to_dict/from_dict/to_json/from_json implemented; canonical digest algorithm remains open |
 | O-12 | Text Span to Lexical Occurrence | Explicit adapter mapping; never automatic equivalence |
 | O-13 | Pickup-to-instance conversion | New adapter boundary; exact interface open |
