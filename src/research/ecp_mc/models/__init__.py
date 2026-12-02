@@ -4,7 +4,7 @@ from .punctuation import PunctuationInstance
 from .pattern import CompositionPattern
 from .turn import TurnBlueprint
 from .context import ContextItem, ContextPolicy, ContextStatusEvent, ContextSnapshot, ParticipantKnowledge
-from .context_bridge import ContextBridge, ContextBridgeKnowledgeEvent
+from .context_bridge import ContextBridge, ContextBridgeItemPayload, ContextBridgeKnowledgeEvent
 from .dialogue_thread import DialogueThread, DialogueThreadNode
 from .reusable_knowledge import KnowledgeReuseReference, KnowledgeSourceRef, ReusableKnowledgeCandidate
 
@@ -19,6 +19,7 @@ __all__ = [
     "ContextSnapshot",
     "ParticipantKnowledge",
     "ContextBridge",
+    "ContextBridgeItemPayload",
     "ContextBridgeKnowledgeEvent",
     "DialogueThread",
     "DialogueThreadNode",
