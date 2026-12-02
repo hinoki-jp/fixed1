@@ -171,7 +171,7 @@ class ArticleDependencyTests(unittest.TestCase):
         )
         self.assertTrue(report.affected_claim_ids)
         self.assertTrue(report.affected_paragraph_ids)
-        self.assertEqual(_status_map(updated)[self.graph.article_node_id], "STALE")
+        self.assertEqual(_status_map(updated)[self.graph.article_node_id], "STALE_REVIEW_REQUIRED")
 
     def test_participant_knowledge_change_reaches_claim_and_article(self):
         claim = next(row for row in self.claim_graph.claims if row.participant_knowledge_refs)
@@ -180,7 +180,7 @@ class ArticleDependencyTests(unittest.TestCase):
             self.graph, (changed,), expected_revision=self.graph.state.revision,
         )
         self.assertIn(claim.claim_id, report.affected_claim_ids)
-        self.assertEqual(_status_map(updated)[self.graph.article_node_id], "STALE")
+        self.assertEqual(_status_map(updated)[self.graph.article_node_id], "STALE_REVIEW_REQUIRED")
 
 
 if __name__ == "__main__":
