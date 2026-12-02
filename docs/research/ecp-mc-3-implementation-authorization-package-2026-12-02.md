@@ -249,7 +249,7 @@ tests/
 - [x] integration tests ใช้โมดูลจริงและแสดง provenance ครบ
 
 
-**Evidence:** [ECP-MC-3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md); Run #330; 156/156 isolated tests and 187 full-repository tests with one explicit optional GiNZA integration skip.
+**Evidence:** [ECP-MC-3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md); Run #332; 156/156 isolated tests and 187 full-repository tests with one explicit optional GiNZA integration skip.
 ---
 
 ## 7. ECP-MC-3C — Isolated Research UI (separate authorization)
@@ -633,7 +633,7 @@ No 3C UI work, merge, deploy, protected-system changes, external corpus import, 
 - Context Items require source Turn provenance or explicit `initial_context=True`; follow-up Status Events preserve their own exact Turn/Pattern/Segment provenance.
 - Dialogue Turn revisions are immutable and revision-traceable; only explicit dependency descendants become stale; stale/superseded submissions cannot be newly confirmed; stale descendants require evidence-backed upstream-first review.
 - The actual Pilot alternative remains AI-reviewed research-only and Unverified. No linguistic dimension is promoted by structural matching or learner confirmation.
-- The single skipped test is the optional GiNZA model integration test; no other full-repository test was skipped. Run #332 reverified the code after the Run #330 acceptance checkpoint.
+- The single skipped test is the optional GiNZA model integration test; no other full-repository test was skipped. Run #332 reverified the code after the Run #332 acceptance checkpoint.
 
 ### Explicitly not authorized by 3B closure
 - ECP-MC-3C UI, new player-facing features, or production integration.
