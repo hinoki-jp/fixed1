@@ -438,3 +438,41 @@ The design baseline remains suitable for staged technical work, but the Unicode 
 - Next candidate step is S0V1, an isolated verification-only task. It requires a disposable environment, exact package pin, test-data provenance/hash, runtime version record and 853/853 result. Any failure blocks candidate acceptance.
 - A passing S0V1 result only supports a separate Project Owner library decision; it does not authorize ECP-MC-3A.
 - ECP-MC-3A implementation, all later milestones, global dependency changes, UI/runtime, external corpus, protected game changes, merge and deploy remain unauthorized.
+
+
+## 16. Superseding owner authorization and EGC gate — 2026-12-02
+
+The Project Owner's explicit instruction in the project conversation is to proceed with **all planned ECP-MC work**, treat the plan's milestones as approved, and resolve technical failures through evidence-led research while preserving the design contracts and exclusions. This supersedes the pending owner-decision checkboxes in Sections 13–15 for the purposes of staged work on the research branch. It does not waive any acceptance gate, source/license restriction, protected-system exclusion, or stop condition.
+
+### S0V1 result and candidate decision
+
+- S0V1 run `46882011642` passed all 853 official Unicode 18.0.0 cases, with 0 failures and 0 skips; 13 focused tests passed.
+- Full evidence: [S0V1 verification report](ecp-mc-3a-s0v1-unicode-egc-verification-report-2026-12-02.md).
+- Candidate selected for the isolated research implementation: `regex==2026.11.30`.
+- Selection controls: exact pin only; no global requirements change; preserve upstream license notices; re-run the official suite on any version/runtime/implementation change.
+- Known supply-chain caveat: PyPI lists one maintainer and no provenance attestation for this release. This is recorded as a risk, not silently treated as resolved.
+- Python baseline for this candidate is >=3.11; the verified CI runtime is CPython 3.13.18.
+
+### Revised staged status
+
+| Milestone | Status |
+|---|---|
+| 3A-S0 | CLOSED_WITH_NO_GO (historical) |
+| 3A-S0V1 | PASS_FOR_CANDIDATE_VERIFICATION |
+| EGC candidate | SELECTED_FOR_ISOLATED_RESEARCH_IMPLEMENTATION: regex==2026.11.30 |
+| ECP-MC-3A | AUTHORIZED_TO_PROCEED_WITHIN_ALLOWLIST; acceptance not yet demonstrated |
+| ECP-MC-3B | AUTHORIZED_TO_PROCEED_AFTER_3A_ACCEPTANCE |
+| ECP-MC-3C | AUTHORIZED_TO_PROCEED_AFTER_3A_AND_3B_ACCEPTANCE |
+| ECP-MC-3D | AUTHORIZED_AS_SEPARATE_STAGED_MILESTONE_AFTER_3A/3B; exact exchange/adapter allowlist must be documented before implementation |
+| ECP-MC-3E | AUTHORIZED_AS_SEPARATE_STAGED_MILESTONE_AFTER_CONTEXT/EVIDENCE/SOURCE GATES; ECP-1 remains mandatory |
+
+### Scope controls remain binding
+
+- All work stays on `study/japanese-example-corpus-pipeline` and under isolated research paths.
+- No merge, deploy, force-push, protected application/game/engine changes, `jitendex.db`, CT-5, Player Data, persistent learner progress, or production integration.
+- No external corpus acquisition/import until ECP-1 source/license clearance.
+- No linguistic/factual promotion from Unverified without appropriate human review/evidence.
+- A milestone cannot be marked accepted merely because files exist or tests are written; commands must run and evidence must be recorded.
+- Any required expansion beyond an approved file allowlist must be documented as a scope amendment before the affected implementation.
+
+**Current state: S0V1 PASS; candidate selected for isolated research implementation; ECP-MC-3A authorized to proceed under its allowlist; later milestones remain gated by their predecessor acceptance criteria.**
