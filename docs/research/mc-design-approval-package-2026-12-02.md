@@ -233,7 +233,7 @@ AI technical audit ตรวจพบ Test IDs ครบทั้ง 52 หม�
 |---|---|---|
 | RG-01 | APPROVED | Turn / Utterance Segment definition |
 | RG-02 | AI_REVIEWED_RESEARCH_ONLY | AI research review ทำแล้ว; Human Review ไม่ได้ทำ; 4 dimensions ยัง Unverified |
-| RG-03 | AI research Blueprint structurally validated; Project Owner approval pending | อนุมัติได้เฉพาะ research Blueprint ตามข้อจำกัด; runtime use ยังไม่อนุมัติ |
+| RG-03 | APPROVED_FOR_RESEARCH_ONLY — 2026-12-02 | ใช้ได้เฉพาะ research fixture/test-design; runtime/player-facing use ยังไม่อนุมัติ |
 | RG-04 | APPROVED | Dependency-intersection invalidation |
 | RG-05 | APPROVED | Pilot transient/in-memory |
 | RG-06 | APPROVED | Mode switch เฉพาะก่อน LEARNER_CONFIRMED และรักษา identity |
@@ -241,7 +241,7 @@ AI technical audit ตรวจพบ Test IDs ครบทั้ง 52 หม�
 | RG-08 | APPROVED | Thai prompts; Japanese learner output |
 | RG-09 | APPROVED | Isolated research entry point; ไม่แก้ entry points เดิม |
 | RG-10 | NON-NEGOTIABLE | Source/license gate |
-| MC-1 / MC-2A/B/C/D | DESIGN APPROVAL PENDING | รอ Project Owner decision |
+| MC-1 / MC-2A/B/C/D | APPROVED WITH CONDITIONS — 2026-12-02 | O-01–O-15 ต้องปิดก่อน milestone/acceptance gate ที่เกี่ยวข้อง; implementation ยังไม่อนุญาต |
 | ECP-1 | OPEN / NOT CLEARED | ยังห้าม external corpus acquisition/import |
 | ECP-MC-3 | NOT AUTHORIZED | ยังไม่เริ่ม implementation |
 
