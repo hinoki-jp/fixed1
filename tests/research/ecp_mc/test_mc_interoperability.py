@@ -62,6 +62,13 @@ class AdapterValidationTests(unittest.TestCase):
         p=make_package((EntityRecord("src:c","Note","src","r1",{"v":1}),))
         a=InMemoryAdapter(manifest(),(EntityRecord("src:c","Note","elsewhere","r2",{"v":2}),))
         v,_=a.validate_package(p); self.assertIn("CANONICAL_ID_COLLISION",[i.code for i in v.issues])
+    def test_write_after_canonical_collision_aborts_without_mutation(self):
+        p=make_package((EntityRecord("src:c","Note","src","r1",{"v":"incoming"}),))
+        existing=EntityRecord("src:c","Note","dst","r9",{"v":"destination"})
+        a=InMemoryAdapter(manifest(),(existing,))
+        with self.assertRaises(ValueError): a.append_as_new(p,"collision-key")
+        self.assertEqual(a.read_entities(),(existing,))
+
     def test_unsupported_extension_loss_reported(self):
         p=make_package((EntityRecord("src:c","Note","src","r1",{},extensions={"future":{"x":1}}),))
         m=manifest(features=("identity","provenance","revisions","relations"))
@@ -169,7 +176,7 @@ class InteroperabilityInvariantTests(unittest.TestCase):
         package=make_package((EntityRecord("c","Note","src","r1",{}),))
         report=plan_migration(package,"ecp-mc-canonical-v2",migration_policy_version="migration-policy-v1",
                               supported_targets=("ecp-mc-canonical-v2",),changes=("map legacy field",))
-        self.assertEqual(report.status,"PLANNED"); self.assertTrue(report.source_immutable)
+        before=serialize_package(package)\n        self.assertEqual(report.status,"PLANNED"); self.assertTrue(report.source_immutable)\n        self.assertEqual(serialize_package(package),before)
         rejected=plan_migration(package,"unknown-major",migration_policy_version="migration-policy-v1")
         self.assertEqual(rejected.status,"REJECTED")
 
