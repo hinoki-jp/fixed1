@@ -317,6 +317,77 @@ class ContextEngineTests(unittest.TestCase):
         self.assertEqual(snapshot.items[1].staleness_status, "STALE")
         self.assertEqual(state.invalidation_history[-1].stale_item_ids, ("ctx-item-2",))
 
+    def test_separate_invalidation_chains_do_not_reinvalidate_existing_stale_items(self):
+        state = self._state()
+        for index in (2, 3, 4):
+            context_item_id = f"ctx-item-{index}"
+            value = ContextItem(
+                context_item_id=context_item_id, dialogue_id="dialogue-1",
+                proposition_type="schedule", actor_id="speaker-a", action="propose",
+                target=f"target-{index}", recipient_id="speaker-b", scope="dialogue-1",
+                evidence_refs=(f"source:item-{index}",),
+            )
+            state = register_context_item(
+                state, value,
+                event(
+                    f"e{index}", index, "speaker-a", "PROPOSE",
+                    context_item_id=context_item_id, target_id=f"target-{index}",
+                    recipient_id="speaker-b", source_turn_id=None,
+                    evidence_refs=(f"source:item-{index}",),
+                ),
+                expected_revision=state.revision,
+            )
+
+        dependencies = create_dependency_state((
+            "ctx-item-1", "ctx-item-2", "ctx-item-3", "ctx-item-4",
+        ))
+        dependencies = add_dependency(
+            dependencies, "ctx-item-1", "ctx-item-2", expected_revision=0,
+        )
+        dependencies = add_dependency(
+            dependencies, "ctx-item-3", "ctx-item-4", expected_revision=1,
+        )
+
+        state, dependencies = invalidate_context_dependents(
+            state, dependencies, ("ctx-item-1",),
+            expected_context_revision=4, expected_dependency_revision=2,
+            impact_known=True,
+        )
+        first_record = state.invalidation_history[-1]
+        self.assertEqual(first_record.stale_item_ids, ("ctx-item-2",))
+        first_item_revision = next(
+            item.revision for item in state.items if item.context_item_id == "ctx-item-2"
+        )
+
+        state, dependencies = invalidate_context_dependents(
+            state, dependencies, ("ctx-item-3",),
+            expected_context_revision=5, expected_dependency_revision=3,
+            impact_known=True,
+        )
+        second_record = state.invalidation_history[-1]
+        self.assertEqual(second_record.stale_item_ids, ("ctx-item-4",))
+        self.assertEqual(second_record.review_required_item_ids, ())
+        self.assertEqual(
+            next(item.revision for item in state.items if item.context_item_id == "ctx-item-2"),
+            first_item_revision,
+        )
+        self.assertEqual(
+            next(item.staleness_status for item in state.items if item.context_item_id == "ctx-item-2"),
+            "STALE",
+        )
+        self.assertEqual(
+            next(item.staleness_status for item in state.items if item.context_item_id == "ctx-item-4"),
+            "STALE",
+        )
+        invalidation_events = tuple(
+            event for event in state.events if event.action == "DEPENDENCY_INVALIDATE"
+        )
+        self.assertEqual(
+            tuple(event.context_item_id for event in invalidation_events),
+            ("ctx-item-2", "ctx-item-4"),
+        )
+        build_context_snapshot(state, ContextPolicy())
+
     def test_uncertain_context_dependency_impact_requires_review(self):
         state = self._state()
         second = ContextItem(
