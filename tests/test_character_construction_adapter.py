@@ -236,10 +236,14 @@ class CharacterConstructionAdapterTests(unittest.TestCase):
         )
         with self.assertRaises(CharacterConstructionError) as error:
             self.build(draft=draft)
-        self.assertEqual(error.exception.issue_code, "CHARACTER_RANGE_OVERLAP")
+        self.assertEqual(error.exception.issue_code, "DUPLICATE_PARTICLE_SLOT")
 
     def test_character_category_does_not_automatically_assign_particle_role(self):
-        draft = replace(self.draft, particle_occurrences=(self.draft.particle_occurrences[0],))
+        draft = replace(
+            self.draft,
+            particle_occurrences=(),
+            construction_order=("lex-watashi", "lex-school", "lex-verb", "occ-10"),
+        )
         result = self.build(draft=draft)
         self.assertIs(result.status, MappingStatus.INCOMPLETE)
         self.assertIn("occ-3", result.missing_character_occurrence_ids)
