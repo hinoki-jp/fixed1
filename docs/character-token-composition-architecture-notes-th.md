@@ -516,7 +516,7 @@ Adapter เก็บ source_raw_text จาก Composition เดิมไว้
 
 - Character Token Foundation CI run 46780622243: 59 tests ผ่านบน CPython 3.14.10 รวม CT-4 adapter tests 18 กรณี
 - Gameplay Test Lab CI run 46780622175: 21 tests ผ่านบน Python 3.14.6
-- Full Repository Test Suite run 46780622198 ยังทำงานอยู่ ณ เวลาที่บันทึกเอกสารนี้
+- Full Repository Test Suite run 46780622198 ผ่าน 410 tests บน Python 3.12 พร้อมตรวจ dependency consistency และโหลด ja_ginza 5.3.0 จริงสำเร็จ
 - ไม่มีการอ้างว่ารัน Python ในเครื่องแล้ว
 
 ## 7. สิ่งที่ยังไม่ทำ
