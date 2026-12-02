@@ -718,3 +718,22 @@ The AI technical consistency review of MC-1 and MC-2A/B/C/D is recorded in [MC C
 The audit verified that MC-01–MC-52 are all represented across the base and companion contracts, and found no new cross-contract contradiction requiring a documentation rewrite in this pass. It also records implementation risks for Context Snapshot determinism, scoped identity mapping, exchange rollback/loss reporting, Article claim uncertainty, Workspace location invariants and Unicode EGC conformance.
 
 **This does not mark the contracts approved.** The MC-2A/B/C/D Acceptance Criteria remain unchecked pending Project Owner design review. RG-02 remains pending Human Review; RG-03 remains blocked; ECP-1 remains open. ECP-MC-3 is still not authorized.
+
+
+## 16. Project Owner Authorization — AI-Only Research Review and Blueprint — 2026-12-02
+
+The Project Owner authorized continuing without a human language reviewer under a separate `AI_REVIEWED_RESEARCH_ONLY` status. See [AI-Only Research Review Policy](ai-only-research-review-policy.md).
+
+The Pilot now has:
+- explicit AI review metadata for 9 Turns, 13 Candidate Patterns and 15 Segments;
+- unchanged original Japanese utterances and provenance;
+- all 36 evaluation dimension entries retained as `Unverified`;
+- a non-destructive resolution record for F-01–F-07;
+- an internal N5-compatible target rubric;
+- a provisional Character Token Blueprint with 177 Character Token instances and 24 separate punctuation instances.
+
+The Blueprint reconstructs all 13 Candidate Patterns and 15 Segments exactly. Duplicate graphemes remain distinct instances. Source roles remain unassigned. Unicode 18.0.0 is proposed as a target, but conformance tests and implementation-library selection are still pending.
+
+**Superseding gate state:** RG-02 = `AI_REVIEWED_RESEARCH_ONLY`; RG-03 = research Blueprint draft ready, Project Owner approval pending. This is not Human Review, linguistic certification or player-facing approval.
+
+**Still not authorized:** MC-1/MC-2A/B/C/D implementation, ECP-MC-3 code, Runtime, Workspace UI, Importer/Exporter, Article Engine, external corpus acquisition, game integration, merge or deployment.
