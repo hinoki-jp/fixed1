@@ -242,3 +242,16 @@ An AI technical consistency and test coverage audit has been recorded in [MC Con
 This is a readiness review, not explicit design approval. The Acceptance Criteria checklists in MC-2A/B/C/D remain unchecked until the Project Owner reviews and approves the contracts. The technical review does not close RG-02, RG-03, RG-10 or ECP-1.
 
 **Current gate state remains:** RG-01 and RG-04–RG-09 APPROVED; RG-02 PENDING HUMAN REVIEW; RG-03 BLOCKED; RG-10 NON-NEGOTIABLE; MC-1/MC-2A/B/C/D design approval pending; ECP-1 source/license gate open.
+
+
+## 9. ECP-1 Source / License Research Update — 2026-12-02
+
+The official-source review is recorded in [ECP-1 Source and License Audit](ecp-1-source-license-audit-2026-12-02.md).
+
+- Tatoeba CC0 Japanese subset is the preferred conditional external candidate; CC BY 2.0 FR requires attribution and record-level provenance.
+- JESC remains HOLD because the official page identifies a generic CC license but does not specify the exact subtype in the reviewed source.
+- BCCWJ remains reference-only for extracted sentence text in a product; its official FAQ says extracted corpus text cannot be incorporated into product development.
+- CSJ remains reference-only for ECP distribution; its contract defines extracted partial sentences/texts, translations, summaries and reconstructable processed data as “Analog of CSJ” subject to separate restrictions.
+- Human-authored examples remain the preferred initial Pilot source.
+
+**ECP-1 research status:** Source landscape research updated for the listed sources. **External corpus acquisition/import remains NOT AUTHORIZED.** Exact selected release, intended use and contract/permission must be reviewed before any external data is acquired or embedded. RG-10 remains NON-NEGOTIABLE.
