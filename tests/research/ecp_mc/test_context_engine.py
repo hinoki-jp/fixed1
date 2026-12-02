@@ -216,6 +216,13 @@ class ContextEngineTests(unittest.TestCase):
         delta = context_delta(before, after)
         self.assertEqual(delta.changed_item_ids, ())
         self.assertIn(("ctx-item-1", "speaker-b"), delta.changed_participant_knowledge)
+        self.assertEqual(delta.added_event_ids, ("e1",))
+        self.assertTrue(delta.event_order_changed)
+        self.assertFalse(delta.policy_version_changed)
+        policy_delta = context_delta(
+            before, build_context_snapshot(state, ContextPolicy(policy_version="context-policy-v2"))
+        )
+        self.assertTrue(policy_delta.policy_version_changed)
 
     def test_rejects_stale_revision_and_ambiguous_event_scope(self):
         state = self._state()
