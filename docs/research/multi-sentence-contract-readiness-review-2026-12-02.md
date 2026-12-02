@@ -206,7 +206,9 @@ This supersedes the earlier readiness conclusion that these O-items were open de
 
 **Not yet accepted / still blocked:** O-01–O-10 runtime tests; Unicode library selection and official conformance; task-specific role assignments; D02 route factual accuracy; human punctuation editorial approval before scoring; official JLPT claim; ECP-1 external source/license clearance; and explicit implementation authorization.
 
-No code, UI, runtime, importer/exporter, Article Engine, external corpus acquisition, protected game-system changes, merge or deploy is authorized by this readiness update.\n\n## 10. Superseding Unicode EGC readiness update — 2026-12-02
+No code, UI, runtime, importer/exporter, Article Engine, external corpus acquisition, protected game-system changes, merge or deploy is authorized by this readiness update.
+
+## 10. Superseding Unicode EGC readiness update — 2026-12-02
 
 The ECP-MC-3A-S0 technical spike has since closed as `CLOSED_WITH_NO_GO — NOT ACCEPTED FOR ECP-MC-3A`. This supersedes any earlier wording that merely described Unicode conformance as pending without recording the observed failures.
 
