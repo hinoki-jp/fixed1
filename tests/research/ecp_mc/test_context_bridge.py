@@ -1,7 +1,7 @@
 import unittest
 
 from research.ecp_mc.context_bridge import (
-    create_context_bridge, get_context_bridge_items,
+    context_bridge_participant_knowledge, create_context_bridge, get_context_bridge_items,
     record_context_bridge_acknowledgement, record_context_bridge_delivery,
     review_context_bridge,
 )
@@ -103,6 +103,11 @@ class ContextBridgeTests(unittest.TestCase):
         self.assertEqual(reviewed.knowledge_events, ())
         self.assertEqual(reviewed.knowledge_transfer_status, "NONE")
         self.assertEqual(target.participant_knowledge, ())
+        row = context_bridge_participant_knowledge(reviewed)[0]
+        self.assertEqual(row.delivery_status, "NOT_DELIVERED")
+        self.assertEqual(row.communication_status, "NOT_COMMUNICATED")
+        self.assertEqual(row.acknowledgement_status, "NOT_ACKNOWLEDGED")
+        self.assertEqual(row.knowledge_status, "UNKNOWN_TO")
 
     def test_delivery_and_acknowledgement_require_separate_evidence(self):
         _, _, bridge = self._bridge()
@@ -120,11 +125,22 @@ class ContextBridgeTests(unittest.TestCase):
             evidence_refs=("delivery:message-9",),
         )
         self.assertEqual(delivered.knowledge_transfer_status, "DELIVERED")
+        delivered_row = context_bridge_participant_knowledge(delivered)[0]
+        self.assertEqual(delivered_row.delivery_status, "DELIVERED")
+        self.assertEqual(delivered_row.communication_status, "COMMUNICATED_TO")
+        self.assertEqual(delivered_row.acknowledgement_status, "NOT_ACKNOWLEDGED")
+        self.assertEqual(delivered_row.knowledge_status, "UNKNOWN_TO")
+        self.assertEqual(delivered_row.belief_status, "UNKNOWN")
+        self.assertEqual(delivered_row.acceptance_status, "UNKNOWN")
         acknowledged = record_context_bridge_acknowledgement(
             delivered, recipient_id="participant-b",
             evidence_refs=("ack:reply-10",),
         )
         self.assertEqual(acknowledged.knowledge_transfer_status, "ACKNOWLEDGED")
+        acknowledged_row = context_bridge_participant_knowledge(acknowledged)[0]
+        self.assertEqual(acknowledged_row.acknowledgement_status, "ACKNOWLEDGED")
+        self.assertEqual(acknowledged_row.knowledge_status, "UNKNOWN_TO")
+        self.assertEqual(acknowledged_row.acceptance_status, "UNKNOWN")
         self.assertEqual(
             tuple(event.action for event in acknowledged.knowledge_events),
             ("DELIVERED", "ACKNOWLEDGED"),
