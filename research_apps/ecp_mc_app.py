@@ -8,6 +8,11 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from research.ecp_mc.context_engine import (
+    append_context_event, build_context_snapshot, create_context_state,
+    register_context_item,
+)
+from research.ecp_mc.models.context import ContextItem, ContextPolicy, ContextStatusEvent
 from research.ecp_mc.composition_operations import (
     create_group, create_workspace, move_punctuation, place_instance,
     place_punctuation, remove_instance, remove_punctuation, reorder,
@@ -102,6 +107,141 @@ def mutate(fn, *args):
         st.session_state.action_message = None
     except Exception as exc:
         st.session_state.action_message = type(exc).__name__ + ": " + str(exc)
+
+
+def build_context_snapshot_for_turn(dialogue, active_turn_id):
+    """Adapt explicit Pilot status evidence through the accepted 3B Context APIs."""
+    policy_version = "draft-fixture-policy-v0.1"
+    policy = ContextPolicy(policy_version=policy_version)
+    state = create_context_state(
+        dialogue["dialogue_id"], dialogue.get("dialogue_version", "pilot-0.1")
+    )
+    ordered_turns = sorted(dialogue["turns"], key=lambda t: t["sequence_index"])
+    for source_turn in ordered_turns:
+        if source_turn["turn_id"] == active_turn_id:
+            break
+        for update in source_turn.get("state_updates", []):
+            evidence = update.get("status_evidence")
+            if not isinstance(evidence, dict):
+                raise ValueError("Pilot state update is missing explicit status_evidence")
+            item_id = evidence.get("context_item_id") or update.get("context_item_id") or update.get("fact_id")
+            source_turn_id = evidence.get("source_turn_id")
+            pattern_id = evidence.get("source_pattern_id")
+            segment_id = evidence.get("source_utterance_segment_id")
+            if not all((item_id, source_turn_id, pattern_id, segment_id)):
+                raise ValueError("Pilot Context provenance must explicitly identify Item, Turn, Pattern and Segment")
+            source = next((t for t in dialogue["turns"] if t["turn_id"] == source_turn_id), None)
+            if source is None:
+                raise ValueError("Pilot Context evidence references an unknown source Turn")
+            source_pattern = next((p for p in source["candidate_patterns"] if p["pattern_id"] == pattern_id), None)
+            if source_pattern is None:
+                raise ValueError("Pilot Context evidence references an unknown source Pattern")
+            source_segment = next((s for s in source_pattern["utterance_segments"] if s["segment_id"] == segment_id), None)
+            if source_segment is None:
+                raise ValueError("Pilot Context evidence references an unknown source Segment")
+            actor_ids = tuple(evidence.get("actor_participant_ids", ()))
+            recipient_ids = tuple(evidence.get("recipient_participant_ids", ()))
+            if len(actor_ids) != 1:
+                raise ValueError("Pilot Context status evidence must identify exactly one actor")
+            actor_id = actor_ids[0]
+            recipient_id = recipient_ids[0] if recipient_ids else None
+            evidence_ref = (f"pilot:{source_turn_id}:{pattern_id}:{segment_id}",)
+            status = evidence.get("new_status")
+            event_type = evidence.get("event_type")
+            action_by_event = {
+                "PROPOSAL_MADE": "PROPOSE",
+                "QUESTION_RAISED": "QUESTION",
+                "INFORMATION_PROVIDED": "ASSERT",
+                "ACKNOWLEDGEMENT": "ASSERT",
+                "CONSTRAINT_ASSERTED": "ASSERT",
+                "PROPOSAL_ACCEPTED": "ACCEPT",
+                "PROPOSAL_DECLINED": "ACCEPT",
+                "QUESTION_ANSWERED": "ANSWER",
+            }
+            action = action_by_event.get(event_type)
+            if action is None or not status:
+                raise ValueError(f"Unsupported explicit Pilot Context event: {event_type!r}")
+            current = next((item for item in state.items if item.context_item_id == item_id), None)
+            if current is None:
+                if action not in {"PROPOSE", "QUESTION", "ASSERT"} or evidence.get("previous_status") is not None:
+                    raise ValueError("Pilot Context first event must explicitly establish a new Item")
+                item_kind = {
+                    "PROPOSAL": "PROPOSAL",
+                    "UNRESOLVED_QUESTION": "QUESTION",
+                    "QUESTION": "QUESTION",
+                    "CONSTRAINT": "CONSTRAINT",
+                }.get(update.get("type"), "FACT")
+                speech_act = {
+                    "PROPOSAL": "PROPOSAL",
+                    "UNRESOLVED_QUESTION": "QUESTION",
+                    "QUESTION": "QUESTION",
+                }.get(update.get("type"), "INFORMATION")
+                item = ContextItem(
+                    context_item_id=item_id, dialogue_id=dialogue["dialogue_id"],
+                    proposition_type=update.get("type", "OTHER"),
+                    actor_id=actor_id, action=action.lower(),
+                    target=str(update.get("fact_id") or item_id),
+                    recipient_id=recipient_id, scope=dialogue["dialogue_id"],
+                    evidence_refs=evidence_ref, status=status,
+                    source_turn_id=source_turn_id, source_pattern_id=pattern_id,
+                    source_segment_ids=(segment_id,), speech_act=speech_act,
+                    status_scope=evidence.get("status_scope", "PARTICIPANT_SPECIFIC"),
+                    review_status=evidence.get("review_status", "NEEDS_REVIEW"),
+                    kind=item_kind,
+                )
+                event = ContextStatusEvent(
+                    event_id=evidence["status_event_id"],
+                    dialogue_id=dialogue["dialogue_id"], sequence_index=len(state.events),
+                    context_item_id=item_id, actor_id=actor_id, action=action,
+                    target_id=item.target, recipient_id=recipient_id,
+                    scope=dialogue["dialogue_id"], evidence_refs=evidence_ref,
+                    previous_status=None, new_status=status,
+                    status_scope=evidence.get("status_scope", "PARTICIPANT_SPECIFIC"),
+                    policy_version=evidence.get("policy_version", policy_version),
+                    review_status=evidence.get("review_status", "NEEDS_REVIEW"),
+                    source_turn_id=source_turn_id, source_pattern_id=pattern_id,
+                    source_segment_ids=(segment_id,), source_segment_id=segment_id,
+                    actor_participant_ids=actor_ids, recipient_participant_ids=recipient_ids,
+                )
+                state = register_context_item(state, item, event, expected_revision=state.revision)
+            else:
+                event = ContextStatusEvent(
+                    event_id=evidence["status_event_id"],
+                    dialogue_id=dialogue["dialogue_id"], sequence_index=len(state.events),
+                    context_item_id=item_id, actor_id=actor_id, action=action,
+                    target_id=current.target, recipient_id=recipient_id,
+                    scope=dialogue["dialogue_id"], evidence_refs=evidence_ref,
+                    acceptance_value=status if action == "ACCEPT" else None,
+                    previous_status=evidence.get("previous_status"), new_status=status,
+                    status_scope=evidence.get("status_scope", "PARTICIPANT_SPECIFIC"),
+                    policy_version=evidence.get("policy_version", policy_version),
+                    review_status=evidence.get("review_status", "NEEDS_REVIEW"),
+                    source_turn_id=source_turn_id, source_pattern_id=pattern_id,
+                    source_segment_ids=(segment_id,), source_segment_id=segment_id,
+                    actor_participant_ids=actor_ids, recipient_participant_ids=recipient_ids,
+                )
+                state = append_context_event(
+                    state, event, expected_revision=state.revision, policy=policy
+                )
+            if evidence.get("delivery_status") == "DELIVERED" and recipient_ids:
+                delivery = ContextStatusEvent(
+                    event_id=evidence["status_event_id"] + ":delivery",
+                    dialogue_id=dialogue["dialogue_id"], sequence_index=len(state.events),
+                    context_item_id=item_id, actor_id=actor_id, action="DELIVER",
+                    target_id=current.target if current else item.target,
+                    recipient_id=recipient_id, scope=dialogue["dialogue_id"],
+                    evidence_refs=evidence_ref, policy_version=policy_version,
+                    review_status="NEEDS_REVIEW",
+                    source_turn_id=source_turn_id, source_pattern_id=pattern_id,
+                    source_segment_ids=(segment_id,), source_segment_id=segment_id,
+                    actor_participant_ids=actor_ids, recipient_participant_ids=recipient_ids,
+                    delivery_status="DELIVERED",
+                )
+                state = append_context_event(
+                    state, delivery, expected_revision=state.revision, policy=policy
+                )
+    return build_context_snapshot(state, policy)
+
 
 def context_before(dialogue, turn_id):
     snapshots = dialogue.get("context_snapshots", [])
@@ -332,21 +472,45 @@ for sub in session.submissions:
             st.rerun()
 
 st.divider()
-st.subheader("Context Continuity (Pilot Source Snapshot · Read-only)")
-snapshots = dialogue.get("context_snapshots", [])
-snap = next((x for x in snapshots if x.get("before_turn_id") == turn["turn_id"]), snapshots[-1] if snapshots else None)
-if snap:
-    st.write("Snapshot: " + snap["context_snapshot_id"] + " · Policy: " + snap.get("policy_version", "UNKNOWN"))
-    st.write("Review: " + snap.get("review_status", "UNKNOWN") + " · Staleness: " + snap.get("staleness_status", "UNKNOWN"))
-    if snap.get("context_item_states"):
-        st.dataframe(snap["context_item_states"], use_container_width=True, hide_index=True)
+st.subheader("Context Continuity (3B Context Engine Snapshot)")
+try:
+    context_snapshot = build_context_snapshot_for_turn(dialogue, turn["turn_id"])
+    st.session_state.context_snapshot = context_snapshot
+    speaker_knowledge = [
+        row for row in context_snapshot.participant_knowledge
+        if row.participant_id == turn["speaker_id"]
+    ]
+    accessible_ids = tuple(sorted(
+        row.context_item_id for row in speaker_knowledge
+        if row.delivery_status == "DELIVERED"
+    ))
+    st.write("Snapshot ID: " + context_snapshot.snapshot_id + " · Policy: " + context_snapshot.policy_version)
+    st.write("Accessible to current speaker (explicit delivery only): " + (", ".join(accessible_ids) if accessible_ids else "ไม่มีรายการที่ส่งถึงผู้พูดก่อน Turn นี้"))
+    if context_snapshot.items:
+        st.dataframe([{
+            "Context Item ID": item.context_item_id,
+            "Lifecycle": item.status,
+            "Staleness": item.staleness_status,
+            "Origin Turn": item.source_turn_id,
+            "Origin Pattern": item.source_pattern_id,
+            "Origin Segments": ", ".join(item.source_segment_ids),
+            "Review": item.review_status,
+        } for item in context_snapshot.items], use_container_width=True, hide_index=True)
     else:
-        st.caption("Snapshot นี้ยังไม่มี Context Item states")
-    st.caption("Participant knowledge references จากต้นฉบับ (ไม่ใช่ Human Review หรือการยืนยันโดย UI):")
-    st.write(snap.get("participant_knowledge_refs", []))
-    st.caption("แสดง Pilot source snapshot แบบ read-only; ไม่ได้ import หรือแก้ lifecycle state ใน Context Engine")
-else:
-    st.warning("ไม่มี Context Snapshot สำหรับ Turn นี้")
+        st.caption("Snapshot นี้ยังไม่มี Context Items ก่อน Turn ปัจจุบัน")
+    if speaker_knowledge:
+        st.caption("Participant Knowledge ของผู้พูด (แยก Delivery / Acknowledgement / Knowledge / Belief / Acceptance):")
+        st.dataframe([{
+            "Context Item": row.context_item_id,
+            "Delivery": row.delivery_status,
+            "Acknowledgement": row.acknowledgement_status,
+            "Knowledge": row.knowledge_status,
+            "Belief": row.belief_status,
+            "Acceptance": row.acceptance_status,
+        } for row in speaker_knowledge], use_container_width=True, hide_index=True)
+    st.caption("Context snapshot ถูกสร้างด้วย 3B Context Engine จาก status evidence และ Turn/Pattern/Segment provenance ที่ระบุใน Pilot; review ยังคง NEEDS_REVIEW และไม่มีการ promote สถานะ")
+except Exception as exc:
+    st.error("สร้าง Context Engine snapshot ไม่สำเร็จ: " + type(exc).__name__ + ": " + str(exc))
 
 st.subheader("Four Independent Linguistic Dimensions")
 ev = pattern.get("evaluation_status", {})
