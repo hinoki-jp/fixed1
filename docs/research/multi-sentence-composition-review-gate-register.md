@@ -1,7 +1,7 @@
 # ECP-MC Review Gate Decision Register
 
-**สถานะ:** RG-01 และ RG-04–RG-09 ได้รับอนุมัติ; RG-02 = AI_REVIEWED_RESEARCH_ONLY; RG-03 = AI research blueprint draft ready, owner approval pending  
-**ความคืบหน้า:** AI-only research review policy ได้รับอนุมัติจาก Project Owner เมื่อ 2026-12-02; Pilot AI review และ provisional Character Token Blueprint จัดทำแล้ว โดยยังไม่ใช่ Human Review หรือ production approval
+**สถานะปัจจุบัน (2026-12-02):** RG-01 และ RG-04–RG-09 APPROVED; RG-02 = AI_REVIEWED_RESEARCH_ONLY; RG-03 = APPROVED_FOR_RESEARCH_ONLY; MC-1 / MC-2A/B/C/D = APPROVED_WITH_CONDITIONS  
+**ความคืบหน้า:** Project Owner อนุมัติ MC Design Baseline แบบมีเงื่อนไข และ Blueprint เฉพาะ research-only use เมื่อ 2026-12-02; ไม่ใช่ Human Review, runtime approval หรือ implementation authorization
 **Workstream:** ECP Multi-Sentence Composition  
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **ใช้ร่วมกับ:** MC-1 Test Contract, Pilot Fixture v0.1, MC-2A/B/C/D, Cross-Contract Consistency Review
@@ -295,7 +295,7 @@ A provisional [Character Token Blueprint v0.1](fixtures/multi-sentence-character
 
 F-01–F-07 remain explicit findings; no original utterance was silently rewritten and no missing context fact was invented. MC-1/MC-2A/B/C/D design approval remains pending. ECP-1 external source/license clearance remains separate. RG-10 remains NON-NEGOTIABLE. ECP-MC-3 implementation remains unauthorized.
 
-**Current gate state:** RG-01 and RG-04–RG-09 APPROVED; RG-02 AI_REVIEWED_RESEARCH_ONLY; RG-03 AI_RESEARCH_BLUEPRINT_DRAFT_READY — OWNER APPROVAL PENDING; RG-10 NON-NEGOTIABLE; MC contract design approval pending; ECP-1 acquisition/import not authorized.
+**Historical gate snapshot (superseded 2026-12-02):** RG-03 and MC design approval were pending at the time of the earlier AI review. The current decision is recorded in Section 12.
 
 
 ### 10.5 Structural validation record
