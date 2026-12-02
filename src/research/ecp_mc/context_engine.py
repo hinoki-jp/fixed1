@@ -45,6 +45,10 @@ class ContextState:
     def __post_init__(self) -> None:
         if not self.dialogue_id:
             raise ValueError("dialogue_id is required")
+        if not all(isinstance(value, tuple) for value in (
+            self.items, self.events, self.invalidation_history, self.review_resolution_history
+        )):
+            raise ValueError("Context State collections must be immutable tuples")
         if not self.transient:
             raise ValueError("ECP-MC 3B Context State must remain transient")
         ids = [item.context_item_id for item in self.items]
