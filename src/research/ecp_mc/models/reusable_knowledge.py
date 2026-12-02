@@ -8,7 +8,7 @@ from typing import Literal
 
 KnowledgeReviewStatus = Literal[
     "NEEDS_REVIEW", "REVIEWED", "APPROVED", "UNVERIFIED",
-    "AI_REVIEWED_RESEARCH_ONLY", "HUMAN_REVIEWED",
+    "AI_REVIEWED_RESEARCH_ONLY",
 ]
 
 
@@ -71,7 +71,7 @@ class ReusableKnowledgeCandidate:
             raise ValueError("Knowledge Candidate limitations and evidence references must be non-empty strings")
         if self.review_status not in {
             "NEEDS_REVIEW", "REVIEWED", "APPROVED", "UNVERIFIED",
-            "AI_REVIEWED_RESEARCH_ONLY", "HUMAN_REVIEWED",
+            "AI_REVIEWED_RESEARCH_ONLY",
         }:
             raise ValueError("unsupported Knowledge Candidate review status")
         if self.review_status in {"REVIEWED", "APPROVED", "HUMAN_REVIEWED"}:
