@@ -34,7 +34,7 @@ def segment_graphemes(text: str) -> list[str]:
     if not isinstance(text, str):
         raise TypeError("text must be str")
     regex = _regex_module()
-    clusters = regex.findall(r"\\X", text)
+    clusters = regex.findall(r"\X", text)
     if "".join(clusters) != text:
         raise GraphemeSegmentationError("segmentation did not preserve the exact source string")
     return clusters
