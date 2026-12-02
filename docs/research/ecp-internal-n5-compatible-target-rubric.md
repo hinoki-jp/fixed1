@@ -88,3 +88,8 @@ For each Turn record:
 - reviewer type and status.
 
 Do not use this rubric to auto-generate Accepted Answers or to claim official JLPT alignment.
+
+
+## 6. Use Boundary Confirmed — 2026-12-02
+
+The permitted label is **“N5-compatible target (internal provisional rubric v0.1)”** only. This is an internal learner-level design target, not an official JLPT classification, exhaustive grammar/vocabulary/kanji list or certification. Items without sufficient evidence remain LEVEL_UNVERIFIED. Any future official alignment claim requires a separate evidence package and Project Owner approval.
