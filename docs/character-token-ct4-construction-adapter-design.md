@@ -679,3 +679,60 @@ The factory does not import meanings, infer word boundaries, assign lexical/part
 2. Build the isolated Character Composition / Construction Workspace UI using this fixture factory.
 3. Keep World Pickup Entity movement/acquisition lifecycle separate from the factory and from Character Composition.
 4. Decide a reviewed production Scenario source contract for Decoys and any future Alternative character pools.
+
+
+## 23. Isolated Character Workspace Test Lab — 2026-12-02
+
+### 23.1 Purpose and run command
+
+Added a standalone Streamlit developer test surface:
+
+```bash
+streamlit run character_workspace_test_app.py
+```
+
+It is intentionally separate from `gameplay_test_app.py` and `app.py`. It demonstrates Character Inventory selection, Composition editing, Text Span grouping, explicit lexical/particle mapping, explicit Particle Host selection, Construction Order editing, and immutable Submit capture through S5.0 snapshot assembly.
+
+The page displays the Scenario context and non-player dialogue prompt only. It does not render the Scenario communicative-intent goal or the authored player answer line.
+
+### 23.2 Changed-file audit
+
+| Path | Operation | Responsibility |
+|---|---|---|
+| `character_workspace_test_app.py` | Add | Isolated Streamlit Workspace UI using the Character Token, Composition, Construction Draft, profile, scope, capture, and S5.0 pipeline APIs |
+| `tests/test_character_workspace_test_app.py` | Add | Syntax compilation and entrypoint-separation checks |
+
+### 23.3 User-visible test flow
+
+1. Select one of the six existing N5 Scenarios.
+2. Select individual Character Instances from Inventory; each pickup creates one Character Occurrence and reserves that instance.
+3. Reorder or remove Composition occurrences; removed instances return to Inventory through the existing engine.
+4. Create player-authored Text Spans over contiguous Character Occurrences.
+5. Explicitly designate contiguous character ranges as Lexical or Particle Construction Occurrences.
+6. For a Particle, choose a profile slot and an existing Lexical Occurrence as its explicit host.
+7. Build Construction Order independently from Composition Order, including punctuation occurrences.
+8. Explicitly capture the current revision and build the S5.0 snapshot preview.
+
+A Composition revision change resets the Construction Draft because its captured source revision is no longer current. This avoids accidentally submitting a stale mapping. Text Span creation also changes the Composition revision and therefore resets the Draft.
+
+### 23.4 Explicit limitations
+
+- This is a developer-facing test surface, not the production game UI.
+- Inventory is seeded directly from Scenario-v1 vocabulary and punctuation data. It is not spawned into the World and does not test Player/Token movement, collection, spawn cadence, or encounter lifecycle.
+- The current Scenario schema has no authored Decoy source pool, so the fixture factory does not generate Decoys.
+- Mapping optional vocabulary and punctuation-rule records to ALTERNATIVE source provenance is a fixture-only convention. It is not a finalized production definition of Alternative Tokens and must be reviewed before the factory is reused by the production World.
+- The page does not implement Challenge/Guided mode switching, dynamic hints, Undo/Redo history controls, or language evaluation.
+- Submit builds S5.0 only. It does not call C1, S5.3, an Evidence Provider, or a matcher.
+- No changes were made to `gameplay_test_app.py`, `app.py`, deployment settings, or the current product Submit route.
+
+### 23.5 Validation
+
+The app syntax test compiles the standalone file without importing or executing Streamlit UI code. Full browser interaction and manual Streamlit visual QA remain required. CI status and exact totals must be confirmed on the latest PR head.
+
+### 23.6 Remaining work
+
+1. Verify all CI workflows on the latest commit.
+2. Run the standalone app manually and exercise all six Scenarios, including invalid/incomplete mapping paths.
+3. Review whether the Workspace should become a tab in the existing Test Lab or remain standalone; do not change deployment entrypoints without approval.
+4. Add Undo/Redo and mode-switch preservation if those controls are required for the first deliverable.
+5. Keep production World pickup, Character source/Decoy authoring, C1 routing, and S5.3 integration as separately tested boundaries.
