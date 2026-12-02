@@ -172,8 +172,10 @@ class CharacterSubmissionCapture:
         source_ids = [item.source_record_id for item in self.source_records]
         if len(definition_ids) != len(set(definition_ids)) or len(source_ids) != len(set(source_ids)):
             raise CharacterSubmissionCaptureError("captured definition and source record IDs must be unique")
-        if not isinstance(self.capture_digest, str) or len(self.capture_digest) != 64:
-            raise CharacterSubmissionCaptureError("capture_digest must be a SHA-256 digest")
+        if not isinstance(self.capture_digest, str) or len(self.capture_digest) != 64 or any(
+            ch not in "0123456789abcdef" for ch in self.capture_digest
+        ):
+            raise CharacterSubmissionCaptureError("capture_digest must be a lowercase SHA-256 digest")
         expected = _digest_payload(_capture_payload(
             self.composition, self.draft, self.profile, self.definitions, self.source_records, self.scope
         ))
@@ -203,16 +205,24 @@ class CharacterSubmissionCaptureAdapter:
     ) -> CharacterSubmissionCapture:
         if not isinstance(definitions, Mapping) or not isinstance(source_records, Mapping):
             raise CharacterSubmissionCaptureError("definitions and source_records must be mappings")
+        if not isinstance(composition, CompositionOutput):
+            raise CharacterSubmissionCaptureError("composition must be CompositionOutput")
+        if not isinstance(draft, CharacterConstructionDraft):
+            raise CharacterSubmissionCaptureError("draft must be CharacterConstructionDraft")
+        if not isinstance(profile, CharacterConstructionProfile):
+            raise CharacterSubmissionCaptureError("profile must be CharacterConstructionProfile")
+        if not isinstance(scope, ResolvedScopeBinding):
+            raise CharacterSubmissionCaptureError("scope must be ResolvedScopeBinding")
+        if any(not isinstance(item, CharacterDefinition) for item in definitions.values()):
+            raise CharacterSubmissionCaptureError("definitions contains a non-CharacterDefinition value")
+        if any(not isinstance(item, CharacterSourceRecord) for item in source_records.values()):
+            raise CharacterSubmissionCaptureError("source_records contains a non-CharacterSourceRecord value")
         copied_definitions = tuple(
             sorted(definitions.values(), key=lambda item: item.character_definition_id)
         )
         copied_sources = tuple(
             sorted(source_records.values(), key=lambda item: item.source_record_id)
         )
-        if any(not isinstance(item, CharacterDefinition) for item in copied_definitions):
-            raise CharacterSubmissionCaptureError("definitions contains a non-CharacterDefinition value")
-        if any(not isinstance(item, CharacterSourceRecord) for item in copied_sources):
-            raise CharacterSubmissionCaptureError("source_records contains a non-CharacterSourceRecord value")
         if any(key != value.character_definition_id for key, value in definitions.items()):
             raise CharacterSubmissionCaptureError("definition mapping keys must match definition IDs")
         if any(key != value.source_record_id for key, value in source_records.items()):
