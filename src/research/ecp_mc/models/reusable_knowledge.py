@@ -30,6 +30,19 @@ class KnowledgeSourceRef:
             self.source_review_status,
         )):
             raise ValueError("Knowledge source provenance requires exact Dialogue, Snapshot and Item identities")
+        if (len(self.snapshot_sha256) != 64
+                or any(char not in "0123456789abcdef" for char in self.snapshot_sha256)):
+            raise ValueError("Knowledge source Snapshot hash must be a lowercase SHA-256 digest")
+        if self.source_status not in {
+            "ASSERTED", "PROPOSED", "QUESTIONED", "ANSWERED", "ACCEPTED",
+            "CONFIRMED", "DECLINED", "RETRACTED", "SUPERSEDED", "UNRESOLVED",
+        }:
+            raise ValueError("Knowledge source must preserve a valid Context Item lifecycle status")
+        if self.source_review_status not in {
+            "NEEDS_REVIEW", "REVIEWED", "APPROVED", "UNVERIFIED",
+            "AI_REVIEWED_RESEARCH_ONLY",
+        }:
+            raise ValueError("Knowledge source must preserve a valid review status")
         if not isinstance(self.evidence_refs, tuple) or not self.evidence_refs:
             raise ValueError("Knowledge source provenance requires immutable evidence references")
         if any(not isinstance(value, str) or not value for value in self.evidence_refs):
@@ -108,6 +121,9 @@ class KnowledgeReuseReference:
             self.reuse_scope, self.knowledge_type, self.generalized_content,
         )):
             raise ValueError("Knowledge Reuse Reference requires explicit target and candidate identities")
+        if (len(self.candidate_sha256) != 64
+                or any(char not in "0123456789abcdef" for char in self.candidate_sha256)):
+            raise ValueError("Knowledge Candidate hash must be a lowercase SHA-256 digest")
         if not isinstance(self.source_dialogue_ids, tuple) or len(self.source_dialogue_ids) < 2:
             raise ValueError("Knowledge Reuse Reference must preserve at least two source Dialogue IDs")
         if len(self.source_dialogue_ids) != len(set(self.source_dialogue_ids)):
