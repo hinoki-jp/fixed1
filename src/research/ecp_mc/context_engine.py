@@ -44,7 +44,10 @@ class ContextInvalidationRecord:
             raise ValueError("Context invalidation status sets must match the impact_known decision")
         if any(not isinstance(row, tuple) or len(row) != 3
                or not isinstance(row[0], str) or not row[0]
-               or row[1] not in {"PROPOSED", "CONFIRMED"}
+               or row[1] not in {
+                   "ASSERTED", "PROPOSED", "QUESTIONED", "ANSWERED", "ACCEPTED",
+                   "CONFIRMED", "DECLINED", "RETRACTED", "SUPERSEDED", "UNRESOLVED",
+               }
                or isinstance(row[2], bool) or not isinstance(row[2], int) or row[2] < 1
                for row in self.prior_item_statuses):
             raise ValueError("prior Context Item statuses must be immutable, valid revision triples")
@@ -72,7 +75,10 @@ class ContextReviewResolutionRecord:
         if not self.context_item_id or not self.reviewer_id or not self.evidence_refs:
             raise ValueError("Context review resolution requires item, reviewer and evidence")
         if (self.prior_status not in {"STALE", "STALE_REVIEW_REQUIRED"}
-                or self.restored_status not in {"PROPOSED", "CONFIRMED"}):
+                or self.restored_status not in {
+                    "ASSERTED", "PROPOSED", "QUESTIONED", "ANSWERED", "ACCEPTED",
+                    "CONFIRMED", "DECLINED", "RETRACTED", "SUPERSEDED", "UNRESOLVED",
+                }):
             raise ValueError("Context review must restore a prior non-stale Item status")
         if not isinstance(self.evidence_refs, tuple) or any(not isinstance(value, str) or not value for value in self.evidence_refs):
             raise ValueError("Context review evidence must be an immutable tuple of non-empty references")
