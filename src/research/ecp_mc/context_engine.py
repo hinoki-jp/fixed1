@@ -416,6 +416,8 @@ def context_delta(before: ContextSnapshot, after: ContextSnapshot) -> ContextDel
     after_events = after.ordered_event_ids
     added_events = tuple(event_id for event_id in after_events if event_id not in set(before_events))
     removed_events = tuple(event_id for event_id in before_events if event_id not in set(after_events))
+    before_payload = json.loads(before.canonical_payload)
+    after_payload = json.loads(after.canonical_payload)
     return ContextDelta(
         from_snapshot_id=before.snapshot_id, to_snapshot_id=after.snapshot_id,
         added_item_ids=added, removed_item_ids=removed, changed_item_ids=changed,
@@ -427,6 +429,12 @@ def context_delta(before: ContextSnapshot, after: ContextSnapshot) -> ContextDel
         ),
         policy_version_changed=before.policy_version != after.policy_version,
         policy_inputs_changed=before.policy_sha256 != after.policy_sha256,
+        invalidation_history_changed=(
+            before_payload.get("invalidation_history") != after_payload.get("invalidation_history")
+        ),
+        review_resolution_history_changed=(
+            before_payload.get("review_resolution_history") != after_payload.get("review_resolution_history")
+        ),
     )
 
 
