@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from research.ecp_mc.context_engine import (
     append_context_event, build_context_snapshot, create_context_state,
-    register_context_item,
+    register_context_item, resolve_context_referent,
 )
 from research.ecp_mc.models.context import ContextItem, ContextPolicy, ContextStatusEvent
 from research.ecp_mc.composition_operations import (
@@ -327,10 +327,12 @@ st.caption("reply_to=" + str(turn.get("reply_to_turn_ids", [])) + " · depends_o
 
 with st.expander("Dialogue History (เรียงตามลำดับ Turn)", expanded=True):
     for item in turns:
-        primary = get_pattern(item)
+        history_pattern = pattern if item["turn_id"] == turn["turn_id"] else get_pattern(item)
         st.markdown("**" + item["turn_id"] + "** · " + item["speaker_id"] + " → " + str(item.get("addressee_id") or "—"))
         st.write(item.get("communicative_intent", "—"))
-        st.caption("Candidate Patterns: " + str(len(item["candidate_patterns"])) + " · Segments: " + str(len(primary["utterance_segments"])))
+        st.caption("Candidate Patterns: " + str(len(item["candidate_patterns"])) + " · Active history Pattern: " + history_pattern["pattern_id"])
+        for segment in history_pattern["utterance_segments"]:
+            st.caption("Segment " + segment["segment_id"] + " · " + segment["text"])
 
 left, right = st.columns([1, 1.2])
 with left:
@@ -429,7 +431,10 @@ with right:
     with st.expander("Segment / Provenance Mapping"):
         for seg in pattern.get("segment_records", []):
             st.write(seg["segment_id"] + " · " + seg["source_text"] + " · " + str(seg.get("communicative_function")))
-        st.json([{"character_instance_id": x["character_instance_id"], "source_item_id": x["source_item_id"], "source_role": x["source_role"], "provenance": x["provenance"]} for x in result.source_provenance])
+        st.json({
+            "character_tokens": [{"character_instance_id": x["character_instance_id"], "source_item_id": x["source_item_id"], "source_role": x["source_role"], "provenance": x["provenance"]} for x in result.source_provenance],
+            "punctuation_instances": list(result.punctuation_instances),
+        })
     complete = all(x.current_location != "SOURCE_POOL" for x in workspace.tokens) and all(x.current_location == "PUNCTUATION_SEQUENCE" for x in workspace.punctuation)
     st.caption("Structural readiness = วางครบทุก Character Token และ Punctuation instance; ไม่ใช่การตัดสินความถูกต้องทางภาษา")
     if st.button("ส่ง Reconstruction เข้า Dialogue Session", key="submit_reconstruction"):
@@ -510,6 +515,17 @@ try:
             "Belief": row.belief_status,
             "Acceptance": row.acceptance_status,
         } for row in speaker_knowledge], use_container_width=True, hide_index=True)
+    referent_ids = tuple(sorted({item.referent_id for item in context_snapshot.items if item.referent_id}))
+    if referent_ids:
+        st.caption("Referent resolution (3B Core; explicit accessible Context Item IDs only):")
+        for referent_id in referent_ids:
+            resolution = resolve_context_referent(
+                context_snapshot, referent_id,
+                accessible_context_item_ids=accessible_ids,
+            )
+            st.write(referent_id + " · " + resolution.status + " · " + str(resolution.resolved_value or ""))
+    else:
+        st.caption("Pilot นี้ไม่มี explicit referent_id ใน Context Items ก่อน Turn นี้; จึงไม่อนุมาน referent จาก Transcript และไม่สร้างผลลัพธ์แทนข้อมูลที่ไม่มี")
     st.caption("Context snapshot ถูกสร้างด้วย 3B Context Engine จาก status evidence และ Turn/Pattern/Segment provenance ที่ระบุใน Pilot; review ยังคง NEEDS_REVIEW และไม่มีการ promote สถานะ")
 except Exception as exc:
     st.error("สร้าง Context Engine snapshot ไม่สำเร็จ: " + type(exc).__name__ + ": " + str(exc))
