@@ -17,7 +17,7 @@ Current state:
 1. EGC target remains Unicode 18.0.0 / UAX #29 Revision 49; S0V1 passed 853/853 with 0 failures and 0 skips.
 2. `regex==2026.11.30` is selected only for the isolated research package; no global dependency change was made.
 3. ECP-MC-3A is `ACCEPTED_FOR_RESEARCH_ONLY` based on Run #40 and source-level review.
-4. ECP-MC-3B is `ACCEPTED_FOR_RESEARCH_ONLY`; Run #350 passed 156/156 isolated ECP-MC tests and 187 full-repository tests with one explicit optional GiNZA integration skip; the amended MC-08–MC-25/MC-52 and O-01/O-02 evidence matrix is complete.
+4. ECP-MC-3B is `ACCEPTED_FOR_RESEARCH_ONLY`; Run #353 passed 156/156 isolated ECP-MC tests and 187 full-repository tests with one explicit optional GiNZA integration skip; the amended MC-08–MC-25/MC-52 and O-01/O-02 evidence matrix is complete.
 5. ECP-MC-3C remains blocked pending separate authorization. 3D/3E remain separately staged and subject to their documented evidence/source gates.
 
 **Recommended next action:** review the proposed [ECP-MC-3C UI Authorization Package](ecp-mc-3c-ui-authorization-package-2026-12-02.md) and explicitly approve or reject its exact file allowlist. 3B acceptance does not automatically authorize 3C implementation.
@@ -83,7 +83,7 @@ MC-3D และ MC-3E ไม่ใช่ dependency ที่ต้องทำ�
 | 3A-S0 | Unicode EGC technical spike | **CLOSED_WITH_NO_GO — 2026-12-02** |
 | 3A-S0V1 | ทดสอบ `regex==2026.11.30` กับ official Unicode 18.0.0 GraphemeBreakTest ครบ 853 cases | **PASS_FOR_CANDIDATE_VERIFICATION** |
 | 3A | Deterministic Character Composition Core | **ACCEPTED_FOR_RESEARCH_ONLY** — Run #40, 58/58 plus source review |
-| 3B | Dialogue Session + Context Core แบบ transient | **ACCEPTED_FOR_RESEARCH_ONLY** — Run #350, 156/156 isolated tests; 187 full-repository tests with one explicit optional GiNZA skip |
+| 3B | Dialogue Session + Context Core แบบ transient | **ACCEPTED_FOR_RESEARCH_ONLY** — Run #353, 156/156 isolated tests; 187 full-repository tests with one explicit optional GiNZA skip |
 | 3C | Isolated Streamlit Research UI | **BLOCKED** pending separate 3C authorization and allowlist |
 | 3D | Engine Interoperability / Exchange Prototype | separate authorization; ไม่รวมใน 3C |
 | 3E | Dialogue-to-Article Research Prototype | separate authorization; ต้องผ่าน evidence/review/source gates |
@@ -249,7 +249,7 @@ tests/
 - [x] integration tests ใช้โมดูลจริงและแสดง provenance ครบ
 
 
-**Evidence:** [ECP-MC-3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md); Run #350; 156/156 isolated tests and 187 full-repository tests with one explicit optional GiNZA integration skip.
+**Evidence:** [ECP-MC-3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md); Run #353; 156/156 isolated tests and 187 full-repository tests with one explicit optional GiNZA integration skip.
 ---
 
 ## 7. ECP-MC-3C — Isolated Research UI (separate authorization)
@@ -589,7 +589,7 @@ The existing 3B allowlist in Section 6.3 remains active. These additional paths 
 
 All additions remain transient, in-memory, research-only. No database, Player Data, login, persistent score, external corpus, production/gameplay entry point, protected system, merge, or deploy is authorized.
 
-**Status:** Scope amendment recorded under the existing broad Project Owner authorization. The full amended MC-08–MC-25 and MC-52 gate is demonstrated by Run #350 tests and artifacts; see Section 21 for final Research-only closure.
+**Status:** Scope amendment recorded under the existing broad Project Owner authorization. The full amended MC-08–MC-25 and MC-52 gate is demonstrated by Run #353 tests and artifacts; see Section 21 for final Research-only closure.
 
 
 ## 20. ECP-MC-3B implementation progress — 2026-12-02 (historical checkpoint; superseded by Section 21)
@@ -621,13 +621,13 @@ No 3C UI work, merge, deploy, protected-system changes, external corpus import, 
 
 ### Final verification
 - Branch: `study/japanese-example-corpus-pipeline`
-- Tested commit: `84dcb996895e3b571b58b4a1f7fff4420e31ae19`
-- CI: [Run #350](https://github.com/hinoki-jp/fixed1/actions/runs/46918471174); both jobs PASS.
+- Tested commit: `34f976ee0c72f1f84779197fecfc132145f04c1e`
+- CI: [Run #353](https://github.com/hinoki-jp/fixed1/actions/runs/46918788667); both jobs PASS.
 - ECP-MC research suite: **156 passed, 0 failed, 0 skipped**.
 - Full existing repository regression: **187 tests, 0 failures, 1 explicit optional GiNZA integration skip**.
 - CPython 3.13.18; `regex==2026.11.30`; compile checks passed.
-- Research artifact: `15623604989`, SHA-256 `232619b99e7392adee20bb5223f3a4dc5a1a477f3c3848584b39895f1d890869`.
-- Full regression artifact: `15625751364`, SHA-256 `975636eee7e29832301228a52088aec63a7c4f151cd08338a6bdd03324c18e6c`.
+- Research artifact: `15627470139`, SHA-256 `5bf25b853014617c080c832c4eab8d0e3644bfa98384b9552f7b31847f8b3267`.
+- Full regression artifact: `15625678370`, SHA-256 `802ad2cc9ff232b713645d50a89fb75a4eb9f156694c3e9f1f9c5a438ffb9bb1`.
 - Complete test mapping and limitations: [ECP-MC-3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md).
 
 ### Acceptance boundary
@@ -635,7 +635,7 @@ No 3C UI work, merge, deploy, protected-system changes, external corpus import, 
 - Context Items require source Turn provenance or explicit `initial_context=True`; follow-up Status Events preserve their own exact Turn/Pattern/Segment provenance.
 - Dialogue Turn revisions are immutable and revision-traceable; only explicit dependency descendants become stale; stale/superseded submissions cannot be newly confirmed; stale descendants require evidence-backed upstream-first review.
 - The actual Pilot alternative remains AI-reviewed research-only and Unverified. No linguistic dimension is promoted by structural matching or learner confirmation.
-- The single skipped test is the optional GiNZA model integration test; no other full-repository test was skipped. Run #350 reverified the code after the Run #350 acceptance checkpoint.
+- The single skipped test is the optional GiNZA model integration test; no other full-repository test was skipped. Run #353 reverified the code after the Run #353 acceptance checkpoint.
 
 ### Explicitly not authorized by 3B closure
 - ECP-MC-3C UI, new player-facing features, or production integration.
