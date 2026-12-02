@@ -491,3 +491,19 @@ Waves เป็นข้อเสนอเพื่อบริหารคว�
 - Merge / deploy: not performed and not authorized
 
 **Next review action:** Project Owner review proposed resolutions and decision points; contract-level specification updates only after relevant decisions are explicit.
+
+
+---
+
+## 10. Superseding O-01–O-15 Closure Record — 2026-12-02
+
+This section supersedes the OPEN / PROPOSED_RESOLUTION status statements in the earlier planning sections of this document. The detailed normative decisions are recorded in [O-01–O-15 Design Closure Decision Register](ecp-mc-o01-o15-closure-decision-register-2026-12-02.md).
+
+- O-01–O-15: **CLOSED_FOR_DESIGN**.
+- CLOSED_FOR_DESIGN is not CLOSED_FOR_ACCEPTANCE. Runtime tests for O-01–O-10 have not been executed.
+- Unicode 18.0.0 / UAX #29 Revision 49 is the design target; no library is selected and official GraphemeBreakTest is NOT RUN.
+- Source roles remain UNASSIGNED; D02 route accuracy remains UNVERIFIED; punctuation scoring remains blocked pending human editorial review; N5 label remains internal/provisional only.
+- ECP-1 remains OPEN / NON-NEGOTIABLE. Blueprint remains research-only. ECP-MC-3 implementation remains NOT AUTHORIZED.
+- Protected systems, CT-5, external corpus import, merge and deploy remain out of scope / not authorized.
+
+The earlier matrix and detailed proposals remain useful historical rationale; where their OPEN/PROPOSED wording conflicts with this section or the Closure Decision Register, the Closure Decision Register controls current O-item design status.
