@@ -89,11 +89,13 @@ def build_motion_telemetry(events: Sequence[Mapping]) -> dict:
 
         axis = details.get("preferred_axis")
         if axis is not None:
-            if axis not in {"VERTICAL", "HORIZONTAL"}:
+            if not isinstance(axis, str) or axis not in {"VERTICAL", "HORIZONTAL"}:
                 raise MotionTelemetryError("preferred_axis is invalid")
             preferred_axis = axis
 
         outcome = details.get("motion_outcome")
+        if outcome is not None and not isinstance(outcome, str):
+            raise MotionTelemetryError("motion_outcome must be a string")
         motion_token_id = details.get("motion_token_id")
         direction = details.get("motion_direction")
         if outcome in MOTION_OUTCOMES:
