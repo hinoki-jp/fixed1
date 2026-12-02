@@ -1,7 +1,8 @@
 # ECP-MC-2D — Composition Core and Workspace Contract
 
-**สถานะ:** Research contract / Draft for review  
-**Workstream:** ECP Multi-Sentence Composition  
+**สถานะ:** APPROVED WITH CONDITIONS — design baseline only; implementation not authorized  
+**Workstream:** ECP Multi-Sentence Composition
+**Project Owner decision:** APPROVED WITH CONDITIONS — 2026-12-02  
 **Branch:** study/japanese-example-corpus-pipeline  
 **ขอบเขต:** Character Token instance lifecycle, Workspace state, Word-first/Sentence-first, turn construction และ shared output  
 **ความสัมพันธ์:** เติมส่วน Composition Core ที่เหลือจาก ECP-MC-1 และเชื่อมกับ MC-2A Context, MC-2B Interoperability และ MC-2C Article Transformation
