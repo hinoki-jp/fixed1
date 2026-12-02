@@ -1,7 +1,8 @@
 # ECP-MC-2C — Dialogue-to-Article Transformation Contract
 
-**สถานะ:** Research contract / Draft for review  
-**Workstream:** ECP Multi-Sentence Composition  
+**สถานะ:** APPROVED WITH CONDITIONS — design baseline only; implementation not authorized  
+**Workstream:** ECP Multi-Sentence Composition
+**Project Owner decision:** APPROVED WITH CONDITIONS — 2026-12-02  
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **ขอบเขต:** การเปลี่ยนข้อมูลจากหลาย Sentence/Turn/Dialogue ให้เป็น Paragraph, Section และ Short Article  
 **ความสัมพันธ์:** ใช้ Context semantics จาก ECP-MC-2A และ Exchange semantics จาก ECP-MC-2B; ไม่ใช่ Article Engine implementation หรือ content approval
