@@ -1,0 +1,61 @@
+import unittest
+
+from research.ecp_mc.dependency_tracker import (
+    add_dependency, create_dependency_state, invalidate_dependents,
+    resolve_stale_node,
+)
+
+
+class DependencyTrackerTests(unittest.TestCase):
+    def _graph(self):
+        state = create_dependency_state(("source", "affected-a", "affected-b", "unrelated"))
+        state = add_dependency(state, "source", "affected-a", expected_revision=0)
+        state = add_dependency(state, "affected-a", "affected-b", expected_revision=1)
+        return state
+
+    def test_only_transitive_dependents_are_invalidated(self):
+        state = self._graph()
+        result = invalidate_dependents(state, ("source",), expected_revision=2)
+        statuses = {item.node_id: item.status for item in result.statuses}
+        self.assertEqual(statuses["source"], "FRESH")
+        self.assertEqual(statuses["affected-a"], "STALE")
+        self.assertEqual(statuses["affected-b"], "STALE")
+        self.assertEqual(statuses["unrelated"], "FRESH")
+        self.assertEqual(result.history[-1].invalidated_node_ids, ("affected-a", "affected-b"))
+
+    def test_uncertain_impact_requires_review_without_global_staleness(self):
+        state = self._graph()
+        result = invalidate_dependents(
+            state, ("source",), expected_revision=2, impact_known=False
+        )
+        statuses = {item.node_id: item.status for item in result.statuses}
+        self.assertEqual(statuses["affected-a"], "STALE_REVIEW_REQUIRED")
+        self.assertEqual(statuses["affected-b"], "STALE_REVIEW_REQUIRED")
+        self.assertEqual(statuses["unrelated"], "FRESH")
+        self.assertEqual(result.history[-1].invalidated_node_ids, ())
+
+    def test_stale_resolution_requires_human_reviewer_and_evidence(self):
+        state = self._graph()
+        state = invalidate_dependents(state, ("source",), expected_revision=2)
+        with self.assertRaises(ValueError):
+            resolve_stale_node(
+                state, "affected-a", expected_revision=3, reviewer_id="", evidence_refs=()
+            )
+        result = resolve_stale_node(
+            state, "affected-a", expected_revision=3,
+            reviewer_id="reviewer-1", evidence_refs=("review:case-1",),
+        )
+        status = next(item for item in result.statuses if item.node_id == "affected-a")
+        self.assertEqual(status.status, "FRESH")
+        self.assertIn("HUMAN_REVIEWED", status.reason)
+
+    def test_rejects_cycles_and_stale_revision(self):
+        state = self._graph()
+        with self.assertRaises(ValueError):
+            add_dependency(state, "affected-b", "source", expected_revision=2)
+        with self.assertRaises(ValueError):
+            invalidate_dependents(state, ("source",), expected_revision=1)
+
+
+if __name__ == "__main__":
+    unittest.main()
