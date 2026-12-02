@@ -62,6 +62,14 @@ class CompositionCoreIntegrationTests(unittest.TestCase):
             self.assertTrue(all(
                 dict(token.provenance).get("source_segment_id")
                 for token in tokens))
+            self.assertTrue(all(
+                isinstance(dict(token.provenance).get("source_offset_start"), int)
+                for token in tokens))
+            self.assertEqual(pattern.source_turn_id, blueprint.turn_id)
+            self.assertEqual(pattern.source_dialogue_id, blueprint.dialogue_id)
+            self.assertTrue(all(
+                isinstance(item["provenance"].get("source_offset_start"), int)
+                for item in result["punctuation_instances"]))
             if len(pattern.segment_records) > 1:
                 multi_segment_count += 1
                 self.assertTrue(all(segment.communicative_function for segment in pattern.segment_records))
