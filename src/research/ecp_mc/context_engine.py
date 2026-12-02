@@ -20,6 +20,21 @@ class ContextInvalidationRecord:
     impact_known: bool
     prior_item_statuses: tuple[tuple[str, str, int], ...] = ()
 
+    def __post_init__(self) -> None:
+        if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1:
+            raise ValueError("Context invalidation revision must be a positive integer")
+        if not all(isinstance(value, tuple) for value in (
+            self.changed_item_ids, self.stale_item_ids,
+            self.review_required_item_ids, self.prior_item_statuses
+        )):
+            raise ValueError("Context invalidation history collections must be immutable tuples")
+        if set(self.stale_item_ids) & set(self.review_required_item_ids):
+            raise ValueError("a Context Item cannot be both stale and review-required in one invalidation")
+        if type(self.impact_known) is not bool:
+            raise ValueError("Context invalidation impact_known must be boolean")
+        if any(not isinstance(row, tuple) or len(row) != 3 for row in self.prior_item_statuses):
+            raise ValueError("prior Context Item statuses must be immutable triples")
+
 
 @dataclass(frozen=True, slots=True)
 class ContextReviewResolutionRecord:
@@ -30,6 +45,16 @@ class ContextReviewResolutionRecord:
     prior_item_revision: int
     reviewer_id: str
     evidence_refs: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if (isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1
+                or isinstance(self.prior_item_revision, bool) or not isinstance(self.prior_item_revision, int)
+                or self.prior_item_revision < 1):
+            raise ValueError("Context review revisions must be positive integers")
+        if not self.context_item_id or not self.reviewer_id or not self.evidence_refs:
+            raise ValueError("Context review resolution requires item, reviewer and evidence")
+        if not isinstance(self.evidence_refs, tuple) or any(not isinstance(value, str) or not value for value in self.evidence_refs):
+            raise ValueError("Context review evidence must be an immutable tuple of non-empty references")
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,10 +94,12 @@ class ContextState:
             raise ValueError("Context State revision must be a non-negative integer")
         history_revisions = [record.revision for record in self.invalidation_history]
         review_revisions = [record.revision for record in self.review_resolution_history]
+        all_history_revisions = history_revisions + review_revisions
         if (history_revisions != sorted(history_revisions)
                 or review_revisions != sorted(review_revisions)
-                or any(value > self.revision for value in history_revisions + review_revisions)):
-            raise ValueError("Context invalidation and review history must be ordered within the current revision")
+                or len(all_history_revisions) != len(set(all_history_revisions))
+                or any(value > self.revision for value in all_history_revisions)):
+            raise ValueError("Context invalidation and review history must have unique ordered revisions within the current state")
 
 
 def create_context_state(dialogue_id: str) -> ContextState:
