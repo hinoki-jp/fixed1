@@ -36,8 +36,12 @@ class ArticleIntegrationTests(unittest.TestCase):
         self.bundle = build_article_candidate(self.selection, self.brief)
 
     def test_real_pipeline_produces_sentence_paragraph_section_and_short_article(self):
-        self.assertEqual(len(self.bundle.sentences), 9)
-        self.assertEqual(len(self.bundle.transformations), 9)
+        self.assertEqual(len(self.bundle.sentences), 10)
+        self.assertEqual(len(self.bundle.transformations), 10)
+        self.assertEqual(
+            {row.transformation_type for row in self.bundle.sentences},
+            {"DIRECT", "PARAPHRASE", "SYNTHESIS", "EDITORIAL_CONNECTIVE"},
+        )
         self.assertEqual(len(self.bundle.paragraphs), 3)
         self.assertEqual(len(self.bundle.sections), 3)
         self.assertEqual(self.bundle.article.source_dialogue_ids, self.selection.dialogue_ids)
@@ -144,8 +148,10 @@ class ArticleIntegrationTests(unittest.TestCase):
         raw_transcript = "".join(raw_utterances)
         self.assertNotEqual(self.bundle.article.body, raw_transcript)
         self.assertTrue(all(row.template_id for row in self.bundle.sentences))
-        self.assertTrue(all(row.transformation_type in {"PARAPHRASE", "SYNTHESIS"}
-                            for row in self.bundle.sentences))
+        self.assertEqual(
+            {row.transformation_type for row in self.bundle.sentences},
+            {"DIRECT", "PARAPHRASE", "SYNTHESIS", "EDITORIAL_CONNECTIVE"},
+        )
 
     def test_no_scalar_confidence_and_no_source_or_review_status_promotion(self):
         article = self.bundle.article
