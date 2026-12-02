@@ -695,75 +695,120 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
         raise ValueError("Context event order is not contiguous")
 
     initial_events: dict[str, ContextStatusEvent] = {}
-    current_status: dict[str, str] = {}
+    lifecycle_status: dict[str, str] = {}
+    staleness_status: dict[str, str] = {}
     item_revisions: dict[str, int] = {}
+    latest_lifecycle_event: dict[str, ContextStatusEvent] = {}
     delivered: set[tuple[str, str]] = set()
+
     for event in state.events:
         if event.dialogue_id != state.dialogue_id:
             raise ValueError("Context event belongs to another Dialogue")
         _validate_event_scope(event)
+        item = item_by_id[event.context_item_id]
 
-        if event.action == "CONFIRM":
-            if event.actor_id not in policy.authorized_confirmers:
-                raise PermissionError("snapshot contains a Context confirmation by an unauthorized actor")
-            if policy.require_evidence_for_confirmation and not event.evidence_refs:
-                raise ValueError("snapshot contains a Context confirmation without evidence")
+        if event.source_turn_id is not None and item.source_turn_id != event.source_turn_id:
+            raise ValueError("Status Event Turn provenance does not match its Context Item")
+        if event.source_pattern_id is not None and item.source_pattern_id != event.source_pattern_id:
+            raise ValueError("Status Event Pattern provenance does not match its Context Item")
+        if event.source_segment_id is not None and event.source_segment_id not in item.source_segment_ids:
+            raise ValueError("Status Event Segment provenance does not match its Context Item")
+        if event.source_segment_ids and not set(event.source_segment_ids).issubset(item.source_segment_ids):
+            raise ValueError("Status Event Segment set exceeds the Context Item's source provenance")
+
         if event.action == "DELIVER":
-            delivered.add((event.context_item_id, event.recipient_id))
+            for recipient_id in event.recipient_participant_ids:
+                delivered.add((event.context_item_id, recipient_id))
         elif event.action == "ACKNOWLEDGE":
-            if event.recipient_id not in {None, event.actor_id}:
-                raise ValueError("snapshot contains acknowledgement attributed to the wrong recipient")
+            if event.actor_id not in event.recipient_participant_ids:
+                raise ValueError("acknowledgement must be attributed to an explicit recipient participant")
             if policy.require_delivery_before_acknowledgement and (
                 event.context_item_id, event.actor_id
             ) not in delivered:
                 raise ValueError("snapshot contains acknowledgement without prior delivery")
 
-        if event.new_status is None:
-            continue
-        if event.previous_status is None:
-            if event.context_item_id in current_status:
-                raise ValueError("Context Item has more than one initial lifecycle event")
-            initial_status_by_action = {
-                "PROPOSE": "PROPOSED", "ASSERT": "ASSERTED", "QUESTION": "QUESTIONED",
-            }
-            if event.action not in initial_status_by_action or event.new_status != initial_status_by_action[event.action]:
-                raise ValueError("Context Item initial lifecycle event must explicitly create ASSERTED, PROPOSED or QUESTIONED")
-            if event.status_scope != "PARTICIPANT_SPECIFIC":
-                raise ValueError("initial Context Item status must be attributed to the initiating participant")
-            initial_events[event.context_item_id] = event
-            current_status[event.context_item_id] = event.new_status
-            item_revisions[event.context_item_id] = 1
-        else:
-            if event.context_item_id not in current_status:
-                raise ValueError("Context lifecycle transition has no initial Context Item event")
-            if event.previous_status != current_status[event.context_item_id]:
-                raise ValueError("Context Status Event previous_status does not match replayed Item status")
-            _validate_lifecycle_transition(event.previous_status, event.new_status, event.action)
-            if event.action == "DEPENDENCY_INVALIDATE" and event.actor_id != "system:dependency-tracker":
-                raise ValueError("dependency invalidation has an invalid system actor")
-            if event.action == "DEPENDENCY_REVIEW_RESOLVED" and (
-                not event.reviewer_id or not event.evidence_refs or event.review_status != "HUMAN_REVIEWED"
-            ):
-                raise ValueError("dependency review transition lacks human reviewer/evidence")
-            current_status[event.context_item_id] = event.new_status
+        if event.new_status is not None:
+            if event.action == "CONFIRM":
+                if event.actor_id not in policy.authorized_confirmers:
+                    raise PermissionError("snapshot contains a Context confirmation by an unauthorized actor")
+                if policy.require_evidence_for_confirmation and not event.evidence_refs:
+                    raise ValueError("snapshot contains a Context confirmation without evidence")
+                if event.reviewer_id != event.actor_id or event.review_status not in {"REVIEWED", "APPROVED"}:
+                    raise ValueError("Context confirmation lacks reviewer identity and review status")
+            if event.action == "ACCEPT" and event.status_scope == "COLLECTIVE":
+                if not policy.allow_collective_acceptance or not item.required_participant_ids:
+                    raise ValueError("collective acceptance is not enabled or has no required participant set")
+                if not set(item.required_participant_ids).issubset(event.actor_participant_ids):
+                    raise ValueError("collective acceptance omits a required participant")
+            if event.status_scope == "PARTICIPANT_SPECIFIC" and len(event.actor_participant_ids) != 1:
+                raise ValueError("participant-specific lifecycle status must identify exactly one participant")
+            if item.source_segment_ids and event.source_segment_id not in item.source_segment_ids:
+                raise ValueError("lifecycle Status Event must cite its exact source Segment")
+
+            if event.previous_status is None:
+                if event.context_item_id in lifecycle_status:
+                    raise ValueError("Context Item has more than one initial lifecycle event")
+                initial_status_by_action = {
+                    "PROPOSE": "PROPOSED", "ASSERT": "ASSERTED", "QUESTION": "QUESTIONED",
+                }
+                if event.action not in initial_status_by_action or event.new_status != initial_status_by_action[event.action]:
+                    raise ValueError("initial lifecycle event must explicitly create ASSERTED, PROPOSED or QUESTIONED")
+                if event.status_scope != "PARTICIPANT_SPECIFIC":
+                    raise ValueError("initial lifecycle status must be attributed to its initiating participant")
+                initial_events[event.context_item_id] = event
+                lifecycle_status[event.context_item_id] = event.new_status
+                staleness_status[event.context_item_id] = "CURRENT"
+                item_revisions[event.context_item_id] = 1
+            else:
+                if event.context_item_id not in lifecycle_status:
+                    raise ValueError("Context lifecycle transition has no initial Status Event")
+                if event.previous_status != lifecycle_status[event.context_item_id]:
+                    raise ValueError("Context Status Event previous_status does not match replayed Item status")
+                _validate_lifecycle_transition(event.previous_status, event.new_status, event.action)
+                if staleness_status[event.context_item_id] in {"STALE", "STALE_REVIEW_REQUIRED"}:
+                    raise ValueError("stale Context Items cannot receive lifecycle transitions before review")
+                lifecycle_status[event.context_item_id] = event.new_status
+                item_revisions[event.context_item_id] += 1
+            latest_lifecycle_event[event.context_item_id] = event
+
+        if event.new_staleness_status is not None:
+            if event.context_item_id not in staleness_status:
+                raise ValueError("dependency staleness transition has no initial Context Item event")
+            if event.previous_staleness_status != staleness_status[event.context_item_id]:
+                raise ValueError("Context Status Event previous staleness does not match replayed Item state")
+            if event.action == "DEPENDENCY_INVALIDATE":
+                if event.actor_id != "system:dependency-tracker" or event.new_staleness_status not in {"STALE", "STALE_REVIEW_REQUIRED"}:
+                    raise ValueError("dependency invalidation event has invalid actor or target staleness")
+            elif event.action == "DEPENDENCY_REVIEW_RESOLVED":
+                if (event.new_staleness_status != "RECONFIRMED" or not event.reviewer_id
+                        or not event.evidence_refs or event.review_status != "REVIEWED"):
+                    raise ValueError("dependency review transition lacks reviewer, evidence or RECONFIRMED state")
+            else:
+                raise ValueError("unsupported Context staleness transition action")
+            staleness_status[event.context_item_id] = event.new_staleness_status
             item_revisions[event.context_item_id] += 1
 
     for item_id, item in item_by_id.items():
         initial = initial_events.get(item_id)
-        if initial is None:
-            raise ValueError("each Context Item requires one explicit initial Status Event")
+        latest = latest_lifecycle_event.get(item_id)
+        if initial is None or latest is None:
+            raise ValueError("each Context Item requires one explicit initial lifecycle Status Event")
         if (initial.actor_id != item.actor_id or initial.target_id != item.target
                 or initial.scope != item.scope or initial.recipient_id != item.recipient_id
-                or initial.evidence_refs != item.evidence_refs
                 or initial.source_turn_id != item.source_turn_id
                 or initial.source_pattern_id != item.source_pattern_id
-                or initial.source_segment_ids != item.source_segment_ids
-                or initial.review_status != item.review_status):
+                or (item.source_segment_ids and initial.source_segment_id not in item.source_segment_ids)):
             raise ValueError("initial Status Event does not match Context Item proposition/provenance")
-        if current_status.get(item_id) != item.status:
-            raise ValueError("Context Item status does not match its ordered Status Event history")
+        if lifecycle_status.get(item_id) != item.status:
+            raise ValueError("Context Item lifecycle status does not match its ordered Status Event history")
+        if staleness_status.get(item_id) != item.staleness_status:
+            raise ValueError("Context Item staleness does not match its dependency Status Event history")
         if item_revisions.get(item_id) != item.revision:
-            raise ValueError("Context Item revision does not match its ordered Status Event history")
+            raise ValueError("Context Item revision does not match its ordered lifecycle/staleness history")
+        if (item.status_evidence_refs != latest.evidence_refs
+                or item.status_scope != latest.status_scope
+                or item.review_status != latest.review_status):
+            raise ValueError("Context Item current status metadata does not match its latest Status Event")
 
     event_by_id = {event.event_id: event for event in state.events}
     expected_invalidation_event_ids: set[str] = set()
@@ -774,8 +819,8 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
             event = event_by_id.get(event_id)
             expected_status = "STALE" if item_id in record.stale_item_ids else "STALE_REVIEW_REQUIRED"
             if (event is None or event.action != "DEPENDENCY_INVALIDATE"
-                    or event.new_status != expected_status):
-                raise ValueError("Context invalidation history lacks its explicit Status Event")
+                    or event.new_staleness_status != expected_status):
+                raise ValueError("Context invalidation history lacks its explicit staleness Status Event")
     actual_invalidation_event_ids = {
         event.event_id for event in state.events if event.action == "DEPENDENCY_INVALIDATE"
     }
@@ -788,11 +833,11 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
         expected_review_event_ids.add(event_id)
         event = event_by_id.get(event_id)
         if (event is None or event.action != "DEPENDENCY_REVIEW_RESOLVED"
-                or event.previous_status != record.prior_status
-                or event.new_status != record.restored_status
+                or event.previous_staleness_status != record.prior_staleness_status
+                or event.new_staleness_status != record.restored_staleness_status
                 or event.actor_id != record.reviewer_id
                 or event.evidence_refs != record.evidence_refs):
-            raise ValueError("Context review audit record lacks its matching evidence-backed Status Event")
+            raise ValueError("Context review audit record lacks its matching evidence-backed staleness Status Event")
     actual_review_event_ids = {
         event.event_id for event in state.events if event.action == "DEPENDENCY_REVIEW_RESOLVED"
     }
