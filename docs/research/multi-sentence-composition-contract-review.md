@@ -114,7 +114,8 @@ The numerical order is not the implementation order. MC-2C's test group is inten
 9. Article claims preserve both content provenance and contextual provenance when the claim depends on context.
 10. Source revision invalidates only derived claims/sections that depend on changed revisions; unaffected sections remain current.
 11. Import/export cannot auto-promote review or approval status.
-12. MC-1 and all MC-2A/B/C/D contracts must be reviewed and explicitly approved before ECP-MC-3.
+12. Context status changes carry actor, scope, and evidence; participant-specific acceptance is not collective agreement.
+13. MC-1 and all MC-2A/B/C/D contracts must be reviewed and explicitly approved before ECP-MC-3.
 
 ## 5. Decisions still requiring explicit review
 
