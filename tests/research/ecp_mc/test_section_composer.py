@@ -85,11 +85,11 @@ class SectionComposerTests(unittest.TestCase):
         with self.assertRaises(SectionCompositionError):
             compose_section(outline, (paragraph,), self.selection, self.brief)
 
-    def test_wrong_paragraph_order_or_slot_fails_closed(self):
+    def test_wrong_paragraph_count_or_slot_fails_closed(self):
         outline = self.outline.sections[0]
         paragraphs = self.paragraphs_for("MC-D01")
         with self.assertRaises(SectionCompositionError):
-            compose_section(outline, tuple(reversed(paragraphs)), self.selection, self.brief)
+            compose_section(outline, paragraphs + paragraphs, self.selection, self.brief)
         changed = replace(paragraphs[0], outline_paragraph_id="unknown-outline-slot")
         with self.assertRaises(SectionCompositionError):
             compose_section(outline, (changed,), self.selection, self.brief)
