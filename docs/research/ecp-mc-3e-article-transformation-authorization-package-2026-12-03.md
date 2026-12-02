@@ -9,7 +9,7 @@
 **Predecessors:** ECP-MC-3A/3B ACCEPTED_FOR_RESEARCH_ONLY; 3C isolated Research Lab implemented and verified; 3D ACCEPTED_FOR_RESEARCH_ONLY  
 **Design status:** `DESIGN_CLOSED`  
 **Implementation authorization:** `GRANTED — PROJECT OWNER APPROVAL RECORDED 2026-12-03`  
-**Current implementation status:** `NOT_STARTED`
+**Current implementation status:** `IN_PROGRESS — deterministic Sentence Transformation implemented; Paragraph composition added and awaiting CI verification; Section and Short Article composition not yet implemented`
 
 ## อ่านสั้น ๆ ก่อน: ผลลัพธ์ที่ต้องทำให้ได้ (Expected Outcome)
 
@@ -24,7 +24,7 @@
 
 **จะตรวจอย่างไร?** ใช้ Fixture จริง ทดสอบการสร้างซ้ำให้ได้ผลเหมือนเดิม ตรวจหลักฐานย้อนกลับ และทดสอบกรณีข้อมูลขาดหรือขัดแย้ง
 
-> ตอนนี้ 3E ยังไม่ได้เริ่มเขียนโค้ด เอกสารนี้ยังไม่ใช่การอนุญาตให้เริ่ม Implement
+> **Implementation update (2026-12-03):** The approved implementation has started. Deterministic source selection, Evidence Ledger, Claim Graph, Context/Conflict review, Outline and finite-template Article Sentence transformation are present. Paragraph composition has now been added as a separate provenance-preserving step and is awaiting CI verification. Section composition, Short Article assembly, the 400-grapheme runtime gate, dependency-based stale propagation and end-to-end acceptance remain incomplete. This status update does not relax any acceptance criterion or authorize external use.
 
 ---
 
