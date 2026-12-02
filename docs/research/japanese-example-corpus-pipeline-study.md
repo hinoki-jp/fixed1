@@ -684,4 +684,10 @@ MC-2D กำหนด Character Token instance identity และ Unicode EGC, i
 
 **สถานะหลังตรวจ:** แก้ความไม่สอดคล้องทางเอกสารที่ระบุในรายงานแล้ว แต่ทุก Contract และ Pilot Fixture ยังคงเป็น Draft/NEEDS_REVIEW; ไม่มีการอนุมัติภาษา ไม่มี Runtime implementation และไม่มีการเปลี่ยน production/gameplay systems
 
+## 23. ECP-MC Review Gate Decision Register
+
+**เอกสาร:** [ECP-MC Review Gate Decision Register](multi-sentence-composition-review-gate-register.md)
+
+ทะเบียนนี้รวบรวมคำถามที่ยังเปิดอยู่ก่อน ECP-MC-3 พร้อมค่าเริ่มต้นที่เสนอ เหตุผล ผลกระทบ และ Human Review Worksheet สำหรับ Pilot Fixture ทั้ง 9 Turns โดยทุกข้อยังเป็น Proposed/Pending จนกว่าจะได้รับการ review และบันทึกการอนุมัติอย่างชัดเจน
+
 **สถานะ:** Research contract / Draft for review เท่านั้น ยังไม่มี Workspace runtime หรือ UI
