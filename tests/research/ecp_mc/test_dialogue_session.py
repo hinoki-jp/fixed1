@@ -92,6 +92,8 @@ class DialogueSessionTests(unittest.TestCase):
             session = append_turn(session, turn, expected_revision=session.revision)
             reconstruction = replace(
                 self._reconstruction(),
+                session_id="session-three-turns",
+                dialogue_id="dialogue-three-turns",
                 turn_id=turn.turn_id,
                 ordered_character_instance_ids=tuple(
                     f"{turn.turn_id}-c{item}" for item in range(6)
