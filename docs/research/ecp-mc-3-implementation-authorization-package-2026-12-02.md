@@ -3,7 +3,7 @@
 **วันที่:** 2026-12-02  
 **Repository:** `hinoki-jp/fixed1`  
 **Branch:** `study/japanese-example-corpus-pipeline`  
-**สถานะ:** UPDATED_AFTER_S0_NO_GO — FOLLOW-UP VERIFICATION DECISION REQUIRED — **NOT AN IMPLEMENTATION AUTHORIZATION**  
+**สถานะ:** UPDATED_AFTER_OWNER_AUTHORIZATION — 3A ACCEPTED_FOR_RESEARCH_ONLY — 3B IMPLEMENTATION IN PROGRESS — 3B ACCEPTANCE NOT YET CLOSED  
 **ฐานการออกแบบ:** MC-1, MC-2A, MC-2B, MC-2C, MC-2D, RG-01–RG-10 และ O-01–O-15 Closure Decision Register  
 **ขอบเขตเอกสารนี้:** กำหนด milestone, authorization boundary, file allowlist, test gates, stop conditions และหลักฐานที่ต้องส่งมอบก่อนเริ่ม ECP-MC-3
 
@@ -11,18 +11,18 @@
 
 ## 1. Current decision and recommended next action
 
-ECP-MC-3A-S0 was executed and closed on 2026-12-02 as **`CLOSED_WITH_NO_GO — NOT ACCEPTED FOR ECP-MC-3A`**. It is not pending approval and must not be restarted under the old S0 authorization.
+ECP-MC-3A-S0 remains a historical `CLOSED_WITH_NO_GO` result. The separate S0V1 verification subsequently passed all 853 official Unicode 18.0.0 cases for the exact `regex==2026.11.30` candidate. ECP-MC-3A was then implemented, reviewed and accepted for isolated research use. The Project Owner's broad authorization for the documented ECP-MC plan is recorded in Section 16.
 
-The evidence establishes:
-1. The normative target remains Unicode 18.0.0 / UAX #29 Revision 49.
-2. The installed `regex 2026.5.9` failed all 10 known GB9c probes and is rejected for this target.
-3. `regex 2026.11.30` is a promising candidate based on upstream documentation and regression history, but the exact package has not been run against all 853 official cases in this project.
-4. No EGC library is selected and no project dependency is approved.
-5. ECP-MC-3A implementation remains blocked.
+Current state:
+1. EGC target remains Unicode 18.0.0 / UAX #29 Revision 49; S0V1 passed 853/853 with 0 failures and 0 skips.
+2. `regex==2026.11.30` is selected only for the isolated research package; no global dependency change was made.
+3. ECP-MC-3A is `ACCEPTED_FOR_RESEARCH_ONLY` based on Run #40 and source-level review.
+4. ECP-MC-3B is `IMPLEMENTATION_IN_PROGRESS`; Run #289 passed 144/144 isolated ECP-MC tests, but the 3B Acceptance Gate remains open.
+5. ECP-MC-3C remains blocked until 3B acceptance. 3D/3E remain separately staged and subject to their documented evidence/source gates.
 
-**Recommended next action:** consider the narrowly scoped ECP-MC-3A-S0V1 full-conformance verification described in [S0 Follow-up Verification Plan](ecp-mc-3a-s0-follow-up-verification-plan-2026-12-02.md). S0V1 requires its own explicit execution decision. It is verification only; it does not authorize Composition Core.
+**Recommended next action:** complete the 3B source-level acceptance matrix and full-repository regression verification. See [ECP-MC-3B Progress Report](ecp-mc-3b-implementation-progress-2026-12-02.md).
 
-**Not authorized:** ECP-MC-3A/3B/3C/3D/3E implementation, global dependency changes, external corpus acquisition/import, protected game-system changes, merge or deploy.
+**Not authorized:** merge/deploy, protected game-system changes, external corpus acquisition/import before ECP-1 clearance, global dependency changes, or production/runtime integration.
 
 ## 2. สถานะและความหมายของการอนุมัติ
 
@@ -36,8 +36,8 @@ The evidence establishes:
 | Pilot v0.1 / Blueprint v0.1 | AI_REVIEWED_RESEARCH_ONLY / APPROVED_FOR_RESEARCH_ONLY | ใช้เป็น research reference ตามข้อจำกัดเท่านั้น; ไม่ใช่ภาษาที่ผ่าน Human Review หรือ runtime token bank |
 | Human linguistic review | NOT PERFORMED | Grammar, Naturalness, Context, Meaning ยังคง UNVERIFIED |
 | Source roles | UNASSIGNED | ห้ามอนุมาน REQUIRED / ALTERNATIVE / DECOY จากชื่อ pattern |
-| EGC runtime conformance | NOT RUN | ยังห้ามกล่าวอ้าง Unicode 18 conformance |
-| ECP-MC-3 implementation | NOT AUTHORIZED | ต้องมีการอนุมัติ milestone ที่ระบุชัดก่อนแก้ source code |
+| EGC runtime conformance | S0V1 PASS — 853/853 | ผ่านสำหรับ candidate `regex==2026.11.30` ใน isolated CPython 3.13.18 CI เท่านั้น |
+| ECP-MC-3 implementation | 3A ACCEPTED_FOR_RESEARCH_ONLY; 3B IMPLEMENTATION_IN_PROGRESS | 3B acceptance remains open; 3C is blocked pending 3B acceptance |
 
 คำว่า “อนุมัติ” ในเอกสารนี้ต้องระบุ milestone และขอบเขตไฟล์อย่างชัดเจน การอนุมัติ milestone หนึ่งไม่ครอบคลุม milestone ถัดไปโดยปริยาย
 
@@ -81,10 +81,10 @@ MC-3D และ MC-3E ไม่ใช่ dependency ที่ต้องทำ�
 | Milestone | วัตถุประสงค์ | สถานะ |
 |---|---|---|
 | 3A-S0 | Unicode EGC technical spike | **CLOSED_WITH_NO_GO — 2026-12-02** |
-| 3A-S0V1 | ทดสอบ `regex==2026.11.30` กับ official Unicode 18.0.0 GraphemeBreakTest ครบ 853 cases ใน disposable environment | **PROPOSED — separate verification decision required** |
-| 3A | Deterministic Character Composition Core | **BLOCKED** จนกว่า S0V1 ผ่าน 853/853, owner ตัดสิน library และอนุมัติ 3A แยกต่างหาก |
-| 3B | Dialogue Session + Context Core แบบ transient | ขออนุมัติใหม่หลัง 3A acceptance |
-| 3C | Isolated Streamlit Research UI | ขออนุมัติใหม่หลัง 3B acceptance |
+| 3A-S0V1 | ทดสอบ `regex==2026.11.30` กับ official Unicode 18.0.0 GraphemeBreakTest ครบ 853 cases | **PASS_FOR_CANDIDATE_VERIFICATION** |
+| 3A | Deterministic Character Composition Core | **ACCEPTED_FOR_RESEARCH_ONLY** — Run #40, 58/58 plus source review |
+| 3B | Dialogue Session + Context Core แบบ transient | **IMPLEMENTATION_IN_PROGRESS** — Run #289, 144/144 isolated tests; acceptance open |
+| 3C | Isolated Streamlit Research UI | **BLOCKED** pending 3B acceptance |
 | 3D | Engine Interoperability / Exchange Prototype | separate authorization; ไม่รวมใน 3C |
 | 3E | Dialogue-to-Article Research Prototype | separate authorization; ต้องผ่าน evidence/review/source gates |
 
@@ -528,7 +528,7 @@ The acceptance boundary is Composition Core only. MC-47's immutable submitted Wo
 
 This decision activates the existing ECP-MC-3B authorization in Section 6. It does not authorize later milestones, merge/deploy, production integration, or changes to protected game systems.
 
-## 18. ECP-MC-3B Context Continuity Scope Amendment — 2026-12-02
+## 19. ECP-MC-3B Context Continuity Scope Amendment — 2026-12-02
 
 The Project Owner's broad execution authorization covers the documented ECP-MC-3 plan. Review of the source Context Continuity Contract showed that the existing 3B Acceptance Gate includes MC-19–MC-25, while the original 3B file allowlist did not include the Bridge, Thread/Branch, and Knowledge Reuse contracts needed to test those cases. This amendment resolves that mismatch before implementation; it does not remove or weaken any acceptance criterion.
 
@@ -586,3 +586,26 @@ The existing 3B allowlist in Section 6.3 remains active. These additional paths 
 All additions remain transient, in-memory, research-only. No database, Player Data, login, persistent score, external corpus, production/gameplay entry point, protected system, merge, or deploy is authorized.
 
 **Status:** Scope amendment recorded under the existing broad Project Owner authorization. 3B acceptance remains pending until the full amended MC-08–MC-25 and MC-52 gate is demonstrated by tests and artifact evidence.
+
+
+## 20. ECP-MC-3B implementation progress — 2026-12-02
+
+The isolated 3B implementation is in progress under the Section 19 scope amendment.
+
+Latest CI:
+- Run #289: https://github.com/hinoki-jp/fixed1/actions/runs/46912080604
+- Tested commit: `77077accd8934fdd9097b57392601818b647c858`
+- CPython 3.13.18; exact `regex==2026.11.30`
+- `compileall`: PASS
+- ECP-MC tests: **144 passed, 0 failed, 0 skipped**
+- Artifact ID: `15619752855`
+- Artifact SHA-256: `db511d555debd9241f3d80bacbc1f332d0af29ca1ae4e77402e1aec5bd4bec48`
+- Artifact downloaded and inspected.
+
+The implementation now covers transient Dialogue Session history/restart, Context Items/Status Events/Snapshots/Deltas, Participant Knowledge, dependency invalidation/review, exact-snapshot Context Bridge access, Branch parent and Bridge revision pinning, referent resolution without Transcript fallback, reviewed Reusable Knowledge, and exact alternative Pattern evidence without linguistic score promotion.
+
+**Acceptance boundary:** 144/144 applies only to `tests/research/ecp_mc`. The full existing repository regression suite has not yet been run at this 3B candidate commit. The MC-08–MC-25 and MC-52 acceptance matrix still requires explicit source-level mapping and final review. Therefore 3B remains `IMPLEMENTATION_IN_PROGRESS — ACCEPTANCE NOT YET CLOSED`.
+
+See [ECP-MC-3B Progress Report](ecp-mc-3b-implementation-progress-2026-12-02.md).
+
+No 3C UI work, merge, deploy, protected-system changes, external corpus import, persistent Player Data or production integration is authorized by this progress record.
