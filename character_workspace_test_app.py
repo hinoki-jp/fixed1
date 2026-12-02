@@ -108,7 +108,26 @@ if (
 
 ws = st.session_state.character_workspace
 scenario = SCENARIOS[selected_scenario_id]
+
+selected_mode = st.radio(
+    "Composition workflow",
+    options=[CompositionMode.WORD_FIRST, CompositionMode.SENTENCE_FIRST],
+    format_func=lambda mode: "Word-first" if mode is CompositionMode.WORD_FIRST else "Sentence-first",
+    horizontal=True,
+    key=f"composition_mode_{selected_scenario_id}",
+)
+if selected_mode is not ws["composition"].mode:
+    ws["composition"] = ENGINE.set_mode(ws["composition"], selected_mode)
+    ws["draft"] = DRAFT_EDITOR.rebind_revision(ws["draft"], current_output(ws))
+    st.session_state.character_workspace_result = None
+    st.rerun()
+
 output = current_output(ws)
+st.caption(
+    "Word-first: use Text Spans as player-authored groupings. "
+    if selected_mode is CompositionMode.WORD_FIRST
+    else "Sentence-first: arrange characters directly; Text Spans remain optional."
+)
 
 with st.expander("Scenario context and dialogue", expanded=True):
     st.write(scenario.get("context", {}).get("description", ""))
@@ -157,6 +176,14 @@ with left:
             st.write(
                 f"{item.sequence_index + 1}. {item.surface} — {item.category.value} — {item.occurrence_id}"
             )
+        if st.button("Clear Composition and return all characters to Inventory", key="clear_composition"):
+            ws["composition"], ws["inventory"] = ENGINE.clear(
+                ws["composition"], ws["inventory"]
+            )
+            ws["draft"] = DRAFT_EDITOR.create(current_output(ws))
+            st.session_state.character_workspace_result = None
+            st.rerun()
+
         occurrence_ids = list(output.ordered_occurrence_ids)
         remove_id = st.selectbox(
             "Occurrence to remove", occurrence_ids,
@@ -203,6 +230,7 @@ with left:
 
 with right:
     st.subheader("3. Text Spans")
+    st.caption("Word-first uses spans as a primary grouping aid; Sentence-first may use them optionally.")
     output = current_output(ws)
     if output.ordered_occurrences:
         start = st.selectbox(
