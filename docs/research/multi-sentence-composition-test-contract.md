@@ -176,6 +176,19 @@ Required concepts:
 | `review_status` | Status of this turn's content/evidence |
 | `provenance` | Origin and reviewer information |
 
+Each `state_updates` item must keep the Context Item identity separate from the status event:
+
+- `context_item_id` (a fixture may retain `fact_id` as a legacy/local alias);
+- `status_event.status_event_id`;
+- `event_type` (the communicative/update action, e.g. PROPOSAL_MADE or QUESTION_RAISED);
+- `previous_status` / `new_status`, using MC-2A's Context Item status taxonomy;
+- `actor_participant_ids` and `source_turn_id` (plus segment ID when available);
+- `status_scope` (PARTICIPANT_SPECIFIC / COLLECTIVE / SYSTEM_VERIFIED);
+- `recipient_participant_ids`, `delivery_status`, and evidence refs when communication occurs;
+- `review_status`.
+
+Event type is not a Context Item status. For example, INFORMATION_PROVIDED can create an ASSERTED item; QUESTION_RAISED maps to QUESTIONED. Delivery to an addressee can establish `communicated_to`, but does not by itself establish belief or collective acceptance. All draft-fixture status evidence remains NEEDS_REVIEW.
+
 ### 4.3 Pattern record
 
 Each construction pattern MUST include:
