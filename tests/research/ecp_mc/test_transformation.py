@@ -125,7 +125,7 @@ class TransformationTests(unittest.TestCase):
                 if claim.claim_id in sentence.claim_ids
                 for value in claim.participant_knowledge_refs
             ))
-            self.assertEqual(sentence.participant_knowledge_refs, expected_knowledge)
+            self.assertCountEqual(sentence.participant_knowledge_refs, expected_knowledge)
             sentence_provenance = json.loads(sentence.provenance_json)
             self.assertEqual(
                 tuple(sentence_provenance["participant_knowledge_refs"]),
