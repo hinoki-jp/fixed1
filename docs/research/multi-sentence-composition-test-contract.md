@@ -1,9 +1,10 @@
 # ECP-MC-1 — Multi-Sentence Composition Test Contract
 
-**Status:** Draft test contract and curated fixture specification  
+**Status:** APPROVED WITH CONDITIONS — design baseline only; implementation not authorized  
 **Workstream:** Japanese Example Corpus Pipeline / Multi-Sentence Composition Experiment  
 **Branch:** `study/japanese-example-corpus-pipeline`  
-**Scope:** Research-only; no production integration or current UI changes  
+**Scope:** Research-only; no production integration or current UI changes
+**Project Owner decision:** APPROVED WITH CONDITIONS — 2026-12-02  
 **Date:** 2026-12-02
 
 ---
