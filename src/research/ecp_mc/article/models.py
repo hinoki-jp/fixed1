@@ -382,3 +382,119 @@ class ClaimGraph:
         relation_pairs = [(row.claim_id, row.evidence_id) for row in self.relations]
         if len(relation_pairs) != len(set(relation_pairs)):
             raise ValueError("Claim-to-Evidence relation pairs must be unique")
+
+
+@dataclass(frozen=True, slots=True)
+class ConflictFinding:
+    finding_id: str
+    finding_type: str
+    dialogue_id: str
+    status: str
+    details: str
+    claim_ids: tuple[str, ...] = ()
+    evidence_ids: tuple[str, ...] = ()
+    context_item_id: str | None = None
+    blocks_composition: bool = False
+
+    def __post_init__(self) -> None:
+        if not all(isinstance(v, str) and v for v in (
+            self.finding_id, self.finding_type, self.dialogue_id, self.status, self.details
+        )):
+            raise ValueError("ConflictFinding identity and details are required")
+        if self.status not in {"UNRESOLVED", "UNVERIFIED", "CONTESTED", "QUALIFIED", "NEEDS_REVIEW"}:
+            raise ValueError("unsupported ConflictFinding status")
+        if type(self.blocks_composition) is not bool:
+            raise ValueError("blocks_composition must be boolean")
+        if not isinstance(self.claim_ids, tuple) or not isinstance(self.evidence_ids, tuple):
+            raise ValueError("ConflictFinding references must be immutable tuples")
+
+
+@dataclass(frozen=True, slots=True)
+class ConflictReport:
+    report_id: str
+    selection_id: str
+    claim_graph_id: str
+    findings: tuple[ConflictFinding, ...]
+    composition_blocked: bool
+
+    def __post_init__(self) -> None:
+        if not all((self.report_id, self.selection_id, self.claim_graph_id)):
+            raise ValueError("ConflictReport identity is required")
+        if not isinstance(self.findings, tuple) or type(self.composition_blocked) is not bool:
+            raise ValueError("ConflictReport fields must be immutable and explicit")
+        ids = [row.finding_id for row in self.findings]
+        if len(ids) != len(set(ids)):
+            raise ValueError("ConflictFinding IDs must be unique")
+        if self.composition_blocked != any(row.blocks_composition for row in self.findings):
+            raise ValueError("blocking flag must match ConflictFinding records")
+
+
+@dataclass(frozen=True, slots=True)
+class OutlineParagraph:
+    paragraph_id: str
+    dialogue_id: str
+    turn_ids: tuple[str, ...]
+    claim_ids: tuple[str, ...]
+    context_snapshot_refs: tuple[tuple[str, str], ...]
+
+    def __post_init__(self) -> None:
+        if not self.paragraph_id or not self.dialogue_id:
+            raise ValueError("OutlineParagraph identity is required")
+        if not isinstance(self.turn_ids, tuple) or not self.turn_ids:
+            raise ValueError("OutlineParagraph requires ordered source Turns")
+        if not isinstance(self.claim_ids, tuple) or not self.claim_ids:
+            raise ValueError("OutlineParagraph requires source Claims")
+        if not isinstance(self.context_snapshot_refs, tuple):
+            raise ValueError("OutlineParagraph Context refs must be immutable")
+        if len(self.turn_ids) != len(set(self.turn_ids)) or len(self.claim_ids) != len(set(self.claim_ids)):
+            raise ValueError("OutlineParagraph references must be unique")
+
+
+@dataclass(frozen=True, slots=True)
+class OutlineSection:
+    section_id: str
+    dialogue_id: str
+    title: str
+    order_index: int
+    paragraphs: tuple[OutlineParagraph, ...]
+
+    def __post_init__(self) -> None:
+        if not self.section_id or not self.dialogue_id or not self.title:
+            raise ValueError("OutlineSection identity and title are required")
+        if isinstance(self.order_index, bool) or not isinstance(self.order_index, int) or self.order_index < 0:
+            raise ValueError("OutlineSection order_index must be non-negative")
+        if not isinstance(self.paragraphs, tuple) or not self.paragraphs:
+            raise ValueError("OutlineSection requires immutable Paragraph slots")
+        if any(row.dialogue_id != self.dialogue_id for row in self.paragraphs):
+            raise ValueError("an OutlineSection cannot mix independent Dialogues")
+
+
+@dataclass(frozen=True, slots=True)
+class ArticleOutline:
+    outline_id: str
+    selection_id: str
+    claim_graph_id: str
+    article_title: str
+    source_dialogue_ids: tuple[str, ...]
+    sections: tuple[OutlineSection, ...]
+    cross_dialogue_synthesis: bool = False
+    context_bridge_refs: tuple[str, ...] = ()
+    composition_policy: str = "ONE_SECTION_PER_DIALOGUE_NO_IMPLICIT_CROSS_DIALOGUE_CONTINUITY"
+
+    def __post_init__(self) -> None:
+        if not all((self.outline_id, self.selection_id, self.claim_graph_id, self.article_title)):
+            raise ValueError("ArticleOutline identity and title are required")
+        if not isinstance(self.source_dialogue_ids, tuple) or not self.source_dialogue_ids:
+            raise ValueError("ArticleOutline requires explicit Dialogue scope")
+        if not isinstance(self.sections, tuple) or not self.sections:
+            raise ValueError("ArticleOutline requires immutable Sections")
+        if not isinstance(self.context_bridge_refs, tuple):
+            raise ValueError("Context Bridge refs must be immutable")
+        if type(self.cross_dialogue_synthesis) is not bool or self.cross_dialogue_synthesis:
+            raise ValueError("cross-Dialogue synthesis is disabled in the initial 3E baseline")
+        if self.context_bridge_refs:
+            raise ValueError("no Context Bridge is approved for this fixture baseline")
+        if tuple(row.dialogue_id for row in self.sections) != self.source_dialogue_ids:
+            raise ValueError("Sections must preserve explicit source Dialogue order")
+        if any(row.order_index != i for i, row in enumerate(self.sections)):
+            raise ValueError("Section order indexes must be contiguous and deterministic")
