@@ -25,6 +25,10 @@ class DialogueSession:
     def __post_init__(self) -> None:
         if not self.session_id or not self.dialogue_id:
             raise ValueError("session_id and dialogue_id are required")
+        if not all(isinstance(value, tuple) for value in (
+            self.turns, self.submissions, self.learner_confirmation_events
+        )):
+            raise ValueError("Dialogue Session histories must be immutable tuples")
         if (not self.dialogue_revision or isinstance(self.revision, bool)
                 or not isinstance(self.revision, int) or self.revision < 0):
             raise ValueError("dialogue revision is required and session revision must be a non-negative integer")
