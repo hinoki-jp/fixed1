@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -51,6 +52,8 @@ class DialogueSession:
                 raise ValueError("submission belongs to another Dialogue Session")
             if item.turn_id not in turns_by_id:
                 raise ValueError("submission references a Turn absent from this Dialogue Session")
+            if hashlib.sha256(item.snapshot_json.encode("utf-8")).hexdigest() != item.snapshot_sha256:
+                raise ValueError("learner submission snapshot hash mismatch")
             snapshot = json.loads(item.snapshot_json)
             turn = turns_by_id[item.turn_id]
             if (snapshot.get("session_id") != self.session_id
@@ -133,6 +136,7 @@ def record_submission(
         sequence_index=len(session.submissions),
         workspace_revision=workspace_revision,
         snapshot_json=canonical,
+        snapshot_sha256=snapshot_sha256,
         assembled_utterance=assembled_utterance,
         source_refs=tuple(source_refs),
         construction_history_ref=data.get("construction_history_ref"),
