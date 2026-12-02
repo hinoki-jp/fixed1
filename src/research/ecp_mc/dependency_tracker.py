@@ -24,6 +24,8 @@ class DependencyStatus:
     def __post_init__(self) -> None:
         if not self.node_id or self.status not in {"FRESH", "STALE", "STALE_REVIEW_REQUIRED"}:
             raise ValueError("invalid dependency node status")
+        if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1:
+            raise ValueError("dependency node revision must be a positive integer")
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +37,21 @@ class InvalidationRecord:
     impact_known: bool
     prior_statuses: tuple[tuple[str, str, int], ...] = ()
 
+    def __post_init__(self) -> None:
+        if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1:
+            raise ValueError("invalidation revision must be a positive integer")
+        if not all(isinstance(value, tuple) for value in (
+            self.changed_node_ids, self.invalidated_node_ids,
+            self.review_required_node_ids, self.prior_statuses
+        )):
+            raise ValueError("invalidation history collections must be immutable tuples")
+        if set(self.invalidated_node_ids) & set(self.review_required_node_ids):
+            raise ValueError("a node cannot be stale and review-required in one invalidation")
+        if type(self.impact_known) is not bool:
+            raise ValueError("impact_known must be boolean")
+        if any(not isinstance(row, tuple) or len(row) != 3 for row in self.prior_statuses):
+            raise ValueError("prior dependency statuses must be immutable triples")
+
 
 @dataclass(frozen=True, slots=True)
 class ReviewResolutionRecord:
@@ -44,6 +61,18 @@ class ReviewResolutionRecord:
     prior_node_revision: int
     reviewer_id: str
     evidence_refs: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if (isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1
+                or isinstance(self.prior_node_revision, bool) or not isinstance(self.prior_node_revision, int)
+                or self.prior_node_revision < 1):
+            raise ValueError("dependency review revisions must be positive integers")
+        if not self.node_id or not self.reviewer_id:
+            raise ValueError("dependency review requires node and reviewer IDs")
+        if not isinstance(self.evidence_refs, tuple) or not self.evidence_refs or any(
+            not isinstance(value, str) or not value for value in self.evidence_refs
+        ):
+            raise ValueError("dependency review evidence must be a non-empty immutable tuple")
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,12 +88,24 @@ class DependencyState:
             self.edges, self.statuses, self.history, self.review_history
         )):
             raise ValueError("Dependency State collections must be immutable tuples")
+        if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 0:
+            raise ValueError("Dependency State revision must be a non-negative integer")
         edge_pairs = [(edge.source_id, edge.dependent_id) for edge in self.edges]
         if len(edge_pairs) != len(set(edge_pairs)):
             raise ValueError("duplicate dependency edges")
         node_ids = [item.node_id for item in self.statuses]
         if len(node_ids) != len(set(node_ids)):
             raise ValueError("duplicate dependency node statuses")
+        if set(node_ids) != {value for edge in self.edges for value in (edge.source_id, edge.dependent_id)} and self.edges:
+            raise ValueError("every dependency edge endpoint must have an explicit node status")
+        history_revisions = [record.revision for record in self.history]
+        review_revisions = [record.revision for record in self.review_history]
+        all_revisions = history_revisions + review_revisions
+        if (history_revisions != sorted(history_revisions)
+                or review_revisions != sorted(review_revisions)
+                or len(all_revisions) != len(set(all_revisions))
+                or any(value > self.revision for value in all_revisions)):
+            raise ValueError("dependency history revisions must be unique, ordered and within the current state")
         _assert_acyclic(self.edges)
 
 
@@ -86,6 +127,12 @@ def add_dependency(
     if edge in state.edges:
         return state
     statuses = {item.node_id: item for item in state.statuses}
+    stale_endpoints = [
+        node_id for node_id in (source_id, dependent_id)
+        if node_id in statuses and statuses[node_id].status != "FRESH"
+    ]
+    if stale_endpoints:
+        raise ValueError("dependency edges cannot be added to stale nodes before human review: " + ", ".join(stale_endpoints))
     for node_id in (source_id, dependent_id):
         statuses.setdefault(node_id, DependencyStatus(node_id=node_id))
     candidate = replace(
