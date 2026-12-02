@@ -455,3 +455,35 @@ PARTIAL ต้องบอกชัดว่า entity ใดสำเร็จ/
 - [ ] ไม่มี production integration หรือ protected files ถูกแก้
 
 **Exit condition:** MC-2B พร้อม review เมื่อ Adapter Contract, Canonical Exchange Package, lifecycle, import/export semantics และ failure cases สอดคล้องกัน; การผ่านเอกสารนี้ยังไม่อนุญาตให้สร้าง runtime.
+
+
+## 17. O-03–O-06 Design Closure — 2026-12-02
+
+**Status:** O-03, O-04, O-05 and O-06 CLOSED_FOR_DESIGN. Runtime acceptance remains pending.
+
+### O-03 — Identity and mapping
+- canonical_id is opaque, stable and paired with issuer/owner_namespace and entity_type; never derive identity from visible text.
+- Local identity is scoped by engine, adapter/version or epoch, and local_id. It is never canonical identity.
+- Mapping records are revisioned and retain ACTIVE/HISTORICAL/UNRESOLVED/CONFLICT status and provenance.
+- Incompatible canonical identity/provenance is a hard conflict. Reused local IDs after adapter reset are stale until revalidated.
+- No automatic merge, alias, last-write-wins or overwrite. Explicit resolution creates a new mapping revision and retains history.
+
+### O-04 — Replace / Reconnect recovery
+- Replace uses PREPARE → VALIDATE → STAGE → ACTIVATE → VERIFY → COMMIT → FINALIZE. The current adapter remains active until verified commit.
+- Reconnect renegotiates versions/capabilities. Mutations use operation IDs and idempotency keys where supported.
+- Uncertain remote outcome is UNKNOWN_OUTCOME; reconcile before retry.
+- Atomicity is claimed only within a declared transaction boundary. Irreversible external side effects produce PARTIAL / RECOVERY_REQUIRED per entity and a recovery journal.
+- Failed rollback freezes destructive replacement until reconciliation.
+
+### O-05 — Dependency closure
+- Dependencies are REQUIRED, OPTIONAL or EXTERNAL. Required closure is computed before export.
+- Missing required references fail export by default. Explicit partial export is labelled PARTIAL and lists every missing reference; it is never presented as complete.
+- Optional missing and external references are reported distinctly. Validate-only is non-mutating. Import does not silently drop dangling references.
+
+### O-06 — Unknown fields and migration
+- Core/package/adapter/engine/extension versions are declared separately.
+- Unknown namespaced extensions are opaque-preserved only when safe; otherwise reject or emit Loss Report before mutation.
+- Unsupported future major versions reject before mutation. Migration is explicit, versioned, provenance-preserving and reports changes/losses. Original package remains immutable.
+- Import/migration never promotes linguistic, review, approval or source/license status.
+
+**Verification boundary:** O03–O06 tests are specified, not executed. MC-2B acceptance requires collision fixtures, fault-injection/rollback evidence, dependency-closure reports and round-trip/migration tests.
