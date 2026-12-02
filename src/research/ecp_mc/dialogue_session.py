@@ -125,6 +125,7 @@ def record_submission(
     if isinstance(workspace_revision, bool) or not isinstance(workspace_revision, int) or workspace_revision < 0:
         raise ValueError("Reconstruction workspace_revision must be a non-negative integer")
     canonical = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    snapshot_sha256 = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     assembled_utterance = data.get("assembled_utterance")
     if not isinstance(assembled_utterance, str):
         raise ValueError("Reconstruction assembled_utterance must be a string")
