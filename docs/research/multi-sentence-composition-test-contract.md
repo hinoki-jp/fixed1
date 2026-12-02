@@ -167,7 +167,7 @@ Required concepts:
 | `expected_response_function` | Invite, accept, ask, answer, decline, propose, confirm, etc. |
 | `context_before_turn` | Snapshot/reference to the state before construction |
 | `reply_to_turn_ids`, `depends_on_turn_ids` | Explicit conversational dependencies |
-| `state_updates` | Facts/proposals/decisions this turn may establish |
+| `state_updates` | Facts/proposals/decisions this turn may establish; every status transition carries actor/scope/evidence metadata |
 | `construction_blueprint` | Character inventory, punctuation, and grouping guidance |
 | `accepted_patterns` | Reviewed patterns for this exact intent/context |
 | `alternative_patterns` | Reviewed alternatives, if any |
@@ -197,7 +197,8 @@ The accepted-pattern list is evidence, not an exhaustive grammar of Japanese. A 
 
 Each supplied instance MUST include:
 
-- `character_instance_id`;
+- `character_instance_id` (unique within session + fixture revision scope; not a global canonical ID);
+- `instance_scope` or an equivalent scope descriptor;
 - `grapheme`;
 - `source_item_id`;
 - `source_role` (Required / Alternative / Decoy);
@@ -205,20 +206,22 @@ Each supplied instance MUST include:
 - `origin_ref`;
 - `review_status`.
 
-The inventory MUST preserve multiplicity. If an utterance contains two instances of the same grapheme, it needs two distinct instances.
+The inventory MUST preserve multiplicity. If an utterance contains two instances of the same grapheme, it needs two distinct instances. Export/import must preserve scoped source IDs and mapping under MC-2B; equal graphemes must never be deduplicated.
 
 ### 4.5 Session state record
 
 The transient experiment session MUST keep separate:
 
-- `dialogue_history`: confirmed utterances and their revisions;
-- `dialogue_state`: established facts/decisions and their provenance;
+- `dialogue_history`: learner-confirmed utterance submissions and their revisions; learner confirmation is not linguistic approval;
+- `dialogue_state`: established facts/decisions and their provenance, updated only under reviewed fixture policy;
 - `active_turn_id`;
 - `turn_construction_state`: current character placements, groups, punctuation, and draft text;
 - `evaluation_state`;
 - `stale_turn_ids`: downstream turns affected by an earlier revision.
 
 No durable player history is required in this milestone.
+
+A learner-confirmed submission is a history event only. Context Item statuses such as ACCEPTED/CONFIRMED require separate status evidence and must not be inferred from learner confirmation.
 
 ## 5. Curated pilot dialogue specifications
 
