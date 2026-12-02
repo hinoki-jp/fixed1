@@ -16,6 +16,7 @@ from src.game.token_lifecycle import (
     EncounterConfig, SpawnRuntimeState, SpawnSide,
     advance_spawn_runtime, move_player_in_runtime,
 )
+from src.game.motion_telemetry import build_motion_telemetry
 from src.game.autonomous_token_motion import (
     TokenMotionConfig,
     advance_token_motion,
@@ -42,7 +43,11 @@ def _snapshot(runtime: SpawnRuntimeState) -> dict:
     return {
         "player_cell": [world.player_cell.x, world.player_cell.y],
         "active_token": (
-            {"text": active.text, "cell": [active.cell.x, active.cell.y]}
+            {
+                "token_id": active.token_id,
+                "text": active.text,
+                "cell": [active.cell.x, active.cell.y],
+            }
             if active else None
         ),
         "inventory": [
@@ -99,7 +104,11 @@ def _start_game(scenario_id: str, seed: int, config: EncounterConfig, word_texts
     st.session_state.game_session_id = str(uuid4())
     st.session_state.game_last_update = time.monotonic()
     st.session_state.game_signature = (scenario_id, seed, config.spawn_interval_ticks, config.token_lifetime_ticks)
-    _record_event("game_started", initial_token=result.spawned_token.text if result.spawned_token else None)
+    _record_event(
+        "game_started",
+        initial_token=result.spawned_token.text if result.spawned_token else None,
+        initial_token_id=result.spawned_token.token_id if result.spawned_token else None,
+    )
 
 
 def _scenario_player_view(scenario) -> dict:
@@ -132,6 +141,7 @@ def _advance_real_time(config: EncounterConfig, word_texts: list[str]) -> None:
         if tick.spawned_token:
             cursor += 1
 
+        pre_motion_runtime = runtime
         motion = advance_token_motion(
             runtime, motion_state, TOKEN_MOTION_CONFIG, rng
         )
@@ -140,7 +150,15 @@ def _advance_real_time(config: EncounterConfig, word_texts: list[str]) -> None:
 
         event_details = {
             "spawned_text": tick.spawned_token.text if tick.spawned_token else None,
+            "spawned_token_id": tick.spawned_token.token_id if tick.spawned_token else None,
             "expired_token_id": tick.expired_token_id,
+            "expired_token_age_seconds": (
+                config.token_lifetime_ticks if tick.expired_token_id else None
+            ),
+            "motion_active_duration_seconds": (
+                pre_motion_runtime.active_token_age_ticks
+                if motion.token_id is not None else None
+            ),
             "motion_outcome": motion.outcome.value,
             "motion_direction": motion.direction.value if motion.direction else None,
             "motion_token_id": motion.token_id,
@@ -209,12 +227,18 @@ def _render_game(scenario, config: EncounterConfig, word_texts: list[str], seed:
                         use_container_width=True,
                     )
                     if clicked and direction is not None:
+                        active_age_before_move = current.active_token_age_ticks
                         moved = move_player_in_runtime(current, direction)
                         st.session_state.game_runtime = moved.state
                         _record_event(
                             "player_move",
                             direction=direction.value,
                             collected=[item.text for item in moved.move.collected],
+                            collected_texts=[item.text for item in moved.move.collected],
+                            collected_token_ids=[item.token_id for item in moved.move.collected],
+                            collected_active_duration_seconds=(
+                                active_age_before_move if moved.move.collected else None
+                            ),
                         )
                         st.rerun(scope="fragment")
 
@@ -248,6 +272,22 @@ def _render_game(scenario, config: EncounterConfig, word_texts: list[str], seed:
             else:
                 st.caption("No words collected yet.")
 
+            telemetry = build_motion_telemetry(st.session_state.game_events)
+            st.markdown("#### Movement Telemetry")
+            direction_counts = telemetry["direction_selection_counts"]
+            m1, m2, m3 = st.columns(3)
+            m1.metric("In-bounds moves", telemetry["in_bounds_moves"])
+            m2.metric("Q29 blocked", telemetry["q29_blocked_moves"])
+            m3.metric("Q5 exits", len(telemetry["q5_world_exits"]))
+            m4, m5 = st.columns(2)
+            m4.metric("Player collections", telemetry["player_walk_over_collections"])
+            m5.metric("Direction selections", sum(direction_counts.values()))
+            st.caption(
+                "U/D/L/R selections: "
+                f"{direction_counts['up']}/{direction_counts['down']}/"
+                f"{direction_counts['left']}/{direction_counts['right']}"
+            )
+
             if st.button("Restart Game", key="restart-live-game", use_container_width=True):
                 _start_game(scenario.scenario_id, seed, config, word_texts)
                 st.session_state.game_accumulator = 0.0
@@ -271,6 +311,7 @@ def _render_game(scenario, config: EncounterConfig, word_texts: list[str], seed:
                     ),
                 },
                 "events": list(st.session_state.game_events),
+                "motion_telemetry": build_motion_telemetry(st.session_state.game_events),
                 "final_state": _snapshot(current),
                 "note": "Player-visible gameplay log. Hidden intent and evaluation evidence are excluded.",
             }
