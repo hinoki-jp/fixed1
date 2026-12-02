@@ -228,3 +228,17 @@ Before RG-03 can proceed, the owner must resolve:
 A draft isolated implementation plan has been prepared at [ECP-MC-3 Isolated Implementation Plan](ecp-mc-3-implementation-plan-draft.md). It defines milestone separation, proposed file allowlist, test groups, EGC research decision and protected boundaries. It is a planning artifact only; it does not authorize code, UI, Runtime, Importer/Exporter, Article Engine or game integration.
 
 **Gate summary remains unchanged:** RG-01 and RG-04–RG-09 APPROVED; RG-02 PENDING HUMAN REVIEW; RG-03 BLOCKED; RG-10 NON-NEGOTIABLE; MC-1/MC-2A/B/C/D explicit design approval pending; ECP-1 source/license gate open.
+
+
+## 8. MC Contract Readiness Review — 2026-12-02
+
+An AI technical consistency and test coverage audit has been recorded in [MC Contract Readiness Review](multi-sentence-contract-readiness-review-2026-12-02.md).
+
+- MC-01–MC-52 coverage was checked across MC-1 and MC-2A/B/C/D; all 52 IDs are present.
+- The responsibility boundaries among Composition, Context, Interoperability, Article Transformation and Workspace are consistent at the documentation level.
+- No new cross-contract contradiction requiring a contract rewrite was identified in this pass.
+- Additional implementation risks and test cautions are recorded in the report.
+
+This is a readiness review, not explicit design approval. The Acceptance Criteria checklists in MC-2A/B/C/D remain unchecked until the Project Owner reviews and approves the contracts. The technical review does not close RG-02, RG-03, RG-10 or ECP-1.
+
+**Current gate state remains:** RG-01 and RG-04–RG-09 APPROVED; RG-02 PENDING HUMAN REVIEW; RG-03 BLOCKED; RG-10 NON-NEGOTIABLE; MC-1/MC-2A/B/C/D design approval pending; ECP-1 source/license gate open.
