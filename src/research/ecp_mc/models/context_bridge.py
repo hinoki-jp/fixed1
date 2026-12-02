@@ -31,6 +31,8 @@ class ContextBridgeKnowledgeEvent:
             raise ValueError("Bridge knowledge event sequence must be a non-negative integer")
         if self.action not in {"DELIVERED", "ACKNOWLEDGED"}:
             raise ValueError("unsupported Bridge knowledge event action")
+        if self.action == "ACKNOWLEDGED" and self.actor_id != self.recipient_id:
+            raise ValueError("Bridge acknowledgement must be attributed to the acknowledging recipient")
         if not isinstance(self.evidence_refs, tuple) or not self.evidence_refs:
             raise ValueError("Bridge delivery/acknowledgement requires immutable evidence references")
         if any(not isinstance(value, str) or not value for value in self.evidence_refs):
@@ -105,12 +107,15 @@ class ContextBridge:
             raise ValueError("Bridge selected Items must retain their source Dialogue identity")
         if any(item.staleness_status in {"STALE", "STALE_REVIEW_REQUIRED"} for item in self.selected_items):
             raise ValueError("stale Context Items cannot be carried through a Context Bridge")
+        if any(not isinstance(row, tuple) or len(row) != 2 for row in self.source_refs):
+            raise ValueError("Bridge source references must be immutable Item/evidence pairs")
         source_ref_ids = tuple(row[0] for row in self.source_refs)
         if source_ref_ids != self.selected_context_item_ids:
             raise ValueError("Bridge source references must map every selected Item in exact order")
         for item_id, refs in self.source_refs:
             item = next(value for value in self.selected_items if value.context_item_id == item_id)
-            if not isinstance(refs, tuple) or not refs or refs != item.evidence_refs:
+            if (not isinstance(refs, tuple) or not refs or refs != item.evidence_refs
+                    or any(not isinstance(value, str) or not value for value in refs)):
                 raise ValueError("Bridge source references must preserve each selected Item's evidence")
         if self.selected_context_item_ids and not self.recipient_scope:
             raise ValueError("carried Context Items require an explicit recipient scope")
@@ -131,11 +136,18 @@ class ContextBridge:
         if any(event.recipient_id not in self.recipient_scope for event in self.knowledge_events):
             raise ValueError("Bridge knowledge event recipient is outside the explicit recipient scope")
         delivered: set[str] = set()
+        acknowledged: set[str] = set()
         for event in self.knowledge_events:
             if event.action == "DELIVERED":
+                if event.recipient_id in delivered:
+                    raise ValueError("Bridge cannot record duplicate delivery to one recipient")
                 delivered.add(event.recipient_id)
-            elif event.recipient_id not in delivered:
-                raise ValueError("Bridge acknowledgement requires prior delivery to the same recipient")
+            elif event.action == "ACKNOWLEDGED":
+                if event.recipient_id not in delivered:
+                    raise ValueError("Bridge acknowledgement requires prior delivery to the same recipient")
+                if event.recipient_id in acknowledged:
+                    raise ValueError("Bridge cannot record duplicate acknowledgement for one recipient")
+                acknowledged.add(event.recipient_id)
 
     @property
     def knowledge_transfer_status(self) -> str:
