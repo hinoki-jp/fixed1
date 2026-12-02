@@ -3,9 +3,9 @@
   "fixture_set_id": "ECP-MC-PILOT-DRAFT-01",
   "title": "Multi-Sentence Composition Pilot Dialogues",
   "learner_level": "Beginner / N5-compatible target; linguistic review required",
-  "release_status": "NEEDS_REVIEW",
+  "release_status": "AI_REVIEWED_RESEARCH_ONLY",
   "usage_scope": "Research-only composition experiment; not production Scenario data or player-facing content",
-  "approval_notice": "All utterances are human-authored draft candidates. No candidate is an approved Accepted Answer. Review each turn for Grammar, Naturalness, Context, Meaning, register, level, and dialogue continuity before use as evaluation evidence.",
+  "approval_notice": "AI review is authorized for isolated research only. This is not Human Review or linguistic approval. All original utterances and provenance remain unchanged. All four evaluation dimensions remain Unverified; no candidate is an approved Accepted Answer or player-facing content.",
   "construction_policy": {
     "character_unit": "Unicode extended grapheme cluster",
     "character_identity": "Unique character_instance_id per visible instance; duplicate graphemes remain distinct",
@@ -15,7 +15,7 @@
       "SENTENCE_FIRST"
     ],
     "normalized_output_shared": true,
-    "token_inventory_status": "DEFERRED_TO_ECP_MC_2_AFTER_PATTERN_REVIEW",
+    "token_inventory_status": "AI_RESEARCH_BLUEPRINT_DRAFT_CREATED_NOT_APPROVED",
     "source_roles": [
       "REQUIRED",
       "ALTERNATIVE",
@@ -38,7 +38,10 @@
     ],
     "initial_dimension_status": "Unverified",
     "unknown_is_wrong": false,
-    "human_approval_required": true
+    "human_approval_required": false,
+    "human_approval_required_for_player_facing_or_benchmark_use": true,
+    "ai_review_allowed_for_research_only": true,
+    "ai_review_does_not_change_dimension_status": true
   },
   "dialogues": [
     {
@@ -137,10 +140,14 @@
                   "sequence_index": 1,
                   "text": "明日、図書館へ行きませんか。",
                   "communicative_function": "INVITATION",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             },
             {
               "pattern_id": "D01-T01-P02",
@@ -152,10 +159,14 @@
                   "sequence_index": 1,
                   "text": "明日、図書館に行きませんか。",
                   "communicative_function": "INVITATION",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             }
           ],
           "punctuation_blueprint": [
@@ -181,7 +192,10 @@
             "source_id": "ECP-MC-D01-T01-DRAFT"
           },
           "context_before_snapshot_id": "MC-D01-S00",
-          "context_before_snapshot_revision": "0.1-draft"
+          "context_before_snapshot_revision": "0.1-draft",
+          "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+          "human_review_status": "NOT_PERFORMED",
+          "ai_review_record_ref": "docs/research/multi-sentence-pilot-ai-review-2026-12-02.md"
         },
         {
           "turn_id": "D01-T02",
@@ -290,17 +304,23 @@
                   "sequence_index": 1,
                   "text": "はい、行きたいです。",
                   "communicative_function": "INVITATION_ACCEPTANCE",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 },
                 {
                   "segment_id": "D01-T02-P01-S02",
                   "sequence_index": 2,
                   "text": "何時に行きますか。",
                   "communicative_function": "TIME_QUESTION",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             }
           ],
           "punctuation_blueprint": [
@@ -329,7 +349,10 @@
             "source_id": "ECP-MC-D01-T02-DRAFT"
           },
           "context_before_snapshot_id": "MC-D01-S01",
-          "context_before_snapshot_revision": "0.1-draft"
+          "context_before_snapshot_revision": "0.1-draft",
+          "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+          "human_review_status": "NOT_PERFORMED",
+          "ai_review_record_ref": "docs/research/multi-sentence-pilot-ai-review-2026-12-02.md"
         },
         {
           "turn_id": "D01-T03",
@@ -436,10 +459,14 @@
                   "sequence_index": 1,
                   "text": "午前十時に行きましょう。",
                   "communicative_function": "TIME_PROPOSAL",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             },
             {
               "pattern_id": "D01-T03-P02",
@@ -451,10 +478,14 @@
                   "sequence_index": 1,
                   "text": "午前十時にしましょう。",
                   "communicative_function": "TIME_PROPOSAL",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             }
           ],
           "punctuation_blueprint": [
@@ -479,7 +510,10 @@
             "source_id": "ECP-MC-D01-T03-DRAFT"
           },
           "context_before_snapshot_id": "MC-D01-S02",
-          "context_before_snapshot_revision": "0.1-draft"
+          "context_before_snapshot_revision": "0.1-draft",
+          "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+          "human_review_status": "NOT_PERFORMED",
+          "ai_review_record_ref": "docs/research/multi-sentence-pilot-ai-review-2026-12-02.md"
         }
       ],
       "dialogue_state_transitions": [
@@ -822,10 +856,14 @@
                   "sequence_index": 1,
                   "text": "すみません、駅はどこですか。",
                   "communicative_function": "LOCATION_QUESTION",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             }
           ],
           "punctuation_blueprint": [
@@ -851,7 +889,10 @@
             "source_id": "ECP-MC-D02-T01-DRAFT"
           },
           "context_before_snapshot_id": "MC-D02-S00",
-          "context_before_snapshot_revision": "0.1-draft"
+          "context_before_snapshot_revision": "0.1-draft",
+          "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+          "human_review_status": "NOT_PERFORMED",
+          "ai_review_record_ref": "docs/research/multi-sentence-pilot-ai-review-2026-12-02.md"
         },
         {
           "turn_id": "D02-T02",
@@ -957,10 +998,14 @@
                   "sequence_index": 1,
                   "text": "この道をまっすぐ行ってください。",
                   "communicative_function": "DIRECTION_GIVING",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             }
           ],
           "punctuation_blueprint": [
@@ -984,7 +1029,10 @@
             "source_id": "ECP-MC-D02-T02-DRAFT"
           },
           "context_before_snapshot_id": "MC-D02-S01",
-          "context_before_snapshot_revision": "0.1-draft"
+          "context_before_snapshot_revision": "0.1-draft",
+          "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+          "human_review_status": "NOT_PERFORMED",
+          "ai_review_record_ref": "docs/research/multi-sentence-pilot-ai-review-2026-12-02.md"
         },
         {
           "turn_id": "D02-T03",
@@ -1050,10 +1098,14 @@
                   "sequence_index": 1,
                   "text": "ありがとうございます。",
                   "communicative_function": "ACKNOWLEDGEMENT",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             }
           ],
           "punctuation_blueprint": [
@@ -1077,7 +1129,10 @@
             "source_id": "ECP-MC-D02-T03-DRAFT"
           },
           "context_before_snapshot_id": "MC-D02-S02",
-          "context_before_snapshot_revision": "0.1-draft"
+          "context_before_snapshot_revision": "0.1-draft",
+          "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+          "human_review_status": "NOT_PERFORMED",
+          "ai_review_record_ref": "docs/research/multi-sentence-pilot-ai-review-2026-12-02.md"
         }
       ],
       "dialogue_state_transitions": [
@@ -1395,10 +1450,14 @@
                   "sequence_index": 1,
                   "text": "土曜日に公園でサッカーをしませんか。",
                   "communicative_function": "INVITATION",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             },
             {
               "pattern_id": "D03-T01-P02",
@@ -1410,10 +1469,14 @@
                   "sequence_index": 1,
                   "text": "土曜日、公園でサッカーをしませんか。",
                   "communicative_function": "INVITATION",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             }
           ],
           "punctuation_blueprint": [
@@ -1435,7 +1498,10 @@
             "source_id": "ECP-MC-D03-T01-DRAFT"
           },
           "context_before_snapshot_id": "MC-D03-S00",
-          "context_before_snapshot_revision": "0.1-draft"
+          "context_before_snapshot_revision": "0.1-draft",
+          "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+          "human_review_status": "NOT_PERFORMED",
+          "ai_review_record_ref": "docs/research/multi-sentence-pilot-ai-review-2026-12-02.md"
         },
         {
           "turn_id": "D03-T02",
@@ -1583,17 +1649,23 @@
                   "sequence_index": 1,
                   "text": "すみません、土曜日はちょっと…。",
                   "communicative_function": "DECLINE_AND_CONSTRAINT",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 },
                 {
                   "segment_id": "D03-T02-P01-S02",
                   "sequence_index": 2,
                   "text": "日曜日なら大丈夫です。",
                   "communicative_function": "ALTERNATIVE_PROPOSAL",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             }
           ],
           "punctuation_blueprint": [
@@ -1626,7 +1698,10 @@
             "source_id": "ECP-MC-D03-T02-DRAFT"
           },
           "context_before_snapshot_id": "MC-D03-S01",
-          "context_before_snapshot_revision": "0.1-draft"
+          "context_before_snapshot_revision": "0.1-draft",
+          "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+          "human_review_status": "NOT_PERFORMED",
+          "ai_review_record_ref": "docs/research/multi-sentence-pilot-ai-review-2026-12-02.md"
         },
         {
           "turn_id": "D03-T03",
@@ -1698,10 +1773,14 @@
                   "sequence_index": 1,
                   "text": "では、日曜日にしましょう。",
                   "communicative_function": "ACCEPT_REVISED_PROPOSAL",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             },
             {
               "pattern_id": "D03-T03-P02",
@@ -1713,10 +1792,14 @@
                   "sequence_index": 1,
                   "text": "じゃあ、日曜日にしましょう。",
                   "communicative_function": "ACCEPT_REVISED_PROPOSAL",
-                  "review_status": "NEEDS_REVIEW"
+                  "review_status": "NEEDS_REVIEW",
+                  "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+                  "human_review_status": "NOT_PERFORMED"
                 }
               ],
-              "segment_boundary_review_status": "NEEDS_REVIEW"
+              "segment_boundary_review_status": "NEEDS_REVIEW",
+              "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+              "human_review_status": "NOT_PERFORMED"
             }
           ],
           "punctuation_blueprint": [
@@ -1741,7 +1824,10 @@
             "source_id": "ECP-MC-D03-T03-DRAFT"
           },
           "context_before_snapshot_id": "MC-D03-S02",
-          "context_before_snapshot_revision": "0.1-draft"
+          "context_before_snapshot_revision": "0.1-draft",
+          "ai_review_status": "AI_REVIEWED_RESEARCH_ONLY",
+          "human_review_status": "NOT_PERFORMED",
+          "ai_review_record_ref": "docs/research/multi-sentence-pilot-ai-review-2026-12-02.md"
         }
       ],
       "dialogue_state_transitions": [
@@ -1986,5 +2072,26 @@
         }
       ]
     }
-  ]
+  ],
+  "review_policy": {
+    "policy_id": "ECP-AI-RESEARCH-REVIEW-01",
+    "policy_path": "docs/research/ai-only-research-review-policy.md",
+    "review_status": "AI_REVIEWED_RESEARCH_ONLY",
+    "reviewer_type": "AI",
+    "reviewed_at": "2026-12-02",
+    "scope": "All 13 Candidate Patterns, 15 Utterance Segments, 9 Turns; structural reconstruction and Context source-reference audit",
+    "human_review_status": "NOT_PERFORMED",
+    "player_facing_approval_status": "NOT_APPROVED",
+    "benchmark_approval_status": "NOT_APPROVED",
+    "dimension_status_policy": "Keep Grammar, Naturalness, Context and Meaning as Unverified; AI observations are stored separately",
+    "unresolved_findings": [
+      "F-01",
+      "F-02",
+      "F-03",
+      "F-04",
+      "F-05",
+      "F-06",
+      "F-07"
+    ]
+  }
 }
