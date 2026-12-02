@@ -20,7 +20,7 @@
 | CSJ | ใช้ภายใต้สัญญา; non-commercial derivatives จำกัด internal use และห้ามให้บริการ/ส่งต่อบุคคลที่สาม; “Analog of CSJ” รวมการ extract partial sentences, translations, summaries และ reconstructable processed data | Reference-only; ไม่เหมาะเป็นแหล่งข้อความสำหรับแจกจ่ายใน player-facing dataset โดยไม่มี written permission/contract ที่ครอบคลุม |
 | Human-authored | ควบคุมต้นทางและการอนุญาตได้ง่ายที่สุดเมื่อผู้สร้างเป็นเจ้าของสิทธิ์และบันทึก provenance | Preferred source for initial Pilot and curated learning examples |
 
-**คำแนะนำหลัก:** ECP-MC-3 initial Pilot ควรใช้ Human-authored fixture ที่บันทึก provenance เท่านั้น ไม่ต้องนำ external corpus เข้า runtime. สำหรับ corpus acquisition ในอนาคต ให้เริ่มจาก Tatoeba CC0 export ที่ตรวจ record eligibility ได้ ส่วน JESC/BCCWJ/CSJ ไม่ควรถูกนำเข้าคลังตัวอย่างเพื่อแจกจ่ายในผลิตภัณฑ์จากข้อมูลที่ตรวจพบในรอบนี้
+**คำแนะนำหลัก:** ECP-MC initial Pilot สามารถใช้ได้ทั้ง Human-authored fixture ที่มี provenance และ AI-generated fixture ที่เจ้าของโครงการกำหนด `RESEARCH_ONLY` อย่างชัดเจน โดยต้องคงการระบุแหล่งกำเนิดและห้ามเลื่อนสถานะเป็น Human-authored/Human-reviewed/Approved. การจัดประเภทดังกล่าวเพียงพอสำหรับขอบเขตวิจัยภายในของโครงการ ไม่ใช่การรับรองสิทธิ์สำหรับการเผยแพร่ แจกจ่าย หรือใช้ในผลิตภัณฑ์ภายนอก. สำหรับ external corpus ให้คงเงื่อนไขตาม license/contract ของแต่ละแหล่ง
 
 ---
 
@@ -167,13 +167,13 @@ Record the provenance as:
 - Creation basis: previously referenced source material; exact original references currently unavailable
 - Original reference verification: UNVERIFIED / NOT LOCATED
 - Human authorship: NOT CLAIMED
-- Rights/eligibility of underlying source material: UNRESOLVED
+- External source-rights verification: UNVERIFIED; not required as a separate blocker for the Project Owner-authorized internal Research-only scope
 - Linguistic/human review: unchanged; AI review does not imply human review or linguistic approval
 - Current fixture release/use scope: retain the fixture's declared `AI_REVIEWED_RESEARCH_ONLY` and research-only restrictions
 
-This owner clarification identifies the generating agent; it does not recover the missing references, prove rights in underlying source materials, grant a license, or make the fixture eligible for external distribution or player-facing use. Do not relabel the fixture as human-authored or source-verified. Keep the original fixture immutable; record this clarification in derived provenance/documentation only.
+This owner decision establishes the fixture's permitted project scope: AI-generated / `AI_REVIEWED_RESEARCH_ONLY` for internal research, testing and system development. The missing original references remain unavailable/unverified and must be recorded honestly, but this gap is not a blocker for that explicitly restricted internal scope. This is a project-level research-use classification, not a legal license grant and not permission for external distribution, publication or player-facing/product use. Do not relabel the fixture as human-authored or source-verified. Keep the original fixture immutable; record this decision in derived provenance/documentation only.
 
-**Current ECP-MC-3E consequence:** source eligibility remains BLOCKED pending resolution of the missing source-reference / rights basis or a separately documented, permitted research-only source decision. No 3E implementation may treat this fixture as cleared merely because the generating agent is identified.
+**Current ECP-MC-3E consequence:** the Project Owner has now explicitly established the existing fixture as eligible for the internal Research-only scope because it is identified as ChatGPT-generated and retains `AI_REVIEWED_RESEARCH_ONLY`. The source-reference gap remains documented but does not block internal 3E research use. External/product/player-facing eligibility remains NOT GRANTED.
 
 ---
 
@@ -181,7 +181,8 @@ This owner clarification identifies the generating agent; it does not recover th
 
 | Source | Proposed role | Import policy |
 |---|---|---|
-| Human-authored | Primary Pilot / curated dialogue | Allowed after provenance, rights and linguistic review |
+| Human-authored | Primary Pilot / curated dialogue | Allowed after creator provenance, rights basis and separate linguistic review are recorded |
+| AI-generated, Project Owner-designated Research-only | Internal Pilot / research fixture | Allowed within the explicit internal Research-only boundary; retain AI origin and unverified-reference disclosure; no human/linguistic approval or external/product release implied |
 | Tatoeba CC0 Japanese subset | First external candidate source | Conditional; record-level license/provenance validation required |
 | Tatoeba CC BY 2.0 FR | Secondary candidate source | Conditional; attribution and compatible derivative terms required |
 | JESC | Research-only discovery | Hold until exact CC license subtype and source-rights scope are confirmed |
@@ -210,7 +211,7 @@ This owner clarification identifies the generating agent; it does not recover th
 - **BCCWJ:** REFERENCE-ONLY for extracted text in product dataset
 - **CSJ:** REFERENCE-ONLY; extracted sentences/analog data not approved for distribution
 - **External corpus acquisition/import:** NOT AUTHORIZED
-- **Existing ECP-MC Pilot Fixture:** AI-generated by ChatGPT; original references unavailable/unverified; underlying source rights/eligibility unresolved; research-only restrictions remain; 3E source eligibility BLOCKED
+- **Existing ECP-MC Pilot Fixture:** AI-generated by ChatGPT; original references unavailable/unverified; Project Owner-designated `AI_REVIEWED_RESEARCH_ONLY`; eligible for internal Research-only work; external/product/player-facing use NOT GRANTED
 - **Legal/contract clearance:** still required for any selected external corpus and exact use case
 
 This audit is a source research record, not legal advice and not a signed license grant. The project must not interpret it as permission to download, redistribute, or commercialize corpus records beyond the exact terms described by the corpus owner.
