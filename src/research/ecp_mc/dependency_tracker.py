@@ -126,6 +126,8 @@ def add_dependency(
     edge = DependencyEdge(source_id, dependent_id)
     if edge in state.edges:
         return state
+    if state.history or state.review_history:
+        raise ValueError("dependency graph topology is frozen after invalidation/review history begins")
     statuses = {item.node_id: item for item in state.statuses}
     stale_endpoints = [
         node_id for node_id in (source_id, dependent_id)
@@ -230,6 +232,25 @@ def resolve_stale_node(
     current = status_map.get(node_id)
     if current is None or current.status == "FRESH":
         raise ValueError("node is not stale")
+    reverse_graph: dict[str, set[str]] = {}
+    for edge in state.edges:
+        reverse_graph.setdefault(edge.dependent_id, set()).add(edge.source_id)
+    ancestors: set[str] = set()
+    frontier = list(reverse_graph.get(node_id, set()))
+    while frontier:
+        ancestor = frontier.pop()
+        if ancestor not in ancestors:
+            ancestors.add(ancestor)
+            frontier.extend(reverse_graph.get(ancestor, set()))
+    stale_ancestors = sorted(
+        ancestor for ancestor in ancestors
+        if status_map.get(ancestor) is not None and status_map[ancestor].status != "FRESH"
+    )
+    if stale_ancestors:
+        raise ValueError(
+            "resolve stale upstream dependencies before this downstream node: "
+            + ", ".join(stale_ancestors)
+        )
     latest_invalidation = next((
         record for record in reversed(state.history)
         if node_id in record.invalidated_node_ids or node_id in record.review_required_node_ids
