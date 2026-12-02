@@ -76,14 +76,16 @@ Context Item ต้องแยก identity ออกจากข้อควา
 ทุกการเปลี่ยน `status` ต้องมี Status Event ที่ตรวจสอบย้อนกลับได้ อย่างน้อยประกอบด้วย:
 
 - `status_event_id` และ `context_item_id`
-- `previous_status` และ `new_status`
+- `event_type`: เช่น PROPOSAL_MADE, PROPOSAL_ACCEPTED, QUESTION_RAISED, INFORMATION_PROVIDED, CONSTRAINT_ASSERTED, ACKNOWLEDGEMENT
+- `previous_status` และ `new_status` โดย `new_status` ต้องใช้ taxonomy ในข้อ 3.2
 - `actor_participant_ids`: ผู้กระทำ/ผู้กล่าวที่มีหลักฐาน
 - `source_turn_id` และ `source_utterance_segment_id` เมื่อมี
 - `status_scope`: PARTICIPANT_SPECIFIC / COLLECTIVE / SYSTEM_VERIFIED
+- `recipient_participant_ids` และ `delivery_status` (NOT_DELIVERED / DELIVERED / ACKNOWLEDGED) เมื่อเป็นการสื่อสาร
 - `evidence_refs` และ `policy_version`
 - `review_status` เมื่อการตีความต้องผ่านการ review
 
-หาก Status Event เกิดจาก Utterance ให้ actor เริ่มต้นได้จาก Speaker ของ Turn นั้นเท่านั้น; ห้ามอนุมานว่า Addressee หรือ Participant คนอื่นยอมรับ/รับทราบตามไปด้วย
+หาก Status Event เกิดจาก Utterance ให้ actor เริ่มต้นได้จาก Speaker ของ Turn นั้นเท่านั้น; ห้ามอนุมานว่า Addressee หรือ Participant คนอื่นยอมรับ/รับทราบตามไปด้วย การระบุ Addressee เป็น recipient พร้อม delivery evidence อาจบันทึก `communicated_to` ได้ แต่ไม่ยืนยัน `believed_by`; `known_by` ต้องมีหลักฐานตาม policy/Fixture ว่าข้อมูลนั้นรับรู้ได้จริง
 
 `ACCEPTED` แบบ PARTICIPANT_SPECIFIC หมายถึงมีหลักฐานว่าผู้กระทำที่ระบุยอมรับเท่านั้น ไม่ใช่ collective agreement โดยอัตโนมัติ หาก Fixture ต้องการสถานะข้อตกลงร่วม ต้องระบุผู้เกี่ยวข้องที่ต้องยอมรับและมี evidence ครบตามเงื่อนไขนั้น ส่วน `CONFIRMED` ต้องอ้างกติกา/หลักฐานการยืนยันที่ Fixture ระบุ ไม่ใช่เพียงการยืนยันส่งคำตอบของผู้เรียน
 
@@ -100,6 +102,8 @@ Context Item ต้องแยก identity ออกจากข้อควา
 - `RETRACTED`: ผู้กล่าวถอนข้อความหรือข้อเสนอ
 - `SUPERSEDED`: ถูกแทนที่ด้วย revision หรือข้อเสนอใหม่
 - `UNRESOLVED`: ยังไม่สามารถสรุปสถานะได้
+
+ประเภทการกระทำ เช่น INFORMATION_PROVIDED หรือ ACKNOWLEDGEMENT เป็น `event_type` ไม่ใช่ Context Item status ใหม่โดยอัตโนมัติ; ให้เลือก status จาก taxonomy ด้านบนและเก็บชนิดการกระทำไว้ใน Status Event
 
 ห้ามเปลี่ยน `PROPOSED` เป็น `CONFIRMED` เพียงเพราะมีข้อความถัดไปกล่าวซ้ำ และห้ามตีความ `ASSERTED` เป็น shared fact โดยไม่พิจารณาผู้พูด แหล่งที่มา และเงื่อนไขของ Fixture
 
