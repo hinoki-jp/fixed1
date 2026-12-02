@@ -3,6 +3,7 @@ import unittest
 from research.ecp_mc.models.pattern_evidence import (
     PatternEvidenceResult, PatternReviewEvidence,
 )
+from research.ecp_mc.pattern_evidence import evaluate_pattern_evidence
 
 
 class PatternReviewEvidenceTests(unittest.TestCase):
@@ -31,6 +32,80 @@ class PatternReviewEvidenceTests(unittest.TestCase):
         }
         values.update(overrides)
         return PatternEvidenceResult(**values)
+
+    def test_exact_human_reviewed_alternative_mapping_is_recognized_without_language_promotion(self):
+        evidence = self._evidence(
+            review_status="REVIEWED",
+            reviewer_id="human-reviewer",
+            evidence_refs=("review:turn-3-alternative",),
+        )
+        result = evaluate_pattern_evidence(
+            evidence,
+            submitted_pattern_id="pattern-alt-1",
+            source_dialogue_id="dialogue-a",
+            source_turn_id="turn-3",
+            source_segment_ids=("segment-3a", "segment-3b"),
+        )
+        self.assertEqual(result.status, "RECOGNIZED_REVIEWED_ALTERNATIVE")
+        self.assertEqual(result.review_status, "REVIEWED")
+        self.assertEqual(dict(result.evaluation_status), {
+            "Grammar": "Unverified",
+            "Naturalness": "Unverified",
+            "Context": "Unverified",
+            "Meaning": "Unverified",
+        })
+
+    def test_ai_only_alternative_mapping_remains_unverified(self):
+        evidence = self._evidence(review_status="AI_REVIEWED_RESEARCH_ONLY")
+        result = evaluate_pattern_evidence(
+            evidence,
+            submitted_pattern_id="pattern-alt-1",
+            source_dialogue_id="dialogue-a",
+            source_turn_id="turn-3",
+            source_segment_ids=("segment-3a", "segment-3b"),
+        )
+        self.assertEqual(result.status, "UNVERIFIED")
+        self.assertEqual(result.review_status, "AI_REVIEWED_RESEARCH_ONLY")
+
+    def test_pattern_evidence_requires_exact_pattern_dialogue_turn_and_segment_mapping(self):
+        evidence = self._evidence(
+            review_status="APPROVED",
+            reviewer_id="human-reviewer",
+            evidence_refs=("review:1",),
+        )
+        mismatches = (
+            {"submitted_pattern_id": "different-pattern"},
+            {"source_dialogue_id": "different-dialogue"},
+            {"source_turn_id": "different-turn"},
+            {"source_segment_ids": ("segment-3a",)},
+        )
+        for mismatch in mismatches:
+            with self.subTest(mismatch=mismatch):
+                args = {
+                    "submitted_pattern_id": "pattern-alt-1",
+                    "source_dialogue_id": "dialogue-a",
+                    "source_turn_id": "turn-3",
+                    "source_segment_ids": ("segment-3a", "segment-3b"),
+                }
+                args.update(mismatch)
+                result = evaluate_pattern_evidence(evidence, **args)
+                self.assertEqual(result.status, "MISMATCH")
+
+    def test_primary_pattern_is_not_recognized_as_an_alternative(self):
+        evidence = self._evidence(
+            relation="primary_draft",
+            review_status="APPROVED",
+            reviewer_id="human-reviewer",
+            evidence_refs=("review:primary",),
+        )
+        result = evaluate_pattern_evidence(
+            evidence,
+            submitted_pattern_id="pattern-alt-1",
+            source_dialogue_id="dialogue-a",
+            source_turn_id="turn-3",
+            source_segment_ids=("segment-3a", "segment-3b"),
+        )
+        self.assertEqual(result.status, "MISMATCH")
 
     def test_pattern_evidence_defaults_all_four_dimensions_to_unverified(self):
         evidence = self._evidence()
