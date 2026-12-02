@@ -732,7 +732,7 @@ Current research results:
 - Source roles remain unassigned.
 - Unicode 18.0.0 is proposed as a target; official GraphemeBreakTest conformance is not yet run.
 
-**Current gate status:** RG-02 = AI_REVIEWED_RESEARCH_ONLY; RG-03 = research Blueprint draft ready, Project Owner approval pending; MC-1/MC-2A/B/C/D design approval pending; ECP-1 external corpus acquisition/import not authorized; ECP-MC-3 implementation not authorized.
+**Historical gate snapshot (superseded 2026-12-02):** At the time of this research review, RG-03 and MC design approval were pending. The Project Owner subsequently approved the MC Design Baseline with conditions and the Blueprint for research-only use (see Section 13). ECP-1 remains open and ECP-MC-3 implementation remains not authorized.
 
 
 ## 12. MC Design Approval Package — 2026-12-02
@@ -741,7 +741,7 @@ Prepared the [MC Design Approval Package](mc-design-approval-package-2026-12-02.
 
 The package consolidates MC-1 and MC-2A/B/C/D design responsibilities, MC-01–MC-52 coverage, cross-contract invariants, outstanding risks, RG gate status, and two separate approval requests: conditional design-baseline approval and research-only Character Token Blueprint approval.
 
-No approval is inferred from preparation. MC design approval remains pending; Blueprint runtime/player-facing approval remains withheld; ECP-1 is open; ECP-MC-3 implementation is not authorized.
+At the time this package was prepared, no approval had yet been inferred. The subsequent Project Owner decision is recorded in Section 13; Blueprint runtime/player-facing approval remains withheld; ECP-1 is open; ECP-MC-3 implementation is not authorized.
 
 
 ## 13. Project Owner Approval — MC Design Baseline and Research Blueprint — 2026-12-02
