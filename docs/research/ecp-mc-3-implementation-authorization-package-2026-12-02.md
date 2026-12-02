@@ -464,7 +464,7 @@ The Project Owner's explicit instruction in the project conversation is to proce
 | EGC candidate | SELECTED_FOR_ISOLATED_RESEARCH_IMPLEMENTATION: regex==2026.11.30 |
 | ECP-MC-3A | AUTHORIZED_TO_PROCEED_WITHIN_ALLOWLIST; acceptance not yet demonstrated |
 | ECP-MC-3B | AUTHORIZED_TO_PROCEED_AFTER_3A_ACCEPTANCE |
-| ECP-MC-3C | AUTHORIZED_TO_PROCEED_AFTER_3A_AND_3B_ACCEPTANCE |
+| ECP-MC-3C | BLOCKED_PENDING_SEPARATE_3C_AUTHORIZATION_AND_ALLOWLIST |
 | ECP-MC-3D | AUTHORIZED_AS_SEPARATE_STAGED_MILESTONE_AFTER_3A/3B; exact exchange/adapter allowlist must be documented before implementation |
 | ECP-MC-3E | AUTHORIZED_AS_SEPARATE_STAGED_MILESTONE_AFTER_CONTEXT/EVIDENCE/SOURCE GATES; ECP-1 remains mandatory |
 
@@ -477,7 +477,7 @@ The Project Owner's explicit instruction in the project conversation is to proce
 - A milestone cannot be marked accepted merely because files exist or tests are written; commands must run and evidence must be recorded.
 - Any required expansion beyond an approved file allowlist must be documented as a scope amendment before the affected implementation.
 
-**Current state: S0V1 PASS; candidate selected for isolated research implementation; ECP-MC-3A authorized to proceed under its allowlist; later milestones remain gated by their predecessor acceptance criteria.**
+**Current state:** S0V1 PASS; ECP-MC-3A and 3B are ACCEPTED_FOR_RESEARCH_ONLY; ECP-MC-3C remains blocked pending its separate authorization and exact allowlist; 3D/3E remain separate staged milestones with their own source/evidence gates.
 
 
 ## 17. ECP-MC-3A implementation scope amendment and current evidence — 2026-12-02
