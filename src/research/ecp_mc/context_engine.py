@@ -645,68 +645,111 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
         raise ValueError("Context event references an unknown Context Item")
     if [event.sequence_index for event in state.events] != list(range(len(state.events))):
         raise ValueError("Context event order is not contiguous")
-    proposals: dict[str, list[ContextStatusEvent]] = {}
-    confirmations: dict[str, list[ContextStatusEvent]] = {}
+
+    initial_events: dict[str, ContextStatusEvent] = {}
+    current_status: dict[str, str] = {}
+    item_revisions: dict[str, int] = {}
     delivered: set[tuple[str, str]] = set()
     for event in state.events:
         if event.dialogue_id != state.dialogue_id:
             raise ValueError("Context event belongs to another Dialogue")
         _validate_event_scope(event)
-        if event.action == "PROPOSE":
-            proposals.setdefault(event.context_item_id, []).append(event)
-        elif event.action == "CONFIRM":
+
+        if event.action == "CONFIRM":
             if event.actor_id not in policy.authorized_confirmers:
                 raise PermissionError("snapshot contains a Context confirmation by an unauthorized actor")
             if policy.require_evidence_for_confirmation and not event.evidence_refs:
                 raise ValueError("snapshot contains a Context confirmation without evidence")
-            confirmations.setdefault(event.context_item_id, []).append(event)
-        elif event.action == "DELIVER":
+        if event.action == "DELIVER":
             delivered.add((event.context_item_id, event.recipient_id))
         elif event.action == "ACKNOWLEDGE":
             if event.recipient_id not in {None, event.actor_id}:
                 raise ValueError("snapshot contains acknowledgement attributed to the wrong recipient")
-            if policy.require_delivery_before_acknowledgement and (event.context_item_id, event.actor_id) not in delivered:
+            if policy.require_delivery_before_acknowledgement and (
+                event.context_item_id, event.actor_id
+            ) not in delivered:
                 raise ValueError("snapshot contains acknowledgement without prior delivery")
-    latest_status_history: dict[str, tuple[int, str]] = {}
-    for record in state.invalidation_history:
-        for item_id in record.stale_item_ids:
-            latest_status_history[item_id] = (record.revision, "STALE")
-        for item_id in record.review_required_item_ids:
-            latest_status_history[item_id] = (record.revision, "STALE_REVIEW_REQUIRED")
-    for record in state.review_resolution_history:
-        latest_status_history[record.context_item_id] = (record.revision, record.restored_status)
-    for item_id, item in item_by_id.items():
-        proposal_events = proposals.get(item_id, [])
-        if len(proposal_events) != 1:
-            raise ValueError("each Context Item requires exactly one explicit PROPOSE event")
-        proposal = proposal_events[0]
-        if (proposal.actor_id != item.actor_id or proposal.target_id != item.target
-                or proposal.scope != item.scope or proposal.recipient_id != item.recipient_id
-                or proposal.evidence_refs != item.evidence_refs
-                or proposal.source_turn_id != item.source_turn_id
-                or proposal.source_pattern_id != item.source_pattern_id
-                or proposal.source_segment_ids != item.source_segment_ids):
-            raise ValueError("Context Item proposal event does not match its proposition/provenance fields")
-        other_events = [
-            event.sequence_index for event in state.events
-            if event.context_item_id == item_id and event.action != "PROPOSE"
-        ]
-        if other_events and proposal.sequence_index >= min(other_events):
-            raise ValueError("Context Item PROPOSE event must precede its later status events")
-        latest = latest_status_history.get(item_id)
-        if (latest is not None and latest[1] in {"STALE", "STALE_REVIEW_REQUIRED"}
-                and item.status not in {"STALE", "STALE_REVIEW_REQUIRED"}):
-            raise ValueError("stale Context Item status can only be cleared by an evidence-backed review record")
-        confirmed = bool(confirmations.get(item_id))
-        if item.status == "CONFIRMED" and not confirmed:
-            raise ValueError("Context Item cannot be CONFIRMED without an authorized confirmation event")
-        if confirmed and item.status not in {"CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED"}:
-            raise ValueError("authorized confirmation event and Context Item status disagree")
-        if item.status in {"STALE", "STALE_REVIEW_REQUIRED"}:
-            latest = latest_status_history.get(item_id)
-            if latest is None or latest[1] != item.status:
-                raise ValueError("stale Context Item requires a matching latest dependency invalidation record")
 
+        if event.new_status is None:
+            continue
+        if event.previous_status is None:
+            if event.context_item_id in current_status:
+                raise ValueError("Context Item has more than one initial lifecycle event")
+            initial_status_by_action = {
+                "PROPOSE": "PROPOSED", "ASSERT": "ASSERTED", "QUESTION": "QUESTIONED",
+            }
+            if event.action not in initial_status_by_action or event.new_status != initial_status_by_action[event.action]:
+                raise ValueError("Context Item initial lifecycle event must explicitly create ASSERTED, PROPOSED or QUESTIONED")
+            if event.status_scope != "PARTICIPANT_SPECIFIC":
+                raise ValueError("initial Context Item status must be attributed to the initiating participant")
+            initial_events[event.context_item_id] = event
+            current_status[event.context_item_id] = event.new_status
+            item_revisions[event.context_item_id] = 1
+        else:
+            if event.context_item_id not in current_status:
+                raise ValueError("Context lifecycle transition has no initial Context Item event")
+            if event.previous_status != current_status[event.context_item_id]:
+                raise ValueError("Context Status Event previous_status does not match replayed Item status")
+            _validate_lifecycle_transition(event.previous_status, event.new_status, event.action)
+            if event.action == "DEPENDENCY_INVALIDATE" and event.actor_id != "system:dependency-tracker":
+                raise ValueError("dependency invalidation has an invalid system actor")
+            if event.action == "DEPENDENCY_REVIEW_RESOLVED" and (
+                not event.reviewer_id or not event.evidence_refs or event.review_status != "HUMAN_REVIEWED"
+            ):
+                raise ValueError("dependency review transition lacks human reviewer/evidence")
+            current_status[event.context_item_id] = event.new_status
+            item_revisions[event.context_item_id] += 1
+
+    for item_id, item in item_by_id.items():
+        initial = initial_events.get(item_id)
+        if initial is None:
+            raise ValueError("each Context Item requires one explicit initial Status Event")
+        if (initial.actor_id != item.actor_id or initial.target_id != item.target
+                or initial.scope != item.scope or initial.recipient_id != item.recipient_id
+                or initial.evidence_refs != item.evidence_refs
+                or initial.source_turn_id != item.source_turn_id
+                or initial.source_pattern_id != item.source_pattern_id
+                or initial.source_segment_ids != item.source_segment_ids
+                or initial.review_status != item.review_status):
+            raise ValueError("initial Status Event does not match Context Item proposition/provenance")
+        if current_status.get(item_id) != item.status:
+            raise ValueError("Context Item status does not match its ordered Status Event history")
+        if item_revisions.get(item_id) != item.revision:
+            raise ValueError("Context Item revision does not match its ordered Status Event history")
+
+    event_by_id = {event.event_id: event for event in state.events}
+    expected_invalidation_event_ids: set[str] = set()
+    for record in state.invalidation_history:
+        for item_id in record.stale_item_ids + record.review_required_item_ids:
+            event_id = f"dependency-invalidation:{record.revision}:{item_id}"
+            expected_invalidation_event_ids.add(event_id)
+            event = event_by_id.get(event_id)
+            expected_status = "STALE" if item_id in record.stale_item_ids else "STALE_REVIEW_REQUIRED"
+            if (event is None or event.action != "DEPENDENCY_INVALIDATE"
+                    or event.new_status != expected_status):
+                raise ValueError("Context invalidation history lacks its explicit Status Event")
+    actual_invalidation_event_ids = {
+        event.event_id for event in state.events if event.action == "DEPENDENCY_INVALIDATE"
+    }
+    if actual_invalidation_event_ids != expected_invalidation_event_ids:
+        raise ValueError("dependency invalidation Status Events and audit history do not match")
+
+    expected_review_event_ids: set[str] = set()
+    for record in state.review_resolution_history:
+        event_id = f"dependency-review:{record.revision}:{record.context_item_id}"
+        expected_review_event_ids.add(event_id)
+        event = event_by_id.get(event_id)
+        if (event is None or event.action != "DEPENDENCY_REVIEW_RESOLVED"
+                or event.previous_status != record.prior_status
+                or event.new_status != record.restored_status
+                or event.actor_id != record.reviewer_id
+                or event.evidence_refs != record.evidence_refs):
+            raise ValueError("Context review audit record lacks its matching evidence-backed Status Event")
+    actual_review_event_ids = {
+        event.event_id for event in state.events if event.action == "DEPENDENCY_REVIEW_RESOLVED"
+    }
+    if actual_review_event_ids != expected_review_event_ids:
+        raise ValueError("dependency review Status Events and audit history do not match")
 
 def _check_revision(state: ContextState, expected_revision: int) -> None:
     if isinstance(expected_revision, bool) or not isinstance(expected_revision, int):
