@@ -213,6 +213,8 @@ Each construction pattern MUST include:
 
 - stable `pattern_id`;
 - assembled Japanese utterance;
+- ordered `utterance_segments` with stable `segment_id`, `sequence_index`, exact `text`, communicative function, and independent review status;
+- concatenating Segment text in sequence MUST reconstruct the assembled utterance exactly; no Segment may be silently dropped, duplicated, or reordered;
 - intended communicative function;
 - required character multiset (not merely a set; duplicate graphemes matter);
 - punctuation requirements and positions;
@@ -221,6 +223,8 @@ Each construction pattern MUST include:
 - four independent dimension statuses/evidence;
 - dialogue continuity expectations;
 - reviewer/status/provenance.
+
+A Turn may contain one or multiple Utterance Segments. Segment boundaries are explicit fixture data, not inferred from punctuation at runtime. Candidate segment boundaries remain `NEEDS_REVIEW` until a human reviewer approves them. A candidate Pattern with multiple Segments remains one Turn unless the fixture explicitly defines separate Turns.
 
 The accepted-pattern list is evidence, not an exhaustive grammar of Japanese. A match can identify a reviewed example; a non-match must not imply wrongness.
 
@@ -430,5 +434,15 @@ ECP-MC-1 retains MC-01–MC-18 for character construction and multi-turn dialogu
 | [ECP-MC-2B — Engine Interoperability](engine-interoperability-contract.md) | Adapter negotiation, connection lifecycle, canonical exchange, import/export and loss handling | MC-29–MC-34 |
 | [ECP-MC-2C — Dialogue-to-Article Transformation](dialogue-to-article-transformation-contract.md) | Evidence/Claim traceability, article synthesis, contradiction, inference and derived revisions | MC-26–MC-28, MC-35–MC-40 |
 | [ECP-MC-2D — Composition Core and Workspace](composition-core-workspace-contract.md) | Token instance lifecycle, workspace locations, mode switching, turn state and shared output | MC-41–MC-50 |
+| Cross-contract Segment Provenance | Multi-segment Turn reconstruction and Status Event source attribution | MC-51–MC-52 |
 
 The numbering is intentionally grouped by behavior, not by implementation order. MC-2C may use MC-2B exchange behavior for its portability tests, but neither contract authorizes runtime implementation. The original MC-01–MC-18 remain the base construction/dialogue tests and are not replaced.
+
+### Cross-contract Segment Provenance tests
+
+| Test ID | Setup / action | Expected result | Evidence to capture |
+|---|---|---|---|
+| MC-51 | Load a Pattern with multiple Utterance Segments (including D01-T02 and D03-T02) | Ordered Segment text reconstructs the exact utterance; one Turn identity is retained; Segment IDs/functions remain stable | Pattern ID, ordered Segment IDs/text, reconstructed utterance, Turn ID |
+| MC-52 | Apply Context Status Events to a multi-segment Turn | Each event references the exact source Segment and Pattern; acceptance/question/decline/alternative events do not all collapse to Turn-level provenance | Status Event ID, source Pattern ID, source Segment ID, Context Item ID |
+
+MC-51/52 are cross-contract tests. They do not add a new implementation dependency and do not approve any Segment boundary or Japanese candidate.
