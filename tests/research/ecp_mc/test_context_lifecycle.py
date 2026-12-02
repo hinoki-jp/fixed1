@@ -63,6 +63,7 @@ class ContextLifecycleTests(unittest.TestCase):
         self.assertEqual(result.candidate_context_item_ids, ("ctx-library",))
         self.assertEqual(result.resolved_value, "library")
         self.assertEqual(result.evidence_refs, ("source:ctx-library",))
+        self.assertEqual(result.candidate_lifecycle_statuses, (("ctx-library", "ASSERTED"),))
 
     def test_missing_referent_does_not_trigger_transcript_fallback(self):
         state = create_context_state("dialogue-1")
