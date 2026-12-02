@@ -3,11 +3,11 @@
 **Date:** 2026-12-02  
 **Status:** IMPLEMENTATION IN PROGRESS — ACCEPTANCE NOT YET CLOSED  
 **Research branch:** `study/japanese-example-corpus-pipeline`  
-**Latest tested commit:** `77077accd8934fdd9097b57392601818b647c858`
+**Latest tested commit:** `f9cb6e7d9162bd3ad8a1599477c142ab9914ed52`
 
 ## 1. Current evidence
 
-Latest CI run: [Run #289](https://github.com/hinoki-jp/fixed1/actions/runs/46912080604)
+Latest CI run: [Run #318](https://github.com/hinoki-jp/fixed1/actions/runs/46915470227)
 
 | Item | Verified result |
 |---|---|
@@ -17,11 +17,12 @@ Latest CI run: [Run #289](https://github.com/hinoki-jp/fixed1/actions/runs/46912
 | Research dependency | exact `regex==2026.11.30` |
 | Dependency check | PASS |
 | `compileall` | PASS |
-| ECP-MC research tests | **144 passed, 0 failed, 0 skipped** |
-| Artifact | `ecp-mc-research-core-test-evidence` |
-| Artifact ID | `15619752855` |
-| Artifact digest | `sha256:db511d555debd9241f3d80bacbc1f332d0af29ca1ae4e77402e1aec5bd4bec48` |
-| Artifact inspection | Downloaded; all 144 test results and final `OK` inspected |
+| ECP-MC research tests | **153 passed, 0 failed, 0 skipped** |
+| Full existing repository tests | **187 passed, 0 failed, 1 skipped** (GiNZA model integration only) |
+| Runtime dependencies for full suite | `regex==2026.11.30`, `SudachiPy==0.7.0`, `sudachidict-core==20261015` |
+| Research artifact | ID `15622353990`; `sha256:044c8b4ca7c917117cf0c169bb72be414298be96b02902703b8cf7f2520cfd2f` |
+| Full-suite artifact | ID `15622279069`; `sha256:fdbdf01b6962e0b6b3af997ee062766aefd83220513dff958e5281d2e7d8a44d` |
+| Artifact inspection | Both artifacts downloaded; all 153 research results and full-suite summary/runtime/dependency records inspected |
 
 The 144-test result is evidence for the isolated ECP-MC research suite only. It is not, by itself, closure of the full 3B Acceptance Gate or a full-repository regression run.
 
@@ -120,7 +121,14 @@ Known limitations:
 
 ## 6. Next step
 
-Continue the 3B source-level acceptance audit and full-repository regression verification. Do not begin 3C, do not merge/deploy, and do not promote any linguistic or factual status while the 3B Acceptance Gate remains open.
+Continue the final source-level review against the [3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md), resolve any remaining gaps, and then request explicit owner acceptance. Do not begin 3C, merge/deploy, or promote any linguistic or factual status while the 3B Acceptance Gate remains open.
+
+### Run #318 final evidence
+
+- ECP-MC isolated suite: 153/153 passed, 0 skipped.
+- Full existing repository suite: 187 tests, 0 failures, 1 explicitly skipped optional GiNZA integration test.
+- CPython 3.13.18; `compileall` passed in both jobs.
+- Both Run #318 artifacts were downloaded and inspected; exact IDs and digests are listed in Section 1.
 
 
 ### Full-repository regression attempt #293
