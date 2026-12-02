@@ -1,7 +1,9 @@
 """Immutable, revision-pinned Context Bridge records."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+import hashlib
+import json
+from dataclasses import asdict, dataclass
 from typing import Literal
 
 from .context import ContextItem
@@ -227,6 +229,13 @@ class ContextBridge:
                 if event.recipient_id in acknowledged:
                     raise ValueError("Bridge cannot record duplicate acknowledgement for one recipient")
                 acknowledged.add(event.recipient_id)
+
+    @property
+    def content_sha256(self) -> str:
+        payload = json.dumps(
+            asdict(self), ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+        )
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     @property
     def knowledge_transfer_status(self) -> str:
