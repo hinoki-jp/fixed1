@@ -204,6 +204,10 @@ def transform_dialogue(
         raise UnsupportedTransformationError(
             f"Unsupported template version {brief.template_version}; expected {TEMPLATE_VERSION}"
         )
+    if brief.target_language != "ja":
+        raise UnsupportedTransformationError("the approved finite templates are Japanese-only")
+    if (brief.length_policy_id, brief.length_policy_version) != ("ECP-MC-SHORT-ARTICLE-LENGTH", "1.0"):
+        raise UnsupportedTransformationError("Editorial Brief must pin Short Article Length Policy v1.0")
     if brief.inference_policy != "DISABLED":
         raise UnsupportedTransformationError("inference is disabled in the initial 3E baseline")
     if brief.quotation_policy != "EXACT_SOURCE_SEGMENTS_ONLY":

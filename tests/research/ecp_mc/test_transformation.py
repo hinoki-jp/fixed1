@@ -17,7 +17,23 @@ from research.ecp_mc.article.transformation import (
 class TransformationTests(unittest.TestCase):
     def setUp(self):
         self.selection = load_source_selection(("MC-D01", "MC-D02", "MC-D03"))
-        self.brief = create_editorial_brief(self.selection)
+        self.brief = create_editorial_brief(
+            brief_id="3e-pilot-brief",
+            revision="1",
+            topic="三つの会話例",
+            purpose="Internal deterministic Dialogue-to-Article transformation research",
+            target_audience="Internal ECP-MC researchers",
+            target_language="ja",
+            register="plain explanatory style",
+            target_level="N5-compatible target; not verified",
+            source_selection=self.selection,
+            review_requirements=(
+                "PROPOSITION_PRESERVATION",
+                "TRACEABILITY_REQUIRED",
+                "HUMAN_REVIEW_REQUIRED_BEFORE_RELEASE",
+                "LINGUISTIC_REVIEW_REQUIRED",
+            ),
+        )
         self.ledger = build_evidence_ledger(self.selection)
         self.graph = build_claim_graph(self.selection, self.ledger)
         self.conflicts = analyze_conflicts(self.selection, self.graph)
@@ -136,7 +152,7 @@ class TransformationTests(unittest.TestCase):
             self.transform("MC-D01", brief=bad_brief)
 
     def test_conflict_report_must_match_claim_graph_and_not_block_composition(self):
-        bad_report = replace(self.conflicts, composition_blocked=True)
+        bad_report = replace(self.conflicts, claim_graph_id="different-claim-graph")
         with self.assertRaises(UnsupportedTransformationError):
             self.transform("MC-D01", conflicts=bad_report)
 
