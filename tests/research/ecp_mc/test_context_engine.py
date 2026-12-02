@@ -129,30 +129,51 @@ class ContextEngineTests(unittest.TestCase):
 
     def test_willingness_answer_acceptance_and_commitment_are_distinct_states(self):
         state = self._state()
+        question = ContextItem(
+            context_item_id="ctx-question-1", dialogue_id="dialogue-1",
+            proposition_type="question", actor_id="speaker-a", action="ask",
+            target="when", recipient_id="speaker-b", scope="dialogue-1",
+            evidence_refs=("source:question",), status="QUESTIONED",
+        )
+        state = register_context_item(
+            state, question,
+            event("e1", 1, "speaker-a", "QUESTION", context_item_id="ctx-question-1",
+                  target_id="when", recipient_id="speaker-b",
+                  evidence_refs=("source:question",)),
+            expected_revision=1,
+        )
         policy = ContextPolicy()
         state = append_context_event(
-            state, event("e1", 1, "speaker-b", "EXPRESS_WILLINGNESS",
+            state, event("e2", 2, "speaker-b", "EXPRESS_WILLINGNESS",
                          state_value="WILLING"),
-            expected_revision=1, policy=policy,
-        )
-        state = append_context_event(
-            state, event("e2", 2, "speaker-b", "ANSWER"),
             expected_revision=2, policy=policy,
         )
         state = append_context_event(
-            state, event("e3", 3, "speaker-b", "COMMIT",
-                         state_value="COMMITTED"),
+            state, event("e3", 3, "speaker-b", "ANSWER",
+                         context_item_id="ctx-question-1", target_id="when",
+                         previous_status="QUESTIONED"),
             expected_revision=3, policy=policy,
         )
-        row = next(
-            value for value in build_context_snapshot(state, policy).participant_knowledge
-            if value.participant_id == "speaker-b"
+        state = append_context_event(
+            state, event("e4", 4, "speaker-b", "COMMIT",
+                         state_value="COMMITTED"),
+            expected_revision=4, policy=policy,
         )
-        self.assertEqual(row.willingness_status, "WILLING")
-        self.assertEqual(row.answer_status, "ANSWERED")
-        self.assertEqual(row.acceptance_status, "UNKNOWN")
-        self.assertEqual(row.confirmation_status, "UNKNOWN")
-        self.assertEqual(row.commitment_status, "COMMITTED")
+        snapshot = build_context_snapshot(state, policy)
+        proposal_row = next(
+            value for value in snapshot.participant_knowledge
+            if value.participant_id == "speaker-b" and value.context_item_id == "ctx-item-1"
+        )
+        answer_row = next(
+            value for value in snapshot.participant_knowledge
+            if value.participant_id == "speaker-b" and value.context_item_id == "ctx-question-1"
+        )
+        self.assertEqual(proposal_row.willingness_status, "WILLING")
+        self.assertEqual(proposal_row.acceptance_status, "UNKNOWN")
+        self.assertEqual(proposal_row.confirmation_status, "UNKNOWN")
+        self.assertEqual(proposal_row.commitment_status, "COMMITTED")
+        self.assertEqual(answer_row.answer_status, "ANSWERED")
+        self.assertEqual(snapshot.items[1].status, "ANSWERED")
 
     def test_assertion_is_distinct_from_proposal_answer_and_acceptance(self):
         state = self._state()
@@ -227,7 +248,8 @@ class ContextEngineTests(unittest.TestCase):
         state = register_context_item(
             state, second,
             event("e1", 1, "speaker-a", "PROPOSE", context_item_id="ctx-item-2",
-                  target_id="Sunday", recipient_id="speaker-b"),
+                  target_id="Sunday", recipient_id="speaker-b",
+                  evidence_refs=("source:turn-2",)),
             expected_revision=1,
         )
         dependencies = create_dependency_state(("ctx-item-1", "ctx-item-2"))
@@ -248,7 +270,7 @@ class ContextEngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             append_context_event(
                 state,
-                event("e2", 2, "reviewer", "CONFIRM", context_item_id="ctx-item-2",
+                event("e3", 3, "reviewer", "CONFIRM", context_item_id="ctx-item-2",
                       target_id="Sunday", evidence_refs=("review:too-early",)),
                 expected_revision=3,
                 policy=ContextPolicy(authorized_confirmers=("reviewer",)),
@@ -294,7 +316,7 @@ class ContextEngineTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             append_context_event(
-                state, event("e2", 2, "reviewer", "CONFIRM",
+                state, event("e3", 3, "reviewer", "CONFIRM",
                              context_item_id="ctx-item-2", target_id="Sunday",
                              evidence_refs=("review:2",)),
                 expected_revision=3,
