@@ -153,6 +153,7 @@ Required concepts:
 | `turn_order` | Ordered turn IDs |
 | `turns` | Turn records |
 | `context_snapshots` | Versioned snapshots or deterministic snapshot references for each turn boundary |
+| `participant_knowledge_records` | Participant-specific communication/knowledge records with evidence |
 | `provenance` | Human-authored/curated source and review history |
 | `release_status` | Draft, reviewed, approved, or rejected for this experiment |
 
@@ -187,6 +188,7 @@ Each `state_updates` item must keep the Context Item identity separate from its 
 - `status_evidence.actor_participant_ids` and `status_evidence.source_turn_id` (plus segment ID when available);
 - `status_evidence.status_scope` (PARTICIPANT_SPECIFIC / COLLECTIVE / SYSTEM_VERIFIED);
 - `status_evidence.recipient_participant_ids`, `delivery_status`, and evidence refs when communication occurs;
+- a separate Participant Knowledge record for each evidenced recipient/relation; delivery alone must not create BELIEVED_BY;
 - `status_evidence.policy_version` and `review_status`.
 
 Event type is not a Context Item status. For example, INFORMATION_PROVIDED can create an ASSERTED item; QUESTION_RAISED maps to QUESTIONED. Delivery to an addressee can establish `communicated_to`, but does not by itself establish belief or collective acceptance. All draft-fixture status evidence remains NEEDS_REVIEW.
@@ -198,7 +200,7 @@ Each snapshot/reference MUST identify:
 - `context_snapshot_id` and `snapshot_revision`;
 - `dialogue_id` and `dialogue_revision`;
 - `before_turn_id` or the exact event-sequence boundary;
-- active `context_item_ids` and their status revisions;
+- active `context_item_states` containing `context_item_id`, current status, and latest status-event reference;
 - accessible `participant_knowledge_refs` (an empty list is valid when none is established);
 - `source_status_event_ids` and the policy version used to derive the snapshot;
 - review and staleness status.
