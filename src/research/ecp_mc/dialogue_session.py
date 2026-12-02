@@ -24,8 +24,9 @@ class DialogueSession:
     def __post_init__(self) -> None:
         if not self.session_id or not self.dialogue_id:
             raise ValueError("session_id and dialogue_id are required")
-        if not self.dialogue_revision or self.revision < 0:
-            raise ValueError("dialogue revision is required and session revision must be non-negative")
+        if (not self.dialogue_revision or isinstance(self.revision, bool)
+                or not isinstance(self.revision, int) or self.revision < 0):
+            raise ValueError("dialogue revision is required and session revision must be a non-negative integer")
         if not self.transient:
             raise ValueError("ECP-MC 3B Dialogue Session must remain transient")
         turn_ids = [turn.turn_id for turn in self.turns]
@@ -103,6 +104,9 @@ def record_submission(
         raise ValueError("Reconstruction Turn revision does not match the explicit Turn revision")
     if data.get("submission_status") not in {"SUBMITTED", "LEARNER_CONFIRMED"}:
         raise ValueError("only an explicitly submitted Composition Core revision can enter submission history")
+    workspace_revision = data.get("workspace_revision")
+    if isinstance(workspace_revision, bool) or not isinstance(workspace_revision, int) or workspace_revision < 0:
+        raise ValueError("Reconstruction workspace_revision must be a non-negative integer")
     canonical = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     submission = LearnerSubmission(
         submission_id=submission_id,
@@ -111,7 +115,7 @@ def record_submission(
         turn_id=turn.turn_id,
         speaker_id=turn.speaker_id,
         sequence_index=len(session.submissions),
-        workspace_revision=int(data["workspace_revision"]),
+        workspace_revision=workspace_revision,
         snapshot_json=canonical,
         assembled_utterance=str(data["assembled_utterance"]),
         source_refs=tuple(data.get("source_refs", ())),
