@@ -9,7 +9,7 @@
 
 ## 1. วัตถุประสงค์และเหตุผล
 
-จำนวนประโยคเดี่ยวที่มีอยู่น้อยเกินไปสำหรับการทดสอบการสื่อสารหลาย Turn อย่างมีความหมาย เราจึงต้องมีคลังตัวอย่างที่สามารถรองรับทั้งประโยคเดี่ยว กลุ่มประโยค บทสนทนา และชุดข้อมูลที่ผ่านการตรวจสอบเพื่อใช้ในเกม
+จำนวนประโยคเดี่ยวที่มีอยู่น้อยเกินไปสำหรับการทดสอบการสื่อสารหลาย Turn อย่างมีความหมาย และปัจจุบันยังไม่มีพื้นที่ทดลองที่ผู้เล่นสามารถประกอบประโยคหลายประโยคต่อเนื่องกันได้จริง ดังนั้น ECP จึงต้องมีสองผลลัพธ์ที่สัมพันธ์กันแต่แยกขอบเขตชัดเจน: (1) คลังตัวอย่างที่มีบริบทและผ่านการตรวจสอบ และ (2) แผน/ต้นแบบ Composition Experiment สำหรับทดลองสร้างประโยคหลาย Turn โดยใช้ Character Tokens ใน Workspace แยกจากหน้า Gameplay Test Lab ปัจจุบัน เราจึงต้องมีคลังตัวอย่างที่รองรับทั้งประโยคเดี่ยว กลุ่มประโยค บทสนทนา และชุดข้อมูลที่ผ่านการตรวจสอบเพื่อใช้ในเกม
 
 เป้าหมายไม่ใช่การสะสมประโยคให้ได้จำนวนมากที่สุด แต่เป็นการสร้างตัวอย่างที่มีหลักฐานที่มา มีบริบท ผู้พูด ผู้ฟัง เจตนาสื่อสาร และความสัมพันธ์ระหว่าง Turn ที่ตรวจสอบได้
 
@@ -35,6 +35,10 @@ ECP เป็นงานศึกษาและพัฒนาแยกจา�
 | Game / Scenario integration ในอนาคต | อ่านข้อมูล Scenario ที่ผ่านการอนุมัติและแปลงเป็นโจทย์ตามสัญญาข้อมูลที่ออกแบบภายหลัง |
 
 ### ข้อห้ามในระยะศึกษา
+
+- การทดลองสร้างประโยคหลาย Turn เป็นเป้าหมายสำคัญของ ECP แต่ต้องเริ่มจากการวางแผนและออกแบบ Test Contract ก่อน ไม่ใช่แก้หน้าเว็บทดสอบเดิมทันที
+- Character Token ใน Composition Experiment ต้องสร้างจาก Test Blueprint / Curated Fixture ที่ตรวจสอบแล้ว ไม่สร้างจาก Raw Corpus หรือ Candidate Sentence โดยตรง
+- การประกอบ Character Token ใน Workspace เป็นหน้าที่ของ Experimental Composition Layer แยกจาก World Pickup Entity และไม่ถือว่าเป็นการเปลี่ยนกติกา CTF
 
 - ไม่แก้ `app.py`, `gameplay_test_app.py`, หน้า Streamlit Gameplay Test Lab หรือ UI ทดสอบปัจจุบัน
 - ไม่เพิ่ม ECP importer, database, pipeline runtime, game module หรือ dependency ในระยะนี้
@@ -556,7 +560,7 @@ ECP ต้องแยกจาก Sentence Engine, Dictionary Engine, Character
 
 ห้ามยัด Dialogue, Speaker, Intent หรือ Player progress เข้า SentenceData โดยตรงเพียงเพื่อให้ ECP เชื่อมกับระบบง่ายขึ้น
 
-Corpus ไม่ควรแบ่งคำแล้วสร้าง Word Token หรือ Character Token เองในขั้นตอนนี้ การแปลงข้อมูลเป็น Game Token ต้องเป็นหน้าที่ของ Gameplay/Scenario adapter ที่ออกแบบแยกและผ่านการอนุมัติภายหลัง
+Corpus ไม่ควรแบ่งคำแล้วสร้าง Word Token หรือ Character Token เองในขั้นตอนนี้ การแปลงข้อมูลเป็น Character Token ต้องผ่าน Test Blueprint / Curated Fixture และ Experimental Composition Adapter ที่ออกแบบแยก โดยเก็บ provenance กลับไปยังข้อความต้นทาง และผ่านการอนุมัติภายหลัง
 
 ## 13. Acceptance Principles / Non-negotiable Rules
 
@@ -578,11 +582,13 @@ Corpus ไม่ควรแบ่งคำแล้วสร้าง Word Toke
 ## 14. ลำดับการทำงานที่ตกลงไว้ในระยะนี้
 
 1. บันทึกเอกสารนี้เป็น Further Study / Research Proposal บน branch แยก
-2. ทำ ECP-1 ให้สมบูรณ์ก่อนเขียน importer หรือ schema
-3. นำ Source Registry และ License Policy กลับมาให้ตรวจทาน/อนุมัติ
-4. หลังอนุมัติ ECP-1 จึงพิจารณา ECP-2 และการสร้าง Candidate Store
-5. ไม่เปลี่ยนหน้า Streamlit Gameplay Test Lab และไม่ผูก ECP เข้ากับ CTF ในระยะนี้
-6. CTF และ CT-5 ยังคงเป็นสายงานหลักแยกต่างหากตามลำดับเดิม โดย ECP ไม่ทำให้ CT-5 ถูกยกเลิกหรือแทนที่
+2. **ให้ Multi-Sentence Composition Experiment Planning เป็นงานสำคัญลำดับต้น** เพราะเป็นความสามารถที่ปัจจุบันยังทดลองจริงไม่ได้
+3. จัดทำ Test Contract, Dialogue Fixture Requirements, Composition Modes, Character Token Rules, Workspace State และ Acceptance Tests ให้ชัดเจนก่อนเขียนโค้ด
+4. ทำ ECP-1 ให้สมบูรณ์ควบคู่กันในส่วน Source Registry และ License Policy โดยยังไม่เขียน importer
+5. นำแผน Composition Experiment และ Source Registry กลับมาให้ตรวจทาน/อนุมัติ ก่อนเริ่มต้นแบบแยก
+6. หลังอนุมัติจึงพิจารณา ECP-2 และการสร้าง Candidate Store รวมถึงการนำข้อมูลที่มีสิทธิ์ชัดเจนมาเติม Fixture
+7. ไม่เปลี่ยนหน้า Streamlit Gameplay Test Lab และไม่ผูก ECP เข้ากับ CTF ในระยะนี้
+8. CTF และ CT-5 ยังคงเป็นสายงานหลักแยกต่างหากตามลำดับเดิม โดย ECP ไม่ทำให้ CT-5 ถูกยกเลิกหรือแทนที่
 
 ## 15. แหล่งอ้างอิงที่ตรวจสอบสำหรับเอกสารนี้
 
@@ -603,3 +609,27 @@ Corpus ไม่ควรแบ่งคำแล้วสร้าง Word Toke
 ---
 
 **สถานะสรุป:** ECP ได้รับการยอมรับเป็นแนวทางศึกษาแยกส่วนในระดับข้อเสนอเท่านั้น ยังไม่มีการอนุมัติ Schema, Importer, Candidate Store, Dialogue Dataset หรือการเชื่อมต่อกับเกม การเริ่มพัฒนาจริงต้องผ่าน ECP-1 และการทบทวนสิทธิ์การใช้งานก่อน
+
+
+## 16. Priority Extension — Multi-Sentence Composition Experiment
+
+**สถานะ:** ได้รับการยกระดับเป็นเป้าหมายสำคัญของ ECP ในขั้นวางแผน  
+**เอกสารแผนเฉพาะ:** [Multi-Sentence Composition Experiment — Planning Specification](multi-sentence-composition-experiment-plan.md)
+
+เหตุผล: ปัจจุบันการทดสอบประโยคเดี่ยวไม่สามารถตอบได้ว่าผู้เล่นสร้างประโยคหลายประโยคต่อเนื่องกันได้หรือไม่ และประโยคก่อนหน้ามีผลต่อการเลือก/สร้างประโยคถัดไปอย่างไร
+
+สิ่งที่ต้องวางแผนและทดสอบ:
+
+1. ผู้เล่นประกอบประโยคหนึ่งประโยคจาก Character Tokens โดยแต่ละ Token แทนหนึ่งหน่วยอักขระที่มองเห็นได้ (Unicode grapheme cluster) ไม่ใช่ byte หรือ code point แบบไม่คำนึงถึง combining marks
+2. Character Tokens รวมเป็นคำ/วลีได้ และนำคำ/วลีไปประกอบเป็นประโยคได้ใน Word-first mode
+3. ผู้เล่นสามารถประกอบ Character Tokens ต่อเนื่องในระดับประโยคโดยตรงได้ใน Sentence-first mode
+4. เครื่องหมายวรรคตอนเป็น Token/element แยกจากอักขระข้อความ และมีตำแหน่ง/กติกาของตนเอง
+5. เมื่อส่ง/ยืนยันประโยคหนึ่ง Turn แล้ว ประโยคนั้นต้องคงอยู่ใน Dialogue Workspace และกลายเป็นบริบทของ Turn ถัดไป
+6. ผู้เล่นสามารถสร้างอย่างน้อย 3 Turn ต่อเนื่องใน Pilot และเห็นผลของการเปลี่ยนข้อมูลก่อนหน้า
+7. รองรับ Required, Alternative และ Decoy Character Sources โดยแยกบทบาทและที่มาชัดเจน
+8. เก็บ construction state ที่ยังไม่สมบูรณ์และให้ผู้เล่นแก้ไขต่อได้ ห้ามบังคับ reset เพราะยังไม่สมบูรณ์หรือไม่ตรง Accepted Answer
+9. ใช้ Accepted Answer evidence ตาม Scenario/Turn/Intent; คำตอบที่ไม่มีหลักฐานต้องเป็น Unverified ไม่ใช่ Wrong
+10. Word-first และ Sentence-first ต้องสร้างผลลัพธ์ข้อความ/ความหมายที่ส่งเข้าการตรวจสอบเดียวกัน ไม่สร้างกฎความถูกต้องคนละชุด
+
+ข้อกำหนดทั้งหมดนี้ยังเป็นแผน ไม่ใช่การอนุมัติให้สร้าง UI หรือแก้ไฟล์ปัจจุบัน การทดลองจริงต้องอยู่ใน Experimental Composition Workspace / entry point แยกต่างหาก และต้องผ่านแผนกับ Test Contract ก่อน
+
