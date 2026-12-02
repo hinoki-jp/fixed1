@@ -28,8 +28,6 @@
 
 ---
 
----
-
 ## 1. Owner decisions and Design Gate closure
 
 The Project Owner selected and confirmed the following four decisions for ECP-MC-3E on 2026-12-03. These decisions are normative for this package and must not be silently broadened during implementation.
