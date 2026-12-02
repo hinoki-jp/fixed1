@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 
+from ..grapheme_segmenter import segment_graphemes
 from .models import (
     ArticleParagraph, ArticleSection, ArticleSentence, ClaimGraph, EvidenceLedger,
     PropositionValidationReport, ShortArticle, SourceSelection, TraceabilityAuditReport,
@@ -166,6 +167,22 @@ def audit_article_traceability(
             issues.append(f"{paragraph.paragraph_id}: ordered Claim lineage differs from Sentences")
         if paragraph.evidence_ids != _unique(value for row in rows for value in row.evidence_ids):
             issues.append(f"{paragraph.paragraph_id}: Evidence lineage differs from Sentences")
+        if paragraph.source_turn_ids != _unique(value for row in rows for value in row.source_turn_ids):
+            issues.append(f"{paragraph.paragraph_id}: source Turn lineage differs from Sentences")
+        if paragraph.source_segment_ids != _unique(value for row in rows for value in row.source_segment_ids):
+            issues.append(f"{paragraph.paragraph_id}: source Segment lineage differs from Sentences")
+        if paragraph.participant_knowledge_refs != _unique(
+            value for row in rows for value in row.participant_knowledge_refs
+        ):
+            issues.append(f"{paragraph.paragraph_id}: Participant Knowledge lineage differs from Sentences")
+        if paragraph.canonical_context_snapshot_refs != _unique(
+            value for row in rows for value in row.canonical_context_snapshot_refs
+        ):
+            issues.append(f"{paragraph.paragraph_id}: canonical Context Snapshot lineage differs from Sentences")
+        if paragraph.canonical_context_event_ids != _unique(
+            value for row in rows for value in row.canonical_context_event_ids
+        ):
+            issues.append(f"{paragraph.paragraph_id}: canonical Context Event lineage differs from Sentences")
         if paragraph.editorial_status != "NEEDS_REVIEW":
             issues.append(f"{paragraph.paragraph_id}: Paragraph editorial status was promoted")
 
@@ -176,12 +193,58 @@ def audit_article_traceability(
             continue
         if section.claim_ids != tuple(value for row in rows for value in row.claim_ids):
             issues.append(f"{section.section_id}: ordered Claim lineage differs from Paragraphs")
+        if section.sentence_ids != _unique(value for row in rows for value in row.sentence_ids):
+            issues.append(f"{section.section_id}: Sentence lineage differs from Paragraphs")
+        if section.transformation_ids != _unique(value for row in rows for value in row.transformation_ids):
+            issues.append(f"{section.section_id}: Transformation lineage differs from Paragraphs")
+        if section.evidence_ids != _unique(value for row in rows for value in row.evidence_ids):
+            issues.append(f"{section.section_id}: Evidence lineage differs from Paragraphs")
+        if section.source_turn_ids != _unique(value for row in rows for value in row.source_turn_ids):
+            issues.append(f"{section.section_id}: source Turn lineage differs from Paragraphs")
+        if section.source_segment_ids != _unique(value for row in rows for value in row.source_segment_ids):
+            issues.append(f"{section.section_id}: source Segment lineage differs from Paragraphs")
+        if section.participant_knowledge_refs != _unique(
+            value for row in rows for value in row.participant_knowledge_refs
+        ):
+            issues.append(f"{section.section_id}: Participant Knowledge lineage differs from Paragraphs")
+        if section.canonical_context_snapshot_refs != _unique(
+            value for row in rows for value in row.canonical_context_snapshot_refs
+        ):
+            issues.append(f"{section.section_id}: canonical Context Snapshot lineage differs from Paragraphs")
+        if section.canonical_context_event_ids != _unique(
+            value for row in rows for value in row.canonical_context_event_ids
+        ):
+            issues.append(f"{section.section_id}: canonical Context Event lineage differs from Paragraphs")
         if section.editorial_status != "NEEDS_REVIEW":
             issues.append(f"{section.section_id}: Section editorial status was promoted")
 
     expected_body = "\n\n".join(f"{row.title}\n{row.text}" for row in sections)
     if tuple(row.section_id for row in sections) != article.section_ids:
         issues.append("Article Section order differs from Article Sections")
+    if article.source_dialogue_ids != selection.dialogue_ids:
+        issues.append("Article Dialogue scope differs from SourceSelection")
+    if article.paragraph_ids != tuple(value for row in sections for value in row.paragraph_ids):
+        issues.append("Article Paragraph lineage differs from Sections")
+    if article.sentence_ids != _unique(value for row in sections for value in row.sentence_ids):
+        issues.append("Article Sentence lineage differs from Sections")
+    if article.transformation_ids != _unique(value for row in sections for value in row.transformation_ids):
+        issues.append("Article Transformation lineage differs from Sections")
+    if article.source_turn_ids != _unique(value for row in sections for value in row.source_turn_ids):
+        issues.append("Article source Turn lineage differs from Sections")
+    if article.source_segment_ids != _unique(value for row in sections for value in row.source_segment_ids):
+        issues.append("Article source Segment lineage differs from Sections")
+    if article.outline_context_snapshot_refs != _unique(
+        value for row in sections for value in row.outline_context_snapshot_refs
+    ):
+        issues.append("Article Outline Context Snapshot lineage differs from Sections")
+    if article.canonical_context_snapshot_refs != _unique(
+        value for row in sections for value in row.canonical_context_snapshot_refs
+    ):
+        issues.append("Article canonical Context Snapshot lineage differs from Sections")
+    if article.canonical_context_event_ids != _unique(
+        value for row in sections for value in row.canonical_context_event_ids
+    ):
+        issues.append("Article canonical Context Event lineage differs from Sections")
     if article.body != expected_body:
         issues.append("Article body differs from exact ordered Section composition")
     if article.claim_ids != tuple(value for row in sections for value in row.claim_ids):
@@ -196,6 +259,20 @@ def audit_article_traceability(
         issues.append("Article status incorrectly promotes review or approval")
     if article.cross_dialogue_synthesis or article.context_bridge_refs:
         issues.append("Article uses unapproved cross-Dialogue synthesis/Context Bridge")
+    measured_body = len(segment_graphemes(article.body))
+    if measured_body != article.measured_grapheme_clusters:
+        issues.append("Article measured EGC count differs from its exact body")
+    if measured_body > 400 or article.length_status != "PASS":
+        issues.append("Article does not pass the 400-EGC Short Article Length Policy")
+    article_provenance = json.loads(article.provenance_json)
+    if (tuple(article_provenance.get("source_dialogue_ids", ())) != article.source_dialogue_ids
+            or tuple(article_provenance.get("section_ids", ())) != article.section_ids
+            or tuple(article_provenance.get("paragraph_ids", ())) != article.paragraph_ids
+            or tuple(article_provenance.get("sentence_ids", ())) != article.sentence_ids
+            or tuple(article_provenance.get("transformation_ids", ())) != article.transformation_ids
+            or tuple(article_provenance.get("source_turn_ids", ())) != article.source_turn_ids
+            or tuple(article_provenance.get("source_segment_ids", ())) != article.source_segment_ids):
+        issues.append("Article serialized provenance differs from its hierarchy fields")
 
     issues_tuple = tuple(sorted(set(issues)))
     report_id = "3e-traceability-" + hashlib.sha256(
