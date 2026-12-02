@@ -28,6 +28,32 @@
 
 ---
 
+## เครื่องมือนี้ทำอะไรได้ และตัวอย่างผลลัพธ์ที่ต้องการ
+
+**3E Dialogue-to-Article Transformation** มีเป้าหมายเปลี่ยนบทสนทนาที่เลือกและตรวจสอบขอบเขตแล้ว ให้เป็นเนื้อหาภายในระบบ 3 ระดับ ได้แก่ Paragraph, Section และ Short Article โดยไม่ทำให้ความหมายหรือสถานะของข้อมูลต้นทางเปลี่ยนไป
+
+### ตัวอย่างข้อมูลต้นทาง
+
+จาก Pilot Dialogue `MC-D01` มีข้อมูลว่า A ชวน B ไปห้องสมุดในวันพรุ่งนี้ B ตอบรับคำชวนและถามเรื่องเวลา และมีการเสนอเวลา 10:00 ซึ่งยังต้องแยกจากเวลาที่ได้รับการยืนยันแล้ว
+
+### ตัวอย่างหน้าตาผลลัพธ์ที่คาดหวัง
+
+**Paragraph candidate (ตัวอย่างเพื่ออธิบายผลลัพธ์ ไม่ใช่ผลจากโปรแกรม 3E):**
+
+> A ชวน B ไปห้องสมุดในวันถัดไป B ตอบรับคำชวนและถามเกี่ยวกับเวลา จากนั้นมีการเสนอเวลา 10:00 แต่ข้อมูลต้นทางยังไม่แสดงว่าทั้งสองฝ่ายยืนยันเวลานี้แล้ว
+
+ระบบที่พัฒนาสำเร็จต้องแนบการอ้างอิงให้แต่ละ Claim ในข้อความนี้ เช่น Dialogue ID, Turn ID และ Segment ID ที่รองรับข้อความนั้น หากเปลี่ยนหรือถอน Turn ที่เกี่ยวข้อง ระบบต้องบอกได้ว่า Paragraph, Section หรือ Article ส่วนใดได้รับผลกระทบและต้องตรวจใหม่
+
+### การเชื่อมต่อที่วางแผนไว้
+
+- **3B → 3E:** 3E รับ Dialogue, Turn, Context Snapshot และหลักฐานที่เลือกจาก 3B ไม่ควรอ่าน Transcript อย่างเดียวแล้วเดาสถานะของเหตุการณ์
+- **3D → 3E / 3E → 3D:** ใช้ Canonical Exchange Contract เพื่อแลกเปลี่ยน Article entities และ provenance เมื่อมี Entity type และ Adapter ที่รองรับจริง
+- **3E → Document/Article Engine ภายใน:** ส่ง Paragraph, Section หรือ Short Article ที่สร้างแล้วไปจัดการต่อใน Engine ภายในได้ เมื่อมีการกำหนด Adapter และอนุมัติขอบเขตเชื่อมต่อ
+
+**ผลลัพธ์ที่คาดหวัง:** ได้เนื้อหาที่อ่านต่อเนื่องขึ้น แต่ทุกข้อเท็จจริงตรวจกลับไปยังหลักฐานต้นทางได้ แยกข้อเท็จจริง ข้อเสนอ และการอนุมานออกจากกัน และตรวจพบส่วนที่ล้าสมัยเมื่อข้อมูลต้นทางเปลี่ยน
+
+**สถานะจริง:** 3E ยังเป็น Design/Authorization Package เท่านั้น ยังไม่มี Transformation Engine ที่สร้าง Paragraph, Section หรือ Short Article จริง และเอกสารนี้ไม่ใช่การอนุมัติให้เริ่ม implementation
+
 ## 1. Owner decisions and Design Gate closure
 
 The Project Owner selected and confirmed the following four decisions for ECP-MC-3E on 2026-12-03. These decisions are normative for this package and must not be silently broadened during implementation.
