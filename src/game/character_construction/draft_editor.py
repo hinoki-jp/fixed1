@@ -29,6 +29,38 @@ class CharacterConstructionDraftEditor:
             construction_order=(),
         )
 
+    def rebind_revision(
+        self,
+        draft: CharacterConstructionDraft,
+        composition: CompositionOutput,
+    ) -> CharacterConstructionDraft:
+        """Preserve an explicit draft across a mode-only Composition revision."""
+        if not isinstance(draft, CharacterConstructionDraft):
+            raise TypeError("draft must be CharacterConstructionDraft")
+        self._require_composition(composition)
+        if (
+            draft.composition_id != composition.composition_id
+            or draft.scenario_id != composition.scenario_id
+        ):
+            self._fail("ADAPTER_INPUT_INVALID", "draft and Composition identity must match")
+        if draft.composition_revision == composition.composition_revision:
+            return draft
+        if composition.composition_revision != draft.composition_revision + 1:
+            self._fail("ADAPTER_INPUT_INVALID", "only the immediately following mode-only revision can be rebound")
+        if not composition.provenance:
+            self._fail("ADAPTER_INPUT_INVALID", "mode-only revision must have edit provenance")
+        last_edit = composition.provenance[-1]
+        current_ids = composition.ordered_occurrence_ids
+        if (
+            not last_edit.operation.startswith("set_mode:")
+            or last_edit.before_order != current_ids
+            or last_edit.after_order != current_ids
+        ):
+            self._fail("ADAPTER_INPUT_INVALID", "draft can only be rebound after a mode-only Composition edit")
+        rebound = replace(draft, composition_revision=composition.composition_revision)
+        self._validate_draft_source(rebound, composition)
+        return rebound
+
     def add_lexical(
         self,
         draft: CharacterConstructionDraft,
