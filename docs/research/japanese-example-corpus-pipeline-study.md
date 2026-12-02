@@ -616,6 +616,9 @@ Corpus ไม่ควรแบ่งคำแล้วสร้าง Word Toke
 **สถานะ:** ได้รับการยกระดับเป็นเป้าหมายสำคัญของ ECP ในขั้นวางแผน  
 **เอกสารแผนเฉพาะ:** [Multi-Sentence Composition Experiment — Planning Specification](multi-sentence-composition-experiment-plan.md)
 
+**เอกสาร Test Contract:** [Multi-Sentence Composition Test Contract](multi-sentence-composition-test-contract.md)  
+**Pilot fixtures (Draft / Needs Review):** [Multi-Sentence Composition Pilot v0.1](fixtures/multi-sentence-composition-pilot-v0.1.json)
+
 เหตุผล: ปัจจุบันการทดสอบประโยคเดี่ยวไม่สามารถตอบได้ว่าผู้เล่นสร้างประโยคหลายประโยคต่อเนื่องกันได้หรือไม่ และประโยคก่อนหน้ามีผลต่อการเลือก/สร้างประโยคถัดไปอย่างไร
 
 สิ่งที่ต้องวางแผนและทดสอบ:
