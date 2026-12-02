@@ -1,7 +1,8 @@
 # ECP-MC-2A — Context and Continuity Contract
 
-**สถานะ:** Research contract / Draft for review  
-**Workstream:** ECP Multi-Sentence Composition  
+**สถานะ:** APPROVED WITH CONDITIONS — design baseline only; implementation not authorized  
+**Workstream:** ECP Multi-Sentence Composition
+**Project Owner decision:** APPROVED WITH CONDITIONS — 2026-12-02  
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **ขอบเขต:** Context progression ตั้งแต่ประโยค/Utterance → Turn → Dialogue → Dialogue Thread → Dialogue ใหม่  
 **ความสัมพันธ์:** ขยาย ECP-MC-1 และ Technical Architecture; ไม่ใช่ production schema และไม่อนุญาตให้เริ่ม implementation ในระบบเกม
