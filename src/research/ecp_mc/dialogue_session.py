@@ -124,6 +124,8 @@ def record_submission(
         raise ValueError("submitted Turn must already exist in the Dialogue Session")
     if turn.speaker_id != data.get("speaker_id"):
         raise ValueError("Reconstruction speaker does not match the explicit Turn speaker")
+    if turn.addressee_id != data.get("addressee_id"):
+        raise ValueError("Reconstruction addressee does not match the explicit Turn addressee")
     if data.get("dialogue_revision") != session.dialogue_revision:
         raise ValueError("Reconstruction Dialogue revision does not match the Session revision")
     if data.get("turn_revision") != turn.turn_revision:
@@ -132,14 +134,14 @@ def record_submission(
         raise ValueError("only a structurally complete Composition Core revision can enter submission history")
     if data.get("submission_status") != "SUBMITTED":
         raise ValueError("Dialogue Session records SUBMITTED revisions; learner confirmation is a separate 3B event")
+    assembled_utterance = data.get("assembled_utterance")
+    if not isinstance(assembled_utterance, str) or "".join(segment.text for segment in turn.segments) != assembled_utterance:
+        raise ValueError("explicit Turn Segments must reconstruct the submitted utterance exactly")
     workspace_revision = data.get("workspace_revision")
     if isinstance(workspace_revision, bool) or not isinstance(workspace_revision, int) or workspace_revision < 0:
         raise ValueError("Reconstruction workspace_revision must be a non-negative integer")
     canonical = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     snapshot_sha256 = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-    assembled_utterance = data.get("assembled_utterance")
-    if not isinstance(assembled_utterance, str):
-        raise ValueError("Reconstruction assembled_utterance must be a string")
     source_refs = data.get("source_refs", ())
     if not isinstance(source_refs, (list, tuple)) or any(not isinstance(ref, str) for ref in source_refs):
         raise ValueError("Reconstruction source_refs must be a sequence of strings")
@@ -200,6 +202,8 @@ def submission_snapshot(submission: LearnerSubmission) -> dict[str, Any]:
 
 
 def _check_revision(session: DialogueSession, expected_revision: int) -> None:
+    if isinstance(expected_revision, bool) or not isinstance(expected_revision, int):
+        raise ValueError("expected Dialogue Session revision must be an integer")
     if expected_revision != session.revision:
         raise ValueError(
             f"stale Dialogue Session revision: expected {expected_revision}, current {session.revision}"
