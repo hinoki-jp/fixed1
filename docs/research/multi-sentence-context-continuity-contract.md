@@ -291,7 +291,7 @@ Bridge ต้องไม่ส่งข้อมูลที่ไม่มี�
 | MC-20 | สร้าง Context Bridge ที่เลือกส่งต่อเพียงบาง Context Items | ส่งเฉพาะรายการที่เลือก พร้อม provenance; recipient scope ให้สิทธิ์เข้าถึงแต่ไม่เพิ่ม known_by/communicated_to หากไม่มี delivery event |
 | MC-21 | เปิด Dialogue ใหม่โดยไม่มี Bridge | ไม่มี Local Context เก่ารั่วเข้ามา |
 | MC-22 | แก้ Context Item ที่ Turn ภายหลังอ้างอิง | ทำ stale เฉพาะ dependency descendants ที่ได้รับผล; เก็บ revision เดิม |
-| MC-23 | เชื่อม Dialogue B กับ A ด้วย Bridge | B เข้าถึงเฉพาะ selected context และรักษาสถานะ PROPOSED/CONFIRMED เดิม; Participant Knowledge เปลี่ยนเฉพาะผู้รับที่มี delivery/acknowledgement evidence |
+| MC-23 | เชื่อม Dialogue B กับ A ด้วย Bridge | B เข้าถึงเฉพาะ selected context และรักษาสถานะ PROPOSED/CONFIRMED เดิม; Participant Knowledge เปลี่ยนเฉพาะผู้รับที่มี delivery/acknowledgement evidence; status transition ต้องรักษา actor/scope/evidence |
 | MC-24 | Dialogue ใหม่ reuse Knowledge Candidate แต่ไม่ carry-forward event context | ไม่มีการนำวัน/สถานที่/Participant จากเหตุการณ์เดิมไปใช้เป็นข้อเท็จจริง |
 | MC-25 | สร้าง Dialogue Thread ที่มี branch | แต่ละ branch มี parent revision ชัดเจนและแก้ไขแยกกันได้ |
 
