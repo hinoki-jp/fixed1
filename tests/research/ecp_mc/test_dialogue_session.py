@@ -84,6 +84,49 @@ class DialogueSessionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             append_turn(session, self._turn(2), expected_revision=1)
 
+    def test_three_confirmed_turns_remain_visible_in_dialogue_history_order(self):
+        session = create_dialogue_session("session-three-turns", "dialogue-three-turns")
+        confirmed_submission_ids = []
+        for index in range(3):
+            turn = self._turn(index)
+            session = append_turn(session, turn, expected_revision=session.revision)
+            reconstruction = replace(
+                self._reconstruction(),
+                turn_id=turn.turn_id,
+                ordered_character_instance_ids=tuple(
+                    f"{turn.turn_id}-c{item}" for item in range(6)
+                ),
+                source_refs=(f"pilot:{turn.turn_id}",),
+                workspace_revision=7 + index,
+                construction_history_ref=f"workspace-{turn.turn_id}",
+            )
+            submission_id = f"submission-{turn.turn_id}"
+            session = record_submission(
+                session, reconstruction, submission_id=submission_id,
+                expected_revision=session.revision,
+            )
+            session = confirm_submission(
+                session, event_id=f"confirmation-{turn.turn_id}",
+                submission_id=submission_id, learner_id="speaker-a",
+                expected_revision=session.revision,
+            )
+            confirmed_submission_ids.append(submission_id)
+
+        self.assertEqual(
+            tuple(turn.turn_id for turn in session.turns),
+            ("turn-0", "turn-1", "turn-2"),
+        )
+        self.assertEqual(
+            tuple(submission.submission_id for submission in session.submissions),
+            tuple(confirmed_submission_ids),
+        )
+        self.assertEqual(
+            tuple(event.submission_id for event in session.learner_confirmation_events),
+            tuple(confirmed_submission_ids),
+        )
+        self.assertEqual(session.revision, 9)
+        self.assertTrue(session.transient)
+
     def test_submission_snapshot_is_immutable_and_revision_guarded(self):
         session = create_dialogue_session("session-a", "dialogue-a")
         session = append_turn(session, self._turn(), expected_revision=0)

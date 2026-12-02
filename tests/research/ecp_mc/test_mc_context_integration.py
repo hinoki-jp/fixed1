@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 
@@ -5,7 +6,8 @@ from research.ecp_mc.composition_operations import (
     create_workspace, place_instance, place_punctuation, submit,
 )
 from research.ecp_mc.context_engine import (
-    build_context_snapshot, create_context_state, register_context_item,
+    append_context_event, build_context_snapshot, create_context_state,
+    register_context_item,
 )
 from research.ecp_mc.context_bridge import (
     context_bridge_participant_knowledge, create_context_bridge, get_context_bridge_items,
@@ -73,6 +75,207 @@ class ContextIntegrationTests(unittest.TestCase):
         self.assertTrue(all(
             status == "Unverified" for _, status in result.evaluation_status
         ))
+
+    def test_pilot_mc09_mc10_mc11_context_progression_tracks_each_turn_source(self):
+        repo_root = Path(__file__).resolve().parents[3]
+        pilot = json.loads(
+            (repo_root / "docs/research/fixtures/multi-sentence-composition-pilot-v0.1.json")
+            .read_text(encoding="utf-8")
+        )
+        dialogues = {value["dialogue_id"]: value for value in pilot["dialogues"]}
+        policy = ContextPolicy()
+
+        def source(dialogue_id, turn_id, segment_index=0):
+            dialogue = dialogues[dialogue_id]
+            turn = next(value for value in dialogue["turns"] if value["turn_id"] == turn_id)
+            pattern = next(
+                value for value in turn["candidate_patterns"]
+                if value["relation"] == "primary_draft"
+            )
+            segment = pattern["utterance_segments"][segment_index]
+            return turn, pattern, segment
+
+        def register(state, dialogue_id, item_id, turn_id, segment_index,
+                     actor_id, target, proposition_type, action, status,
+                     recipient_id=None):
+            turn, pattern, segment = source(dialogue_id, turn_id, segment_index)
+            segment_id = segment["segment_id"]
+            evidence = (f"pilot:{turn_id}:{pattern['pattern_id']}:{segment_id}",)
+            item = ContextItem(
+                context_item_id=item_id, dialogue_id=dialogue_id,
+                proposition_type=proposition_type, actor_id=actor_id,
+                action=action.lower(), target=target, recipient_id=recipient_id,
+                scope=dialogue_id, evidence_refs=evidence, status=status,
+                source_turn_id=turn_id, source_pattern_id=pattern["pattern_id"],
+                source_segment_ids=(segment_id,),
+            )
+            event = ContextStatusEvent(
+                event_id=f"{item_id}:initial", dialogue_id=dialogue_id,
+                sequence_index=len(state.events), context_item_id=item_id,
+                actor_id=actor_id, action=action, target_id=target,
+                recipient_id=recipient_id, scope=dialogue_id,
+                evidence_refs=evidence, source_turn_id=turn_id,
+                source_pattern_id=pattern["pattern_id"],
+                source_segment_ids=(segment_id,), source_segment_id=segment_id,
+                previous_status=None, new_status=status,
+                status_scope="PARTICIPANT_SPECIFIC",
+            )
+            return register_context_item(state, item, event, expected_revision=state.revision)
+
+        def transition(state, dialogue_id, item_id, turn_id, segment_index,
+                       actor_id, action, previous_status, new_status,
+                       acceptance_value=None, recipient_id=None):
+            _, pattern, segment = source(dialogue_id, turn_id, segment_index)
+            segment_id = segment["segment_id"]
+            current = next(item for item in state.items if item.context_item_id == item_id)
+            event = ContextStatusEvent(
+                event_id=f"{item_id}:{turn_id}:{action.lower()}",
+                dialogue_id=dialogue_id, sequence_index=len(state.events),
+                context_item_id=item_id, actor_id=actor_id, action=action,
+                target_id=current.target, recipient_id=recipient_id,
+                scope=dialogue_id,
+                evidence_refs=(f"pilot:{turn_id}:{pattern['pattern_id']}:{segment_id}",),
+                acceptance_value=acceptance_value,
+                previous_status=previous_status, new_status=new_status,
+                status_scope="PARTICIPANT_SPECIFIC",
+                source_turn_id=turn_id, source_pattern_id=pattern["pattern_id"],
+                source_segment_ids=(segment_id,), source_segment_id=segment_id,
+            )
+            return append_context_event(
+                state, event, expected_revision=state.revision, policy=policy,
+            )
+
+        # MC-09: D01-T02 sees the T01 invitation, accepts it and asks about time.
+        d01 = "MC-D01"
+        state = create_context_state(d01)
+        state = register(
+            state, d01, "plan-proposal-1", "D01-T01", 0, "A",
+            "go to the library tomorrow", "PROPOSAL", "PROPOSE", "PROPOSED", "B",
+        )
+        before_t02 = build_context_snapshot(state, policy)
+        self.assertEqual(before_t02.items[0].status, "PROPOSED")
+        state = transition(
+            state, d01, "plan-proposal-1", "D01-T02", 0, "B",
+            "ACCEPT", "PROPOSED", "ACCEPTED", "ACCEPTED",
+        )
+        state = register(
+            state, d01, "meeting-time-question-1", "D01-T02", 1, "B",
+            "what time to go", "UNRESOLVED_QUESTION", "QUESTION", "QUESTIONED", "A",
+        )
+        state = transition(
+            state, d01, "meeting-time-question-1", "D01-T03", 0, "A",
+            "ANSWER", "QUESTIONED", "ANSWERED",
+        )
+        state = register(
+            state, d01, "meeting-time-1", "D01-T03", 0, "A",
+            "10:00 a.m.", "PROPOSAL", "PROPOSE", "PROPOSED", "B",
+        )
+        d01_snapshot = build_context_snapshot(state, policy)
+        d01_items = {item.context_item_id: item for item in d01_snapshot.items}
+        self.assertEqual(d01_items["plan-proposal-1"].status, "ACCEPTED")
+        self.assertEqual(d01_items["meeting-time-question-1"].status, "ANSWERED")
+        self.assertEqual(d01_items["meeting-time-1"].status, "PROPOSED")
+        acceptance = next(event for event in state.events if event.event_id.endswith(":accept"))
+        self.assertEqual(
+            (acceptance.source_turn_id, acceptance.source_pattern_id, acceptance.source_segment_id),
+            ("D01-T02", "D01-T02-P01", "D01-T02-P01-S01"),
+        )
+        answer = next(event for event in state.events if event.event_id.endswith(":answer"))
+        self.assertEqual(
+            (answer.source_turn_id, answer.source_pattern_id, answer.source_segment_id),
+            ("D01-T03", "D01-T03-P01", "D01-T03-P01-S01"),
+        )
+
+        # MC-10: D02 preserves question -> answer -> delivery -> acknowledgement.
+        d02 = "MC-D02"
+        state = create_context_state(d02)
+        state = register(
+            state, d02, "station-location-question", "D02-T01", 0, "A",
+            "station location", "UNRESOLVED_QUESTION", "QUESTION", "QUESTIONED", "B",
+        )
+        state = transition(
+            state, d02, "station-location-question", "D02-T02", 0, "B",
+            "ANSWER", "QUESTIONED", "ANSWERED",
+        )
+        state = register(
+            state, d02, "station-direction", "D02-T02", 0, "B",
+            "walk straight along this road", "INFORMATION", "ASSERT", "ASSERTED", "A",
+        )
+        _, direction_pattern, direction_segment = source(d02, "D02-T02", 0)
+        delivery = ContextStatusEvent(
+            event_id="station-direction:delivered-to-A",
+            dialogue_id=d02, sequence_index=len(state.events),
+            context_item_id="station-direction", actor_id="B", action="DELIVER",
+            target_id="A", recipient_id="A", scope=d02,
+            evidence_refs=("pilot:D02-T02:delivery",),
+            source_turn_id="D02-T02", source_pattern_id=direction_pattern["pattern_id"],
+            source_segment_ids=(direction_segment["segment_id"],),
+            source_segment_id=direction_segment["segment_id"],
+        )
+        state = append_context_event(
+            state, delivery, expected_revision=state.revision, policy=policy,
+        )
+        _, acknowledgement_pattern, acknowledgement_segment = source(d02, "D02-T03", 0)
+        acknowledgement = ContextStatusEvent(
+            event_id="station-direction:acknowledged-by-A",
+            dialogue_id=d02, sequence_index=len(state.events),
+            context_item_id="station-direction", actor_id="A", action="ACKNOWLEDGE",
+            target_id="station-direction", recipient_id="A", scope=d02,
+            evidence_refs=("pilot:D02-T03:acknowledgement",),
+            source_turn_id="D02-T03",
+            source_pattern_id=acknowledgement_pattern["pattern_id"],
+            source_segment_ids=(acknowledgement_segment["segment_id"],),
+            source_segment_id=acknowledgement_segment["segment_id"],
+        )
+        state = append_context_event(
+            state, acknowledgement, expected_revision=state.revision, policy=policy,
+        )
+        d02_snapshot = build_context_snapshot(state, policy)
+        direction_knowledge = next(
+            row for row in d02_snapshot.participant_knowledge
+            if row.context_item_id == "station-direction" and row.participant_id == "A"
+        )
+        self.assertEqual(direction_knowledge.delivery_status, "DELIVERED")
+        self.assertEqual(direction_knowledge.acknowledgement_status, "ACKNOWLEDGED")
+        self.assertEqual(direction_knowledge.knowledge_status, "UNKNOWN_TO")
+        self.assertEqual(direction_knowledge.belief_status, "UNKNOWN")
+        self.assertEqual(direction_knowledge.acceptance_status, "UNKNOWN")
+        self.assertEqual(acknowledgement.source_turn_id, "D02-T03")
+        self.assertEqual(acknowledgement.source_pattern_id, "D02-T03-P01")
+        self.assertEqual(acknowledgement.source_segment_id, "D02-T03-P01-S01")
+
+        # MC-11: D03-T03 accepts Sunday; Saturday remains explicitly declined.
+        d03 = "MC-D03"
+        state = create_context_state(d03)
+        state = register(
+            state, d03, "soccer-plan-proposal", "D03-T01", 0, "A",
+            "play soccer at the park on Saturday", "PROPOSAL", "PROPOSE", "PROPOSED", "B",
+        )
+        state = transition(
+            state, d03, "soccer-plan-proposal", "D03-T02", 0, "B",
+            "ACCEPT", "PROPOSED", "DECLINED", "DECLINED",
+        )
+        state = register(
+            state, d03, "sunday-alternative", "D03-T02", 1, "B",
+            "play soccer at the park on Sunday", "PROPOSAL", "PROPOSE", "PROPOSED", "A",
+        )
+        state = transition(
+            state, d03, "sunday-alternative", "D03-T03", 0, "A",
+            "ACCEPT", "PROPOSED", "ACCEPTED", "ACCEPTED",
+        )
+        d03_snapshot = build_context_snapshot(state, policy)
+        d03_items = {item.context_item_id: item for item in d03_snapshot.items}
+        self.assertEqual(d03_items["soccer-plan-proposal"].status, "DECLINED")
+        self.assertEqual(d03_items["sunday-alternative"].status, "ACCEPTED")
+        final_acceptance = next(
+            event for event in state.events
+            if event.event_id == "sunday-alternative:D03-T03:accept"
+        )
+        self.assertEqual(
+            (final_acceptance.source_turn_id, final_acceptance.source_pattern_id,
+             final_acceptance.source_segment_id),
+            ("D03-T03", "D03-T03-P01", "D03-T03-P01-S01"),
+        )
 
     def test_actual_pilot_composition_submission_dialogue_history_and_context_remain_separate(self):
         repo_root = Path(__file__).resolve().parents[3]

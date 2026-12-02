@@ -106,36 +106,43 @@ class ContextEngineTests(unittest.TestCase):
             expected_revision=0,
         )
 
-    def test_context_event_must_preserve_exact_source_turn_and_pattern(self):
+    def test_initial_status_event_must_match_context_item_origin_provenance(self):
         state = self._segmented_context_state()
-        policy = ContextPolicy()
+        item = state.items[0]
+        original = state.events[0]
         for field, value in (
             ("source_turn_id", "turn-unrelated"),
             ("source_pattern_id", "pattern-unrelated"),
         ):
             with self.subTest(field=field):
-                bad_event = replace(
-                    state.events[0], event_id=f"bad-{field}", sequence_index=1,
-                    action="QUALIFY", previous_status=None, new_status=None,
-                    status_scope=None, **{field: value},
-                )
+                bad_initial = replace(original, **{field: value})
                 with self.assertRaises(ValueError):
-                    append_context_event(
-                        state, bad_event, expected_revision=1, policy=policy,
+                    register_context_item(
+                        create_context_state("dialogue-1"), item, bad_initial,
+                        expected_revision=0,
                     )
 
-    def test_context_event_segments_must_be_subset_of_item_source_segments(self):
+    def test_followup_context_event_keeps_its_own_source_segment_mapping(self):
         state = self._segmented_context_state()
-        bad_event = replace(
-            state.events[0], event_id="bad-segment-provenance", sequence_index=1,
+        followup = replace(
+            state.events[0], event_id="followup-event", sequence_index=1,
             action="QUALIFY", previous_status=None, new_status=None,
             status_scope=None,
-            source_segment_ids=("segment-a", "segment-outside"),
+            source_turn_id="turn-2",
+            source_pattern_id="pattern-2",
+            source_segment_ids=("segment-followup",),
+            source_segment_id="segment-followup",
         )
-        with self.assertRaises(ValueError):
-            append_context_event(
-                state, bad_event, expected_revision=1, policy=ContextPolicy(),
-            )
+        updated = append_context_event(
+            state, followup, expected_revision=1, policy=ContextPolicy(),
+        )
+        snapshot = build_context_snapshot(updated, ContextPolicy())
+        stored = updated.events[-1]
+        self.assertEqual(stored.source_turn_id, "turn-2")
+        self.assertEqual(stored.source_pattern_id, "pattern-2")
+        self.assertEqual(stored.source_segment_ids, ("segment-followup",))
+        self.assertEqual(stored.source_segment_id, "segment-followup")
+        self.assertEqual(snapshot.ordered_event_ids[-1], "followup-event")
 
     def test_delivery_acknowledgement_belief_and_acceptance_are_separate(self):
         state = self._state()

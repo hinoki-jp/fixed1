@@ -330,17 +330,9 @@ def append_context_event(
         raise ValueError("Context event references an unknown Context Item")
     if item.staleness_status in {"STALE", "STALE_REVIEW_REQUIRED"}:
         raise ValueError("stale Context Items require dependency review before new status events")
-    if event.source_turn_id != item.source_turn_id:
-        raise ValueError("Context Status Event source Turn must match the Context Item provenance")
-    if event.source_pattern_id != item.source_pattern_id:
-        raise ValueError("Context Status Event source Pattern must match the Context Item provenance")
-    if not set(event.source_segment_ids).issubset(item.source_segment_ids):
-        raise ValueError("Context Status Event source Segments must be contained in the Context Item provenance")
-    if item.source_segment_ids and (
-        event.source_segment_id is None
-        or event.source_segment_id not in item.source_segment_ids
-    ):
-        raise ValueError("Context Status Event must identify the exact supporting source Segment")
+    # A follow-up Status Event cites the Turn/Pattern/Segment that supports
+    # this transition. It is not required to reuse the Context Item's origin
+    # provenance; that origin remains immutable on the Item itself.
     if event.action == "PROPOSE":
         raise ValueError("PROPOSE events are created only with Context Item registration")
     if event.action in {"DEPENDENCY_INVALIDATE", "DEPENDENCY_REVIEW_RESOLVED"}:
@@ -818,14 +810,14 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
         _validate_event_scope(event)
         item = item_by_id[event.context_item_id]
 
-        if event.source_turn_id is not None and item.source_turn_id != event.source_turn_id:
-            raise ValueError("Status Event Turn provenance does not match its Context Item")
-        if event.source_pattern_id is not None and item.source_pattern_id != event.source_pattern_id:
-            raise ValueError("Status Event Pattern provenance does not match its Context Item")
-        if event.source_segment_id is not None and event.source_segment_id not in item.source_segment_ids:
-            raise ValueError("Status Event Segment provenance does not match its Context Item")
-        if event.source_segment_ids and not set(event.source_segment_ids).issubset(item.source_segment_ids):
-            raise ValueError("Status Event Segment set exceeds the Context Item's source provenance")
+        # Follow-up events carry their own source Turn/Pattern/Segment mapping.
+        # Only the initial lifecycle event is required to match the Context
+        # Item's origin provenance (checked below).
+        if event.source_segment_ids and (
+            not event.source_turn_id or not event.source_pattern_id
+            or event.source_segment_id not in event.source_segment_ids
+        ):
+            raise ValueError("Status Event must preserve its own exact Turn/Pattern/Segment provenance")
 
         if event.action == "DELIVER":
             for recipient_id in event.recipient_participant_ids:
