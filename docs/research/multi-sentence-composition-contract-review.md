@@ -122,7 +122,7 @@ The current allocation is non-overlapping and intentionally grouped by behavior:
 | MC-2A Context and Continuity | MC-19–MC-25 | Context scope, Participant Knowledge, Bridges, dependencies, staleness, branches |
 | MC-2C Article Transformation | MC-26–MC-28, MC-35–MC-40 | Evidence/Claim traceability, synthesis, inference, contradictions, derived revisions, article exchange |
 | MC-2B Interoperability | MC-29–MC-34 | Adapter capabilities, lifecycle, identity mapping, package exchange, loss handling |
-| MC-2D Composition Core and Workspace | MC-41–MC-50 | Token identity, inventory, grouping, mode parity, state transitions, grapheme segmentation |
+| MC-2D Composition Core and Workspace | MC-41–MC-50 | Token identity, inventory, grouping, mode parity, state transitions, grapheme segmentation |\n| Cross-contract Segment Provenance | MC-51–MC-52 | Multi-segment Turn reconstruction and Context Status Event source attribution |
 
 The numerical order is not the implementation order. MC-2C's test group is intentionally split around MC-2B's interoperability tests.
 
@@ -136,7 +136,7 @@ The fixture was parsed and its references checked after the context-state update
 - 14 Participant Knowledge records, limited to `COMMUNICATED_TO` evidence;
 - all Turn and transition snapshot references resolve;\n- all 13 candidate Patterns have 15 explicit Segment records whose text reconstructs the original utterances;\n- all 14 Context Status Events and their Participant Knowledge records resolve to a source Pattern and Segment;
 - all snapshot Status Event and Participant Knowledge references resolve;
-- no duplicate or missing MC-01–MC-50 test IDs;
+- no duplicate or missing MC-01–MC-52 test IDs;
 - all Turn review statuses remain `NEEDS_REVIEW`;
 - all four evaluation dimensions remain `Unverified`.
 
