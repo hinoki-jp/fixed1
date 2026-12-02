@@ -75,6 +75,7 @@ def reconstruct_utterance(workspace: CompositionWorkspace) -> ReconstructionResu
                 "placement_rule": punctuation.placement_rule,
                 "review_status": punctuation.review_status,
                 "provenance_ref": punctuation.provenance_ref,
+                "provenance": dict(punctuation.provenance),
                 "revision": punctuation.revision,
             })
         if position < len(graphemes):
@@ -105,6 +106,12 @@ def reconstruct_utterance(workspace: CompositionWorkspace) -> ReconstructionResu
             "pattern_id": p.pattern_id, "label": p.label,
             "character_item_ids": list(p.character_item_ids),
             "punctuation_item_ids": list(p.punctuation_item_ids),
+            "source_dialogue_id": p.source_dialogue_id,
+            "source_turn_id": p.source_turn_id,
+            "relation": p.relation,
+            "source_utterance": p.source_utterance,
+            "ordered_element_ids": list(p.ordered_element_ids),
+            "segment_records": [dict(segment) for segment in p.segment_records],
             "review_status": p.review_status,
             "evaluation_status": dict(p.evaluation_status),
         } for p in workspace.patterns),
