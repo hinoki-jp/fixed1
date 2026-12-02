@@ -46,9 +46,9 @@ Current state:
 2. `regex==2026.11.30` is selected only for the isolated research package; no global dependency change was made.
 3. ECP-MC-3A is `ACCEPTED_FOR_RESEARCH_ONLY` based on Run #40 and source-level review.
 4. ECP-MC-3B is `ACCEPTED_FOR_RESEARCH_ONLY`; Run #353 passed 156/156 isolated ECP-MC tests and 187 full-repository tests with one explicit optional GiNZA integration skip; the amended MC-08–MC-25/MC-52 and O-01/O-02 evidence matrix is complete.
-5. ECP-MC-3C remains blocked pending separate authorization. 3D/3E remain separately staged and subject to their documented evidence/source gates.
+5. ECP-MC-3C is implemented and CI-verified for isolated Research-only use. ECP-MC-3D is implemented and accepted for Research-only use. ECP-MC-3E has a design/authorization package only; implementation has not been authorized.
 
-**Recommended next action:** review the proposed [ECP-MC-3C UI Authorization Package](ecp-mc-3c-ui-authorization-package-2026-12-02.md) and explicitly approve or reject its exact file allowlist. 3B acceptance does not automatically authorize 3C implementation.
+**Recommended next action:** do not begin ECP-MC-3E implementation unless and until its separate scope, source eligibility, file allowlist and acceptance gates receive explicit authorization. Acceptance of 3A–3D does not automatically authorize 3E or Production integration.
 
 **Not authorized:** merge/deploy, protected game-system changes, external corpus acquisition/import before ECP-1 clearance, global dependency changes, or production/runtime integration.
 
@@ -65,7 +65,7 @@ Current state:
 | Human linguistic review | NOT PERFORMED | Grammar, Naturalness, Context, Meaning ยังคง UNVERIFIED |
 | Source roles | UNASSIGNED | ห้ามอนุมาน REQUIRED / ALTERNATIVE / DECOY จากชื่อ pattern |
 | EGC runtime conformance | S0V1 PASS — 853/853 | ผ่านสำหรับ candidate `regex==2026.11.30` ใน isolated CPython 3.13.18 CI เท่านั้น |
-| ECP-MC-3 implementation | 3A and 3B ACCEPTED_FOR_RESEARCH_ONLY | 3C remains blocked pending separate authorization and its own acceptance gates |
+| ECP-MC-3 implementation | 3A–3D ACCEPTED_FOR_RESEARCH_ONLY | 3E design/authorization package only; implementation not authorized |
 
 คำว่า “อนุมัติ” ในเอกสารนี้ต้องระบุ milestone และขอบเขตไฟล์อย่างชัดเจน การอนุมัติ milestone หนึ่งไม่ครอบคลุม milestone ถัดไปโดยปริยาย
 
