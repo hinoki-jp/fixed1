@@ -3,7 +3,7 @@
 **Date:** 2026-12-02  
 **Repository:** `hinoki-jp/fixed1`  
 **Branch:** `study/japanese-example-corpus-pipeline`  
-**Status:** `PROPOSED — VERIFICATION ONLY; EXECUTION SCOPE REQUIRES OWNER DECISION`  
+**Status:** `PROPOSED — ATTEMPTED; BLOCKED BEFORE CANDIDATE INSTALLATION`  
 **Prior gate:** ECP-MC-3A-S0 = `CLOSED_WITH_NO_GO`  
 **Not an authorization for:** ECP-MC-3A implementation, dependency adoption, UI/runtime, or any protected game-system change.
 
