@@ -380,3 +380,16 @@ Until these gates are resolved, the fixture content is draft evidence, not playe
 ---
 
 **Status summary:** ECP-MC-1 contract and pilot dialogue drafts are documented for review. They are not yet linguistically approved fixtures, production schemas, or implementation authorization.
+
+
+## 11. ECP-MC-2 Technical Contract Extensions
+
+ECP-MC-1 retains MC-01–MC-18 for character construction and multi-turn dialogue behavior. The following companion contracts define the next test groups:
+
+| Contract | Scope | Test IDs |
+|---|---|---|
+| [ECP-MC-2A — Context and Continuity](multi-sentence-context-continuity-contract.md) | Context items, participant knowledge, dependency, staleness, Dialogue Thread and Context Bridge | MC-19–MC-25 |
+| [ECP-MC-2B — Engine Interoperability](engine-interoperability-contract.md) | Adapter negotiation, connection lifecycle, canonical exchange, import/export and loss handling | MC-29–MC-34 |
+| [ECP-MC-2C — Dialogue-to-Article Transformation](dialogue-to-article-transformation-contract.md) | Evidence/Claim traceability, article synthesis, contradiction, inference and derived revisions | MC-26–MC-28, MC-35–MC-40 |
+
+The numbering is intentionally grouped by behavior, not by implementation order. MC-2C may use MC-2B exchange behavior for its portability tests, but neither contract authorizes runtime implementation. The original MC-01–MC-18 remain the base construction/dialogue tests and are not replaced.
