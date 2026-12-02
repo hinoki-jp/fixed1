@@ -68,7 +68,7 @@ The review focused on preventing accidental authority escalation, information le
 
 **Resolution in the Experiment Plan, Technical Architecture, and Test Contract:**
 - All four contracts MC-2A/B/C/D are required for cross-contract review and explicit approval before ECP-MC-3.
-- ECP-MC-4 validation now covers MC-01–MC-50 and the end-to-end growth test.
+- ECP-MC-4 validation now covers MC-01–MC-52 and the end-to-end growth test.
 - The MC-1 review gate explicitly includes MC-2D learner-confirmation/state semantics.
 
 ### CR-06 — Capability spelling defect in MC-2B
@@ -99,6 +99,19 @@ The review focused on preventing accidental authority escalation, information le
 - Aligned the pilot transitions: invitation/proposal acceptance, question answering, Saturday proposal decline, and Sunday proposal acceptance now have explicit actor/scope/evidence events.
 - All fixture records remain `NEEDS_REVIEW`; snapshots being structurally present does not approve their linguistic or contextual interpretation.
 
+### CR-09 — Multi-segment Turn provenance was not explicit enough for Context Events
+
+**Risk:** D01-T02 contains an acceptance followed by a time question in one Turn, and D03-T02 contains a decline followed by a Sunday alternative. Turn-level provenance alone cannot prove which segment supports each Context Status Event.
+
+**Resolution in MC-1, MC-2A, and Pilot Fixture:**
+- Added explicit ordered `utterance_segments` to every candidate Pattern, with stable Segment IDs, sequence, exact text, communicative function, and `NEEDS_REVIEW` status.
+- Added a reconstruction invariant: ordered Segment text must concatenate to the exact candidate utterance.
+- Added `source_pattern_id` and `source_utterance_segment_id` to each applicable Context Status Event and linked Participant Knowledge records to the same source.
+- D01-T02 acceptance maps to Segment 1 and the time question maps to Segment 2.
+- D03-T02 Saturday decline/constraint maps to Segment 1 and Sunday alternative maps to Segment 2.
+- Added MC-51 and MC-52 for multi-segment reconstruction and event-level segment provenance.
+- All Segment boundaries remain `NEEDS_REVIEW`; this structural addition is not a human linguistic approval.
+
 ## 3. Test ID allocation and coverage map
 
 The current allocation is non-overlapping and intentionally grouped by behavior:
@@ -121,7 +134,7 @@ The fixture was parsed and its references checked after the context-state update
 - 14 Context state updates and 14 unique Status Event IDs;
 - 12 versioned Context Snapshots (initial + after each Turn);
 - 14 Participant Knowledge records, limited to `COMMUNICATED_TO` evidence;
-- all Turn and transition snapshot references resolve;
+- all Turn and transition snapshot references resolve;\n- all 13 candidate Patterns have 15 explicit Segment records whose text reconstructs the original utterances;\n- all 14 Context Status Events and their Participant Knowledge records resolve to a source Pattern and Segment;
 - all snapshot Status Event and Participant Knowledge references resolve;
 - no duplicate or missing MC-01–MC-50 test IDs;
 - all Turn review statuses remain `NEEDS_REVIEW`;
@@ -145,7 +158,7 @@ This is structural consistency verification only. It does not certify Japanese g
 12. Context status changes carry actor, scope, and evidence; participant-specific acceptance is not collective agreement.
 13. Every Turn references a versioned Context Snapshot; snapshots retain status-event and participant-knowledge lineage.
 14. Question ANSWERED, proposal ACCEPTED/DECLINED, and learner submission confirmation remain distinct states.
-15. MC-1 and all MC-2A/B/C/D contracts must be reviewed and explicitly approved before ECP-MC-3.
+15. Multi-segment Turn provenance is validated by MC-51/MC-52; Segment boundaries remain draft until human review.\n16. MC-1 and all MC-2A/B/C/D contracts must be reviewed and explicitly approved before ECP-MC-3.
 
 ## 5. Decisions still requiring explicit review
 
