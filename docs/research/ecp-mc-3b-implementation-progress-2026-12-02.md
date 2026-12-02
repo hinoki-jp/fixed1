@@ -3,11 +3,11 @@
 **Date:** 2026-12-02  
 **Status:** ACCEPTED_FOR_RESEARCH_ONLY — 3B ACCEPTANCE GATE CLOSED  
 **Research branch:** `study/japanese-example-corpus-pipeline`  
-**Latest tested commit:** `27caa038b82b8a7e0feef337cb1716f0fa35d01f`
+**Latest tested commit:** `aae49416dc68d56d737d3e1bd67ac4d26bb31109`
 
 ## 1. Current evidence
 
-Latest CI run: [Run #330](https://github.com/hinoki-jp/fixed1/actions/runs/46916570097)
+Latest CI run: [Run #332](https://github.com/hinoki-jp/fixed1/actions/runs/46916781331)
 
 | Item | Verified result |
 |---|---|
@@ -20,8 +20,8 @@ Latest CI run: [Run #330](https://github.com/hinoki-jp/fixed1/actions/runs/46916
 | ECP-MC research tests | **156 passed, 0 failed, 0 skipped** |
 | Full existing repository tests | **187 passed, 0 failed, 1 skipped** (GiNZA model integration only) |
 | Runtime dependencies for full suite | `regex==2026.11.30`, `SudachiPy==0.7.0`, `sudachidict-core==20261015` |
-| Research artifact | ID `15625420725`; `sha256:0cb526c94ad1ecf7e5c8b9423274208ae015431873ede33a8f175cacb7293b5d` |
-| Full-suite artifact | ID `15624668298`; `sha256:d24031b1744158d17753076042ac5ea759740033cabb5527246b3a48aa1cac2a` |
+| Research artifact | ID `15625346113`; `sha256:8f276895d245d7738b050258570432fe4bf4ca76160e53ed286a40a105dfc219` |
+| Full-suite artifact | ID `15623404153`; `sha256:33757894b70708c11ae0677702285c5ff61bfe4dcb66b5592e9a7a17acf70567` |
 | Artifact inspection | Both artifacts downloaded; all 153 research results and full-suite summary/runtime/dependency records inspected |
 
 The earlier 144-test result was an intermediate checkpoint only. Final 3B closure is based on the complete MC-08–MC-25/MC-52 matrix, O-01/O-02 invariant evidence and both successful Run #330 jobs.
@@ -103,35 +103,32 @@ The comparison from the 3A accepted baseline to the latest tested 3B commit show
 
 No changes were present in `app.py`, `gameplay_test_app.py`, `prototype_app.py`, existing `src/game/`, Sentence Engine, Dictionary Engine, Scenario v1, SentenceData v2, CTF, Player Data or production requirements. No external corpus, `jitendex.db`, CT-5, persistent player data, production integration, merge or deploy was introduced.
 
-## 5. Remaining acceptance work and limitations
+## 5. Post-acceptance limitations and remaining gates
 
-**3B is not yet accepted.** Before closure, the remaining work is:
+**3B is ACCEPTED_FOR_RESEARCH_ONLY.** The technical acceptance gate was closed under the Project Owner's 2026-12-02 instruction after the complete MC-08–MC-25/MC-52 and O-01/O-02 evidence mapping, Run #332, source review and scope verification.
 
-1. Complete a source-level audit against every MC-08–MC-25 and MC-52 acceptance item, recording exact test/evidence mapping and any uncovered criteria.
-2. Run the full existing repository regression suite as required by the implementation plan. The first full-suite CI attempt (#293) failed during dependency installation before any repository tests ran: the unpinned existing requirements attempted to build `spacy → thinc → blis` from source under CPython 3.13.18 and Cython failed compiling `blis/py.pyx`. This is an environment/dependency-build failure, not a test assertion or 3B code failure. A second attempt on Python 3.12 failed for the same legacy dependency path: the unpinned requirements resolved to spaCy 3.6.1 / thinc 8.1.12 and failed while compiling `thinc/backends/numpy_ops.pyx` because its build environment used Cython 0.29.37 against NumPy 2 headers. To avoid turning this research milestone into a global dependency migration, the full-suite job now installs only the pinned ECP dependency plus the repository's existing Sudachi runtime packages (`sudachipy==0.7.0`, `sudachidict_core==20261015`) and runs the complete `tests/` tree. The optional real-GiNZA integration test is expected to skip because the large model is not installed; all non-GiNZA tests should execute. The ECP-MC job remains on Python 3.13.18.
-3. Verify the changed-file and protected-file scope again at the final 3B candidate commit.
-4. Review any remaining edge cases in Context lifecycle, Bridge recipient-level evidence, Branch revision references and Knowledge reuse invalidation.
-5. Update the acceptance matrix only after the above evidence exists.
+Remaining limits are not 3B acceptance failures; they are separate restrictions and future gates:
 
-Known limitations:
-- No Human Linguistic Review has been performed. Grammar, Naturalness, Context and Meaning remain Unverified for Pilot language content.
-- Pilot source roles remain UNASSIGNED; no role is inferred from Pattern labels.
-- AI_REVIEWED_RESEARCH_ONLY is not Human Review, linguistic approval or player-facing approval.
-- The CI environment tested here is Linux CPython 3.13.18; cross-platform behavior is not established.
-- ECP-MC-3C UI remains blocked until 3B acceptance. 3D and 3E remain separate staged milestones with their own scope/source/evidence gates.
+1. The optional GiNZA model integration test remains skipped in the minimal full-suite environment. If a future milestone changes Sentence Engine or GiNZA integration, run a dedicated GiNZA environment test before accepting that milestone.
+2. No Human Linguistic Review has been performed. Grammar, Naturalness, Context and Meaning remain Unverified for Pilot language content.
+3. Pilot source roles remain UNASSIGNED; no role is inferred from Pattern labels.
+4. AI_REVIEWED_RESEARCH_ONLY is not Human Review, linguistic approval or player-facing approval.
+5. The CI environment tested here is Linux CPython 3.13.18; cross-platform behavior is not established.
+6. ECP-1/source rights remain open. No external corpus acquisition/import is allowed before source/license clearance.
+7. ECP-MC-3C UI remains blocked pending its separate authorization. 3D and 3E remain separate staged milestones with their own scope/source/evidence gates.
+8. No protected game system, production runtime, Player Data, persistent progress, merge or deployment is included in 3B acceptance.
 
 ## 6. Next step
 
-The source-level review and [3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md) are complete. Under the Project Owner's instruction on 2026-12-02, the 3B Acceptance Gate is closed for Research-only scope. 3C remains blocked pending separate authorization; no merge/deploy or linguistic/factual status promotion is permitted.
+Prepare the ECP-MC-3C scope/authorization package for Project Owner review. Do not begin 3C implementation until its separate authorization is explicit. Do not merge/deploy or promote any linguistic/factual status.
 
-### Run #330 final evidence
+### Run #332 final evidence
 
 - ECP-MC isolated suite: 156/156 passed, 0 skipped.
 - Full existing repository suite: 187 tests, 0 failures, 1 explicitly skipped optional GiNZA integration test.
 - CPython 3.13.18; `compileall` passed in both jobs.
-- Both Run #330 artifacts were downloaded and inspected; exact IDs and digests are listed in Section 1.
+- Both Run #332 artifacts were downloaded and inspected; exact IDs and digests are listed in Section 1.
 - Additional guards verified: stale/superseded Turn submissions cannot be learner-confirmed; Context Items require source Turn provenance or explicit initial-context designation; non-current referents are not returned as current values; duplicate Context Status Event replay is idempotent and conflicting replay is rejected.
-
 
 ### Full-repository regression attempt #293 (historical; superseded by Run #330)
 
@@ -152,18 +149,18 @@ The source-level review and [3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance
 - This is a CI-only test-environment choice. No production requirements file has been changed.
 
 
-## Final Acceptance Closure — Run #330
+## Final Acceptance Closure — Run #332
 
 **Decision:** ECP-MC-3B **ACCEPTED_FOR_RESEARCH_ONLY**; the 3B Acceptance Gate is closed under the Project Owner's instruction in chat on 2026-12-02.
 
 - Tested Branch: `study/japanese-example-corpus-pipeline`
-- Tested Commit: `27caa038b82b8a7e0feef337cb1716f0fa35d01f`
-- CI: [Run #330](https://github.com/hinoki-jp/fixed1/actions/runs/46916570097); both jobs PASS.
+- Tested Commit: `aae49416dc68d56d737d3e1bd67ac4d26bb31109`
+- CI: [Run #332](https://github.com/hinoki-jp/fixed1/actions/runs/46916781331); both jobs PASS.
 - Isolated ECP-MC research suite: **156 passed, 0 failed, 0 skipped**.
 - Full existing repository regression: **187 tests, 0 failures, 1 explicit optional GiNZA integration skip**.
 - CPython 3.13.18; exact research dependency `regex==2026.11.30`; compile checks passed.
-- Research evidence artifact: `15625420725`, SHA-256 `0cb526c94ad1ecf7e5c8b9423274208ae015431873ede33a8f175cacb7293b5d`.
-- Full-repository evidence artifact: `15624668298`, SHA-256 `d24031b1744158d17753076042ac5ea759740033cabb5527246b3a48aa1cac2a`.
+- Research evidence artifact: `15625346113`, SHA-256 `8f276895d245d7738b050258570432fe4bf4ca76160e53ed286a40a105dfc219`.
+- Full-repository evidence artifact: `15623404153`, SHA-256 `33757894b70708c11ae0677702285c5ff61bfe4dcb66b5592e9a7a17acf70567`.
 - Acceptance matrix: [ECP-MC-3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md), including MC-08–MC-18, MC-19–MC-25, MC-52 and O-01/O-02 additional invariants.
 
 **Limits remain binding:** Research-only; no approval of Japanese wording, Segment boundaries, factual claims, or any of the four linguistic dimensions. The actual Pilot alternative remains AI-reviewed research-only and Unverified. The GiNZA model integration test remains skipped in the minimal full-suite environment. ECP-1/source rights, player-facing use, 3C UI, Game Runtime integration, protected files, merge and deployment remain outside this acceptance.
