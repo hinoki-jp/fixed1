@@ -79,6 +79,9 @@ class ContextItem:
         if (not isinstance(self.evidence_refs, tuple) or not isinstance(self.source_segment_ids, tuple)
                 or any(not isinstance(value, str) or not value for value in self.evidence_refs + self.source_segment_ids)):
             raise ValueError("Context Item evidence and Segment provenance must be immutable non-empty string tuples")
+        if (not isinstance(self.status_evidence_refs, tuple) or not isinstance(self.required_participant_ids, tuple)
+                or any(not isinstance(value, str) or not value for value in self.status_evidence_refs + self.required_participant_ids)):
+            raise ValueError("Context Item status evidence and required participants must be immutable string tuples")
         if self.recipient_id is not None and (not isinstance(self.recipient_id, str) or not self.recipient_id):
             raise ValueError("Context Item recipient_id must be absent or a non-empty participant ID")
         if self.source_turn_id is not None and (not isinstance(self.source_turn_id, str) or not self.source_turn_id):
@@ -123,6 +126,9 @@ class ContextStatusEvent:
     policy_version: str = "context-policy-v1"
     review_status: ReviewStatus = "UNVERIFIED"
     source_segment_id: str | None = None
+    reviewer_id: str | None = None
+    previous_staleness_status: StalenessStatus | None = None
+    new_staleness_status: StalenessStatus | None = None
 
     def __post_init__(self) -> None:
         if not self.actor_participant_ids:
