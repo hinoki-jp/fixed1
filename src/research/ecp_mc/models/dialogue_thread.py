@@ -13,6 +13,7 @@ class DialogueThreadNode:
     parent_revision: str | None = None
     context_bridge_id: str | None = None
     inherited_local_context_ids: tuple[str, ...] = ()
+    revision_history: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not all((self.dialogue_id, self.dialogue_revision, self.branch_id)):
@@ -27,6 +28,14 @@ class DialogueThreadNode:
             raise ValueError("context_bridge_id must be absent or non-empty")
         if not isinstance(self.inherited_local_context_ids, tuple) or self.inherited_local_context_ids:
             raise ValueError("Dialogue Branches never inherit Local Context implicitly")
+        if not isinstance(self.revision_history, tuple):
+            raise ValueError("Dialogue revision history must be an immutable tuple")
+        if not self.revision_history:
+            object.__setattr__(self, "revision_history", (self.dialogue_revision,))
+        if (self.revision_history[-1] != self.dialogue_revision
+                or len(self.revision_history) != len(set(self.revision_history))
+                or any(not isinstance(value, str) or not value for value in self.revision_history)):
+            raise ValueError("Dialogue revision history must be unique and end at the current revision")
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +63,6 @@ class DialogueThread:
         for node in self.nodes:
             if node.parent_dialogue_id is not None:
                 parent = known.get(node.parent_dialogue_id)
-                if parent is None or parent.dialogue_revision != node.parent_revision:
+                if parent is None or node.parent_revision not in parent.revision_history:
                     raise ValueError("Branch parent must reference an earlier exact Dialogue revision")
             known[node.dialogue_id] = node
