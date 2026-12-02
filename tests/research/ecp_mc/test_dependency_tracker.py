@@ -14,6 +14,19 @@ class DependencyTrackerTests(unittest.TestCase):
         state = add_dependency(state, "affected-a", "affected-b", expected_revision=1)
         return state
 
+    def test_dependency_nodes_can_be_added_before_history_and_not_after(self):
+        state = create_dependency_state(("turn-1",))
+        state = add_dependency_node(state, "turn-2", expected_revision=0)
+        self.assertEqual(
+            tuple(item.node_id for item in state.statuses),
+            ("turn-1", "turn-2"),
+        )
+        state = invalidate_dependents(
+            state, ("turn-1",), expected_revision=1, impact_known=True,
+        )
+        with self.assertRaises(ValueError):
+            add_dependency_node(state, "turn-3", expected_revision=2)
+
     def test_dependency_status_must_match_immutable_audit_history(self):
         state = create_dependency_state(("node",))
         with self.assertRaises(ValueError):
