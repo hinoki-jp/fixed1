@@ -7,6 +7,7 @@ import json
 from dataclasses import dataclass
 
 from ..grapheme_segmenter import segment_graphemes
+from .dependency_tracker import ArticleDependencyGraph
 from .models import (
     ArticleParagraph, ArticleSection, ArticleOutline, ArticleSentence, ClaimGraph,
     ConflictReport, EditorialBrief, EvidenceLedger, OutlineParagraph, OutlineSection,
@@ -454,7 +455,7 @@ class ArticleCompositionBundle:
     paragraphs: tuple[ArticleParagraph, ...]
     sections: tuple[ArticleSection, ...]
     article: ShortArticle
-    dependency_graph: object
+    dependency_graph: ArticleDependencyGraph
 
 
 def build_article_candidate(
@@ -502,7 +503,6 @@ def build_article_candidate(
         dialogue_sentences, dialogue_transformations = transform_dialogue(
             outline_section.dialogue_id, selection, brief, ledger, claim_graph, conflict_report
         )
-        sentence_by_id = {row.sentence_id: row for row in dialogue_sentences}
         transformation_by_output = {
             row.output_entity_ids[0]: row
             for row in dialogue_transformations if len(row.output_entity_ids) == 1
@@ -513,7 +513,6 @@ def build_article_candidate(
             selected_sentences = tuple(
                 row for row in dialogue_sentences if set(row.claim_ids).issubset(target_claims)
             )
-            selected_sentence_ids = {row.sentence_id for row in selected_sentences}
             selected_transformations = tuple(
                 transformation_by_output[row.sentence_id]
                 for row in selected_sentences if row.sentence_id in transformation_by_output
