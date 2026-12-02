@@ -226,7 +226,7 @@ def build_article_dependency_graph(
             edges.add((derived("EVIDENCE", evidence_id), transform_node))
         if len(record.output_entity_ids) != 1 or record.output_entity_ids[0] not in sentence_ids:
             raise ArticleDependencyError("Transformation output does not resolve to one Article Sentence")
-        edges.add((transform_node, derived("SENTENCE", record.output_entity_ids[0]))
+        edges.add((transform_node, derived("SENTENCE", record.output_entity_ids[0])))
 
     for sentence in sentences:
         sentence_node = derived("SENTENCE", sentence.sentence_id)
