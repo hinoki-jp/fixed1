@@ -5,7 +5,7 @@
 **Date:** 2026-12-02  
 **Branch:** streamlit-gameplay-realtime-v3  
 **PR:** #30 — Draft / Open / Unmerged  
-**Status:** Pure Character-to-Construction mapping adapter and exact-version profile repository implemented; CI verification is running for the latest changes. Workspace and full S5 SubmissionSnapshot / Scope Registry integration remain unimplemented.  
+**Status:** Pure Character-to-Construction mapping adapter, exact-version profile repository, and canonical Context/Intent scope resolver implemented; CI verification is running for the latest changes. Profile registry persistence, Workspace UI, and full S5 SubmissionSnapshot assembly remain unimplemented.  
 **Scope:** Define a safe mapping boundary from Character Composition to existing construction/evaluation contracts
 
 ## 1. Purpose
@@ -418,3 +418,51 @@ CI run IDs and exact test totals will be recorded only after the latest commit's
 4. Add the player-facing Character Composition / Construction Workspace.
 5. Define Challenge/Guided presentation and hidden-goal boundaries for Character mode.
 6. Keep the existing GameSession and C1 Submit route unchanged until a separately reviewed migration decision.
+
+
+## 18. C2.4-compatible Context / Intent scope resolver — 2026-12-02
+
+### 18.1 Purpose
+
+A pure resolver now binds an explicitly supplied Scenario Scope Registry record to the exact captured context and communicative_intent objects. It follows the C2.4 canonical JSON and qualified-version rules. It does not read a live Scenario object, mutate Scenario Schema v1, create registry records, load evidence, build a SubmissionSnapshot, or call S5.3.
+
+### 18.2 Changed files
+
+| Path | Operation | Responsibility |
+|---|---|---|
+| src/game/character_construction/scope_binding.py | Add | Canonical object digest, qualified profile-version token, immutable scope records, and independent Context/Intent resolver |
+| src/game/character_construction/__init__.py | Modify | Export scope resolver contracts |
+| tests/test_character_scope_binding.py | Add | Canonicalization, exact code points, stale digest, Scenario mismatch, missing registry, and version qualification tests |
+
+### 18.3 Binding rules
+
+- Canonical digest uses UTF-8 JSON, recursively sorted object keys, compact separators, ensure_ascii=False, allow_nan=False, and preserves array order and exact string code points.
+- Context and Intent digests are calculated independently.
+- A missing registry record or a record for another Scenario returns NOT_DEFINED for both scopes; it never falls back.
+- A Context digest mismatch invalidates only Context binding; a matching Intent binding may remain valid, and vice versa.
+- COMPLETE scope requires explicit profile ID and raw profile version.
+- Qualified S5 profile version is the prefix scope-binding-version-v1: plus SHA-256 of canonical JSON [registry_schema_version, raw_profile_version].
+- Raw versions, registry record identity, registry schema version, source digests, and per-scope digest-match flags remain available in the resolver result for the future trace envelope.
+- The resolver does not infer completeness from Scenario descriptions or communicative goal text.
+
+### 18.4 Tests added
+
+1. Exact Context and Intent digest binding.
+2. Object-key order invariance.
+3. Array-order sensitivity.
+4. Exact Unicode code-point preservation (precomposed and decomposed forms differ).
+5. Context-only digest mismatch.
+6. Intent-only digest mismatch.
+7. Missing registry behavior.
+8. Cross-Scenario record rejection.
+9. Registry schema version qualification changes the S5 version token.
+10. Non-finite JSON number rejection.
+11. COMPLETE scope requires ID and version.
+
+### 18.5 Remaining CT-4 work
+
+1. Add strict persistence/loading for the separate Context/Intent Scope Registry, including duplicate identity checks and exact lookup.
+2. Assemble S5.0 SubmissionSnapshot from READY CharacterConstructionOutput plus the resolved scope result. Preserve the constructed surface, TileMode.SEPARATE, explicit occurrence/particle/punctuation IDs, and separate source Composition provenance.
+3. Define explicit handling for structurally valid but requirement-PARTIAL outputs; do not send incomplete mappings to S5.3.
+4. Add immutable submit-time capture/revision binding and a trace envelope.
+5. Keep Workspace UI and current GameSession/C1 Submit integration outside this pure resolver slice.
