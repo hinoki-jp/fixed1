@@ -186,3 +186,32 @@ This approval does **not** change the current Test Lab runtime:
 - No runtime code, tests, Scenario Schema, SentenceData, Construction, C1/S5, dependencies, app.py, deployment, branch, or PR base changed.
 - No Python tests run; documentation-only.
 - Remaining: CT-0 compatibility matrix; CT-1 Unicode and data contracts; later isolated implementation and tests.
+
+
+## Current runtime implementation and telemetry — 2026-12-02
+
+This section supersedes earlier historical statements in this document that described autonomous Token movement as unimplemented. Those earlier entries remain as provenance for the design stages.
+
+### Implemented runtime
+
+- `src/game/autonomous_token_motion.py` implements the approved 5×5 Test Lab movement profile: a seeded preferred axis is selected once per Encounter; preferred-axis directions use 30% each and perpendicular directions use 20% each.
+- Direction selection uses injected `random.Random` and occurs before Q5/Q29 outcome checks. The engine returns typed outcomes: `WAITING`, `NO_ACTIVE_TOKEN`, `MOVED`, `BLOCKED_BY_PLAYER`, and `EXITED_WORLD`.
+- Q29=B is implemented as a blocked movement event that retains the Token's previous Cell and Lifetime. Q5 remains a separate World-exit despawn that sets the lifecycle replacement request.
+- `gameplay_test_app.py` advances lifecycle and movement on separate engine calls from an elapsed-wall-clock accumulator. Player collection remains exact-Cell walk-over.
+- The current presentation is still Cell-snapped. Continuous visual interpolation is not implemented yet; it must remain presentation-only and must not alter logical Cell state, collision, collection, or World validity.
+
+### Encounter telemetry
+
+- Added `src/game/motion_telemetry.py` as a pure, read-only event-log aggregator.
+- `gameplay_test_app.py` records stable Token IDs for active/spawned/expired/collected Tokens and supplies terminal active-duration metadata where lifecycle transitions clear the active Token.
+- The Test Lab displays and exports preferred axis, direction selection counts (including Q29/Q5 outcomes), successful in-bounds moves, Q29 blocks, Q5 exits with direction/prior Cell, Player walk-over collections, and per-Token active duration/movement-event count.
+- Telemetry is derived from the player-visible gameplay event log only. It does not expose hidden intent or evaluation evidence and does not modify World, Lifecycle, Scenario, or Language Evaluation state.
+
+### Validation and change audit
+
+- Baseline before this telemetry change: PR #30 head `19724d890151aa3803fe7afe09967db7f0f4fb9c`; Full Repository Test Suite run `46836503345` completed successfully with **507 tests passed**. This is baseline evidence, not validation of the telemetry commits.
+- Added `src/game/motion_telemetry.py`: pure deterministic aggregation and strict input checks.
+- Added `tests/test_character_autonomous_token_telemetry.py`: synthetic coverage for MOVED, Q29 block, Q5 exit, collection, expiry, empty logs, and malformed input.
+- Modified `gameplay_test_app.py`: include Token IDs in snapshots/events, record terminal duration metadata, show telemetry metrics, and add the telemetry summary to JSON export.
+- No changes to `app.py`, Sentence Engine, SentenceData, Scenario Schema v1, C1/S5 contracts, Dictionary Engine, Player Data, deployment target, or PR base.
+- New telemetry commits require focused and full CI validation before being treated as complete. Continuous visual interpolation remains the next movement-presentation task.
