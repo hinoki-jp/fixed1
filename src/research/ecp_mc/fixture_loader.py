@@ -228,6 +228,9 @@ def load_character_token_blueprint(
                     "source_turn_id": turn_id,
                     "source_pattern_relation": source_pattern.get("relation"),
                     "offset_coordinate_system": "UTF-16_CODE_UNITS",
+                    "source_segmentation_generator": raw.get("segmentation", {}).get("draft_generator"),
+                    "source_runtime_unicode_version": raw.get("segmentation", {}).get("runtime_unicode_version"),
+                    "source_conformance_status": raw.get("segmentation", {}).get("conformance_status"),
                 },
             })
 
@@ -274,6 +277,9 @@ def load_character_token_blueprint(
                     "source_dialogue_id": dialogue_id,
                     "source_turn_id": turn_id,
                     "offset_coordinate_system": "UTF-16_CODE_UNITS",
+                    "source_segmentation_generator": raw.get("segmentation", {}).get("draft_generator"),
+                    "source_runtime_unicode_version": raw.get("segmentation", {}).get("runtime_unicode_version"),
+                    "source_conformance_status": raw.get("segmentation", {}).get("conformance_status"),
                 },
             })
 
