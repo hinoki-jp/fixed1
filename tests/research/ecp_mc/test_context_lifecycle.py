@@ -5,6 +5,8 @@ from research.ecp_mc.context_engine import (
     resolve_context_referent,
 )
 from research.ecp_mc.models.context import ContextItem, ContextPolicy, ContextStatusEvent
+from research.ecp_mc.dependency_tracker import add_dependency, create_dependency_state
+from research.ecp_mc.context_engine import invalidate_context_dependents
 
 
 def add_item(state, item, sequence):
@@ -111,6 +113,32 @@ class ContextLifecycleTests(unittest.TestCase):
             result.candidate_context_item_ids,
             ("ctx-place-a", "ctx-place-b"),
         )
+        self.assertIsNone(result.resolved_value)
+
+    def test_stale_referent_requires_dependency_review_before_resolution(self):
+        state = create_context_state("dialogue-1")
+        referent = referent_item("ctx-library", "entity:meeting-place", "library")
+        state = add_item(state, referent, 0)
+        trigger = ContextItem(
+            context_item_id="ctx-trigger", dialogue_id="dialogue-1",
+            proposition_type="schedule", actor_id="speaker-a", action="revise",
+            target="meeting proposal", recipient_id=None, scope="dialogue-1",
+            evidence_refs=("source:trigger",), status="ASSERTED",
+        )
+        state = add_item(state, trigger, 1)
+        dependencies = create_dependency_state(("ctx-trigger", "ctx-library"))
+        dependencies = add_dependency(
+            dependencies, "ctx-trigger", "ctx-library", expected_revision=0,
+        )
+        state, dependencies = invalidate_context_dependents(
+            state, dependencies, ("ctx-trigger",),
+            expected_context_revision=2, expected_dependency_revision=1,
+            impact_known=False,
+        )
+        snapshot = build_context_snapshot(state, ContextPolicy())
+        result = resolve_context_referent(snapshot, "entity:meeting-place")
+        self.assertEqual(result.status, "STALE_REVIEW_REQUIRED")
+        self.assertEqual(result.candidate_lifecycle_statuses, (("ctx-library", "ASSERTED"),))
         self.assertIsNone(result.resolved_value)
 
     def test_access_list_must_reference_items_in_exact_snapshot(self):
