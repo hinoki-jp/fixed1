@@ -43,6 +43,18 @@ class ContextItem:
     attribution: str | None = None
     uncertainty: str | None = None
     speech_act: str = "INFORMATION"
+    staleness_status: StalenessStatus = "CURRENT"
+    status_scope: StatusScope = "PARTICIPANT_SPECIFIC"
+    status_evidence_refs: tuple[str, ...] = ()
+    review_status: ReviewStatus = "UNVERIFIED"
+    kind: str = "OTHER"
+    referent_id: str | None = None
+    subject: str | None = None
+    predicate: str | None = None
+    value: str | None = None
+    scope_type: ContextScopeType = "DIALOGUE_LOCAL"
+    required_participant_ids: tuple[str, ...] = ()
+    initial_context: bool = False
 
     def __post_init__(self) -> None:
         required = (self.context_item_id, self.dialogue_id, self.proposition_type,
@@ -102,8 +114,21 @@ class ContextStatusEvent:
     source_turn_id: str | None = None
     source_pattern_id: str | None = None
     source_segment_ids: tuple[str, ...] = ()
+    previous_status: ContextItemStatus | None = None
+    new_status: ContextItemStatus | None = None
+    status_scope: StatusScope = "PARTICIPANT_SPECIFIC"
+    actor_participant_ids: tuple[str, ...] = ()
+    recipient_participant_ids: tuple[str, ...] = ()
+    delivery_status: str | None = None
+    policy_version: str = "context-policy-v1"
+    review_status: ReviewStatus = "UNVERIFIED"
+    source_segment_id: str | None = None
 
     def __post_init__(self) -> None:
+        if not self.actor_participant_ids:
+            object.__setattr__(self, "actor_participant_ids", (self.actor_id,))
+        if not self.recipient_participant_ids and self.recipient_id is not None:
+            object.__setattr__(self, "recipient_participant_ids", (self.recipient_id,))
         required = (self.event_id, self.dialogue_id, self.context_item_id, self.actor_id, self.action)
         if any(not value for value in required):
             raise ValueError("Context Status Event identity and actor/action are required")
@@ -193,8 +218,12 @@ class ContextStatusEvent:
             raise ValueError("dependency invalidation must be attributed to the dependency tracker")
         if self.action == "DEPENDENCY_REVIEW_RESOLVED" and self.review_status != "HUMAN_REVIEWED":
             raise ValueError("dependency review resolution requires HUMAN_REVIEWED status")
-        if self.action == "DELIVER" and not self.recipient_id:
-            raise ValueError("DELIVER events require an explicit recipient_id")
+        if self.action == "DELIVER" and not self.recipient_participant_ids:
+            raise ValueError("DELIVER events require explicit recipient participants")
+        if self.action == "DELIVER" and self.delivery_status not in {None, "DELIVERED"}:
+            raise ValueError("DELIVER events cannot imply acknowledgement")
+        if self.action == "DELIVER" and self.delivery_status is None:
+            object.__setattr__(self, "delivery_status", "DELIVERED")
         if self.action == "KNOW" and not self.evidence_refs:
             raise ValueError("KNOW events require explicit evidence of participant awareness")
         if self.action == "BELIEVE" and self.belief_value not in {"BELIEVES", "DOUBTS", "REJECTS"}:
@@ -221,6 +250,8 @@ class ContextPolicy:
     authorized_confirmers: tuple[str, ...] = ()
     require_evidence_for_confirmation: bool = True
     require_delivery_before_acknowledgement: bool = True
+    require_evidence_for_status_transitions: bool = True
+    allow_collective_acceptance: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.policy_version, str) or not self.policy_version:
@@ -230,7 +261,10 @@ class ContextPolicy:
             raise ValueError("authorized_confirmers must be a tuple of non-empty participant IDs")
         if len(self.authorized_confirmers) != len(set(self.authorized_confirmers)):
             raise ValueError("authorized confirmer IDs must be unique")
-        if type(self.require_evidence_for_confirmation) is not bool or type(self.require_delivery_before_acknowledgement) is not bool:
+        if any(type(value) is not bool for value in (
+            self.require_evidence_for_confirmation, self.require_delivery_before_acknowledgement,
+            self.require_evidence_for_status_transitions, self.allow_collective_acceptance,
+        )):
             raise ValueError("Context Policy switches must be explicit booleans")
 
 
@@ -239,8 +273,10 @@ class ParticipantKnowledge:
     context_item_id: str
     participant_id: str
     delivery_status: str = "NOT_DELIVERED"
+    communication_status: str = "NOT_COMMUNICATED"
     acknowledgement_status: str = "NOT_ACKNOWLEDGED"
     knowledge_status: str = "UNKNOWN_TO"
+    question_status: str = "UNKNOWN"
     willingness_status: str = "UNKNOWN"
     belief_status: str = "UNKNOWN"
     answer_status: str = "UNKNOWN"
@@ -259,8 +295,10 @@ class ParticipantKnowledge:
             raise ValueError("Participant Knowledge evidence and event IDs must be immutable string tuples")
         allowed = {
             "delivery_status": {"NOT_DELIVERED", "DELIVERED"},
+            "communication_status": {"NOT_COMMUNICATED", "COMMUNICATED_TO"},
             "acknowledgement_status": {"NOT_ACKNOWLEDGED", "ACKNOWLEDGED"},
             "knowledge_status": {"UNKNOWN_TO", "KNOWN_BY"},
+            "question_status": {"UNKNOWN", "QUESTIONED"},
             "willingness_status": {"UNKNOWN", "WILLING", "UNWILLING"},
             "belief_status": {"UNKNOWN", "BELIEVES", "DOUBTS", "REJECTS"},
             "answer_status": {"UNKNOWN", "ANSWERED"},
