@@ -222,6 +222,9 @@ def transform_dialogue(
         raise UnsupportedTransformationError("ConflictReport references a different ClaimGraph")
 
     def make_sentence(**kwargs):
+        # Call sites remain declarative; shared immutable inputs are injected exactly once.
+        kwargs.pop("selection", None)
+        kwargs.pop("brief", None)
         return _make_sentence(
             selection=selection, brief=brief,
             ledger_id=ledger.ledger_id, graph_id=graph.graph_id,
@@ -261,7 +264,7 @@ def transform_dialogue(
                 template_id="MC-D01-SENTENCE-01", transformation_type="PARAPHRASE",
                 slot_values=slots1,
             ),
-            _make_sentence(
+            make_sentence(
                 dialogue_id=dialogue_id,
                 text="Bはその誘いを受け入れ、行く時間を尋ねました。",
                 claims=(accepted, question), selection=selection, brief=brief,
