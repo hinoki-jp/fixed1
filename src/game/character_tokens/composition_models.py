@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+import json
 
 from src.game.character_tokens.character_models import CharacterCategory
 from src.game.character_tokens.grapheme_segmenter import require_single_grapheme
@@ -216,3 +217,154 @@ class CompositionOutput:
         )
         if self.punctuation_occurrence_ids != expected_punctuation:
             raise CharacterCompositionError("punctuation_occurrence_ids do not match occurrence categories")
+
+
+    def to_dict(self) -> dict[str, object]:
+        """Return the strict JSON-compatible v1.0 representation."""
+        return {
+            "contract_version": self.contract_version,
+            "composition_id": self.composition_id,
+            "composition_revision": self.composition_revision,
+            "scenario_id": self.scenario_id,
+            "composition_mode": self.composition_mode.value,
+            "ordered_occurrences": [
+                {
+                    "occurrence_id": item.occurrence_id,
+                    "composition_id": item.composition_id,
+                    "character_instance_id": item.character_instance_id,
+                    "character_definition_id": item.character_definition_id,
+                    "source_record_id": item.source_record_id,
+                    "surface": item.surface,
+                    "category": item.category.value,
+                    "sequence_index": item.sequence_index,
+                }
+                for item in self.ordered_occurrences
+            ],
+            "text_spans": [
+                {
+                    "text_span_id": item.text_span_id,
+                    "composition_id": item.composition_id,
+                    "occurrence_ids": list(item.occurrence_ids),
+                }
+                for item in self.text_spans
+            ],
+            "raw_text": self.raw_text,
+            "punctuation_occurrence_ids": list(self.punctuation_occurrence_ids),
+            "provenance": [
+                {
+                    "revision": item.revision,
+                    "operation": item.operation,
+                    "affected_occurrence_ids": list(item.affected_occurrence_ids),
+                    "before_order": list(item.before_order),
+                    "after_order": list(item.after_order),
+                }
+                for item in self.provenance
+            ],
+        }
+
+    def to_json(self) -> str:
+        """Serialize deterministically without ASCII-escaping Japanese surfaces."""
+        return json.dumps(self.to_dict(), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, object]) -> "CompositionOutput":
+        """Parse a strict v1.0 mapping; unknown/missing fields are rejected."""
+        top_keys = {
+            "contract_version", "composition_id", "composition_revision", "scenario_id",
+            "composition_mode", "ordered_occurrences", "text_spans", "raw_text",
+            "punctuation_occurrence_ids", "provenance",
+        }
+        _require_exact_keys(payload, top_keys, "CompositionOutput")
+        occurrences = []
+        for item in _require_list(payload["ordered_occurrences"], "ordered_occurrences"):
+            keys = {
+                "occurrence_id", "composition_id", "character_instance_id",
+                "character_definition_id", "source_record_id", "surface", "category",
+                "sequence_index",
+            }
+            _require_exact_keys(item, keys, "CharacterOccurrence")
+            occurrences.append(CharacterOccurrence(
+                occurrence_id=_require_string(item["occurrence_id"], "occurrence_id"),
+                composition_id=_require_string(item["composition_id"], "composition_id"),
+                character_instance_id=_require_string(item["character_instance_id"], "character_instance_id"),
+                character_definition_id=_require_string(item["character_definition_id"], "character_definition_id"),
+                source_record_id=_require_string(item["source_record_id"], "source_record_id"),
+                surface=_require_string(item["surface"], "surface"),
+                category=CharacterCategory(_require_string(item["category"], "category")),
+                sequence_index=_require_integer(item["sequence_index"], "sequence_index"),
+            ))
+        spans = []
+        for item in _require_list(payload["text_spans"], "text_spans"):
+            _require_exact_keys(item, {"text_span_id", "composition_id", "occurrence_ids"}, "TextSpan")
+            spans.append(TextSpan(
+                text_span_id=_require_string(item["text_span_id"], "text_span_id"),
+                composition_id=_require_string(item["composition_id"], "composition_id"),
+                occurrence_ids=tuple(_require_string(x, "occurrence_id") for x in _require_list(item["occurrence_ids"], "occurrence_ids")),
+            ))
+        edits = []
+        for item in _require_list(payload["provenance"], "provenance"):
+            _require_exact_keys(
+                item,
+                {"revision", "operation", "affected_occurrence_ids", "before_order", "after_order"},
+                "CompositionEdit",
+            )
+            edits.append(CompositionEdit(
+                revision=_require_integer(item["revision"], "revision"),
+                operation=_require_string(item["operation"], "operation"),
+                affected_occurrence_ids=tuple(_require_string(x, "occurrence_id") for x in _require_list(item["affected_occurrence_ids"], "affected_occurrence_ids")),
+                before_order=tuple(_require_string(x, "occurrence_id") for x in _require_list(item["before_order"], "before_order")),
+                after_order=tuple(_require_string(x, "occurrence_id") for x in _require_list(item["after_order"], "after_order")),
+            ))
+        scenario_id = payload["scenario_id"]
+        if scenario_id is not None:
+            scenario_id = _require_string(scenario_id, "scenario_id")
+        return cls(
+            contract_version=_require_string(payload["contract_version"], "contract_version"),
+            composition_id=_require_string(payload["composition_id"], "composition_id"),
+            composition_revision=_require_integer(payload["composition_revision"], "composition_revision"),
+            scenario_id=scenario_id,
+            composition_mode=CompositionMode(_require_string(payload["composition_mode"], "composition_mode")),
+            ordered_occurrences=tuple(occurrences),
+            text_spans=tuple(spans),
+            raw_text=_require_string(payload["raw_text"], "raw_text", allow_empty=True),
+            punctuation_occurrence_ids=tuple(
+                _require_string(x, "punctuation_occurrence_id")
+                for x in _require_list(payload["punctuation_occurrence_ids"], "punctuation_occurrence_ids")
+            ),
+            provenance=tuple(edits),
+        )
+
+    @classmethod
+    def from_json(cls, value: str) -> "CompositionOutput":
+        if not isinstance(value, str):
+            raise CharacterCompositionError("JSON input must be a string")
+        try:
+            payload = json.loads(value)
+        except json.JSONDecodeError as exc:
+            raise CharacterCompositionError("invalid Composition Output JSON") from exc
+        if not isinstance(payload, dict):
+            raise CharacterCompositionError("Composition Output JSON must contain an object")
+        return cls.from_dict(payload)
+
+
+def _require_exact_keys(value: object, expected: set[str], label: str) -> None:
+    if not isinstance(value, dict) or set(value) != expected:
+        raise CharacterCompositionError(f"{label} fields do not match the v1.0 contract")
+
+
+def _require_list(value: object, label: str) -> list:
+    if not isinstance(value, list):
+        raise CharacterCompositionError(f"{label} must be a JSON array")
+    return value
+
+
+def _require_string(value: object, label: str, *, allow_empty: bool = False) -> str:
+    if not isinstance(value, str) or (not allow_empty and not value.strip()):
+        raise CharacterCompositionError(f"{label} must be a string")
+    return value
+
+
+def _require_integer(value: object, label: str) -> int:
+    if type(value) is not int:
+        raise CharacterCompositionError(f"{label} must be an integer")
+    return value
