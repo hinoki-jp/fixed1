@@ -61,6 +61,12 @@ class DependencyTrackerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             invalidate_dependents(state, ("affected-a",), expected_revision=3)
 
+    def test_overlapping_invalidation_waits_for_existing_stale_dependents(self):
+        state = self._graph()
+        state = invalidate_dependents(state, ("source",), expected_revision=2)
+        with self.assertRaises(ValueError):
+            invalidate_dependents(state, ("source",), expected_revision=3)
+
     def test_rejects_cycles_and_stale_revision(self):
         state = self._graph()
         with self.assertRaises(ValueError):
