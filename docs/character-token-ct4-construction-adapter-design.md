@@ -5,7 +5,7 @@
 **Date:** 2026-12-02  
 **Branch:** streamlit-gameplay-realtime-v3  
 **PR:** #30 — Draft / Open / Unmerged  
-**Status:** Pure Character-to-Construction mapping adapter, exact-version profile repository, and canonical Context/Intent scope resolver implemented; CI verification is running for the latest changes. Profile registry persistence, Workspace UI, and full S5 SubmissionSnapshot assembly remain unimplemented.  
+**Status:** Character-to-Construction mapping, exact-version profile repository, canonical Context/Intent resolver, strict Scope Registry repository, and S5.0 snapshot assembly boundary implemented; latest CI verification is running. Workspace UI, production profile authoring, and S5.3/Game Submit integration remain unimplemented.  
 **Scope:** Define a safe mapping boundary from Character Composition to existing construction/evaluation contracts
 
 ## 1. Purpose
@@ -466,3 +466,71 @@ A pure resolver now binds an explicitly supplied Scenario Scope Registry record 
 3. Define explicit handling for structurally valid but requirement-PARTIAL outputs; do not send incomplete mappings to S5.3.
 4. Add immutable submit-time capture/revision binding and a trace envelope.
 5. Keep Workspace UI and current GameSession/C1 Submit integration outside this pure resolver slice.
+
+
+## 19. Scope Registry repository and S5.0 snapshot assembly — 2026-12-02
+
+### 19.1 Strict Scope Registry repository
+
+Added a separate JSON repository for Context/Intent scope records. The repository schema is versioned independently from Scenario Schema v1 and CharacterConstructionProfile.
+
+Changed paths:
+- src/game/character_construction/scope_registry_repository.py — strict JSON parsing, record identity checks, and exact Scenario lookup.
+- data/evaluation_scope_registry/registry.json — empty registry catalog using schema version 1 and registry version scope-registry-v1.
+- tests/test_character_scope_registry_repository.py — strict schema, duplicate, incomplete-profile, and empty-catalog tests.
+- src/game/character_construction/__init__.py — exports repository API.
+
+Rules:
+- Root keys are exact: schema_version, registry_schema_version, records.
+- Each active Scenario has at most one registry record in this catalog.
+- Duplicate record IDs and duplicate Scenario IDs are rejected.
+- Unknown root, record, and profile fields are rejected.
+- COMPLETE profile binding requires explicit ID and raw version.
+- Empty registry is valid; missing Scenario returns None and never falls back.
+- The catalog intentionally contains no production records until reviewed Context/Intent mappings are authored.
+
+### 19.2 S5.0 Snapshot assembly boundary
+
+Added a pure adapter from CharacterConstructionResult + ResolvedScopeBinding to an immutable SubmissionSnapshot.
+
+Changed paths:
+- src/game/character_construction/snapshot_adapter.py — builds S5.0 snapshot and separate immutable trace envelope.
+- tests/test_character_submission_snapshot_adapter.py — tests complete, partial, incomplete, stale-scope, and trace-digest behavior.
+- src/game/character_construction/__init__.py — exports snapshot assembly contracts.
+
+Behavior:
+- INCOMPLETE Character mapping returns NOT_READY with no SubmissionSnapshot.
+- READY mapping with all required profile slots creates COMPLETE / VALID construction assessment.
+- READY mapping with missing required particle slots creates PARTIAL / NOT_EVALUATED snapshot; this state must not enter S5.3.
+- Missing Scope Registry record leaves Context and Intent NOT_DEFINED; it does not invalidate structural construction and does not fabricate IDs or versions.
+- Stale Context or Intent digest invalidates only that respective scope binding.
+- Snapshot surface_text is the explicit constructed surface, not source Composition raw text.
+- TileMode remains explicit SEPARATE.
+- Snapshot source trust is LIVE_SUBMISSION.
+- Trace preserves source raw text, source Composition Order, Construction Order, Character provenance, raw scope versions, registry record/version, captured scope digests, and the exact S5 snapshot digest.
+- The adapter does not call S5.3, C1, an Evidence provider, or any UI code.
+
+### 19.3 Changed-file audit
+
+| Path | Operation |
+|---|---|
+| src/game/character_construction/scope_registry_repository.py | Add |
+| data/evaluation_scope_registry/registry.json | Add |
+| tests/test_character_scope_registry_repository.py | Add |
+| src/game/character_construction/snapshot_adapter.py | Add |
+| tests/test_character_submission_snapshot_adapter.py | Add |
+| src/game/character_construction/__init__.py | Modify |
+
+### 19.4 Validation and boundaries
+
+Focused Character Token CI on commit 808f1b8a815fc338ae3df8a4fe57b40210ba81d8 passed 99 tests. Gameplay Test Lab CI on that commit passed. Full Repository Test Suite was still running at the time of this documentation update; its final result must be checked against the latest PR head before claiming full-suite success.
+
+No Scenario Schema v1, Scenario JSON, Sentence Engine, SentenceData, GameSession, SentenceReconstructor, C1 public contract, S5.0/S5.1/S5.2/S5.3 implementation, current Submit path, gameplay_test_app.py, app.py, or deployment configuration was modified.
+
+### 19.5 Remaining work
+
+1. Author reviewed production CharacterConstructionProfile and Scope Registry records for real Scenarios; current catalogs are intentionally empty.
+2. Define immutable Submit-time capture/revision lifecycle around the Character Workspace.
+3. Build Workspace UI for inventory selection, grouping, particle-role assignment, host selection, Construction Order, edit/undo, and explicit Submit.
+4. Define Challenge/Guided display and hint boundaries without leaking hidden intent.
+5. Only after those steps, review any S5.3 runtime integration as a separate authorization; do not redirect the existing GameSession/C1 Submit path implicitly.
