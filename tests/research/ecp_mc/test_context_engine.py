@@ -115,7 +115,7 @@ class ContextEngineTests(unittest.TestCase):
             )
         with self.assertRaises(ValueError):
             append_context_event(
-                state, event("e1", 1, "reviewer", "CONFIRM"),
+                state, event("e1", 1, "reviewer", "CONFIRM", evidence_refs=()),
                 expected_revision=1, policy=policy,
             )
         state = append_context_event(
