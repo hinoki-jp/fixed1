@@ -23,7 +23,9 @@ class TokenInventoryTests(unittest.TestCase):
     def test_punctuation_is_separate_entity(self):
         inventory=TokenInventory.from_blueprint(sample_blueprint())
         self.assertEqual(len(inventory.punctuation), 1)
-        self.assertEqual(inventory.punctuation[0].mark, "。")\n        self.assertEqual(inventory.punctuation[0].current_location, "PUNCTUATION_POOL")\n        self.assertEqual(inventory.punctuation[0].suggested_position, 3)
+        self.assertEqual(inventory.punctuation[0].mark, "。")
+        self.assertEqual(inventory.punctuation[0].current_location, "PUNCTUATION_POOL")
+        self.assertEqual(inventory.punctuation[0].suggested_position, 3)
         self.assertNotIn("。", [t.grapheme for t in inventory.tokens])
 
     def test_roles_are_not_inferred_from_pattern_membership(self):
