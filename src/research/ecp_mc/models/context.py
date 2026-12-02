@@ -119,6 +119,8 @@ class ContextPolicy:
             raise ValueError("authorized_confirmers must be a tuple of non-empty participant IDs")
         if len(self.authorized_confirmers) != len(set(self.authorized_confirmers)):
             raise ValueError("authorized confirmer IDs must be unique")
+        if type(self.require_evidence_for_confirmation) is not bool or type(self.require_delivery_before_acknowledgement) is not bool:
+            raise ValueError("Context Policy switches must be explicit booleans")
         if (type(self.require_evidence_for_confirmation) is not bool
                 or type(self.require_delivery_before_acknowledgement) is not bool):
             raise ValueError("Context Policy switches must be explicit booleans")
