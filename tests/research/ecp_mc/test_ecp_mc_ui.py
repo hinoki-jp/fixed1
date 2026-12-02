@@ -16,7 +16,7 @@ class EcpMcUiTests(unittest.TestCase):
         self.assertTrue(any("Dialogue History" in x.label for x in at.expander))
         self.assertTrue(any("Four Independent Linguistic Dimensions" in x.value for x in at.subheader))
         workspace = at.session_state["workspace"]
-        self.assertEqual(len(workspace.tokens), 177 if workspace.dialogue_id == "MC-D01" and workspace.turn_id == "D01-T01" else len(workspace.tokens))
+        self.assertEqual(len(workspace.tokens), len(at.session_state["active_blueprint"].character_items))
         self.assertEqual(workspace.mode, "WORD_FIRST")
 
     def test_duplicate_graphemes_keep_distinct_instance_ids(self):
@@ -30,8 +30,6 @@ class EcpMcUiTests(unittest.TestCase):
 
     def test_place_token_uses_core_revision_guarded_operation(self):
         at = self.app()
-        first_pool = at.selectbox(key="token_pool_select").options[0]
-        at.selectbox(key="token_pool_select").select(first_pool)
         at.button(key="place_token").click().run()
         self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
         workspace = at.session_state["workspace"]
