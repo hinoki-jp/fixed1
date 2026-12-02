@@ -106,7 +106,7 @@ No changes were present in `app.py`, `gameplay_test_app.py`, `prototype_app.py`,
 **3B is not yet accepted.** Before closure, the remaining work is:
 
 1. Complete a source-level audit against every MC-08–MC-25 and MC-52 acceptance item, recording exact test/evidence mapping and any uncovered criteria.
-2. Run the full existing repository regression suite as required by the implementation plan. Run #289 currently executes `tests/research/ecp_mc` only; it is not the full-repository suite.
+2. Run the full existing repository regression suite as required by the implementation plan. The first full-suite CI attempt (#293) failed during dependency installation before any repository tests ran: the unpinned existing requirements attempted to build `spacy → thinc → blis` from source under CPython 3.13.18 and Cython failed compiling `blis/py.pyx`. This is an environment/dependency-build failure, not a test assertion or 3B code failure. The workflow's full-repository job now uses Python 3.12 to test whether the existing dependency set can use compatible wheels; the isolated ECP-MC job remains on Python 3.13.18. The retry result is pending.
 3. Verify the changed-file and protected-file scope again at the final 3B candidate commit.
 4. Review any remaining edge cases in Context lifecycle, Bridge recipient-level evidence, Branch revision references and Knowledge reuse invalidation.
 5. Update the acceptance matrix only after the above evidence exists.
@@ -121,3 +121,13 @@ Known limitations:
 ## 6. Next step
 
 Continue the 3B source-level acceptance audit and full-repository regression verification. Do not begin 3C, do not merge/deploy, and do not promote any linguistic or factual status while the 3B Acceptance Gate remains open.
+
+
+### Full-repository regression attempt #293
+
+- ECP-MC isolated job: PASS (144/144).
+- Full repository job: BLOCKED during `pip install -r requirements.txt`, before compile or test execution.
+- Failure chain: `spacy` build requirements → `thinc` → `blis`; Cython raised `CompileError: blis/py.pyx` on CPython 3.13.18.
+- No full-repository test result can be claimed from this run.
+- The full-repository job's Python version was changed to 3.12 only for the regression environment, aiming to use compatible binary wheels. This does not change the project's runtime requirement or the 3A/3B research dependency pin.
+- Retry awaits the next workflow run.
