@@ -356,16 +356,16 @@ ECP-MC-1 can be marked complete only when:
 
 ## 9. Review gates before implementation
 
-The following require explicit review before ECP-MC-3 (isolated experimental implementation). MC-2A/B/C record conservative technical defaults to make the design testable; those defaults remain proposals until reviewed:
+The following require explicit review before ECP-MC-3 (isolated experimental implementation). MC-2A/B/C/D record conservative technical defaults to make the design testable; those defaults remain proposals until reviewed:
 
 1. Confirm whether each table row above represents one utterance per turn, or whether multi-sentence turns should be a separate test later.
 2. Review the Japanese wording, register, punctuation, and intended learner level of D01–D03.
 3. Decide whether the first pilot needs fully enumerated Character Token source inventories now, or whether those should be generated from reviewed pattern blueprints in ECP-MC-2.
-4. Confirm the policy for revising a confirmed earlier turn: invalidate all downstream turns or only those whose declared dependencies intersect changed state.
+4. Confirm the policy for revising a learner-confirmed earlier turn: invalidate all downstream turns or only those whose declared dependencies intersect changed state. Distinguish learner submission confirmation from Context Item ACCEPTED/CONFIRMED status.
 5. Decide the minimal persistence boundary for a manual test session (in-memory only is the default).
 6. Confirm whether mode switching is tested within the same unfinished turn or only by replaying the same fixture in separate runs.
 
-Until these gates are resolved, the fixture content is draft evidence, not player-facing content and not approved Accepted Answers.
+Until these gates are resolved, the fixture content is draft evidence, not player-facing content and not approved Accepted Answers. Explicit approval must cover MC-2A participant knowledge/bridge semantics, MC-2B scoped identity mappings, MC-2C context-aware evidence lineage, and MC-2D learner-confirmation/state semantics.
 
 ## 10. Relationship to adjacent work
 
