@@ -145,3 +145,20 @@ Guided สามารถแสดง Hint ที่ Scenario อนุมัต
 - ผลการทดสอบ: ไม่ได้รัน Python tests เนื่องจากรอบนี้เป็นการเพิ่มเอกสาร
 - ความเสี่ยง: Open Decisions บางข้อเป็น adopted defaults สำหรับการออกแบบ ไม่ใช่ข้อเท็จจริงจาก Runtime; ต้องรักษาป้ายสถานะและห้ามนำไปใช้เป็นพฤติกรรม Runtime โดยไม่มี CT phase และ tests
 - งานคงเหลือ: CT-0 compatibility matrix; CT-1 Unicode implementation decision; CT-1 data contracts/tests; CT-2 output serialization and revision contract; CT-4 adapter mapping.
+
+
+## 13. สถานะ CT-1 ที่เริ่มดำเนินการแล้ว — 2026-12-02
+
+เพิ่มแพ็กเกจแยก src/game/character_tokens/ โดยมี:
+- grapheme_segmenter.py: แบ่ง Unicode Extended Grapheme Cluster ด้วย regex เวอร์ชันที่ Pin ไว้ และไม่ Normalize/เขียนทับข้อความดิบ
+- character_models.py: Definition, Source Record, Instance, หมวดตัวอักษร, Source Type, Inventory Status และการตรวจสอบ Reference
+- inventory.py: Inventory แบบ immutable พร้อม acquire, reserve, release และ consume แบบเรียกใช้โดยชัดแจ้ง
+- tests/test_character_token_foundation.py: ทดสอบ Unicode, Identity, Source Record, Inventory, Reservation และ Punctuation
+- requirements.txt: เพิ่ม regex==2026.11.30
+- Workflow แยกสำหรับทดสอบ CT-1 บน Python 3.14
+
+การปรับความหมายของ Inventory: RELEASED เป็นเหตุการณ์/การเปลี่ยนสถานะ ไม่ใช่สถานะถาวรใน Inventory; เมื่อ Release แล้ว Instance กลับเป็น AVAILABLE
+
+สิ่งที่ยังไม่ได้ทำ: Character Occurrence, Text Span, Composition, Output Serialization, Workspace UI, World Pickup Adapter และ Construction Integration
+
+การเพิ่ม CT-1 นี้เป็นการเพิ่มระบบใหม่แบบแยกส่วน ไม่ได้แก้ World Core, GameSession, Construction, Sentence Engine, Scenario Schema v1, C1/S5 หรือ app.py
