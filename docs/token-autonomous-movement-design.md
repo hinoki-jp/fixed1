@@ -378,3 +378,42 @@ This section supersedes the historical pre-implementation status in Section 12 w
 Telemetry is a read-only summary of the player-visible event log. It records direction selections, in-bounds moves, Q29 blocks, Q5 exits (direction and prior Cell), walk-over collections, and per-Token active duration/movement-event count. It does not mutate simulation state or include hidden intent/evaluation evidence.
 
 The baseline PR #30 head before telemetry was `19724d890151aa3803fe7afe09967db7f0f4fb9c`; Full Repository workflow `46836503345` passed **507 tests**. This baseline must not be presented as post-telemetry validation.
+
+
+## 15. Continuous visual interpolation delivered — 2026-12-02
+
+This section supersedes Section 14.2's earlier statement that continuous interpolation remained outstanding.
+
+### 15.1 Presentation contract
+
+- Added `src/game/token_motion_presentation.py` as a pure adapter from the latest movement event to a short-lived animation descriptor.
+- The authoritative Token position remains the discrete `WorldState` Cell. The presentation adapter never writes to World, Token Lifecycle, Token Motion, collision, collection, or spawn state.
+- The Test Lab renders the 5×5 board in a sandboxed Streamlit HTML component. Browser `requestAnimationFrame` interpolates the visual marker between the event's `motion_from_cell` and `motion_to_cell`.
+- Animation duration is 450 ms with smoothstep easing. The logical movement cadence remains one Cell every 2 seconds.
+- The animation uses the event's UTC timestamp as its stable start time. A 250 ms Streamlit fragment refresh recomputes the same absolute animation phase instead of restarting movement from zero.
+
+### 15.2 Outcome-specific behavior
+
+- `MOVED`: animate the same active Token ID from its prior Cell to its new Cell.
+- `BLOCKED_BY_PLAYER` (Q29): do not animate; the Token remains at its authoritative prior Cell.
+- `EXITED_WORLD` (Q5): animate the visual marker one Cell beyond the World boundary while fading it out. The Token has already been removed by the authoritative World transition.
+- If a Token is collected, expired, or replaced, stale animation metadata is ignored by matching the active Token ID. An exit animation is shown only when no replacement Token is active.
+- Player collection remains exact-Cell walk-over. Intermediate visual coordinates never become collectible or valid World Cells.
+
+### 15.3 Test Lab controls
+
+- The board is now a dedicated visual surface; Player movement is exposed through Up/Down/Left/Right controls beside it. The controls still call the existing `move_player_in_runtime` operation and preserve boundary disabling and exact-Cell collection semantics.
+- Added `tests/gameplay/test_token_motion_presentation.py` with nine deterministic tests covering normal movement, completed animation, stale Token IDs, Q29, Q5, empty events, timezone validation, coordinate validation, and clock validation.
+
+### 15.4 Validation on exact PR head
+
+Commit: `328c82012c0ac9db930def60f58ff0d24d14de78`.
+
+- Full Repository Test Suite: **511 tests passed** — [run 46839163991](https://github.com/hinoki-jp/fixed1/actions/runs/46839163991).
+- Character Token Foundation: **153 tests passed** — [run 46839164053](https://github.com/hinoki-jp/fixed1/actions/runs/46839164053).
+- Streamlit Gameplay Test Lab: **30 tests passed** — [run 46839164022](https://github.com/hinoki-jp/fixed1/actions/runs/46839164022); application compile check passed.
+- All three workflows completed successfully on the exact commit above.
+
+### 15.5 Remaining verification boundary
+
+The implementation and automated validation are complete. A manual visual check in the target Streamlit deployment is still required to confirm browser rendering, responsive sizing, and animation smoothness in the deployed environment. Do not describe that deployment check as complete until it has actually been performed.
