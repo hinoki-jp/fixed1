@@ -389,6 +389,8 @@ ECP-MC-1 can be marked complete only when:
 - [ ] Unverified and incomplete states are not treated as wrong.
 - [ ] Prior-turn revision has an explicit downstream invalidation/reconfirmation rule.
 - [ ] Test cases cover both within-utterance construction and across-turn sequencing.
+- [ ] Every candidate Pattern has explicit ordered Segment boundaries; concatenated Segment text reconstructs the exact utterance.
+- [ ] Context Status Events in multi-segment Turns cite the supporting Pattern and Segment (MC-51/MC-52).
 - [ ] Fixture Japanese has passed human linguistic/context review before it is used as an approval benchmark.
 - [ ] No protected production files or existing architecture contracts have been modified.
 
@@ -396,8 +398,8 @@ ECP-MC-1 can be marked complete only when:
 
 The following require explicit review before ECP-MC-3 (isolated experimental implementation). MC-2A/B/C/D record conservative technical defaults to make the design testable; those defaults remain proposals until reviewed:
 
-1. Confirm whether each table row above represents one utterance per turn, or whether multi-sentence turns should be a separate test later.
-2. Review the Japanese wording, register, punctuation, and intended learner level of D01–D03.
+1. Confirm the Turn-as-communicative-contribution rule and review the explicit Segment boundaries for multi-segment Turns (especially D01-T02 and D03-T02); a multi-segment contribution remains one Turn unless the fixture explicitly defines separate Turns.
+2. Human-review all 13 candidate Patterns and 15 Segment boundaries, including Japanese wording, register, punctuation, learner level, and Context Status Event attribution, across D01–D03.
 3. Decide whether the first pilot needs fully enumerated Character Token source inventories now, or whether those should be generated from reviewed pattern blueprints in ECP-MC-2.
 4. Confirm the policy for revising a learner-confirmed earlier turn: invalidate all downstream turns or only those whose declared dependencies intersect changed state. Distinguish learner submission confirmation from Context Item ACCEPTED/CONFIRMED status.
 5. Decide the minimal persistence boundary for a manual test session (in-memory only is the default).
