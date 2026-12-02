@@ -3,7 +3,7 @@ import unittest
 from fixtures import sample_inventory
 from research.ecp_mc.composition_operations import (
     create_workspace, place_instance, remove_instance, create_group, ungroup,
-    reorder, switch_mode, move_punctuation, mark_incomplete, submit, learner_confirm,
+    reorder, switch_mode, place_punctuation, move_punctuation, remove_punctuation, mark_incomplete, submit, learner_confirm,
     StaleWorkspaceRevision
 )
 
@@ -78,9 +78,13 @@ class CompositionOperationTests(unittest.TestCase):
         for token in ws.tokens:
             ws=place_instance(ws, token.character_instance_id, len(ws.sentence_order), ws.revision)
         punctuation=ws.punctuation[0]
-        moved=move_punctuation(ws, punctuation.punctuation_instance_id, 1, ws.revision)
+        self.assertEqual(punctuation.current_location, "PUNCTUATION_POOL")
+        placed=place_punctuation(ws, punctuation.punctuation_instance_id, 3, ws.revision)
+        moved=move_punctuation(placed, punctuation.punctuation_instance_id, 1, placed.revision)
         self.assertEqual(moved.punctuation[0].position, 1)
-        self.assertEqual(ws.punctuation[0].position, 3)
+        self.assertEqual(ws.punctuation[0].suggested_position, 3)
+        removed=remove_punctuation(moved, punctuation.punctuation_instance_id, moved.revision)
+        self.assertEqual(removed.punctuation[0].current_location, "PUNCTUATION_POOL")
 
     def test_incomplete_submission_is_not_marked_wrong(self):
         ws=create_workspace(sample_inventory(), "SENTENCE_FIRST")
