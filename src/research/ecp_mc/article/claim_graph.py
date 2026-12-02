@@ -142,18 +142,14 @@ def build_claim_graph(selection: SourceSelection, ledger: EvidenceLedger) -> Cla
                 for canonical_event_id, canonical_evidence_id in zip(
                     projection.canonical_event_ids, canonical_event_evidence_ids
                 ):
-                    if canonical_event_id.endswith(tuple(
-                        f"__DELIVERY__{participant}" for participant in ()
-                    )):
-                        relation, rationale = "CONTEXTUALIZES", "Canonical delivery event records participant communication."
+                    if "__DELIVERY__" in canonical_event_id:
+                        relation, rationale = "CONTEXTUALIZES", "Canonical delivery event records participant communication, not knowledge."
                     elif projection.projection_type == "LIFECYCLE_STATUS_EVENT":
                         relation, rationale = "SUPPORTS", "The existing 3B Context Engine validates this source lifecycle transition."
                     elif projection.projection_type == "CONTEXT_QUALIFICATION":
                         relation, rationale = "QUALIFIES", "The existing 3B Context Engine records this source constraint as a qualification of the linked proposal."
                     else:
                         relation, rationale = "CONTEXTUALIZES", "The existing 3B Context Engine records this participant acknowledgement against the linked information item."
-                    if "__DELIVERY__" in canonical_event_id:
-                        relation, rationale = "CONTEXTUALIZES", "The canonical 3B delivery event records participant communication, not knowledge."
                     relations.append(ClaimEvidenceRelation(
                         claim_id, canonical_evidence_id, relation, rationale,
                     ))
