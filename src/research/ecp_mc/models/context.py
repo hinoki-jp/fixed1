@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from typing import Literal
 
 ContextItemStatus = Literal["PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED"]
-ContextAction = Literal["PROPOSE", "ASSERT", "DELIVER", "ACKNOWLEDGE", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"]
+ContextAction = Literal["PROPOSE", "ASSERT", "DELIVER", "ACKNOWLEDGE", "KNOW", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"]
 BeliefValue = Literal["BELIEVES", "DOUBTS", "REJECTS"]
 AcceptanceValue = Literal["ACCEPTED", "DECLINED"]
 
@@ -26,6 +26,7 @@ class ContextItem:
     status: ContextItemStatus = "PROPOSED"
     revision: int = 1
     source_turn_id: str | None = None
+    source_pattern_id: str | None = None
     source_segment_ids: tuple[str, ...] = ()
     attribution: str | None = None
     uncertainty: str | None = None
@@ -49,8 +50,10 @@ class ContextItem:
             raise ValueError("Context Item recipient_id must be absent or a non-empty participant ID")
         if self.source_turn_id is not None and (not isinstance(self.source_turn_id, str) or not self.source_turn_id):
             raise ValueError("Context Item source_turn_id must be absent or a non-empty Turn ID")
-        if self.source_segment_ids and not self.source_turn_id:
-            raise ValueError("Segment provenance requires an explicit source Turn ID")
+        if self.source_segment_ids and (not self.source_turn_id or not self.source_pattern_id):
+            raise ValueError("Segment provenance requires explicit source Turn and Pattern IDs")
+        if self.source_pattern_id is not None and (not isinstance(self.source_pattern_id, str) or not self.source_pattern_id):
+            raise ValueError("Context Item source_pattern_id must be absent or a non-empty Pattern ID")
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +73,7 @@ class ContextStatusEvent:
     state_value: str | None = None
     policy_inputs: tuple[tuple[str, str], ...] = ()
     source_turn_id: str | None = None
+    source_pattern_id: str | None = None
     source_segment_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
@@ -96,10 +100,14 @@ class ContextStatusEvent:
             raise ValueError("Context event recipient_id must be absent or a non-empty participant ID")
         if self.source_turn_id is not None and (not isinstance(self.source_turn_id, str) or not self.source_turn_id):
             raise ValueError("Context event source_turn_id must be absent or a non-empty Turn ID")
-        if self.source_segment_ids and not self.source_turn_id:
-            raise ValueError("Context event Segment provenance requires a source Turn ID")
+        if self.source_segment_ids and (not self.source_turn_id or not self.source_pattern_id):
+            raise ValueError("Context event Segment provenance requires source Turn and Pattern IDs")
+        if self.source_pattern_id is not None and (not isinstance(self.source_pattern_id, str) or not self.source_pattern_id):
+            raise ValueError("Context event source_pattern_id must be absent or a non-empty Pattern ID")
         if self.action == "DELIVER" and not self.recipient_id:
             raise ValueError("DELIVER events require an explicit recipient_id")
+        if self.action == "KNOW" and not self.evidence_refs:
+            raise ValueError("KNOW events require explicit evidence of participant awareness")
         if self.action == "BELIEVE" and self.belief_value not in {"BELIEVES", "DOUBTS", "REJECTS"}:
             raise ValueError("BELIEVE events require an explicit belief_value")
         if self.action == "ACCEPT" and self.acceptance_value not in {"ACCEPTED", "DECLINED"}:
@@ -108,7 +116,7 @@ class ContextStatusEvent:
             raise ValueError("EXPRESS_WILLINGNESS requires WILLING or UNWILLING")
         if self.action == "COMMIT" and self.state_value not in {"COMMITTED", "NOT_COMMITTED"}:
             raise ValueError("COMMIT requires COMMITTED or NOT_COMMITTED")
-        if self.action not in {"PROPOSE", "ASSERT", "DELIVER", "ACKNOWLEDGE", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"}:
+        if self.action not in {"PROPOSE", "ASSERT", "DELIVER", "ACKNOWLEDGE", "KNOW", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"}:
             raise ValueError("unsupported Context action")
 
 
@@ -137,6 +145,7 @@ class ParticipantKnowledge:
     participant_id: str
     delivery_status: str = "NOT_DELIVERED"
     acknowledgement_status: str = "NOT_ACKNOWLEDGED"
+    knowledge_status: str = "UNKNOWN_TO"
     willingness_status: str = "UNKNOWN"
     belief_status: str = "UNKNOWN"
     answer_status: str = "UNKNOWN"
@@ -156,6 +165,7 @@ class ParticipantKnowledge:
         allowed = {
             "delivery_status": {"NOT_DELIVERED", "DELIVERED"},
             "acknowledgement_status": {"NOT_ACKNOWLEDGED", "ACKNOWLEDGED"},
+            "knowledge_status": {"UNKNOWN_TO", "KNOWN_BY"},
             "willingness_status": {"UNKNOWN", "WILLING", "UNWILLING"},
             "belief_status": {"UNKNOWN", "BELIEVES", "DOUBTS", "REJECTS"},
             "answer_status": {"UNKNOWN", "ANSWERED"},
