@@ -51,6 +51,11 @@ def create_dialogue_branch(
         if (context_bridge.target_dialogue_id != dialogue_id
                 or context_bridge.target_dialogue_revision != dialogue_revision):
             raise ValueError("Branch Context Bridge target must match the new Dialogue identity/revision")
+        if (
+            context_bridge.source_dialogue_id != parent_dialogue_id
+            or context_bridge.source_dialogue_revision != parent_revision
+        ):
+            raise ValueError("Branch Context Bridge source must match the exact pinned parent Dialogue revision")
         source = next(
             (node for node in thread.nodes if node.dialogue_id == context_bridge.source_dialogue_id),
             None,
