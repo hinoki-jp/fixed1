@@ -9,6 +9,34 @@
 
 ---
 
+## ภาพรวมว่าเครื่องมือแต่ละส่วนทำอะไรได้
+
+ส่วนนี้เป็นคำอธิบายความสามารถและการเชื่อมต่อ ณ สถานะงานปัจจุบัน ให้อ่านร่วมกับ Implementation Progress/Report ของแต่ละ milestone ซึ่งเป็นหลักฐานรายละเอียดและผลทดสอบเฉพาะส่วน
+
+| ส่วน | ทำหน้าที่อะไร | ผลลัพธ์ที่ผู้ใช้/Engine อื่นได้รับ | การเชื่อมต่อ |
+|---|---|---|---|
+| **3A Composition Core** | จัดเรียง Character Token instances และ punctuation ที่เตรียมไว้แล้ว | Reconstruction ของข้อความ พร้อมลำดับ instance IDs, Turn/Pattern/Segment provenance | ส่งผลให้ 3B บันทึกเป็น Turn Submission |
+| **3B Dialogue/Context Core** | เก็บ Turn, Speaker, Submission, Context Items, สถานะ และความสัมพันธ์ระหว่างบทสนทนา | Dialogue History, Context Snapshot/Delta, referent resolution, dependency/staleness records | รับผลจาก 3A; ให้ 3C แสดงผล; ส่งข้อมูลผ่าน 3D |
+| **3C Research UI** | เป็นหน้าทดลองเรียกใช้ 3A/3B โดยไม่ย้าย business logic มาไว้ใน UI | หน้าจอสำหรับทดลองประกอบข้อความ ดู Submission และตรวจ Context | Streamlit เรียก Python APIs ของ 3A/3B ภายในโปรเจ็กต์ |
+| **3D Interoperability** | แปลงและตรวจข้อมูลผ่าน Canonical Exchange Contract และ Adapter | Exchange Package, validation/loss reports, operation receipts และการรับข้อมูลแบบ append-as-new ใน In-memory adapter | แลกเปลี่ยนข้อมูลระหว่าง research adapters; ยังไม่มี external Engine adapter |
+| **3E Article Transformation** | เป้าหมายคือเปลี่ยน Dialogue/Context เป็น Paragraph, Section และ Short Article | เนื้อหาที่มี Claim/Evidence และ traceability กลับไปยัง Turn/Segment | วางแผนรับข้อมูลจาก 3B และใช้ 3D เมื่อมี Adapter; ยังไม่ implemented |
+
+### ตัวอย่างเส้นทางการทำงานตั้งแต่ต้นจนถึงผลลัพธ์
+
+**เส้นทางที่มี implementation และหลักฐานทดสอบในระดับ Research-only:**
+
+`Character Token Blueprint → 3A Composition → Reconstruction → 3B Dialogue Submission/Context → 3C Research UI`
+
+จากนั้นสามารถใช้ 3D แลกเปลี่ยน Snapshot/Entity ระหว่าง In-memory research adapters โดยตรวจสอบ identity, dependencies และ provenance ก่อนรับข้อมูล
+
+**เส้นทางที่เป็นเป้าหมายในอนาคต:**
+
+`3B Dialogue + Context → 3E Paragraph/Section/Short Article → 3D Exchange → Internal Document/Article Engine`
+
+ตัวอย่างผลลัพธ์ของเส้นทางหลังคือ Paragraph ที่สรุปบทสนทนาได้โดยไม่เปลี่ยนข้อเสนอให้เป็นข้อตกลง และทุก Claim ตรวจกลับไปยัง Turn/Segment ต้นทางได้ แต่ 3E ยังไม่มี implementation จึงห้ามอธิบายว่าเส้นทางนี้ทำงานได้แล้ว
+
+**ข้อควรจำ:** การเชื่อมต่อที่ผ่านการทดสอบระหว่างโมดูลใน Research package หรือระหว่าง In-memory adapters ไม่เท่ากับการเชื่อม Production Engine, Database, Game หรือระบบภายนอก
+
 ## 1. Current decision and recommended next action
 
 ECP-MC-3A-S0 remains a historical `CLOSED_WITH_NO_GO` result. The separate S0V1 verification subsequently passed all 853 official Unicode 18.0.0 cases for the exact `regex==2026.11.30` candidate. ECP-MC-3A was then implemented, reviewed and accepted for isolated research use. The Project Owner's broad authorization for the documented ECP-MC plan is recorded in Section 16.
