@@ -223,6 +223,7 @@ class ContextEngineTests(unittest.TestCase):
             before, build_context_snapshot(state, ContextPolicy(policy_version="context-policy-v2"))
         )
         self.assertTrue(policy_delta.policy_version_changed)
+        self.assertTrue(policy_delta.policy_inputs_changed)
 
     def test_rejects_stale_revision_and_ambiguous_event_scope(self):
         state = self._state()
