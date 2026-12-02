@@ -56,19 +56,25 @@ class ContextEngineTests(unittest.TestCase):
         b = next(row for row in delivered.participant_knowledge if row.participant_id == "speaker-b")
         self.assertEqual(b.delivery_status, "DELIVERED")
         self.assertEqual(b.acknowledgement_status, "ACKNOWLEDGED")
+        self.assertEqual(b.knowledge_status, "UNKNOWN_TO")
         self.assertEqual(b.belief_status, "UNKNOWN")
         self.assertEqual(b.acceptance_status, "UNKNOWN")
 
         state = append_context_event(
-            state, event("e3", 3, "speaker-b", "BELIEVE", belief_value="DOUBTS"),
+            state, event("e3", 3, "speaker-b", "KNOW", evidence_refs=("evidence:awareness",)),
             expected_revision=3, policy=policy,
         )
         state = append_context_event(
-            state, event("e4", 4, "speaker-b", "ACCEPT", acceptance_value="ACCEPTED"),
+            state, event("e4", 4, "speaker-b", "BELIEVE", belief_value="DOUBTS"),
             expected_revision=4, policy=policy,
+        )
+        state = append_context_event(
+            state, event("e5", 5, "speaker-b", "ACCEPT", acceptance_value="ACCEPTED"),
+            expected_revision=5, policy=policy,
         )
         snapshot = build_context_snapshot(state, policy)
         b = next(row for row in snapshot.participant_knowledge if row.participant_id == "speaker-b")
+        self.assertEqual(b.knowledge_status, "KNOWN_BY")
         self.assertEqual(b.belief_status, "DOUBTS")
         self.assertEqual(b.acceptance_status, "ACCEPTED")
         self.assertEqual(snapshot.items[0].status, "PROPOSED")
