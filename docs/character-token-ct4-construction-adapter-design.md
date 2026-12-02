@@ -109,7 +109,7 @@ The adapter must reject:
 - duplicate use of a Character Occurrence;
 - missing or ambiguous IDs;
 - a group whose members are not contiguous;
-- ordering that cannot reproduce the exact source raw text.
+- Construction Order that cannot reproduce the exact constructed surface from its mapped occurrences and punctuation.
 
 The adapter may not reorder or rewrite the source Composition to make a mapping pass. Construction Order is a separate player-authored sequence.
 
