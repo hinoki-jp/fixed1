@@ -115,7 +115,7 @@ def build_motion_telemetry(events: Sequence[Mapping]) -> dict:
                     "direction": direction,
                     "prior_cell": details.get("motion_from_cell"),
                 })
-                update_duration(record, state.get("active_token_age_seconds"))
+                update_duration(record, details.get("motion_active_duration_seconds"))
                 record["terminal_outcome"] = "WORLD_EXIT"
 
         collected_ids = details.get("collected_token_ids", ())
