@@ -4,7 +4,9 @@ from dataclasses import replace
 
 from research.ecp_mc.dialogue_session import (
     append_turn, confirm_submission, create_dialogue_session,
-    record_submission, submission_snapshot,
+    dialogue_turn_dependency_status, record_submission,
+    resolve_dialogue_turn_dependency_review, revise_dialogue_turn,
+    submission_snapshot,
 )
 from research.ecp_mc.models.dialogue import DialogueSegment, DialogueTurn
 from research.ecp_mc.utterance_reconstructor import ReconstructionResult
@@ -147,6 +149,110 @@ class DialogueSessionTests(unittest.TestCase):
         )
         self.assertEqual(session.revision, 9)
         self.assertTrue(session.transient)
+
+    def test_revising_prior_turn_invalidates_only_explicit_dependency_descendants(self):
+        session = create_dialogue_session("session-revision", "dialogue-revision")
+        turn0 = self._turn(0)
+        turn1 = replace(
+            self._turn(1),
+            reply_to_turn_ids=("turn-0",),
+            depends_on_turn_ids=("turn-0",),
+        )
+        turn2 = replace(
+            self._turn(2),
+            reply_to_turn_ids=("turn-1",),
+            depends_on_turn_ids=("turn-1",),
+        )
+        turn3 = replace(
+            self._turn(3),
+            reply_to_turn_ids=("turn-0",),
+            depends_on_turn_ids=(),
+        )
+        for turn in (turn0, turn1, turn2, turn3):
+            session = append_turn(session, turn, expected_revision=session.revision)
+
+        def submit_turn(current_session, turn, submission_id, utterance=None):
+            text = utterance or "".join(segment.text for segment in turn.segments)
+            reconstruction = replace(
+                self._reconstruction(),
+                session_id=current_session.session_id,
+                dialogue_id=current_session.dialogue_id,
+                turn_id=turn.turn_id,
+                turn_revision=turn.turn_revision,
+                assembled_utterance=text,
+                source_refs=(f"source:{turn.turn_id}:{turn.turn_revision}",),
+                construction_history_ref=f"workspace:{turn.turn_id}:{turn.turn_revision}",
+            )
+            return record_submission(
+                current_session, reconstruction, submission_id=submission_id,
+                expected_revision=current_session.revision,
+            )
+
+        session = submit_turn(session, turn0, "old-submission-turn-0")
+        session = submit_turn(session, turn1, "old-submission-turn-1")
+        original_turn0 = next(turn for turn in session.turns if turn.turn_id == "turn-0")
+        revised_turn0 = replace(
+            original_turn0,
+            turn_revision="r2",
+            segments=(
+                DialogueSegment("turn-0-revised-a", 0, "明後日、"),
+                DialogueSegment("turn-0-revised-b", 1, "行きます。"),
+            ),
+        )
+        session = revise_dialogue_turn(
+            session, revised_turn0, expected_revision=session.revision,
+            impact_known=True,
+        )
+
+        self.assertEqual(session.turn_revision_history, (original_turn0,))
+        self.assertEqual(session.submissions[0].turn_revision, "r1")
+        self.assertEqual(dialogue_turn_dependency_status(session, "turn-0"), "FRESH")
+        self.assertEqual(dialogue_turn_dependency_status(session, "turn-1"), "STALE")
+        self.assertEqual(dialogue_turn_dependency_status(session, "turn-2"), "STALE")
+        self.assertEqual(dialogue_turn_dependency_status(session, "turn-3"), "FRESH")
+        with self.assertRaises(ValueError):
+            submit_turn(session, turn1, "stale-submission-turn-1")
+        session = submit_turn(session, turn3, "independent-submission-turn-3")
+
+        with self.assertRaises(ValueError):
+            resolve_dialogue_turn_dependency_review(
+                session, "turn-2", expected_revision=session.revision,
+                reviewer_id="reviewer", evidence_refs=("review:turn-2",),
+            )
+        session = resolve_dialogue_turn_dependency_review(
+            session, "turn-1", expected_revision=session.revision,
+            reviewer_id="reviewer", evidence_refs=("review:turn-1",),
+        )
+        session = resolve_dialogue_turn_dependency_review(
+            session, "turn-2", expected_revision=session.revision,
+            reviewer_id="reviewer", evidence_refs=("review:turn-2",),
+        )
+        self.assertEqual(dialogue_turn_dependency_status(session, "turn-1"), "FRESH")
+        self.assertEqual(dialogue_turn_dependency_status(session, "turn-2"), "FRESH")
+        session = submit_turn(session, turn1, "reviewed-submission-turn-1")
+        self.assertEqual(
+            tuple(item.submission_id for item in session.submissions),
+            (
+                "old-submission-turn-0",
+                "old-submission-turn-1",
+                "independent-submission-turn-3",
+                "reviewed-submission-turn-1",
+            ),
+        )
+
+    def test_turn_revision_rejects_dependency_topology_changes(self):
+        session = create_dialogue_session("session-topology", "dialogue-topology")
+        turn0 = self._turn(0)
+        turn1 = replace(self._turn(1), depends_on_turn_ids=("turn-0",))
+        session = append_turn(session, turn0, expected_revision=0)
+        session = append_turn(session, turn1, expected_revision=1)
+        changed_dependencies = replace(
+            turn1, turn_revision="r2", depends_on_turn_ids=(),
+        )
+        with self.assertRaises(ValueError):
+            revise_dialogue_turn(
+                session, changed_dependencies, expected_revision=session.revision,
+            )
 
     def test_submission_snapshot_is_immutable_and_revision_guarded(self):
         session = create_dialogue_session("session-a", "dialogue-a")
