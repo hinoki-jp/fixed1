@@ -650,7 +650,7 @@ This is a fixture/data-preparation boundary, not the autonomous World Token Move
 - Each grapheme becomes a distinct Character Instance with a unique acquisition sequence.
 - Reusable Character Definitions are keyed by the complete grapheme code-point sequence and visual CharacterCategory.
 - Scenario vocabulary `required: true` maps to source provenance `REQUIRED`; `required: false` maps to `ALTERNATIVE`.
-- Scenario `punctuation_rules` are expanded into separate PUNCTUATION Character Instances with ALTERNATIVE provenance because Scenario v1 does not declare those rule records as mandatory.
+- Scenario `particle_slots.allowed_particles` are expanded into separate ALTERNATIVE Character Instances, so the player can explicitly select the authored particle choices instead of the factory silently attaching them to a word.\n- Scenario `punctuation_rules` are expanded into separate PUNCTUATION Character Instances with ALTERNATIVE provenance because Scenario v1 does not declare those rule records as mandatory.
 - Punctuation embedded in a vocabulary surface (for example, an optional greeting ending in `。`) is also emitted as its own PUNCTUATION Character Instance, not kept inside a non-punctuation Character Definition.
 - No Decoy records are generated because the current Scenario Schema v1 data does not author a Decoy source list.
 
@@ -662,7 +662,7 @@ The factory does not import meanings, infer word boundaries, assign lexical/part
 |---|---|---|
 | `src/game/character_tokens/scenario_inventory_factory.py` | Add | Strict Scenario-v1 to grapheme-level Character Inventory fixture expansion and visual category classification |
 | `src/game/character_tokens/__init__.py` | Modify | Export the fixture factory and classifier |
-| `tests/test_scenario_character_inventory_factory.py` | Add | Test all current N5 scenarios, grapheme counts, required/alternative provenance, punctuation separation, category classification, and invalid inputs |
+| `tests/test_scenario_character_inventory_factory.py` | Add | Test all current N5 scenarios, grapheme counts including explicit particle choices, required/alternative provenance, punctuation separation, category classification, and invalid inputs |
 
 ### 22.4 Validation boundaries
 
