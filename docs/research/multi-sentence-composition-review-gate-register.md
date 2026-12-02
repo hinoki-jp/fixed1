@@ -296,3 +296,10 @@ A provisional [Character Token Blueprint v0.1](fixtures/multi-sentence-character
 F-01–F-07 remain explicit findings; no original utterance was silently rewritten and no missing context fact was invented. MC-1/MC-2A/B/C/D design approval remains pending. ECP-1 external source/license clearance remains separate. RG-10 remains NON-NEGOTIABLE. ECP-MC-3 implementation remains unauthorized.
 
 **Current gate state:** RG-01 and RG-04–RG-09 APPROVED; RG-02 AI_REVIEWED_RESEARCH_ONLY; RG-03 AI_RESEARCH_BLUEPRINT_DRAFT_READY — OWNER APPROVAL PENDING; RG-10 NON-NEGOTIABLE; MC contract design approval pending; ECP-1 acquisition/import not authorized.
+
+
+### 10.5 Structural validation record
+
+The [Character Token Blueprint Structural Validation Report](character-token-blueprint-validation-report-2026-12-02.md) confirms unique instance IDs, source Pattern/Segment provenance, separate punctuation instances, and exact reconstruction of all 13 Patterns and 15 Segments.
+
+Unicode 18.0.0 conformance is not yet tested; the report explicitly records the draft generator's version limitation. RG-03 remains a research Blueprint awaiting Project Owner approval, not an approved runtime specification.
