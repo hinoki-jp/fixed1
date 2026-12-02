@@ -10,6 +10,9 @@ class PunctuationInstance:
     applicable_pattern_ids: tuple[str, ...] = ()
     placement_rule: str = "POSITION_CONSTRAINED"
     position: int = 0
+    suggested_position: int = 0
+    current_location: str = "PUNCTUATION_POOL"
+    revision: int = 1
     review_status: str = "AI_REVIEWED_RESEARCH_ONLY"
     provenance_ref: str | None = None
 
@@ -20,5 +23,7 @@ class PunctuationInstance:
             raise ValueError("punctuation mark must not be empty")
         if self.placement_rule not in {"REQUIRED", "OPTIONAL", "ALTERNATIVE", "POSITION_CONSTRAINED"}:
             raise ValueError("unsupported punctuation placement rule")
-        if self.position < 0:
-            raise ValueError("punctuation position must be >= 0")
+        if self.position < 0 or self.suggested_position < 0 or self.revision < 1:
+            raise ValueError("punctuation positions and revision must be non-negative/positive")
+        if self.current_location not in {"PUNCTUATION_POOL", "PUNCTUATION_SEQUENCE"}:
+            raise ValueError("unknown punctuation location")
