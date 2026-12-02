@@ -254,6 +254,8 @@ Character Tokens → Word/Phrase → Sentence → Sentence Group → Dialogue A 
 
 **Open decision register:** [ECP-MC Review Gate Decision Register](multi-sentence-composition-review-gate-register.md).
 
+**Pilot linguistic pre-review:** [AI-Assisted Pilot Linguistic Pre-Review](multi-sentence-pilot-linguistic-pre-review.md); preliminary only, not human approval.
+
 ## 10.1 Context and Continuity Contract
 
 **เอกสารสัญญา MC-2A:** [Context and Continuity Contract](multi-sentence-context-continuity-contract.md)
