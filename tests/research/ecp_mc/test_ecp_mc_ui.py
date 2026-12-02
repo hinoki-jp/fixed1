@@ -1,9 +1,13 @@
 from pathlib import Path
+from dataclasses import replace
 import unittest
 try:
     from streamlit.testing.v1 import AppTest
 except ImportError:  # The 3A/3B core workflow intentionally does not install UI dependencies.
     AppTest = None
+
+from research.ecp_mc.composition_operations import create_workspace, place_instance, place_punctuation
+from research.ecp_mc.token_inventory import TokenInventory
 
 APP = Path(__file__).resolve().parents[3] / "research_apps" / "ecp_mc_app.py"
 
@@ -57,6 +61,51 @@ class EcpMcUiTests(unittest.TestCase):
         self.assertEqual(knowledge.delivery_status, "DELIVERED")
         self.assertEqual(knowledge.acknowledgement_status, "NOT_ACKNOWLEDGED")
         self.assertEqual(knowledge.knowledge_status, "UNKNOWN_TO")
+
+    def test_punctuation_instances_use_place_move_and_remove_core_operations(self):
+        at = self.app()
+        at.number_input(key="punct_place_position").set_value(1).run()
+        at.button(key="place_punctuation").click().run()
+        self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
+        ws = at.session_state["workspace"]
+        placed = next(p for p in ws.punctuation if p.current_location == "PUNCTUATION_SEQUENCE")
+        self.assertEqual(placed.position, 1)
+        at.number_input(key="punct_move_position").set_value(0).run()
+        at.button(key="move_punctuation").click().run()
+        self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
+        ws = at.session_state["workspace"]
+        moved = next(p for p in ws.punctuation if p.punctuation_instance_id == placed.punctuation_instance_id)
+        self.assertEqual(moved.position, 0)
+        at.button(key="remove_punctuation").click().run()
+        self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
+        ws = at.session_state["workspace"]
+        removed = next(p for p in ws.punctuation if p.punctuation_instance_id == placed.punctuation_instance_id)
+        self.assertEqual(removed.current_location, "PUNCTUATION_POOL")
+
+    def test_complete_reconstruction_is_submitted_and_learner_confirmed_separately(self):
+        at = self.app()
+        bp = at.session_state["active_blueprint"]
+        session = at.session_state["dialogue_session"]
+        inventory = replace(TokenInventory.from_blueprint(bp), session_id=session.session_id)
+        ws = create_workspace(inventory, mode="WORD_FIRST")
+        for token in inventory.tokens:
+            ws = place_instance(ws, token.character_instance_id, len(ws.ordered_instance_ids()), expected_revision=ws.revision)
+        for punctuation in inventory.punctuation:
+            ws = place_punctuation(ws, punctuation.punctuation_instance_id, punctuation.suggested_position, expected_revision=ws.revision)
+        at.session_state["workspace"] = ws
+        at.button(key="submit_reconstruction").click().run()
+        self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
+        submitted_session = at.session_state["dialogue_session"]
+        self.assertEqual(len(submitted_session.submissions), 1)
+        self.assertEqual(len(submitted_session.learner_confirmation_events), 0)
+        self.assertEqual(at.session_state["workspace"].submission_status, "SUBMITTED")
+        submission_id = submitted_session.submissions[0].submission_id
+        at.button(key="confirm_" + submission_id).click().run()
+        self.assertEqual(len(at.exception), 0, [e.message for e in at.exception])
+        confirmed_session = at.session_state["dialogue_session"]
+        self.assertEqual(len(confirmed_session.submissions), 1)
+        self.assertEqual(len(confirmed_session.learner_confirmation_events), 1)
+        self.assertEqual(confirmed_session.learner_confirmation_events[0].submission_id, submission_id)
 
     def test_reset_creates_an_empty_transient_session(self):
         at = self.app()
