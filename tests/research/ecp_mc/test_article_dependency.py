@@ -215,6 +215,36 @@ class ArticleDependencyTests(unittest.TestCase):
         self.assertTrue(report.affected_paragraph_ids)
         self.assertEqual(_status_map(updated)[self.graph.article_node_id], "STALE_REVIEW_REQUIRED")
 
+    def test_source_segment_change_reaches_only_its_claim_and_article(self):
+        claim = next(row for row in self.claim_graph.claims if row.dialogue_id == "MC-D02")
+        changed = source_node_id("SEGMENT", claim.source_segment_id)
+        updated, report = invalidate_article_dependencies(
+            self.graph, (changed,), expected_revision=self.graph.state.revision,
+            revision_changes=(_revision_change(self.selection, changed, "segment-revision-new"),),
+        )
+        self.assertIn(claim.claim_id, report.affected_claim_ids)
+        self.assertEqual(_status_map(updated)[self.graph.article_node_id], "STALE_REVIEW_REQUIRED")
+
+    def test_context_item_change_reaches_its_claim_and_article(self):
+        claim = next(row for row in self.claim_graph.claims if row.dialogue_id == "MC-D01")
+        changed = source_node_id("CONTEXT_ITEM", claim.context_item_id)
+        updated, report = invalidate_article_dependencies(
+            self.graph, (changed,), expected_revision=self.graph.state.revision,
+            revision_changes=(_revision_change(self.selection, changed, "context-item-revision-new"),),
+        )
+        self.assertIn(claim.claim_id, report.affected_claim_ids)
+        self.assertEqual(_status_map(updated)[self.graph.article_node_id], "STALE_REVIEW_REQUIRED")
+
+    def test_context_event_change_reaches_its_claim_and_article(self):
+        claim = next(row for row in self.claim_graph.claims if row.canonical_context_event_ids)
+        changed = source_node_id("CONTEXT_EVENT", claim.canonical_context_event_ids[0])
+        updated, report = invalidate_article_dependencies(
+            self.graph, (changed,), expected_revision=self.graph.state.revision,
+            revision_changes=(_revision_change(self.selection, changed, "context-event-revision-new"),),
+        )
+        self.assertIn(claim.claim_id, report.affected_claim_ids)
+        self.assertEqual(_status_map(updated)[self.graph.article_node_id], "STALE_REVIEW_REQUIRED")
+
     def test_participant_knowledge_change_reaches_claim_and_article(self):
         claim = next(row for row in self.claim_graph.claims if row.participant_knowledge_refs)
         changed = source_node_id("PARTICIPANT_KNOWLEDGE", claim.participant_knowledge_refs[0])
