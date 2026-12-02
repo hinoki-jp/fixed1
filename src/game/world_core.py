@@ -1,9 +1,10 @@
-"""Engine-agnostic grid movement and word-token acquisition.
+"""Engine-agnostic Grid state, Player movement, and exact-Cell acquisition.
 
-Tokens are stationary. The Player moves in four cardinal directions and
-collects a Token only by entering its exact Cell. Spawn safety is enforced
-when a Token is added; existing Tokens may become adjacent as the Player
-approaches them.
+This module does not move Tokens autonomously. The separate
+autonomous_token_motion module updates a Token's Cell without pathfinding or
+Player pursuit. The Player moves in four cardinal directions and collects a
+Token only by entering its exact Cell. Spawn safety is enforced when a Token
+is added; existing Tokens may become adjacent as the Player approaches them.
 """
 from __future__ import annotations
 
