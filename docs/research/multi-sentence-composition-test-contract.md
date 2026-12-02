@@ -185,7 +185,7 @@ Each `state_updates` item must keep the Context Item identity separate from its 
 - `status_evidence.status_event_id` and `status_evidence.context_item_id`;
 - `status_evidence.event_type` (the communicative/update action, e.g. PROPOSAL_MADE or QUESTION_RAISED);
 - `status_evidence.previous_status` / `status_evidence.new_status`, using MC-2A's Context Item status taxonomy;
-- `status_evidence.actor_participant_ids` and `status_evidence.source_turn_id` (plus segment ID when available);
+- `status_evidence.actor_participant_ids`, `source_turn_id`, `source_pattern_id`, and `source_utterance_segment_id` when the source Pattern/Segment is explicit;
 - `status_evidence.status_scope` (PARTICIPANT_SPECIFIC / COLLECTIVE / SYSTEM_VERIFIED);
 - `status_evidence.recipient_participant_ids`, `delivery_status`, and evidence refs when communication occurs;
 - a separate Participant Knowledge record for each evidenced recipient/relation; delivery alone must not create BELIEVED_BY;
