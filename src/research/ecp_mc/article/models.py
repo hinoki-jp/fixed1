@@ -749,3 +749,58 @@ class ArticleParagraph:
             json.loads(self.provenance_json)
         except json.JSONDecodeError as exc:
             raise ValueError("ArticleParagraph provenance must be valid JSON") from exc
+
+
+@dataclass(frozen=True, slots=True)
+class ArticleSection:
+    """Deterministic Section composed from ordered Paragraphs in one Outline Section."""
+
+    section_id: str
+    outline_section_id: str
+    dialogue_id: str
+    title: str
+    order_index: int
+    text: str
+    paragraph_ids: tuple[str, ...]
+    claim_ids: tuple[str, ...]
+    evidence_ids: tuple[str, ...]
+    source_turn_ids: tuple[str, ...]
+    source_segment_ids: tuple[str, ...]
+    outline_context_snapshot_refs: tuple[tuple[str, str], ...]
+    canonical_context_snapshot_refs: tuple[tuple[str, str], ...]
+    canonical_context_event_ids: tuple[str, ...]
+    source_revision: str
+    brief_id: str
+    brief_revision: str
+    template_version: str
+    editorial_status: str = "NEEDS_REVIEW"
+    provenance_json: str = "{}"
+
+    def __post_init__(self) -> None:
+        required = (
+            self.section_id, self.outline_section_id, self.dialogue_id, self.title,
+            self.text, self.source_revision, self.brief_id, self.brief_revision,
+            self.template_version,
+        )
+        if any(not isinstance(value, str) or not value for value in required):
+            raise ValueError("ArticleSection identity, title, text and revisions are required")
+        if isinstance(self.order_index, bool) or not isinstance(self.order_index, int) or self.order_index < 0:
+            raise ValueError("ArticleSection order_index must be non-negative")
+        for name, values in (
+            ("paragraph_ids", self.paragraph_ids), ("claim_ids", self.claim_ids),
+            ("evidence_ids", self.evidence_ids), ("source_turn_ids", self.source_turn_ids),
+            ("source_segment_ids", self.source_segment_ids),
+            ("canonical_context_event_ids", self.canonical_context_event_ids),
+        ):
+            if not isinstance(values, tuple) or not values or len(values) != len(set(values)):
+                raise ValueError(f"ArticleSection {name} must be a non-empty unique tuple")
+        if not isinstance(self.outline_context_snapshot_refs, tuple) or not self.outline_context_snapshot_refs:
+            raise ValueError("ArticleSection must preserve Outline Context Snapshot references")
+        if not isinstance(self.canonical_context_snapshot_refs, tuple) or not self.canonical_context_snapshot_refs:
+            raise ValueError("ArticleSection must preserve canonical Context Snapshot references")
+        if self.editorial_status != "NEEDS_REVIEW":
+            raise ValueError("AI-only ArticleSection must remain NEEDS_REVIEW")
+        try:
+            json.loads(self.provenance_json)
+        except json.JSONDecodeError as exc:
+            raise ValueError("ArticleSection provenance must be valid JSON") from exc
