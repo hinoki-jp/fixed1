@@ -351,3 +351,30 @@ The current implementation still represents the pickup and acquired inventory it
 - No runtime code, tests, dependencies, UI, Scenario Schema, SentenceData, Construction, C1/S5, app.py, or deployment settings changed.
 - No Python tests run; documentation-only.
 - Remaining: implement movement in its separately scoped runtime phase; design Pickup-to-Character-Instance adapter at CT-6.
+
+
+## 14. Runtime implementation status — 2026-12-02
+
+This section supersedes the historical pre-implementation status in Section 12 while preserving it as a record of the design stage.
+
+### 14.1 Delivered
+
+- Runtime module: `src/game/autonomous_token_motion.py`.
+- Immutable `TokenMotionConfig` and `TokenMotionState`; seeded preferred-axis selection once per Encounter.
+- Initial Test Lab profile: vertical preference = Up 30%, Down 30%, Left 20%, Right 20%; horizontal preference = Up 20%, Down 20%, Left 30%, Right 30%.
+- Injected RNG samples from the complete four-direction distribution before applying World outcomes.
+- Typed outcomes distinguish waiting, no active Token, normal movement, Q29 Player-cell block, and Q5 World exit.
+- `gameplay_test_app.py` connects movement to the real-time accumulator while keeping movement and Lifecycle as separate engine calls.
+- Added pure Encounter telemetry in `src/game/motion_telemetry.py`, with focused tests in `tests/test_character_autonomous_token_telemetry.py`.
+
+### 14.2 Remaining
+
+- Continuous visual interpolation is not yet implemented. The Streamlit board currently renders authoritative Cell positions directly.
+- Run and inspect focused telemetry/movement tests and the full repository suite on the updated PR head.
+- Validate the Test Lab manually in the target Streamlit deployment after CI; deployment validation is not implied by GitHub Actions success.
+
+### 14.3 Change boundary
+
+Telemetry is a read-only summary of the player-visible event log. It records direction selections, in-bounds moves, Q29 blocks, Q5 exits (direction and prior Cell), walk-over collections, and per-Token active duration/movement-event count. It does not mutate simulation state or include hidden intent/evaluation evidence.
+
+The baseline PR #30 head before telemetry was `19724d890151aa3803fe7afe09967db7f0f4fb9c`; Full Repository workflow `46836503345` passed **507 tests**. This baseline must not be presented as post-telemetry validation.
