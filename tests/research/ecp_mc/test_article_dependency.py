@@ -99,11 +99,11 @@ class ArticleDependencyTests(unittest.TestCase):
         affected_paragraph = next(row.paragraph_id for row in self.paragraphs if row.dialogue_id == "MC-D01")
         affected_section = next(row.section_id for row in self.sections if row.dialogue_id == "MC-D01")
         self.assertEqual(statuses[changed_turn], "FRESH")
-        self.assertEqual(statuses[derived_node_id("CLAIM", proposal_claim)], "STALE")
-        self.assertEqual(statuses[derived_node_id("SENTENCE", affected_sentence)], "STALE")
-        self.assertEqual(statuses[derived_node_id("PARAGRAPH", affected_paragraph)], "STALE")
-        self.assertEqual(statuses[derived_node_id("SECTION", affected_section)], "STALE")
-        self.assertEqual(statuses[self.graph.article_node_id], "STALE")
+        self.assertEqual(statuses[derived_node_id("CLAIM", proposal_claim)], "STALE_REVIEW_REQUIRED")
+        self.assertEqual(statuses[derived_node_id("SENTENCE", affected_sentence)], "STALE_REVIEW_REQUIRED")
+        self.assertEqual(statuses[derived_node_id("PARAGRAPH", affected_paragraph)], "STALE_REVIEW_REQUIRED")
+        self.assertEqual(statuses[derived_node_id("SECTION", affected_section)], "STALE_REVIEW_REQUIRED")
+        self.assertEqual(statuses[self.graph.article_node_id], "STALE_REVIEW_REQUIRED")
         for sentence in self.sentences:
             if sentence.dialogue_id in {"MC-D02", "MC-D03"} or sentence.sentence_id != affected_sentence:
                 self.assertEqual(statuses[derived_node_id("SENTENCE", sentence.sentence_id)], "FRESH")
@@ -127,6 +127,13 @@ class ArticleDependencyTests(unittest.TestCase):
             {statuses[node_id] for node_id in report.review_required_node_ids},
             {"STALE_REVIEW_REQUIRED"},
         )
+
+    def test_known_impact_cannot_bypass_required_review_status(self):
+        with self.assertRaises(ArticleDependencyError):
+            invalidate_article_dependencies(
+                self.graph, (source_node_id("TURN", "D01-T01"),),
+                expected_revision=self.graph.state.revision, impact_known=True,
+            )
 
     def test_unknown_source_reference_is_rejected(self):
         with self.assertRaises(ArticleDependencyError):
@@ -153,7 +160,7 @@ class ArticleDependencyTests(unittest.TestCase):
         self.assertTrue(report.affected_sentence_ids)
         self.assertTrue(report.affected_paragraph_ids)
         self.assertTrue(report.affected_section_ids)
-        self.assertEqual(statuses[self.graph.article_node_id], "STALE")
+        self.assertEqual(statuses[self.graph.article_node_id], "STALE_REVIEW_REQUIRED")
 
     def test_context_snapshot_change_reaches_dependent_claims(self):
         claim = next(row for row in self.claim_graph.claims if row.dialogue_id == "MC-D03")
