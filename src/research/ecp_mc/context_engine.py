@@ -311,6 +311,14 @@ def append_context_event(
     expected_revision: int,
     policy: ContextPolicy,
 ) -> ContextState:
+    existing_event = next(
+        (value for value in state.events if value.event_id == event.event_id),
+        None,
+    )
+    if existing_event is not None:
+        if existing_event == event:
+            return state
+        raise ValueError("duplicate Context event ID has conflicting content")
     _check_revision(state, expected_revision)
     if event.dialogue_id != state.dialogue_id:
         raise ValueError("Context event belongs to another Dialogue")

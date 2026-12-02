@@ -513,6 +513,25 @@ class ContextEngineTests(unittest.TestCase):
         self.assertEqual(delta.added_event_ids, ())
         self.assertEqual(delta.removed_event_ids, ())
 
+    def test_duplicate_context_event_id_is_idempotent_and_conflicting_replay_is_rejected(self):
+        state = self._state()
+        repeated = event("e1", 1, "speaker-a", "QUALIFY")
+        updated = append_context_event(
+            state, repeated, expected_revision=1, policy=ContextPolicy(),
+        )
+        replayed = append_context_event(
+            updated, repeated, expected_revision=1, policy=ContextPolicy(),
+        )
+        self.assertIs(replayed, updated)
+        self.assertEqual(replayed.revision, updated.revision)
+        self.assertEqual(replayed.events, updated.events)
+
+        conflicting = replace(repeated, target_id="different-target")
+        with self.assertRaisesRegex(ValueError, "duplicate Context event ID"):
+            append_context_event(
+                updated, conflicting, expected_revision=1, policy=ContextPolicy(),
+            )
+
     def test_rejects_stale_revision_and_ambiguous_event_scope(self):
         state = self._state()
         with self.assertRaises(ValueError):
