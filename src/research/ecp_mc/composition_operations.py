@@ -21,8 +21,16 @@ def _finish(ws, expected, **changes):
 def create_workspace(inventory, mode="WORD_FIRST"):
     if mode not in {"WORD_FIRST", "SENTENCE_FIRST"}:
         raise ValueError("mode must be WORD_FIRST or SENTENCE_FIRST")
-    ws = CompositionWorkspace(str(uuid4()), inventory.session_id,
-        inventory.fixture_revision, mode, inventory.tokens, inventory.punctuation)
+    ws = CompositionWorkspace(
+        workspace_id=str(uuid4()), session_id=inventory.session_id,
+        fixture_revision=inventory.fixture_revision, mode=mode,
+        tokens=inventory.tokens, punctuation=inventory.punctuation,
+        scenario_id=inventory.scenario_id, dialogue_id=inventory.dialogue_id,
+        dialogue_revision=inventory.dialogue_revision, turn_id=inventory.turn_id,
+        turn_revision=inventory.turn_revision, speaker_id=inventory.speaker_id,
+        addressee_id=inventory.addressee_id, selected_pattern_id=inventory.selected_pattern_id,
+        source_refs=inventory.source_refs,
+        construction_history_ref=inventory.construction_history_ref)
     require_valid_workspace(ws)
     return ws
 
@@ -52,12 +60,15 @@ def place_instance(ws, instance_id, target_index, expected_revision):
 
 def remove_instance(ws, instance_id, expected_revision):
     _check(ws, expected_revision)
-    if instance_id not in ws.token_map():
+    token = ws.token_map().get(instance_id)
+    if token is None:
         raise KeyError(instance_id)
+    if token.current_location == "SOURCE_POOL":
+        raise ValueError("cannot remove an instance that is already in SOURCE_POOL")
     tokens = list(ws.tokens)
-    for i, token in enumerate(tokens):
-        if token.character_instance_id == instance_id:
-            tokens[i] = token.with_location("SOURCE_POOL")
+    for i, item in enumerate(tokens):
+        if item.character_instance_id == instance_id:
+            tokens[i] = item.with_location("SOURCE_POOL")
             break
     if ws.mode == "SENTENCE_FIRST":
         changes = {"sentence_order":tuple(x for x in ws.sentence_order if x != instance_id)}
@@ -72,9 +83,9 @@ def remove_instance(ws, instance_id, expected_revision):
             atom = "group:" + group.group_id
             if len(members) == 1:
                 atoms[atoms.index(atom)] = "token:" + members[0]
-                for i, token in enumerate(tokens):
-                    if token.character_instance_id == members[0]:
-                        tokens[i] = token.with_location("WORD_SEQUENCE")
+                for i, item in enumerate(tokens):
+                    if item.character_instance_id == members[0]:
+                        tokens[i] = item.with_location("WORD_SEQUENCE")
             elif members:
                 groups.append(replace(group, member_instance_ids=members, revision=group.revision+1))
             else:
@@ -179,7 +190,6 @@ def switch_mode(ws, target_mode, expected_revision):
             mode_history=ws.mode_history+("WORD_FIRST_GROUPS_RETAINED_IN_HISTORY",))
     tokens = tuple(t.with_location("WORD_SEQUENCE") if t.character_instance_id in placed else t
                    for t in ws.tokens)
-    # Do not infer word boundaries: each token becomes an independent atom.
     return _finish(ws, expected_revision, mode=target_mode, tokens=tokens,
         sentence_order=(), groups=(), group_order=(),
         word_order=tuple("token:"+item for item in ordered),
@@ -189,11 +199,11 @@ def mark_incomplete(ws, expected_revision):
     return _finish(ws, expected_revision, construction_status="INCOMPLETE",
                    submission_status="DRAFT")
 
-def submit(ws, expected_revision, structurally_complete=False):
-    # The caller may assert structural completeness only after applying an explicit
-    # task-scoped structural policy. This is not a linguistic correctness verdict.
-    status = "STRUCTURALLY_COMPLETE" if structurally_complete else "INCOMPLETE"
-    submission = "SUBMITTED" if structurally_complete else "DRAFT"
+def submit(ws, expected_revision, structural_policy_passed=False):
+    # Only a task-scoped structural policy may assert completeness. This is not
+    # a grammatical, naturalness, contextual or semantic correctness verdict.
+    status = "STRUCTURALLY_COMPLETE" if structural_policy_passed else "INCOMPLETE"
+    submission = "SUBMITTED" if structural_policy_passed else "DRAFT"
     return _finish(ws, expected_revision, construction_status=status, submission_status=submission)
 
 def learner_confirm(ws, expected_revision):
