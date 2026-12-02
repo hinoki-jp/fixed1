@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import unittest
 
+from src.game.character_tokens.grapheme_segmenter import split_graphemes
+
 from src.game.character_tokens.character_models import CharacterCategory, TokenSourceType
 from src.game.character_tokens.scenario_inventory_factory import (
     ScenarioCharacterInventoryError,
@@ -24,7 +26,7 @@ class ScenarioCharacterInventoryFactoryTests(unittest.TestCase):
             with self.subTest(scenario=scenario["identity"]["scenario_id"]):
                 inventory, definitions, sources = factory.build(scenario)
                 expected_count = sum(
-                    len(__import__("src.game.character_tokens.grapheme_segmenter", fromlist=["split_graphemes"]).split_graphemes(item["text"]))
+                    len(split_graphemes(item["text"]))
                     for item in scenario["vocabulary"]
                 ) + sum(
                     len(__import__("src.game.character_tokens.grapheme_segmenter", fromlist=["split_graphemes"]).split_graphemes(item["text"]))
