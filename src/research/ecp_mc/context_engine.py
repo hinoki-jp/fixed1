@@ -851,9 +851,6 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
                     raise ValueError("collective acceptance omits a required participant")
             if event.status_scope == "PARTICIPANT_SPECIFIC" and len(event.actor_participant_ids) != 1:
                 raise ValueError("participant-specific lifecycle status must identify exactly one participant")
-            if item.source_segment_ids and event.source_segment_id not in item.source_segment_ids:
-                raise ValueError("lifecycle Status Event must cite its exact source Segment")
-
             if event.previous_status is None:
                 if event.context_item_id in lifecycle_status:
                     raise ValueError("Context Item has more than one initial lifecycle event")
