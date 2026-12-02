@@ -652,3 +652,12 @@ Acquisition Order, Composition Order, and Construction Order remain distinct. so
 Character Token CI run 46780622243 passed 59 tests on CPython 3.14.10; Gameplay Test Lab run 46780622175 passed 21 tests on Python 3.14.6. Full Repository Test Suite run 46780622198 passed 410 tests on Python 3.12, including dependency consistency and real ja_ginza 5.3.0 model loading.
 
 Full audit and test details: docs/character-token-ct4-construction-adapter-design.md. No existing GameSession, ConstructionState, SentenceReconstructor, ParticleComposer, Scenario Schema v1, C1/S5 contract, current Submit flow, Sentence Engine, SentenceData, Dictionary Engine, app.py, or gameplay_test_app.py was modified.
+
+
+## 26. Latest PR-head CI verification — 2026-12-02
+
+Latest verified PR head before this documentation update: 1ac4763f47815a5a6ef28b3a5818cf68a3790a84.
+- Character Token Foundation run 46780930490: 59 tests passed.
+- Gameplay Test Lab run 46780930584: 21 tests passed.
+- Full Repository Test Suite run 46780930573: 410 tests passed; real ja_ginza 5.3.0 model loaded.
+All three workflows succeeded. The tested implementation code was unchanged after CT-4 adapter commit 2c3fd2274a7a156e65d74b71af40a0cfb8a4dd34; subsequent changes were documentation and PR metadata only.
