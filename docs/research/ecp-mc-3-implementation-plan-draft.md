@@ -399,3 +399,12 @@ Implementation may be considered complete only when:
 Until these are resolved, the correct state is **RESEARCH AND PLANNING COMPLETE FOR THIS PASS — IMPLEMENTATION BLOCKED**.
 
 No code, UI, runtime, importer/exporter, Article Engine, external corpus acquisition, game integration, merge or deployment is authorized by this document.
+
+
+## 10. ECP-1 Source / License Research Update — 2026-12-02
+
+The refreshed source decision record is [ECP-1 Source and License Audit](ecp-1-source-license-audit-2026-12-02.md).
+
+The initial Pilot should remain human-authored only. Tatoeba CC0 Japanese records are the preferred conditional external candidate for a future acquisition phase; JESC remains on hold pending exact license identification; BCCWJ extracted text and CSJ “Analog of CSJ” records must not be treated as freely reusable player-facing examples.
+
+This update does not authorize corpus download, import, embedding, or redistribution. RG-10 remains a hard gate.
