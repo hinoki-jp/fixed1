@@ -551,6 +551,8 @@ This workstream is named **ECP-MC** and runs beside ECP source research. It does
 
 **Deliverable:** reviewed contracts for continuity, interoperability, article transformation and composition core/workspace, plus cross-contract consistency review and explicit design approval.
 
+**Consistency review record:** [Multi-Sentence Composition Cross-Contract Consistency Review](multi-sentence-composition-contract-review.md). Findings recorded there are documentation corrections, not automatic approval of the contracts or fixture.
+
 **Exit gate:** MC-2A/B/C/D contracts are internally consistent and reviewed; core composition can be tested without dependency on the current UI or CTF World. This gate does not itself authorize implementation.
 
 ### ECP-MC-3 — Isolated experimental implementation
