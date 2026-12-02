@@ -428,17 +428,6 @@ The design baseline remains suitable for staged technical work, but the Unicode 
 
 **Current status: S0 CLOSED_WITH_NO_GO — S0V1 PROPOSED / NOT EXECUTED — ECP-MC-3A BLOCKED — NO IMPLEMENTATION AUTHORIZATION.**
 
-## 10. Superseding EGC gate status — 2026-12-02
-
-- S0: `CLOSED_WITH_NO_GO`; no EGC library selected.
-- `regex 2026.5.9`: rejected for Unicode 18.0.0 based on 10/10 known GB9c probe failures.
-- `regex 2026.11.30`: promising candidate only; exact package was not installed or run against the official 853-case suite in the prior spike.
-- S0 harness was hardened after closure to verify the GraphemeBreakTest header, expected 853-case count, raw-byte SHA-256 and byte count before conformance execution. Its focused harness suite now contains 13 tests; this verifies harness behavior only and does not reopen or pass S0.
-- Next candidate step is S0V1, an isolated verification-only task. It requires a disposable environment, exact package pin, test-data provenance/hash, runtime version record and 853/853 result. Any failure blocks candidate acceptance.
-- A passing S0V1 result only supports a separate Project Owner library decision; it does not authorize ECP-MC-3A.
-- ECP-MC-3A implementation, all later milestones, global dependency changes, UI/runtime, external corpus, protected game changes, merge and deploy remain unauthorized.
-
-
 ## 15. Superseding EGC gate status — 2026-12-02
 
 - S0: `CLOSED_WITH_NO_GO`; no EGC library selected.
