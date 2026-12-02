@@ -1,7 +1,7 @@
 # ECP-MC-3C — Isolated Streamlit Research UI Authorization Package
 
 **Date:** 2026-12-02  
-**Status:** PROPOSED_FOR_PROJECT_OWNER_REVIEW — NOT AN IMPLEMENTATION AUTHORIZATION  
+**Status:** OWNER_AUTHORIZED — IMPLEMENTATION MAY PROCEED WITHIN SECTION 7 ALLOWLIST  
 **Repository:** `hinoki-jp/fixed1`  
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **Predecessors:** ECP-MC-3A and ECP-MC-3B ACCEPTED_FOR_RESEARCH_ONLY  
@@ -132,8 +132,10 @@ Stop implementation and return to the Project Owner if:
 
 ## 11. Authorization boundary
 
-**Current status: PROPOSED — NOT AUTHORIZED FOR IMPLEMENTATION.**
+**Owner decision (2026-12-02): APPROVED — IMPLEMENT WITHIN THE EXACT SECTION 7 ALLOWLIST.**
 
-The Project Owner's broad ECP execution instruction authorized the documented research plan, and 3A/3B are now accepted. This package defines the additional 3C allowlist and acceptance gate. No 3C code, dependency file, workflow or UI has been created by this proposal.
+The Project Owner explicitly authorized the next step in the project conversation on 2026-12-02, instructing that work proceed under the existing principles and documents. This is the required separate 3C authorization and confirms the Section 7 allowlist only.
 
-Implementation may begin only after the Project Owner explicitly confirms the Section 7 allowlist and this 3C scope.
+Implementation must preserve every stop condition and acceptance requirement in this package. The authorization does not approve 3D/3E, merge/deploy, protected systems, production integration, external corpus acquisition, linguistic/factual promotion, or changes to 3A/3B Core APIs.
+
+**Implementation preflight finding:** the repository branch does not currently contain the two fixture files referenced by the validation report (`fixtures/multi-sentence-character-token-blueprint-v0.1.json` and `fixtures/multi-sentence-composition-pilot-v0.1.json`). UI-02 cannot be demonstrated until the Project Owner supplies or restores those exact approved research fixtures. They must not be reconstructed or replaced with synthetic content. UI implementation may proceed only with explicit missing-fixture handling and synthetic fixtures limited to isolated UI mechanics tests; final 3C acceptance remains blocked until the approved pair is available and tested.
