@@ -3,7 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from research.ecp_mc.fixture_loader import load_blueprint, blueprint_from_dict
+from research.ecp_mc.fixture_loader import load_blueprint, blueprint_from_dict, load_character_token_blueprint
 
 class FixtureLoaderTests(unittest.TestCase):
     def test_loads_explicit_research_blueprint(self):
@@ -20,6 +20,22 @@ class FixtureLoaderTests(unittest.TestCase):
             blueprint=load_blueprint(path)
         self.assertEqual(blueprint.blueprint_id, "bp")
         self.assertEqual(blueprint.character_items[0]["text"], "あ")
+
+    def test_loads_actual_approved_character_blueprint_with_pilot_turn_and_segment_joins(self):
+        repo_root=Path(__file__).resolve().parents[3]
+        blueprint_path=repo_root/"docs/research/fixtures/multi-sentence-character-token-blueprint-v0.1.json"
+        pilot_path=repo_root/"docs/research/fixtures/multi-sentence-composition-pilot-v0.1.json"
+        blueprints=load_character_token_blueprint(blueprint_path, pilot_path)
+        self.assertEqual(len(blueprints), 13)
+        self.assertEqual(sum(len(bp.patterns[0]["segment_records"]) for bp in blueprints), 15)
+        self.assertEqual(sum(len(bp.character_items) for bp in blueprints), 177)
+        self.assertEqual(sum(len(bp.punctuation_items) for bp in blueprints), 24)
+        multi_segment=[bp for bp in blueprints if len(bp.patterns[0]["segment_records"]) > 1]
+        self.assertEqual({bp.turn_id for bp in multi_segment}, {"D01-T02", "D03-T02"})
+        for bp in blueprints:
+            self.assertEqual(bp.source_status, "APPROVED_FOR_RESEARCH_ONLY")
+            self.assertEqual(bp.review_status, "AI_REVIEWED_RESEARCH_ONLY")
+            self.assertEqual({item["source_role"] for item in bp.character_items}, {"UNASSIGNED"})
 
     def test_rejects_unknown_top_level_fields(self):
         raw={"blueprint_id":"bp","unexpected":"must-not-be-silently-dropped"}
