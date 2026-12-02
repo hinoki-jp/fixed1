@@ -1,0 +1,186 @@
+"""Revisioned dependency graph with selective, review-aware invalidation."""
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+
+
+@dataclass(frozen=True, slots=True)
+class DependencyEdge:
+    source_id: str
+    dependent_id: str
+
+    def __post_init__(self) -> None:
+        if not self.source_id or not self.dependent_id or self.source_id == self.dependent_id:
+            raise ValueError("dependency edge requires two distinct non-empty node IDs")
+
+
+@dataclass(frozen=True, slots=True)
+class DependencyStatus:
+    node_id: str
+    status: str = "FRESH"
+    revision: int = 1
+    reason: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.node_id or self.status not in {"FRESH", "STALE", "STALE_REVIEW_REQUIRED"}:
+            raise ValueError("invalid dependency node status")
+
+
+@dataclass(frozen=True, slots=True)
+class InvalidationRecord:
+    revision: int
+    changed_node_ids: tuple[str, ...]
+    invalidated_node_ids: tuple[str, ...]
+    review_required_node_ids: tuple[str, ...]
+    impact_known: bool
+
+
+@dataclass(frozen=True, slots=True)
+class DependencyState:
+    edges: tuple[DependencyEdge, ...] = ()
+    statuses: tuple[DependencyStatus, ...] = ()
+    history: tuple[InvalidationRecord, ...] = ()
+    revision: int = 0
+
+    def __post_init__(self) -> None:
+        edge_pairs = [(edge.source_id, edge.dependent_id) for edge in self.edges]
+        if len(edge_pairs) != len(set(edge_pairs)):
+            raise ValueError("duplicate dependency edges")
+        node_ids = [item.node_id for item in self.statuses]
+        if len(node_ids) != len(set(node_ids)):
+            raise ValueError("duplicate dependency node statuses")
+        _assert_acyclic(self.edges)
+
+
+def create_dependency_state(node_ids: tuple[str, ...] = ()) -> DependencyState:
+    if len(node_ids) != len(set(node_ids)):
+        raise ValueError("node IDs must be unique")
+    return DependencyState(statuses=tuple(DependencyStatus(node_id=value) for value in node_ids))
+
+
+def add_dependency(
+    state: DependencyState,
+    source_id: str,
+    dependent_id: str,
+    *,
+    expected_revision: int,
+) -> DependencyState:
+    _check_revision(state, expected_revision)
+    edge = DependencyEdge(source_id, dependent_id)
+    if edge in state.edges:
+        return state
+    statuses = {item.node_id: item for item in state.statuses}
+    for node_id in (source_id, dependent_id):
+        statuses.setdefault(node_id, DependencyStatus(node_id=node_id))
+    candidate = replace(
+        state, edges=state.edges + (edge,),
+        statuses=tuple(statuses[key] for key in sorted(statuses)),
+        revision=state.revision + 1,
+    )
+    _assert_acyclic(candidate.edges)
+    return candidate
+
+
+def invalidate_dependents(
+    state: DependencyState,
+    changed_node_ids: tuple[str, ...],
+    *,
+    expected_revision: int,
+    impact_known: bool = True,
+) -> DependencyState:
+    """Invalidate only the transitive dependent closure of changed source nodes."""
+    _check_revision(state, expected_revision)
+    changed = tuple(dict.fromkeys(changed_node_ids))
+    if not changed:
+        raise ValueError("at least one changed node ID is required")
+    graph: dict[str, set[str]] = {}
+    for edge in state.edges:
+        graph.setdefault(edge.source_id, set()).add(edge.dependent_id)
+    known = {item.node_id for item in state.statuses}
+    unknown = set(changed) - known - {value for edge in state.edges for value in (edge.source_id, edge.dependent_id)}
+    if unknown:
+        raise ValueError(f"changed nodes are not in the dependency graph: {sorted(unknown)}")
+    descendants: set[str] = set()
+    frontier = list(changed)
+    while frontier:
+        source = frontier.pop()
+        for child in graph.get(source, set()):
+            if child not in descendants and child not in changed:
+                descendants.add(child)
+                frontier.append(child)
+    status_map = {item.node_id: item for item in state.statuses}
+    for node_id in descendants:
+        previous = status_map.get(node_id, DependencyStatus(node_id=node_id))
+        new_status = "STALE" if impact_known else "STALE_REVIEW_REQUIRED"
+        status_map[node_id] = replace(
+            previous, status=new_status, revision=previous.revision + 1,
+            reason="DEPENDENCY_CHANGED" if impact_known else "IMPACT_UNCERTAIN",
+        )
+    next_revision = state.revision + 1
+    record = InvalidationRecord(
+        revision=next_revision, changed_node_ids=tuple(sorted(changed)),
+        invalidated_node_ids=tuple(sorted(descendants)) if impact_known else (),
+        review_required_node_ids=tuple(sorted(descendants)) if not impact_known else (),
+        impact_known=impact_known,
+    )
+    return replace(
+        state,
+        statuses=tuple(status_map[key] for key in sorted(status_map)),
+        history=state.history + (record,), revision=next_revision,
+    )
+
+
+def resolve_stale_node(
+    state: DependencyState,
+    node_id: str,
+    *,
+    expected_revision: int,
+    reviewer_id: str,
+    evidence_refs: tuple[str, ...],
+) -> DependencyState:
+    _check_revision(state, expected_revision)
+    if not reviewer_id or not evidence_refs:
+        raise ValueError("resolving stale state requires reviewer identity and evidence")
+    status_map = {item.node_id: item for item in state.statuses}
+    current = status_map.get(node_id)
+    if current is None or current.status == "FRESH":
+        raise ValueError("node is not stale")
+    status_map[node_id] = replace(
+        current, status="FRESH", revision=current.revision + 1,
+        reason="HUMAN_REVIEWED:" + reviewer_id + ":" + ",".join(evidence_refs),
+    )
+    return replace(
+        state, statuses=tuple(status_map[key] for key in sorted(status_map)),
+        revision=state.revision + 1,
+    )
+
+
+def _assert_acyclic(edges: tuple[DependencyEdge, ...]) -> None:
+    graph: dict[str, set[str]] = {}
+    nodes: set[str] = set()
+    for edge in edges:
+        graph.setdefault(edge.source_id, set()).add(edge.dependent_id)
+        nodes.update((edge.source_id, edge.dependent_id))
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit(node: str) -> None:
+        if node in visiting:
+            raise ValueError("dependency graph must be acyclic")
+        if node in visited:
+            return
+        visiting.add(node)
+        for child in graph.get(node, set()):
+            visit(child)
+        visiting.remove(node)
+        visited.add(node)
+
+    for node in nodes:
+        visit(node)
+
+
+def _check_revision(state: DependencyState, expected_revision: int) -> None:
+    if expected_revision != state.revision:
+        raise ValueError(
+            f"stale dependency revision: expected {expected_revision}, current {state.revision}"
+        )
