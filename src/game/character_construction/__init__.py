@@ -1,5 +1,13 @@
 """Character Composition to Construction adapter boundary."""
 from src.game.character_construction.adapter import CharacterConstructionAdapter
+from src.game.character_construction.snapshot_adapter import (
+    CharacterSnapshotAssemblyError,
+    CharacterSnapshotAssemblyResult,
+    CharacterSubmissionEnvelope,
+    CharacterSubmissionSnapshotAdapter,
+    CharacterSubmissionTrace,
+    SnapshotAssemblyStatus,
+)
 from src.game.character_construction.scope_registry_repository import (
     ScenarioScopeRegistryRepository,
     ScenarioScopeRegistryRepositoryError,
@@ -38,6 +46,12 @@ __all__ = [
     "CharacterConstructionProfile",
     "CharacterConstructionProfileRepository",
     "CharacterConstructionProfileRepositoryError",
+    "CharacterSnapshotAssemblyError",
+    "CharacterSnapshotAssemblyResult",
+    "CharacterSubmissionEnvelope",
+    "CharacterSubmissionSnapshotAdapter",
+    "CharacterSubmissionTrace",
+    "SnapshotAssemblyStatus",
     "CharacterScenarioScopeResolver",
     "CharacterScopeBindingError",
     "ResolvedScopeBinding",
