@@ -151,3 +151,12 @@ The new package imports no World Core, GameSession, Construction, Sentence, Dict
 - No PR merge was performed.
 - PR #30 remains Draft/Open/Unmerged.
 - The CT-1 implementation is a foundation only; it is not the playable Character Token gameplay loop.
+
+
+## 9. Latest PR validation — 2026-12-02
+
+The latest PR-triggered validation on the current documented head completed successfully:
+- Character Token Foundation workflow run 46777736330: overall job success; CPython 3.14.10; dependency verification and package compile passed; **17 tests passed**.
+- Gameplay Test Lab workflow run 46777736309: overall job success; Python 3.14.6; application/gameplay compile passed; **21 gameplay tests passed**.
+- Both jobs checked out the PR merge commit for the current head at validation time.
+- No full repository-wide unittest discovery was run by these two workflows.
