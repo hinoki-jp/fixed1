@@ -2,11 +2,12 @@ import unittest
 
 from research.ecp_mc.context_engine import (
     append_context_event, build_context_snapshot, context_delta,
-    create_context_state, register_context_item,
+    create_context_state, invalidate_context_dependents, register_context_item,
 )
 from research.ecp_mc.models.context import (
     ContextItem, ContextPolicy, ContextStatusEvent,
 )
+from research.ecp_mc.dependency_tracker import add_dependency, create_dependency_state
 
 
 def item():
@@ -95,6 +96,87 @@ class ContextEngineTests(unittest.TestCase):
         self.assertEqual(snapshot.items[0].status, "CONFIRMED")
         reviewer = next(row for row in snapshot.participant_knowledge if row.participant_id == "reviewer")
         self.assertEqual(reviewer.confirmation_status, "CONFIRMED")
+
+    def test_willingness_answer_acceptance_and_commitment_are_distinct_states(self):
+        state = self._state()
+        policy = ContextPolicy()
+        state = append_context_event(
+            state, event("e1", 1, "speaker-b", "EXPRESS_WILLINGNESS",
+                         state_value="WILLING"),
+            expected_revision=1, policy=policy,
+        )
+        state = append_context_event(
+            state, event("e2", 2, "speaker-b", "ANSWER"),
+            expected_revision=2, policy=policy,
+        )
+        state = append_context_event(
+            state, event("e3", 3, "speaker-b", "COMMIT",
+                         state_value="COMMITTED"),
+            expected_revision=3, policy=policy,
+        )
+        row = next(
+            value for value in build_context_snapshot(state, policy).participant_knowledge
+            if value.participant_id == "speaker-b"
+        )
+        self.assertEqual(row.willingness_status, "WILLING")
+        self.assertEqual(row.answer_status, "ANSWERED")
+        self.assertEqual(row.acceptance_status, "UNKNOWN")
+        self.assertEqual(row.confirmation_status, "UNKNOWN")
+        self.assertEqual(row.commitment_status, "COMMITTED")
+
+    def test_dependency_intersection_invalidates_only_dependent_context_item(self):
+        state = self._state()
+        second = ContextItem(
+            context_item_id="ctx-item-2", dialogue_id="dialogue-1",
+            proposition_type="availability", actor_id="speaker-a", action="available",
+            target="Sunday", recipient_id="speaker-b", scope="dialogue-1",
+        )
+        proposal = event("e1", 1, "speaker-a", "PROPOSE",
+                         target_id="Sunday", recipient_id="speaker-b")
+        state = register_context_item(state, second, proposal, expected_revision=1)
+        dependencies = create_dependency_state(("ctx-item-1", "ctx-item-2", "unrelated"))
+        dependencies = add_dependency(
+            dependencies, "ctx-item-1", "ctx-item-2", expected_revision=0
+        )
+        state, dependencies = invalidate_context_dependents(
+            state, dependencies, ("ctx-item-1",),
+            expected_context_revision=2, expected_dependency_revision=1,
+            impact_known=True,
+        )
+        statuses = {item.context_item_id: item.status for item in state.items}
+        self.assertEqual(statuses["ctx-item-1"], "PROPOSED")
+        self.assertEqual(statuses["ctx-item-2"], "STALE")
+        snapshot = build_context_snapshot(state, ContextPolicy())
+        self.assertEqual(snapshot.items[1].status, "STALE")
+        self.assertEqual(state.invalidation_history[-1].stale_item_ids, ("ctx-item-2",))
+
+    def test_uncertain_context_dependency_impact_requires_review(self):
+        state = self._state()
+        second = ContextItem(
+            context_item_id="ctx-item-2", dialogue_id="dialogue-1",
+            proposition_type="availability", actor_id="speaker-a", action="available",
+            target="Sunday", recipient_id="speaker-b", scope="dialogue-1",
+        )
+        state = register_context_item(
+            state, second,
+            event("e1", 1, "speaker-a", "PROPOSE", target_id="Sunday", recipient_id="speaker-b"),
+            expected_revision=1,
+        )
+        dependencies = create_dependency_state(("ctx-item-1", "ctx-item-2"))
+        dependencies = add_dependency(dependencies, "ctx-item-1", "ctx-item-2", expected_revision=0)
+        state, _ = invalidate_context_dependents(
+            state, dependencies, ("ctx-item-1",),
+            expected_context_revision=2, expected_dependency_revision=1,
+            impact_known=False,
+        )
+        self.assertEqual(
+            next(item for item in state.items if item.context_item_id == "ctx-item-2").status,
+            "STALE_REVIEW_REQUIRED",
+        )
+        self.assertEqual(
+            build_context_snapshot(state, ContextPolicy()).items[1].status,
+            "STALE_REVIEW_REQUIRED",
+        )
 
     def test_snapshot_is_deterministic_and_policy_inputs_are_versioned(self):
         state = self._state()
