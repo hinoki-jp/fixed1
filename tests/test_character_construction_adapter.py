@@ -225,14 +225,14 @@ class CharacterConstructionAdapterTests(unittest.TestCase):
 
     def test_duplicate_particle_slot_is_rejected(self):
         particle2 = replace(
-            self.draft.particle_occurrences[1],
-            particle_occurrence_id="particle-wa-2",
+            self.draft.particle_occurrences[0],
+            particle_occurrence_id="particle-ni-2",
             character_occurrence_ids=("occ-5",),
         )
         draft = replace(
             self.draft,
             particle_occurrences=(self.draft.particle_occurrences[0], particle2),
-            construction_order=("lex-watashi", "particle-wa", "lex-school", "particle-ni", "lex-verb", "occ-10", "particle-wa-2"),
+            construction_order=("lex-watashi", "lex-school", "particle-ni", "particle-ni-2", "lex-verb", "occ-10"),
         )
         with self.assertRaises(CharacterConstructionError) as error:
             self.build(draft=draft)
