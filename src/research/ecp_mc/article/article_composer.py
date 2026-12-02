@@ -6,7 +6,10 @@ import hashlib
 import json
 
 from ..grapheme_segmenter import segment_graphemes
-from .models import (ArticleParagraph, ArticleSection, ArticleOutline, ArticleSentence, EditorialBrief,\n                    OutlineParagraph, OutlineSection, ShortArticle, SourceSelection, TransformationRecord)
+from .models import (
+    ArticleParagraph, ArticleSection, ArticleOutline, ArticleSentence, EditorialBrief,
+    OutlineParagraph, OutlineSection, ShortArticle, SourceSelection, TransformationRecord,
+)
 
 
 class ArticleCompositionError(ValueError):
