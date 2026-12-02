@@ -235,3 +235,86 @@ Guided สามารถแสดง Hint ที่ Scenario อนุมัต
 - CI ที่ตรวจสอบในรอบนี้รายงาน Character Token Foundation และ Gameplay Test Lab ผ่านตาม workflow ของแต่ละส่วน
 - Full Repository Test Suite เริ่มทำงานบน commit ที่ตรวจสอบ แต่ต้องตรวจผลสรุปก่อนรายงานว่าผ่าน
 - เอกสารนี้เป็นคำอธิบายภาษาไทย ไม่ใช่เอกสารแทน Specification ภาษาอังกฤษ หากแก้ Specification ต้องปรับเอกสารนี้ให้สอดคล้องในรอบเดียวกัน
+
+
+---
+
+# ภาคผนวก CT-3 — การทำงานจริงของ Word-first และ Sentence-first (2026-12-02)
+
+## เป้าหมาย
+
+CT-2 สร้างข้อมูล Composition, Character Occurrence, Text Span และ Composition Output Contract v1.0 แล้ว ส่วน CT-3 เพิ่มชั้น Workflow ที่ทำให้ Word-first และ Sentence-first มีวิธีทำงานต่างกันจริง โดยยังใช้ข้อมูลกลางชุดเดียวกัน
+
+**ยังไม่ใช่ Workspace UI และยังไม่ใช่การเชื่อม Construction**
+
+## 1. Word-first
+
+ลำดับการทำงานที่กำหนดเป็นค่าเริ่มต้น:
+
+1. ผู้เล่นเลือก Character Instance จาก Inventory
+2. เรียง Character Occurrences เพื่อสร้างกลุ่มข้อความ
+3. สร้าง Text Span ตามการจัดกลุ่มของผู้เล่น
+4. หากต้องการจัดเรียง Span เป็นหน่วยระดับประโยค ทุก Occurrence ต้องอยู่ใน Text Span อย่างละหนึ่งกลุ่มพอดี
+5. Span ที่มีตัวอักษรเดียวอนุญาตได้ เช่น คำช่วยหรือเครื่องหมายวรรคตอน โดยระบบไม่กำหนดบทบาททางภาษาให้
+6. จัดเรียง Text Span ทั้งกลุ่มเป็นลำดับประโยค โดยไม่เปลี่ยนลำดับตัวอักษรภายใน Span
+
+หากยังมี Occurrence ที่ไม่ได้อยู่ใน Span จะยังคงเป็น Draft ที่แก้ไขต่อได้ แต่ยังใช้คำสั่งจัดเรียง Span ทั้งประโยคไม่ได้ นี่เป็นเงื่อนไขของการกระทำนั้น ไม่ใช่การตัดสินว่าผู้เล่นตอบผิด
+
+## 2. Sentence-first
+
+1. ผู้เล่นเลือก Character Instance จาก Inventory
+2. เรียง Character Occurrences โดยตรงเป็นลำดับข้อความ/ประโยค
+3. จะสร้าง Text Span ภายหลังเมื่อจำเป็นก็ได้
+4. ถ้ามี Span อยู่แล้ว การเรียงใหม่ต้องไม่ทำให้ Span ซ้อนทับหรือขาดความต่อเนื่อง
+5. ไม่มีการแบ่งคำอัตโนมัติ ไม่มีการกำหนดบทบาทคำช่วย และไม่มีการตรวจความถูกต้องทางภาษาในชั้นนี้
+
+## 3. การสลับโหมด
+
+การสลับโหมด:
+- สร้าง Composition revision ใหม่
+- รักษา Raw Text เดิม
+- รักษา Occurrence ID และ Character Instance ID
+- รักษาความสัมพันธ์ของ Text Span
+- รักษา provenance
+- ไม่สร้างกลุ่มคำหรือแบ่งคำให้อัตโนมัติ
+
+ทั้งสองโหมดส่งผลลัพธ์ผ่าน Composition Output Contract v1.0 เดียวกัน โดยบันทึกชื่อโหมดเพื่อการตรวจสอบย้อนหลัง แต่ไม่สร้างกฎภาษาแยกกัน
+
+## 4. ไฟล์ที่เพิ่มและแก้ไข
+
+| Path | การเปลี่ยนแปลง |
+|---|---|
+| src/game/character_tokens/composition_workflows.py | เพิ่ม API สำหรับ Workflow ที่แยกตามโหมด |
+| src/game/character_tokens/__init__.py | Export API ใหม่ |
+| tests/test_character_composition_modes.py | เพิ่มการทดสอบ Workflow ทั้งสองแบบ |
+| docs/character-token-ct3-dual-composition-workflows.md | เพิ่มรายงานสถาปัตยกรรมและ Change Audit ภาษาอังกฤษฉบับเต็ม |
+
+## 5. ขอบเขตที่ไม่เปลี่ยน
+
+ไม่แก้ CT-1 Models/Inventory, CT-2 Composition Contract, World Core, Token Lifecycle, GameSession, Construction, SentenceReconstructor, Sentence Engine, SentenceData, Scenario Schema v1, C1/S5, Dictionary Engine, app.py หรือ gameplay_test_app.py
+
+World Pickup Entity ยังไม่ถูกแปลงเป็น Character Instance และยังไม่มี Workspace UI ใน CT-3 นี้
+
+## 6. การทดสอบและสถานะ
+
+เพิ่มการทดสอบ 8 กรณี ครอบคลุม:
+- Sentence-first เรียงตัวอักษรโดยตรง
+- Word-first จัดกลุ่มและเรียง Text Span
+- ปฏิเสธการเรียง Span เมื่อมี Occurrence ไม่ถูกจัดกลุ่ม
+- เรียงตัวอักษรภายใน Span
+- ป้องกันการสลับลำดับ Span ผ่านคำสั่งเรียงตัวอักษร
+- ปฏิเสธการเรียก Workflow ผิดโหมด
+- สลับโหมดโดยรักษาข้อมูลและ Identity
+- ทั้งสองโหมดใช้ Output Contract เดียวกันและไม่มีฟิลด์บทบาททางไวยากรณ์
+
+ผล CI ต้องตรวจจาก PR head ล่าสุดก่อนประกาศว่า CT-3 ผ่านการทดสอบ ไม่ได้อ้างว่ามีการรันทดสอบ Python ในเครื่องแล้ว
+
+## 7. งานที่ยังเหลือ
+
+- ตรวจผล CI ล่าสุด
+- ออกแบบ Composition Workspace UI
+- พิจารณา Undo/Redo หรือ revision restoration
+- CT-4 ออกแบบ Adapter เชื่อม Construction
+- CT-5 เชื่อม Challenge/Guided และข้อกำหนด Hint
+- CT-6 เชื่อม World Pickup กับการสร้าง Character Instance
+- ตรวจติดตั้งบน Windows และ Streamlit deployment
