@@ -355,3 +355,12 @@ No existing source file was modified by CT-4 core implementation.
 3. Define Scenario/Encounter authoring and lifecycle for CharacterConstructionProfile.
 4. Design Workspace UI actions that create explicit lexical/particle mapping drafts.
 5. Integrate only after a separate approval; do not change the current GameSession or current C1 Submit path.
+
+
+### 16.6 Latest PR-head verification
+
+The latest PR head at verification time was 1ac4763f47815a5a6ef28b3a5818cf68a3790a84. All three workflows passed on that exact head:
+- Character Token Foundation run 46780930490: 59 tests passed.
+- Gameplay Test Lab run 46780930584: 21 tests passed.
+- Full Repository Test Suite run 46780930573: 410 tests passed; ja_ginza 5.3.0 loaded successfully.
+No code changes were made after the tested CT-4 implementation commit; the commits through this head were documentation and PR metadata updates.
