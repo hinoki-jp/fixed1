@@ -122,14 +122,14 @@ class ShortArticleComposerTests(unittest.TestCase):
         with self.assertRaises(ArticleCompositionError):
             self.compose(sections=(changed,) + self.sections[1:])
 
-    def test_wrong_length_policy_fails_closed(self):
-        bad_brief = replace(self.brief, length_policy_version="2.0")
-        with self.assertRaises(ArticleCompositionError):
-            self.compose(brief=bad_brief)
+    def test_editorial_brief_rejects_wrong_length_policy_version(self):
+        with self.assertRaises(ValueError):
+            replace(self.brief, length_policy_version="2.0")
 
     def test_exact_400_graphemes_passes(self):
         selection, brief, outline, sections = build_pipeline(("MC-D01",))
         section = replace(sections[0], title="見出し", text="あ" * 396)
+        outline = replace(outline, sections=(replace(outline.sections[0], title="見出し"),))
         article = compose_short_article(outline, (section,), selection, brief)
         self.assertEqual(article.measured_grapheme_clusters, 400)
         self.assertEqual(article.length_status, "PASS")
@@ -137,6 +137,7 @@ class ShortArticleComposerTests(unittest.TestCase):
     def test_401_graphemes_fails_and_preserves_unmodified_candidate(self):
         selection, brief, outline, sections = build_pipeline(("MC-D01",))
         section = replace(sections[0], title="見出し", text="あ" * 397)
+        outline = replace(outline, sections=(replace(outline.sections[0], title="見出し"),))
         with self.assertRaises(ArticleLengthLimitExceeded) as raised:
             compose_short_article(outline, (section,), selection, brief)
         error = raised.exception
@@ -152,6 +153,7 @@ class ShortArticleComposerTests(unittest.TestCase):
     def test_combining_sequence_counts_as_one_grapheme_cluster(self):
         selection, brief, outline, sections = build_pipeline(("MC-D01",))
         section = replace(sections[0], title="見出し", text="か\u3099" + "あ" * 395)
+        outline = replace(outline, sections=(replace(outline.sections[0], title="見出し"),))
         article = compose_short_article(outline, (section,), selection, brief)
         self.assertEqual(article.measured_grapheme_clusters, 400)
 
