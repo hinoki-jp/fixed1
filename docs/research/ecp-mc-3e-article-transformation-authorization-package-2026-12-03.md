@@ -9,7 +9,7 @@
 **Predecessors:** ECP-MC-3A/3B ACCEPTED_FOR_RESEARCH_ONLY; 3C isolated Research Lab implemented and verified; 3D ACCEPTED_FOR_RESEARCH_ONLY  
 **Design status:** `DESIGN_CLOSED`  
 **Implementation authorization:** `GRANTED — PROJECT OWNER APPROVAL RECORDED 2026-12-03`  
-**Current implementation status:** `IN_PROGRESS — deterministic Sentence, Paragraph, Section and Short Article composition implemented and CI-verified; dependency-based stale propagation and final end-to-end acceptance remain pending`
+**Current implementation status:** `IN_PROGRESS — deterministic Sentence/Paragraph/Section/Short Article composition and dependency-based stale propagation implemented and CI-verified; complete MC-26–MC-39 acceptance mapping and final end-to-end verification remain pending`
 
 ## อ่านสั้น ๆ ก่อน: ผลลัพธ์ที่ต้องทำให้ได้ (Expected Outcome)
 
@@ -24,7 +24,7 @@
 
 **จะตรวจอย่างไร?** ใช้ Fixture จริง ทดสอบการสร้างซ้ำให้ได้ผลเหมือนเดิม ตรวจหลักฐานย้อนกลับ และทดสอบกรณีข้อมูลขาดหรือขัดแย้ง
 
-> **Implementation update (2026-12-03):** Deterministic Source Selection, Evidence Ledger, Claim Graph, 3B Context projection, Conflict review, Outline, finite-template Article Sentence transformation, Paragraph Composer, Section Composer and Short Article Composer are implemented. The runtime enforces Short Article Length Policy v1.0 using the pinned Unicode EGC segmenter. Focused Research Core CI passed 282 tests with 0 failures and 9 expected skips; full repository regression passed 187 tests with 0 failures and 1 optional GiNZA skip; 3C and 3D regression workflows also passed on commit `934faacfdc7d2b8d03f65735b11ec36bda938940`. Dependency-based stale propagation, complete acceptance coverage for MC-26–MC-39 and final end-to-end verification remain pending. This status update does not relax any acceptance criterion or authorize external use.
+> **Implementation update (2026-12-03):** Deterministic Source Selection, Evidence Ledger, Claim Graph, 3B Context projection, Conflict review, Outline, finite-template Article Sentence transformation, Paragraph Composer, Section Composer and Short Article Composer are implemented. The runtime enforces Short Article Length Policy v1.0 using the pinned Unicode EGC segmenter. Focused Research Core CI passed 282 tests with 0 failures and 9 expected skips; full repository regression passed 187 tests with 0 failures and 1 optional GiNZA skip; 3C and 3D regression workflows also passed on commit `934faacfdc7d2b8d03f65735b11ec36bda938940`. Dependency-based stale propagation is now implemented and tested. Focused Research Core CI passed 293 tests with 0 failures and 9 expected skips; full repository regression passed 187 tests with 0 failures and 1 optional GiNZA skip; 3D regression passed on commit `2d6947dd4b32c098fcd0b0176e845f69a114250e`; 3C regression is still running for that commit. Complete acceptance mapping for MC-26–MC-39 and final end-to-end verification remain pending. This status update does not relax any acceptance criterion or authorize external use.
 
 ---
 
@@ -66,9 +66,9 @@
 
 **ตัวอย่างผลจริงที่ผ่าน Test:** `MC-D01` ถูกแปลงเป็น Article Sentences สามประโยค ได้แก่ `AはBに、明日図書館へ行かないかと誘いました。`, `Bはその誘いを受け入れ、行く時間を尋ねました。` และ `Aは午前10時を提案しましたが、時間はまだ確定していません。` จากนั้น Paragraph Composer รวมข้อความตามลำดับโดยไม่เปลี่ยนประโยค และตรวจ Claim IDs กับ Outline Paragraph slots แบบ exact order
 
-**การเชื่อมต่อจริง:** 3B Context Engine APIs → Evidence Ledger / Context Projection → Claim Graph + Conflict Report → Outline → Sentence Transformer → Paragraph Composer → Section Composer → Short Article Composer; ทุกขั้นส่ง immutable records พร้อม IDs, source revision, Evidence, Context Snapshot/Event และ Participant Knowledge references ต่อไปยังขั้นถัดไป
+**การเชื่อมต่อจริง:** 3B Context Engine APIs → Evidence Ledger / Context Projection → Claim Graph + Conflict Report → Outline → Sentence Transformer → Paragraph/Section/Short Article functions ภายใน allowlisted `article_composer.py` → Article Dependency Adapter ใน `article/dependency_tracker.py` → Existing `research.ecp_mc.dependency_tracker`; ทุกขั้นส่ง immutable records พร้อม IDs, Source Revision, Evidence, Context Snapshot/Event และ Participant Knowledge references ต่อไปยังขั้นถัดไป
 
-**ข้อจำกัดที่ยังเหลือ:** Dependency-based stale propagation และการทดสอบ acceptance ทั้งชุด MC-26–MC-39 ยังไม่เสร็จ; MC-40 ยังคงเป็น compatibility gate แยกต่างหาก และยังไม่มี UI, persistence, external API, publication หรือ player-facing delivery.
+**ข้อจำกัดที่ยังเหลือ:** การทดสอบ acceptance ทั้งชุด MC-26–MC-39 และ final end-to-end verification ยังไม่เสร็จ; Pilot Fixture ไม่มี Context Bridge/Delta ที่จะใช้ยืนยันการ invalidation ของชนิดข้อมูลเหล่านั้น จึงยังไม่อ้างว่าทดสอบแล้ว; MC-40 ยังคงเป็น compatibility gate แยกต่างหาก และยังไม่มี UI, persistence, external API, publication หรือ player-facing delivery.
 
 ## 1. Owner decisions and Design Gate closure
 
@@ -493,9 +493,9 @@ Because the Project Owner selected **3D exchange separate**, MC-40 is **not an a
 
 MC-40 becomes a separate internal Article Exchange Compatibility Gate after 3E Core acceptance. That gate must verify whether the current 3D Canonical Exchange Contract can represent Article, Section, Paragraph, Article Sentence, Claim, Evidence, relations, dependencies, revisions and review states without semantic loss. The purpose is interoperability and internal reuse between Engines/Adapters, not delivery of article content to end users. Any required 3D contract extension needs its own scope amendment and explicit authorization. Until then, no 3E-to-3D exchange path exists.
 
-## 12. Exact implementation file allowlist — proposal for separate authorization
+## 12. Exact implementation file allowlist — Project Owner authorized
 
-If the Project Owner later authorizes implementation, only the following paths are in scope. This list is an exact proposed allowlist; no other path is implicitly authorized.
+Project Owner authorization applies only to the following exact paths. Paragraph and Section composition are implemented as functions inside the allowlisted `article_composer.py` to avoid adding unapproved files. No other path is implicitly authorized.
 
 ```
 src/research/ecp_mc/
@@ -628,4 +628,4 @@ No silent scope expansion is permitted.
 
 The provenance clarification and length-policy decision alone did not constitute implementation authorization; the explicit Project Owner instruction above does. Work must proceed in verified stages. If any expected outcome cannot be achieved without weakening an invariant or exceeding scope, stop rather than claim success.
 
-**Current status:** `AUTHORIZED — IMPLEMENTATION NOT YET STARTED`. No ECP-MC-3E code, tests, workflow or runtime has been implemented under this package.
+**Current status:** `AUTHORIZED — IMPLEMENTATION IN PROGRESS`. Sentence/Paragraph/Section/Short Article composition, the 400-EGC runtime gate and source-dependent stale propagation are implemented within the authorized allowlist. Focused and full regression evidence is recorded above. Complete MC-26–MC-39 acceptance mapping, final integration verification and the implementation report remain outstanding.
