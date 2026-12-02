@@ -260,6 +260,10 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
             row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
             row["answer_status"] = "ANSWERED"
             _touch(row, event)
+        elif event.action == "ASSERT":
+            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
+            row["assertion_status"] = "ASSERTED"
+            _touch(row, event)
         elif event.action == "ACCEPT":
             row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
             row["acceptance_status"] = event.acceptance_value
