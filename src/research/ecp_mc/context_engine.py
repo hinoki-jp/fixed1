@@ -85,6 +85,14 @@ def register_context_item(
         raise ValueError("PROPOSE event actor/target must match the Context Item proposition")
     if proposal_event.scope != item.scope:
         raise ValueError("PROPOSE event scope must match the Context Item scope")
+    if proposal_event.recipient_id != item.recipient_id:
+        raise ValueError("PROPOSE event recipient must match the Context Item recipient")
+    if proposal_event.evidence_refs != item.evidence_refs:
+        raise ValueError("PROPOSE event evidence must match the Context Item evidence")
+    if proposal_event.source_turn_id != item.source_turn_id:
+        raise ValueError("PROPOSE event Turn provenance must match the Context Item")
+    if proposal_event.source_segment_ids != item.source_segment_ids:
+        raise ValueError("PROPOSE event Segment provenance must match the Context Item")
     if proposal_event.sequence_index != len(state.events):
         raise ValueError("proposal event must use the next ordered event index")
     if any(existing.context_item_id == item.context_item_id for existing in state.items):
@@ -114,6 +122,8 @@ def append_context_event(
         raise ValueError("Context event references an unknown Context Item")
     if event.action == "PROPOSE":
         raise ValueError("PROPOSE events are created only with Context Item registration")
+    if event.action == "ACKNOWLEDGE" and event.recipient_id not in {None, event.actor_id}:
+        raise ValueError("ACKNOWLEDGE recipient must be the acknowledging participant")
     if event.action == "ACKNOWLEDGE" and policy.require_delivery_before_acknowledgement:
         recipient = event.recipient_id or item.recipient_id
         delivered = any(
@@ -434,8 +444,18 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
         if len(proposal_events) != 1:
             raise ValueError("each Context Item requires exactly one explicit PROPOSE event")
         proposal = proposal_events[0]
-        if proposal.actor_id != item.actor_id or proposal.target_id != item.target or proposal.scope != item.scope:
-            raise ValueError("Context Item proposal event does not match its proposition fields")
+        if (proposal.actor_id != item.actor_id or proposal.target_id != item.target
+                or proposal.scope != item.scope or proposal.recipient_id != item.recipient_id
+                or proposal.evidence_refs != item.evidence_refs
+                or proposal.source_turn_id != item.source_turn_id
+                or proposal.source_segment_ids != item.source_segment_ids):
+            raise ValueError("Context Item proposal event does not match its proposition/provenance fields")
+        other_events = [
+            event.sequence_index for event in state.events
+            if event.context_item_id == item_id and event.action != "PROPOSE"
+        ]
+        if other_events and proposal.sequence_index >= min(other_events):
+            raise ValueError("Context Item PROPOSE event must precede its later status events")
         confirmed = bool(confirmations.get(item_id))
         if item.status == "CONFIRMED" and not confirmed:
             raise ValueError("Context Item cannot be CONFIRMED without an authorized confirmation event")
