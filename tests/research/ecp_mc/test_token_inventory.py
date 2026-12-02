@@ -2,6 +2,7 @@ from __future__ import annotations
 import unittest
 from fixtures import sample_blueprint
 from research.ecp_mc.token_inventory import TokenInventory
+from research.ecp_mc.models.character_token import CharacterTokenInstance
 
 class TokenInventoryTests(unittest.TestCase):
     def test_duplicate_graphemes_are_distinct_instances(self):
@@ -27,6 +28,19 @@ class TokenInventoryTests(unittest.TestCase):
         self.assertEqual(inventory.punctuation[0].current_location, "PUNCTUATION_POOL")
         self.assertEqual(inventory.punctuation[0].suggested_position, 3)
         self.assertNotIn("。", [t.grapheme for t in inventory.tokens])
+
+    def test_character_token_model_rejects_multiple_egcs(self):
+        with self.assertRaises(ValueError):
+            CharacterTokenInstance(
+                character_instance_id="bad", instance_scope="fixture@r1",
+                grapheme="かな", source_blueprint_id="bp", source_item_id="item")
+
+    def test_character_token_model_accepts_combining_japanese_egc_without_normalizing(self):
+        value="か\\u3099"
+        token=CharacterTokenInstance(
+            character_instance_id="ok", instance_scope="fixture@r1",
+            grapheme=value, source_blueprint_id="bp", source_item_id="item")
+        self.assertEqual(token.grapheme, value)
 
     def test_roles_are_not_inferred_from_pattern_membership(self):
         inventory=TokenInventory.from_blueprint(sample_blueprint())
