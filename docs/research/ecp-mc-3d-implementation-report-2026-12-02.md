@@ -59,3 +59,40 @@ The local scratch suite passed 26 focused tests. This is development evidence on
 ## 6. Remote CI and final acceptance
 
 The isolated 3D workflow runs the focused ECP-MC suite and full repository regression on the authorized branch and uploads environment/test logs as an artifact. Final acceptance is pending inspection of the actual workflow result. A passing focused suite alone does not close 3D if full regression or evidence checks fail.
+
+
+## 7. Remote CI verification and acceptance closure — 2026-12-03
+
+**Implementation/test commit:** `56d8b365caf23ddd9fb5515dd8a693a8f3a6f3ee`  
+**Final status:** `ACCEPTED_FOR_RESEARCH_ONLY` for the isolated ECP-MC-3D prototype.
+
+### Verified workflows
+
+- **3D interoperability workflow:** [Run 46933063031](https://github.com/hinoki-jp/fixed1/actions/runs/46933063031) — PASS.
+  - CPython 3.13.18.
+  - Focused ECP-MC suite: **200 tests, 0 failures, 9 skips**. The 9 skips are the Streamlit UI tests intentionally not installed in this core-only job; those UI tests are verified separately below.
+  - Full repository regression: **187 tests, 0 failures, 1 explicit optional GiNZA integration skip**.
+  - Evidence artifact: [15636300268](https://github.com/hinoki-jp/fixed1/actions/runs/46933063031/artifacts/15636300268).
+
+- **3A/3B Core regression:** [Run 46933063017](https://github.com/hinoki-jp/fixed1/actions/runs/46933063017) — both `test-core` and full repository regression PASS.
+
+- **3C isolated UI regression:** [Run 46933063020](https://github.com/hinoki-jp/fixed1/actions/runs/46933063020) — PASS.
+  - Focused ECP-MC + UI suite: **200 tests, 0 failures, 0 skips**.
+  - Full repository regression: **187 tests, 0 failures, 1 explicit optional GiNZA integration skip**.
+  - Evidence artifact: [15635935411](https://github.com/hinoki-jp/fixed1/actions/runs/46933063020/artifacts/15635935411).
+
+### Final acceptance mapping
+
+MC-29–MC-34 and O-03–O-06 are covered by the passing focused suite. In particular, the final suite includes:
+- actual export from a source In-Memory Adapter and validate/import into a second target adapter, including relation remapping;
+- source scoped-instance identity and duplicate grapheme multiplicity preservation;
+- old local mappings retained as HISTORICAL when APPEND_AS_NEW creates a new destination identity;
+- canonical ID collision abort before mutation;
+- disconnect/reconnect with canonical records retained;
+- fault injection at every staged adapter replacement phase, retaining the old active adapter;
+- explicit partial-package rejection, required dependency closure and loss reports;
+- versioned migration planning with immutable source package evidence.
+
+### Acceptance boundary
+
+This closes **3D Research-only prototype acceptance**, not production interoperability. No production adapter, external network, persistent store, MERGE, REPLACE_SCOPED, delete, automatic conflict resolution, migration execution, or 3E transformation is included. ECP-MC-3E remains separately gated.
