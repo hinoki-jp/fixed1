@@ -1,6 +1,7 @@
 # ECP-MC Review Gate Decision Register
 
 **สถานะ:** Proposed decisions for explicit review — ยังไม่ใช่การอนุมัติ  
+**ความคืบหน้า:** Cross-contract consistency review ปิดแล้ว; เพิ่ม Segment provenance และ AI-assisted pre-review แล้ว; Human linguistic/context review และการอนุมัติ Decision Register ยัง Pending
 **Workstream:** ECP Multi-Sentence Composition  
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **ใช้ร่วมกับ:** MC-1 Test Contract, Pilot Fixture v0.1, MC-2A/B/C/D, Cross-Contract Consistency Review
