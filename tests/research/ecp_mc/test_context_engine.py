@@ -22,30 +22,46 @@ def item():
     )
 
 
-def event(event_id, sequence, actor, action, **kwargs):
-    kwargs.setdefault("evidence_refs", (f"test-evidence:{event_id}",))
-    initial_status = {"PROPOSE": "PROPOSED", "ASSERT": "ASSERTED", "QUESTION": "QUESTIONED"}
-    if action in initial_status:
-        kwargs.setdefault("new_status", initial_status[action])
-        kwargs.setdefault("status_scope", "PARTICIPANT_SPECIFIC")
-    elif action == "CONFIRM":
-        kwargs.setdefault("previous_status", "PROPOSED")
-        kwargs.setdefault("new_status", "CONFIRMED")
-        kwargs.setdefault("status_scope", "SYSTEM_VERIFIED")
-    elif action == "ACCEPT":
-        value = kwargs.get("acceptance_value", "ACCEPTED")
-        kwargs.setdefault("previous_status", "PROPOSED")
-        kwargs.setdefault("new_status", "ACCEPTED" if value == "ACCEPTED" else "DECLINED")
-        kwargs.setdefault("status_scope", "PARTICIPANT_SPECIFIC")
-    elif action == "ANSWER":
-        kwargs.setdefault("previous_status", "QUESTIONED")
-        kwargs.setdefault("new_status", "ANSWERED")
-        kwargs.setdefault("status_scope", "PARTICIPANT_SPECIFIC")
+def event(event_id, sequence_index, actor, action, **kwargs):
+    status_actions = {
+        "PROPOSE": "PROPOSED", "ASSERT": "ASSERTED", "QUESTION": "QUESTIONED",
+        "ANSWER": "ANSWERED", "ACCEPT": "ACCEPTED" if kwargs.get("acceptance_value", "ACCEPTED") == "ACCEPTED" else "DECLINED",
+        "CONFIRM": "CONFIRMED", "RETRACT": "RETRACTED",
+        "SUPERSEDE": "SUPERSEDED", "MARK_UNRESOLVED": "UNRESOLVED",
+    }
+    evidence_refs = tuple(kwargs.pop("evidence_refs", ()))
+    if action in status_actions and not evidence_refs:
+        evidence_refs = (f"{event_id}:status-evidence",)
+    source_segment_ids = tuple(kwargs.pop("source_segment_ids", ()))
+    source_segment_id = kwargs.pop("source_segment_id", None)
+    if source_segment_ids and source_segment_id is None:
+        source_segment_id = source_segment_ids[0]
+        source_segment_ids = (source_segment_id,)
+    previous_status = kwargs.pop("previous_status", None)
+    new_status = kwargs.pop("new_status", None)
+    if action in status_actions:
+        if action != "PROPOSE" and previous_status is None:
+            previous_status = "PROPOSED"
+        if new_status is None:
+            new_status = status_actions[action]
+    reviewer_id = kwargs.pop("reviewer_id", actor if action == "CONFIRM" else None)
+    review_status = kwargs.pop("review_status", "REVIEWED" if action == "CONFIRM" else "UNVERIFIED")
     return ContextStatusEvent(
-        event_id=event_id, dialogue_id="dialogue-1", sequence_index=sequence,
-        context_item_id=kwargs.pop("context_item_id", "ctx-item-1"), actor_id=actor, action=action,
-        target_id=kwargs.pop("target_id", "library"),
-        scope=kwargs.pop("scope", "dialogue-1"), **kwargs,
+        event_id=event_id, dialogue_id="dialogue-1", sequence_index=sequence_index,
+        context_item_id=kwargs.pop("context_item_id", "ctx-item-1"),
+        actor_id=actor, action=action, target_id=kwargs.pop("target_id", "library"),
+        recipient_id=kwargs.pop("recipient_id", None),
+        scope=kwargs.pop("scope", "dialogue-1"),
+        evidence_refs=evidence_refs,
+        policy_inputs=tuple(kwargs.pop("policy_inputs", ())),
+        source_turn_id=kwargs.pop("source_turn_id", "turn-1"),
+        source_pattern_id=kwargs.pop("source_pattern_id", None),
+        source_segment_ids=source_segment_ids,
+        previous_status=previous_status, new_status=new_status,
+        status_scope=kwargs.pop("status_scope", "PARTICIPANT_SPECIFIC"),
+        reviewer_id=reviewer_id, review_status=review_status,
+        source_segment_id=source_segment_id,
+        **kwargs,
     )
 
 
