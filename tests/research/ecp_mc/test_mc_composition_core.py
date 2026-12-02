@@ -1,6 +1,6 @@
 from __future__ import annotations
 import unittest
-from tests.research.ecp_mc.fixtures import sample_blueprint
+from fixtures import sample_blueprint
 from research.ecp_mc.token_inventory import TokenInventory
 from research.ecp_mc.composition_operations import create_workspace, place_instance, create_group, switch_mode
 from research.ecp_mc.utterance_reconstructor import reconstruct_utterance
