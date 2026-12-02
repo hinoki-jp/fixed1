@@ -11,7 +11,8 @@ from .dependency_tracker import ArticleDependencyGraph
 from .models import (
     ArticleParagraph, ArticleSection, ArticleOutline, ArticleSentence, ClaimGraph,
     ConflictReport, EditorialBrief, EvidenceLedger, OutlineParagraph, OutlineSection,
-    PropositionValidationReport, ShortArticle, SourceSelection, TransformationRecord,
+    PropositionValidationReport, ShortArticle, SourceSelection, TraceabilityAuditReport,
+    TransformationRecord,
 )
 
 
@@ -456,6 +457,7 @@ class ArticleCompositionBundle:
     sections: tuple[ArticleSection, ...]
     article: ShortArticle
     dependency_graph: ArticleDependencyGraph
+    traceability_report: TraceabilityAuditReport
 
 
 def build_article_candidate(
@@ -538,6 +540,16 @@ def build_article_candidate(
         selection, ledger, claim_graph, tuple(all_sentences), tuple(all_transformations),
         tuple(all_paragraphs), tuple(all_sections), article,
     )
+    from .traceability import audit_article_traceability
+    traceability_report = audit_article_traceability(
+        selection, ledger, claim_graph, proposition_report,
+        tuple(all_sentences), tuple(all_transformations), tuple(all_paragraphs),
+        tuple(all_sections), article,
+    )
+    if not traceability_report.valid:
+        raise ArticleCompositionError(
+            "TRACEABILITY_AUDIT_FAILED: " + "; ".join(traceability_report.issues)
+        )
     return ArticleCompositionBundle(
         selection=selection,
         brief=brief,
@@ -552,4 +564,5 @@ def build_article_candidate(
         sections=tuple(all_sections),
         article=article,
         dependency_graph=dependency_graph,
+        traceability_report=traceability_report,
     )
