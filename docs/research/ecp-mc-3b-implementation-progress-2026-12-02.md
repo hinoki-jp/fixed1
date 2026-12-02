@@ -3,11 +3,11 @@
 **Date:** 2026-12-02  
 **Status:** IMPLEMENTATION IN PROGRESS — ACCEPTANCE NOT YET CLOSED  
 **Research branch:** `study/japanese-example-corpus-pipeline`  
-**Latest tested commit:** `f9cb6e7d9162bd3ad8a1599477c142ab9914ed52`
+**Latest tested commit:** `099aa076328609c6480f7101c82d9d804ecb5e06`
 
 ## 1. Current evidence
 
-Latest CI run: [Run #318](https://github.com/hinoki-jp/fixed1/actions/runs/46915470227)
+Latest CI run: [Run #319](https://github.com/hinoki-jp/fixed1/actions/runs/46915622252)
 
 | Item | Verified result |
 |---|---|
@@ -20,8 +20,8 @@ Latest CI run: [Run #318](https://github.com/hinoki-jp/fixed1/actions/runs/46915
 | ECP-MC research tests | **153 passed, 0 failed, 0 skipped** |
 | Full existing repository tests | **187 passed, 0 failed, 1 skipped** (GiNZA model integration only) |
 | Runtime dependencies for full suite | `regex==2026.11.30`, `SudachiPy==0.7.0`, `sudachidict-core==20261015` |
-| Research artifact | ID `15622353990`; `sha256:044c8b4ca7c917117cf0c169bb72be414298be96b02902703b8cf7f2520cfd2f` |
-| Full-suite artifact | ID `15622279069`; `sha256:fdbdf01b6962e0b6b3af997ee062766aefd83220513dff958e5281d2e7d8a44d` |
+| Research artifact | ID `15623379793`; `sha256:1e3f71f4efb02c6198e1e4a9ce4075045a90a42ff5f383e35e6db11d88235f1d` |
+| Full-suite artifact | ID `15623672691`; `sha256:5025bb355751c003ee0634464c2dda481a80c0ff5384845ca4135008562f540a` |
 | Artifact inspection | Both artifacts downloaded; all 153 research results and full-suite summary/runtime/dependency records inspected |
 
 The 144-test result is evidence for the isolated ECP-MC research suite only. It is not, by itself, closure of the full 3B Acceptance Gate or a full-repository regression run.
@@ -35,7 +35,7 @@ The 144-test result is evidence for the isolated ECP-MC research suite only. It 
 - Multiple Utterance Segments are explicit, ordered records; segment indexes may be sparse when the source explicitly says so.
 - Learner submission stores a canonical immutable copy of the 3A ReconstructionResult, including workspace revision, assembled utterance, source references and construction history reference.
 - Session validation rechecks the canonical JSON, hash, Turn/Speaker/revision metadata and exact reconstruction from the explicit Segments.
-- Learner confirmation is a separate event; it does not mutate the immutable submission, Context Item lifecycle or four-dimension evaluation.
+- Learner confirmation is a separate event; it does not mutate the immutable submission, Context Item lifecycle or four-dimension evaluation. Confirmation is rejected for a superseded Turn revision or a stale Turn awaiting dependency review.
 - Restart creates a new empty transient Session; the old in-memory object and its snapshot remain unchanged. No persistence layer is introduced.
 
 ### 2.2 Context Engine and Participant Knowledge
@@ -123,12 +123,13 @@ Known limitations:
 
 Continue the final source-level review against the [3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md), resolve any remaining gaps, and then request explicit owner acceptance. Do not begin 3C, merge/deploy, or promote any linguistic or factual status while the 3B Acceptance Gate remains open.
 
-### Run #318 final evidence
+### Run #319 final evidence
 
 - ECP-MC isolated suite: 153/153 passed, 0 skipped.
 - Full existing repository suite: 187 tests, 0 failures, 1 explicitly skipped optional GiNZA integration test.
 - CPython 3.13.18; `compileall` passed in both jobs.
-- Both Run #318 artifacts were downloaded and inspected; exact IDs and digests are listed in Section 1.
+- Both Run #319 artifacts were downloaded and inspected; exact IDs and digests are listed in Section 1.
+- Additional guard verified: a submission for a superseded Turn revision or a stale Turn cannot be learner-confirmed; historical submission snapshots remain intact.
 
 
 ### Full-repository regression attempt #293
