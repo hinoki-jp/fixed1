@@ -1,7 +1,7 @@
 # Character Token & Composition Architecture Specification v1
 
 **Project:** ことばの使い方ラボ (Kotoba no Tsukaikata Lab)  
-**Status:** Architecture baseline approved; isolated CT-1 foundation implemented and focused CI tests passed; CT-2 not started  
+**Status:** Architecture baseline approved; CT-1 and CT-2 core data/engine slices implemented and focused CI passed; CT-3 not started  
 **Version:** 1.0  
 **Decision date:** 2026-12-02  
 **Compatibility target:** Existing World / Game / Construction / Sentence / Language Evaluation architecture
@@ -398,7 +398,7 @@ GOOD / ACCEPTABLE / NEEDS_IMPROVEMENT require approved eligible evidence. UNVERI
 
 ## 17. State model
 
-Composition state is structural/editing state, not language evaluation status.
+Composition state is structural/editing state, not language evaluation status. The current CT-2 runtime stores only structurally valid immutable Composition records; EMPTY is exposed through is_empty and non-empty drafts remain editable. PARTIAL, READY, and INVALID are reserved for a future explicit completeness/adapter boundary and are not yet persisted as runtime states. Invalid record construction raises a contract error rather than creating an INVALID Composition object.
 
 | State | Meaning |
 |---|---|
@@ -573,3 +573,20 @@ The implementation does not yet include CharacterOccurrence, TextSpan, Compositi
 **Important contract clarification:** RELEASED is a transition event, not a stable InventoryStatus. The stable states are AVAILABLE, RESERVED, and CONSUMED. Release returns a reserved instance to AVAILABLE.
 
 Validation: dedicated GitHub Actions PR run 46777563777 passed 17 focused tests on CPython 3.14.10. Existing Gameplay Test Lab test step passed 21 tests on Python 3.14.6; its workflow was subsequently cancelled by concurrency after that test step. Full repository-wide tests and Windows/deployment validation are not claimed. See docs/character-token-ct1-foundation-implementation.md.
+
+
+## 26. CT-2 implementation status — 2026-12-02
+
+The isolated Composition core has been implemented:
+- composition_models.py: CharacterOccurrence, TextSpan, CompositionEdit, Composition, and CompositionOutput v1.0.
+- composition_engine.py: selection/reservation, removal/release, clear, reorder, span create/split/merge/ungroup, lossless mode switch, and output construction.
+- __init__.py: public exports for CT-2.
+- tests/test_character_composition.py: 13 focused Composition tests.
+- .github/workflows/character-token-foundation-tests.yml: now runs all test_character_*.py files.
+
+Validation:
+- Character Token Foundation PR workflow run 46778107004: 30 CT-1 + CT-2 tests passed on CPython 3.14.10; compile and dependency verification passed; overall workflow success.
+- Gameplay Test Lab PR workflow run 46778107165: 21 existing gameplay tests passed on Python 3.14.6; compile passed; overall workflow success.
+- Full repository-wide test suite, Windows/local validation, and target deployment validation remain outstanding.
+
+Not implemented: JSON serialization/canonical digest, Workspace UI, undo/redo UI, Character-to-Construction adapter, Scenario integration, World Pickup conversion, and Challenge/Guided integration.
