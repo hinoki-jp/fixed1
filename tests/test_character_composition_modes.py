@@ -10,7 +10,6 @@ from src.game.character_tokens import (
     CharacterInventory,
     CharacterSourceRecord,
     CompositionMode,
-    InventoryStatus,
     TokenSourceType,
 )
 from src.game.character_tokens.composition_workflows import (
@@ -98,6 +97,16 @@ class CharacterCompositionModeTests(unittest.TestCase):
         composition = self.engine.create_span(composition, "span-school", ("occ-1", "occ-2"))
         with self.assertRaises(CompositionWorkflowError):
             self.workflow.reorder_word_spans(composition, ("span-school",))
+
+    def test_word_first_can_reorder_characters_inside_a_span(self):
+        composition = self.engine.start("word-first-inner", CompositionMode.WORD_FIRST)
+        composition = self.select_all(composition, ("kou", "gaku", "watashi"))
+        composition = self.engine.create_span(composition, "span-school", ("occ-1", "occ-2"))
+        composition = self.workflow.reorder_word_characters(
+            composition, ("occ-2", "occ-1", "occ-3")
+        )
+        self.assertEqual(composition.raw_text, "学校私")
+        self.assertEqual(composition.text_spans[0].occurrence_ids, ("occ-2", "occ-1"))
 
     def test_word_first_character_reorder_cannot_change_span_order(self):
         composition = self.engine.start("word-first-order", CompositionMode.WORD_FIRST)
