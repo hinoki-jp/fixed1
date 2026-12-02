@@ -1,3 +1,4 @@
+import hashlib
 import unittest
 from dataclasses import replace
 
@@ -250,6 +251,13 @@ class ContextEngineTests(unittest.TestCase):
             replace(snapshot, ordered_event_ids=("forged-event",))
         with self.assertRaises(ValueError):
             replace(snapshot, participant_knowledge=())
+        noncanonical = snapshot.canonical_payload + " "
+        digest = hashlib.sha256(noncanonical.encode("utf-8")).hexdigest()
+        with self.assertRaises(ValueError):
+            replace(
+                snapshot, canonical_payload=noncanonical,
+                content_sha256=digest, snapshot_id="ctx-" + digest[:24],
+            )
 
     def test_delta_reports_only_changed_items_and_participant_knowledge(self):
         state = self._state()
