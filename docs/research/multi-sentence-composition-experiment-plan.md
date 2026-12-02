@@ -689,3 +689,23 @@ The central proof is not that the application can display several Japanese sente
 The Project Owner explicitly approved the proposed defaults for RG-01 and RG-04–RG-09. The authoritative per-gate decisions, scope limits and approval provenance are recorded in the [Review Gate Decision Register](multi-sentence-composition-review-gate-register.md).
 
 This approval closes only those product/architecture decisions. It does **not** close RG-02 Human linguistic/context review, RG-03 Character Token Blueprint review, MC-1/MC-2A/B/C/D design approval, or the ECP-1 source/license gate. ECP-MC-3 remains blocked until those remaining gates are completed and separately approved. No Runtime, Workspace UI, Importer/Exporter, or existing game integration is authorized by this decision.
+
+
+## 14. AI Review and ECP-MC-3 Planning Update — 2026-12-02
+
+The AI-assisted linguistic/context pre-review of the Pilot Fixture is complete. See [AI-Assisted Pilot Review](multi-sentence-pilot-ai-review-2026-12-02.md). It covers 13 Candidate Patterns, 15 Segments and 9 Turns, with external research references and non-destructive findings F-01–F-07.
+
+The review identified two fixture blockers before Character Token Blueprint work:
+- D01 currently proposes 10:00 but does not contain a response confirming the time; either revise the objective or add a confirmation Turn.
+- D02 gives a direction to continue straight but does not yet establish that the station is actually along that road.
+
+D03's Sunday availability is a contextually implied alternative and must not be represented as an explicit proposal without recording that pragmatic inference. Pattern register and internal learner-level criteria also need explicit treatment.
+
+A draft [ECP-MC-3 Isolated Implementation Plan](ecp-mc-3-implementation-plan-draft.md) now records:
+- separate milestones for Composition Core, Dialogue/Context, isolated UI, Interoperability and Article Transformation;
+- a proposed source/test file allowlist;
+- MC-01–MC-52 test grouping and acceptance gates;
+- Unicode EGC implementation research requirements;
+- protected files, data and integration boundaries.
+
+**Status:** Research/pre-review and implementation planning for this pass are complete. RG-02 remains PENDING HUMAN REVIEW; RG-03 remains BLOCKED; MC-1 and MC-2A/B/C/D still require explicit design approval; ECP-1 source/license gate remains open. No code, UI, runtime, importer/exporter, article engine, corpus ingestion or game integration is authorized.
