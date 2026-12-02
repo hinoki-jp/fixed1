@@ -3,11 +3,11 @@
 **Date:** 2026-12-02  
 **Status:** IMPLEMENTATION IN PROGRESS — ACCEPTANCE NOT YET CLOSED  
 **Research branch:** `study/japanese-example-corpus-pipeline`  
-**Latest tested commit:** `099aa076328609c6480f7101c82d9d804ecb5e06`
+**Latest tested commit:** `27caa038b82b8a7e0feef337cb1716f0fa35d01f`
 
 ## 1. Current evidence
 
-Latest CI run: [Run #319](https://github.com/hinoki-jp/fixed1/actions/runs/46915622252)
+Latest CI run: [Run #330](https://github.com/hinoki-jp/fixed1/actions/runs/46916570097)
 
 | Item | Verified result |
 |---|---|
@@ -17,11 +17,11 @@ Latest CI run: [Run #319](https://github.com/hinoki-jp/fixed1/actions/runs/46915
 | Research dependency | exact `regex==2026.11.30` |
 | Dependency check | PASS |
 | `compileall` | PASS |
-| ECP-MC research tests | **153 passed, 0 failed, 0 skipped** |
+| ECP-MC research tests | **156 passed, 0 failed, 0 skipped** |
 | Full existing repository tests | **187 passed, 0 failed, 1 skipped** (GiNZA model integration only) |
 | Runtime dependencies for full suite | `regex==2026.11.30`, `SudachiPy==0.7.0`, `sudachidict-core==20261015` |
-| Research artifact | ID `15623379793`; `sha256:1e3f71f4efb02c6198e1e4a9ce4075045a90a42ff5f383e35e6db11d88235f1d` |
-| Full-suite artifact | ID `15623672691`; `sha256:5025bb355751c003ee0634464c2dda481a80c0ff5384845ca4135008562f540a` |
+| Research artifact | ID `15625420725`; `sha256:0cb526c94ad1ecf7e5c8b9423274208ae015431873ede33a8f175cacb7293b5d` |
+| Full-suite artifact | ID `15624668298`; `sha256:d24031b1744158d17753076042ac5ea759740033cabb5527246b3a48aa1cac2a` |
 | Artifact inspection | Both artifacts downloaded; all 153 research results and full-suite summary/runtime/dependency records inspected |
 
 The 144-test result is evidence for the isolated ECP-MC research suite only. It is not, by itself, closure of the full 3B Acceptance Gate or a full-repository regression run.
@@ -41,6 +41,7 @@ The 144-test result is evidence for the isolated ECP-MC research suite only. It 
 ### 2.2 Context Engine and Participant Knowledge
 
 - Context Items, ordered Status Events, deterministic Context Snapshots and Deltas are separate from Transcript and Dialogue Session history.
+- A Context Item without a source Turn must explicitly set `initial_context=True`; initial Context Items cannot claim Turn/Pattern/Segment provenance.
 - Snapshot identity is derived from canonical deterministic JSON and includes explicit policy version/inputs and content hash.
 - Lifecycle statuses remain distinct: ASSERTED, PROPOSED, QUESTIONED, ANSWERED, ACCEPTED, CONFIRMED, DECLINED, RETRACTED, SUPERSEDED and UNRESOLVED.
 - Dependency staleness remains a separate axis: CURRENT, STALE, STALE_REVIEW_REQUIRED and RECONFIRMED.
@@ -63,7 +64,7 @@ The 144-test result is evidence for the isolated ECP-MC research suite only. It 
 ### 2.4 Referent resolution and reusable knowledge
 
 - Referent resolution uses only the exact supplied Context Snapshot and caller-authorized Context Item IDs; there is no Transcript fallback.
-- Candidate lifecycle statuses are preserved in the resolution result; stale candidates require review and conflicting semantic values remain ambiguous.
+- Candidate lifecycle statuses are preserved in the resolution result; stale candidates require review, conflicting semantic values remain ambiguous, and DECLINED/RETRACTED/SUPERSEDED/UNRESOLVED candidates return NOT_CURRENT without a resolved value.
 - Reusable Knowledge Candidates require examples from at least two distinct Dialogues, preserve exact source Snapshot hashes/status/evidence, and remain unapproved until human review.
 - Reuse requires an approved Candidate and an exact target Snapshot. The reuse reference pins both Candidate hash and target Snapshot identity/hash.
 - Reuse carries generalized content only; it does not copy event-specific dates, locations, participants or Local Context into the target Dialogue.
@@ -123,13 +124,13 @@ Known limitations:
 
 Continue the final source-level review against the [3B Acceptance Evidence Matrix](ecp-mc-3b-acceptance-evidence-matrix-2026-12-02.md), resolve any remaining gaps, and then request explicit owner acceptance. Do not begin 3C, merge/deploy, or promote any linguistic or factual status while the 3B Acceptance Gate remains open.
 
-### Run #319 final evidence
+### Run #330 final evidence
 
-- ECP-MC isolated suite: 153/153 passed, 0 skipped.
+- ECP-MC isolated suite: 156/156 passed, 0 skipped.
 - Full existing repository suite: 187 tests, 0 failures, 1 explicitly skipped optional GiNZA integration test.
 - CPython 3.13.18; `compileall` passed in both jobs.
-- Both Run #319 artifacts were downloaded and inspected; exact IDs and digests are listed in Section 1.
-- Additional guard verified: a submission for a superseded Turn revision or a stale Turn cannot be learner-confirmed; historical submission snapshots remain intact.
+- Both Run #330 artifacts were downloaded and inspected; exact IDs and digests are listed in Section 1.
+- Additional guards verified: stale/superseded Turn submissions cannot be learner-confirmed; Context Items require source Turn provenance or explicit initial-context designation; non-current referents are not returned as current values; duplicate Context Status Event replay is idempotent and conflicting replay is rejected.
 
 
 ### Full-repository regression attempt #293
