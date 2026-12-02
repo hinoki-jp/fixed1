@@ -1,5 +1,6 @@
 """Evidence Ledger tests: exact spans, provenance and canonical 3B Context lineage."""
 
+import hashlib
 import json
 import unittest
 
@@ -15,7 +16,8 @@ class EvidenceLedgerTests(unittest.TestCase):
     def canonical_snapshot_for(self, source_snapshot_id):
         record = next(
             row for row in self.ledger.records
-            if row.source_entity_id.startswith("3B:")
+            if row.evidence_kind == "CONTEXT_SNAPSHOT"
+            and row.source_entity_id.startswith("3B:")
             and json.loads(row.source_locator_json)["source_fixture_snapshot_id"] == source_snapshot_id
         )
         locator = json.loads(record.source_locator_json)
@@ -141,8 +143,10 @@ class EvidenceLedgerTests(unittest.TestCase):
         provenance = json.loads(canonical.provenance_json)
         self.assertEqual(locator["snapshot_origin"], "3B_CONTEXT_ENGINE_CANONICAL")
         self.assertEqual(provenance["derivation"], "EXISTING_3B_CONTEXT_ENGINE_API")
-        self.assertEqual(locator["content_sha256"], json.loads(locator["canonical_payload"])["content_sha256"]
-                         if "content_sha256" in json.loads(locator["canonical_payload"]) else locator["content_sha256"])
+        self.assertEqual(
+            locator["content_sha256"],
+            hashlib.sha256(locator["canonical_payload"].encode("utf-8")).hexdigest(),
+        )
 
     def test_source_and_review_status_are_never_promoted(self):
         for row in self.ledger.records:
