@@ -8,6 +8,32 @@ PatternReviewStatus = Literal[
     "NEEDS_REVIEW", "REVIEWED", "APPROVED", "UNVERIFIED",
     "AI_REVIEWED_RESEARCH_ONLY",
 ]
+PATTERN_REVIEW_STATUSES = {
+    "NEEDS_REVIEW", "REVIEWED", "APPROVED", "UNVERIFIED",
+    "AI_REVIEWED_RESEARCH_ONLY",
+}
+LINGUISTIC_DIMENSIONS = {"Grammar", "Naturalness", "Context", "Meaning"}
+UNVERIFIED_DIMENSIONS = (
+    ("Grammar", "Unverified"),
+    ("Naturalness", "Unverified"),
+    ("Context", "Unverified"),
+    ("Meaning", "Unverified"),
+)
+
+
+def _validate_evaluation_status(value: tuple[tuple[str, str], ...]) -> None:
+    if not isinstance(value, tuple) or len(value) != 4:
+        raise ValueError("Pattern evidence must preserve exactly four evaluation dimensions")
+    if any(
+        not isinstance(pair, tuple) or len(pair) != 2
+        or not isinstance(pair[0], str) or not isinstance(pair[1], str)
+        for pair in value
+    ):
+        raise ValueError("Pattern evaluation statuses must be immutable dimension/status pairs")
+    if {name for name, _ in value} != LINGUISTIC_DIMENSIONS:
+        raise ValueError("Pattern evidence must include Grammar, Naturalness, Context and Meaning exactly once")
+    if any(status != "Unverified" for _, status in value):
+        raise ValueError("Pattern evidence cannot promote any linguistic evaluation dimension")
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,15 +46,10 @@ class PatternReviewEvidence:
     review_status: PatternReviewStatus
     reviewer_id: str | None = None
     evidence_refs: tuple[str, ...] = ()
-    evaluation_status: tuple[tuple[str, str], ...] = (
-        ("Grammar", "Unverified"),
-        ("Naturalness", "Unverified"),
-        ("Context", "Unverified"),
-        ("Meaning", "Unverified"),
-    )
+    evaluation_status: tuple[tuple[str, str], ...] = UNVERIFIED_DIMENSIONS
 
     def __post_init__(self) -> None:
-        if not all((
+        if any(not isinstance(value, str) or not value for value in (
             self.pattern_id, self.source_dialogue_id,
             self.source_turn_id, self.relation,
         )):
@@ -37,26 +58,19 @@ class PatternReviewEvidence:
                 or any(not isinstance(value, str) or not value for value in self.source_segment_ids)
                 or len(self.source_segment_ids) != len(set(self.source_segment_ids))):
             raise ValueError("Pattern evidence requires unique exact source Segment IDs")
-        if self.review_status not in {
-            "NEEDS_REVIEW", "REVIEWED", "APPROVED", "UNVERIFIED",
-            "AI_REVIEWED_RESEARCH_ONLY",
-        }:
+        if self.review_status not in PATTERN_REVIEW_STATUSES:
             raise ValueError("unsupported Pattern review status")
         if self.review_status in {"REVIEWED", "APPROVED"}:
             if not self.reviewer_id or not self.evidence_refs:
                 raise ValueError("human-reviewed Pattern evidence requires reviewer identity and evidence")
-        if self.reviewer_id is not None and not self.reviewer_id:
-            raise ValueError("Pattern reviewer_id must be absent or non-empty")
-        if not isinstance(self.evidence_refs, tuple) or any(
-            not isinstance(value, str) or not value for value in self.evidence_refs
+        if self.reviewer_id is not None and (
+            not isinstance(self.reviewer_id, str) or not self.reviewer_id
         ):
+            raise ValueError("Pattern reviewer_id must be absent or non-empty")
+        if (not isinstance(self.evidence_refs, tuple)
+                or any(not isinstance(value, str) or not value for value in self.evidence_refs)):
             raise ValueError("Pattern review evidence references must be immutable non-empty strings")
-        expected_dimensions = {"Grammar", "Naturalness", "Context", "Meaning"}
-        if (not isinstance(self.evaluation_status, tuple)
-                or {name for name, _ in self.evaluation_status} != expected_dimensions
-                or len(self.evaluation_status) != 4
-                or any(status != "Unverified" for _, status in self.evaluation_status)):
-            raise ValueError("Pattern review evidence cannot promote any linguistic evaluation dimension")
+        _validate_evaluation_status(self.evaluation_status)
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,14 +83,32 @@ class PatternEvidenceResult:
     review_status: str
     reviewer_id: str | None
     evidence_refs: tuple[str, ...]
-    evaluation_status: tuple[tuple[str, str], ...]
+    evaluation_status: tuple[tuple[str, str], ...] = UNVERIFIED_DIMENSIONS
 
     def __post_init__(self) -> None:
         if self.status not in {"RECOGNIZED_REVIEWED_ALTERNATIVE", "UNVERIFIED", "MISMATCH"}:
             raise ValueError("unsupported Pattern evidence result status")
-        if not all((self.pattern_id, self.dialogue_id, self.turn_id)):
+        if any(not isinstance(value, str) or not value for value in (
+            self.pattern_id, self.dialogue_id, self.turn_id,
+        )):
             raise ValueError("Pattern evidence result requires exact identity")
-        if not isinstance(self.source_segment_ids, tuple) or not self.source_segment_ids:
-            raise ValueError("Pattern evidence result requires source Segment IDs")
-        if any(status != "Unverified" for _, status in self.evaluation_status):
-            raise ValueError("Pattern evidence result cannot change linguistic evaluation statuses")
+        if (not isinstance(self.source_segment_ids, tuple) or not self.source_segment_ids
+                or any(not isinstance(value, str) or not value for value in self.source_segment_ids)
+                or len(self.source_segment_ids) != len(set(self.source_segment_ids))):
+            raise ValueError("Pattern evidence result requires unique source Segment IDs")
+        if self.review_status not in PATTERN_REVIEW_STATUSES:
+            raise ValueError("Pattern evidence result requires a supported review status")
+        if self.status == "RECOGNIZED_REVIEWED_ALTERNATIVE" and (
+            self.review_status != "APPROVED"
+            or not self.reviewer_id
+            or not self.evidence_refs
+        ):
+            raise ValueError("only an explicitly human-approved Pattern with reviewer evidence can be recognized as a reviewed alternative")
+        if self.reviewer_id is not None and (
+            not isinstance(self.reviewer_id, str) or not self.reviewer_id
+        ):
+            raise ValueError("Pattern result reviewer_id must be absent or non-empty")
+        if (not isinstance(self.evidence_refs, tuple)
+                or any(not isinstance(value, str) or not value for value in self.evidence_refs)):
+            raise ValueError("Pattern result evidence references must be immutable non-empty strings")
+        _validate_evaluation_status(self.evaluation_status)
