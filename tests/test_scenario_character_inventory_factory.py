@@ -52,6 +52,28 @@ class ScenarioCharacterInventoryFactoryTests(unittest.TestCase):
         self.assertTrue(all(sources[item].source_type is TokenSourceType.REQUIRED for item in required_ids))
         self.assertTrue(all(sources[item].source_type is TokenSourceType.ALTERNATIVE for item in optional_ids))
 
+    def test_allowed_particle_choices_are_acquired_as_separate_alternative_sources(self):
+        scenario = next(
+            item for item in self.scenarios
+            if item["identity"]["scenario_id"] == "n5_going_somewhere"
+        )
+        inventory, definitions, sources = ScenarioCharacterInventoryFactory().build(scenario)
+        particle_instances = [
+            item for item in inventory.instances
+            if ":particle-slot:destination_particle:choice:" in item.source_record_id
+        ]
+        self.assertEqual(
+            {
+                definitions[item.character_definition_id].surface
+                for item in particle_instances
+            },
+            {"に", "へ"},
+        )
+        self.assertTrue(
+            all(sources[item.source_record_id].source_type is TokenSourceType.ALTERNATIVE
+                for item in particle_instances)
+        )
+
     def test_punctuation_is_always_a_separate_character_category(self):
         scenario = self.scenarios[0]
         inventory, definitions, _ = ScenarioCharacterInventoryFactory().build(scenario)
