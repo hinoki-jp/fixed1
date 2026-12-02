@@ -56,7 +56,7 @@ class TokenInventory:
                 mark=item["mark"], source_blueprint_id=blueprint.blueprint_id,
                 applicable_pattern_ids=tuple(item.get("applicable_pattern_ids", ())),
                 placement_rule=item.get("placement_rule", "POSITION_CONSTRAINED"),
-                position=item.get("position", 0), review_status=blueprint.review_status,
+                position=0, suggested_position=item.get("position", 0),\n                current_location="PUNCTUATION_POOL", review_status=blueprint.review_status,
                 provenance_ref=item.get("provenance_ref")))
         patterns = tuple(CompositionPattern(
             pattern_id=item["pattern_id"], label=item.get("label", item["pattern_id"]),
