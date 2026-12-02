@@ -119,7 +119,7 @@ class ContextBridge:
             "AI_REVIEWED_RESEARCH_ONLY",
         }:
             raise ValueError("unsupported Context Bridge review status")
-        if self.review_status in {"REVIEWED", "APPROVED", "HUMAN_REVIEWED"}:
+        if self.review_status in {"REVIEWED", "APPROVED"}:
             if not self.reviewer_id or not self.review_evidence_refs:
                 raise ValueError("reviewed Context Bridge requires human reviewer and evidence")
         if any(not isinstance(value, str) or not value for value in self.review_evidence_refs):
