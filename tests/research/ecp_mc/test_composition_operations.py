@@ -1,6 +1,7 @@
 from __future__ import annotations
 import unittest
 from fixtures import sample_inventory
+from research.ecp_mc.utterance_reconstructor import reconstruct_utterance
 from research.ecp_mc.composition_operations import (
     create_workspace, place_instance, remove_instance, create_group, ungroup,
     reorder, switch_mode, place_punctuation, move_punctuation, remove_punctuation, mark_incomplete, submit, learner_confirm,
@@ -35,8 +36,10 @@ class CompositionOperationTests(unittest.TestCase):
         ids=[t.character_instance_id for t in ws.tokens]
         for item in ids:
             ws=place_instance(ws, item, len(ws.sentence_order), ws.revision)
+        before_tokens=ws.tokens
         moved=reorder(ws, tuple(reversed(ws.sentence_order)), ws.revision)
         self.assertEqual(moved.ordered_instance_ids(), tuple(reversed(ids)))
+        self.assertEqual(moved.tokens, before_tokens)
         with self.assertRaises(ValueError):
             reorder(moved, ids[:-1], moved.revision)
 
@@ -96,9 +99,18 @@ class CompositionOperationTests(unittest.TestCase):
         ws=create_workspace(sample_inventory(), "SENTENCE_FIRST")
         with self.assertRaises(ValueError):
             learner_confirm(ws, ws.revision)
+        token=ws.tokens[0]
+        ws=place_instance(ws, token.character_instance_id, 0, ws.revision)
         submitted=submit(ws, ws.revision, structural_policy_passed=True)
+        submitted_output=reconstruct_utterance(submitted).to_dict()
+        submitted_revision=submitted.revision
         confirmed=learner_confirm(submitted, submitted.revision)
         self.assertEqual(confirmed.submission_status, "LEARNER_CONFIRMED")
+        self.assertEqual(submitted.submission_status, "SUBMITTED")
+        self.assertEqual(submitted.revision, submitted_revision)
+        self.assertEqual(reconstruct_utterance(submitted).to_dict(), submitted_output)
+        self.assertEqual(confirmed.workspace_id, submitted.workspace_id)
+        self.assertEqual(confirmed.revision, submitted_revision + 1)
 
 if __name__ == "__main__":
     unittest.main()
