@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .models.context import ContextSnapshot
+from .models.context import ContextSnapshot, ParticipantKnowledge
 from .models.context_bridge import ContextBridge, ContextBridgeKnowledgeEvent
 
 
@@ -154,3 +154,35 @@ def record_context_bridge_acknowledgement(
         bridge, knowledge_events=bridge.knowledge_events + (event,),
         revision=bridge.revision + 1,
     )
+
+
+
+def context_bridge_participant_knowledge(
+    bridge: ContextBridge,
+) -> tuple[ParticipantKnowledge, ...]:
+    """Project only evidenced Bridge communication; delivery/ack never imply knowledge or acceptance."""
+    rows: list[ParticipantKnowledge] = []
+    for item_id in bridge.selected_context_item_ids:
+        for recipient_id in bridge.recipient_scope:
+            events = tuple(
+                event for event in bridge.knowledge_events
+                if event.recipient_id == recipient_id
+            )
+            delivered = any(event.action == "DELIVERED" for event in events)
+            acknowledged = any(event.action == "ACKNOWLEDGED" for event in events)
+            rows.append(ParticipantKnowledge(
+                context_item_id=item_id,
+                participant_id=recipient_id,
+                delivery_status="DELIVERED" if delivered else "NOT_DELIVERED",
+                communication_status="COMMUNICATED_TO" if delivered else "NOT_COMMUNICATED",
+                acknowledgement_status="ACKNOWLEDGED" if acknowledged else "NOT_ACKNOWLEDGED",
+                knowledge_status="UNKNOWN_TO",
+                belief_status="UNKNOWN",
+                acceptance_status="UNKNOWN",
+                confirmation_status="UNKNOWN",
+                evidence_refs=tuple(dict.fromkeys(
+                    ref for event in events for ref in event.evidence_refs
+                )),
+                latest_event_ids=tuple(event.event_id for event in events),
+            ))
+    return tuple(rows)
