@@ -5,7 +5,7 @@
 **Date:** 2026-12-02  
 **Branch:** streamlit-gameplay-realtime-v3  
 **PR:** #30 — Draft / Open / Unmerged  
-**Status:** Design review; no adapter implementation  
+**Status:** Pure Character-to-Construction mapping adapter implemented; Character Token CI 59 tests and Gameplay CI 21 tests passed; full repository CI pending. Workspace and S5 SubmissionSnapshot integration remain unimplemented.  
 **Scope:** Define a safe mapping boundary from Character Composition to existing construction/evaluation contracts
 
 ## 1. Purpose
@@ -274,3 +274,73 @@ This CT-4 design does not authorize:
 The existing S5.0 snapshot contract can represent a Character-based construction only after the player has explicitly grouped Character Occurrences into lexical and particle construction occurrences and explicitly assigned particle hosts. Text Span alone is insufficient.
 
 The correct next step is to resolve the six implementation blockers in Section 13, then implement an isolated pure adapter that accepts CompositionOutput plus a separate explicit Construction Mapping Draft. The adapter must not modify the Composition Output v1.0 contract or current GameSession.
+
+
+## 16. CT-4 adopted defaults and core implementation — 2026-12-02
+
+To move forward without changing Scenario Schema v1 or existing Game construction, the following bounded defaults are adopted for CT-4 v1:
+
+1. **Character particle-slot source:** a separate versioned CharacterConstructionProfile sidecar, keyed by scenario_id and profile_version. It contains explicit slot IDs, allowed exact particle surfaces, and required flags. It does not modify Scenario Schema v1.
+2. **S5 TileMode:** SEPARATE only in CT-4 v1 because lexical and particle construction occurrences are represented separately. Word-first/Sentence-first and Challenge/Guided remain separate axes.
+3. **Construction designation:** an explicit CharacterConstructionDraft identifies contiguous Character Occurrence ranges as lexical or particle occurrences. A Text Span may be referenced as provenance only when it exactly matches the explicitly designated range; it never assigns a linguistic role by itself. UI is deferred.
+4. **Incomplete mapping:** any selected non-punctuation Character Occurrence left unmapped, or any construction item omitted from Construction Order, returns INCOMPLETE with no output. It is editable and must not be sent to S5.3. Missing required Scenario slots do not invalidate a structurally complete mapping; they are exposed separately for later PARTIAL assessment.
+5. **Punctuation:** punctuation remains standalone and must be included explicitly in Construction Order. Punctuation embedded inside lexical/particle groups is rejected.
+6. **Repeated particles:** each particle occurrence has its own stable ID and unique slot ID in one construction. Identical particle surfaces may repeat only under distinct approved slots/occurrences.
+
+### 16.1 Implemented package
+
+A new package src/game/character_construction/ was added. It is an adapter boundary and does not change the Character Composition package or existing GameSession.
+
+- models.py: CharacterParticleSlot, CharacterConstructionProfile, LexicalOccurrenceDraft, ParticleOccurrenceDraft, CharacterConstructionDraft, CharacterConstructionTrace, CharacterConstructionOutput, MappingStatus, CharacterConstructionResult, and CharacterConstructionError.
+- adapter.py: pure validation and mapping from CompositionOutput plus explicit draft/profile/definition/source records into S5.0 TokenOccurrence, ParticleHostAssignment, PunctuationMark, and TileMode components.
+- __init__.py: public exports.
+- tests/test_character_construction_adapter.py: focused adapter contract tests.
+
+The adapter:
+- validates Composition / draft / profile identity and Character Definition / Source Record references;
+- validates contiguous source Character Occurrence ranges, no overlap, no duplicate use, and explicit lexical/particle roles;
+- validates particle surface against the sidecar slot, and explicit host against a lexical occurrence;
+- preserves source Composition Order and independent Construction Order;
+- reconstructs constructed_surface_text from Construction Order while preserving source_raw_text unchanged;
+- maps punctuation to S5 boundary indices and ordinals;
+- preserves Character Instance, Definition, Source Record, source type, and Text Span provenance;
+- exposes missing required slot IDs separately from structural mapping validity;
+- emits TileMode.SEPARATE and does not call S5.3 or create a full SubmissionSnapshot.
+
+### 16.2 Changed files
+
+| Path | Operation |
+|---|---|
+| src/game/character_construction/models.py | Add |
+| src/game/character_construction/adapter.py | Add |
+| src/game/character_construction/__init__.py | Add |
+| tests/test_character_construction_adapter.py | Add |
+
+No existing source file was modified by CT-4 core implementation.
+
+### 16.3 Validation
+
+- Character Token Foundation CI run 46780622243: 59 tests passed on CPython 3.14.10. This includes CT-1, CT-2, CT-3 and 18 CT-4 adapter tests.
+- Gameplay Test Lab CI run 46780622175: 21 tests passed on Python 3.14.6.
+- Full Repository Test Suite run 46780622198 was still in progress when this audit update was written.
+- No local Python execution is claimed.
+
+### 16.4 Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Text Span silently becomes a word | Only explicit LexicalOccurrenceDraft creates a lexical S5 occurrence |
+| Particle inferred from Hiragana surface | Particle role must be explicitly present in ParticleOccurrenceDraft |
+| Wrong particle host | Explicit host ID must resolve to one lexical occurrence |
+| Source and construction order are conflated | Both orders are stored; constructed surface is rebuilt from Construction Order |
+| Missing required slot is treated as malformed structure | Missing required slots are separate from MappingStatus and exposed for later PARTIAL assessment |
+| Unmapped character reaches evaluation | INCOMPLETE result contains no output; no S5.3 call exists |
+| Existing Game/S5 runtime is destabilized | Adapter is a new package; existing files and Submit flow are unchanged |
+
+### 16.5 Remaining CT-4 work
+
+1. Confirm full repository CI on the latest PR head.
+2. Add the separate Scope Binding / snapshot assembly boundary only after reviewing C2.4 scope-registry requirements.
+3. Define Scenario/Encounter authoring and lifecycle for CharacterConstructionProfile.
+4. Design Workspace UI actions that create explicit lexical/particle mapping drafts.
+5. Integrate only after a separate approval; do not change the current GameSession or current C1 Submit path.
