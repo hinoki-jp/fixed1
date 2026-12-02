@@ -9,7 +9,7 @@ from research.ecp_mc.article.claim_graph import build_claim_graph
 from research.ecp_mc.article.conflict_analyzer import analyze_conflicts
 from research.ecp_mc.article.dependency_tracker import (
     ArticleDependencyError, build_article_dependency_graph,
-    derived_node_id, invalidate_article_dependencies, source_node_id,
+    SourceRevisionChange, derived_node_id, invalidate_article_dependencies, source_node_id,
 )
 from research.ecp_mc.article.editorial_brief import create_editorial_brief
 from research.ecp_mc.article.evidence_ledger import build_evidence_ledger
@@ -65,6 +65,17 @@ def _status_map(graph):
     return {row.node_id: row.status for row in graph.state.statuses}
 
 
+def _revision_change(selection, node_id, new_revision):
+    kind, _, value = node_id.partition(":")
+    if kind == "SOURCE_REVISION":
+        old_revision = value
+    elif kind == "CONTEXT_SNAPSHOT" and "@" in value:
+        old_revision = value.rsplit("@", 1)[1]
+    else:
+        old_revision = selection.source_revision
+    return SourceRevisionChange(node_id, old_revision, new_revision)
+
+
 class ArticleDependencyTests(unittest.TestCase):
     def setUp(self):
         (
@@ -86,7 +97,8 @@ class ArticleDependencyTests(unittest.TestCase):
     def test_turn_revision_invalidates_only_its_transitive_article_branch(self):
         changed_turn = source_node_id("TURN", "D01-T01")
         updated, report = invalidate_article_dependencies(
-            self.graph, (changed_turn,), expected_revision=self.graph.state.revision
+            self.graph, (changed_turn,), expected_revision=self.graph.state.revision,
+            revision_changes=(_revision_change(self.selection, changed_turn, "source-rev-new-turn"),),
         )
         statuses = _status_map(updated)
         proposal_claim = next(
@@ -112,11 +124,14 @@ class ArticleDependencyTests(unittest.TestCase):
                 self.assertEqual(statuses[derived_node_id("SECTION", section.section_id)], "FRESH")
         self.assertEqual(report.affected_article_ids, (self.article.article_id,))
         self.assertIn(proposal_claim, report.affected_claim_ids)
+        self.assertEqual(report.revision_changes[0].old_revision, self.selection.source_revision)
+        self.assertEqual(report.revision_changes[0].new_revision, "source-rev-new-turn")
 
     def test_uncertain_impact_requires_review_without_claiming_known_staleness(self):
         changed_turn = source_node_id("TURN", "D02-T01")
         updated, report = invalidate_article_dependencies(
             self.graph, (changed_turn,), expected_revision=self.graph.state.revision,
+            revision_changes=(_revision_change(self.selection, changed_turn, "source-rev-new-uncertain"),),
             impact_known=False,
         )
         statuses = _status_map(updated)
@@ -132,7 +147,11 @@ class ArticleDependencyTests(unittest.TestCase):
         with self.assertRaises(ArticleDependencyError):
             invalidate_article_dependencies(
                 self.graph, (source_node_id("TURN", "D01-T01"),),
-                expected_revision=self.graph.state.revision, impact_known=True,
+                expected_revision=self.graph.state.revision,
+                revision_changes=(_revision_change(
+                    self.selection, source_node_id("TURN", "D01-T01"), "source-rev-new-known"
+                ),),
+                impact_known=True,
             )
 
     def test_unknown_source_reference_is_rejected(self):
@@ -140,6 +159,7 @@ class ArticleDependencyTests(unittest.TestCase):
             invalidate_article_dependencies(
                 self.graph, ("TURN:UNKNOWN-TURN",),
                 expected_revision=self.graph.state.revision,
+                revision_changes=(SourceRevisionChange("TURN:UNKNOWN-TURN", "old", "new"),),
             )
 
     def test_stale_dependency_revision_is_rejected(self):
@@ -147,12 +167,18 @@ class ArticleDependencyTests(unittest.TestCase):
             invalidate_article_dependencies(
                 self.graph, (source_node_id("TURN", "D01-T01"),),
                 expected_revision=self.graph.state.revision - 1,
+                revision_changes=(_revision_change(
+                    self.selection, source_node_id("TURN", "D01-T01"), "source-rev-new-stale"
+                ),),
             )
 
     def test_source_revision_change_invalidates_all_derived_content(self):
         updated, report = invalidate_article_dependencies(
             self.graph, (self.graph.source_revision_node_id,),
             expected_revision=self.graph.state.revision,
+            revision_changes=(_revision_change(
+                self.selection, self.graph.source_revision_node_id, "git-blob:new-source-revision"
+            ),),
         )
         statuses = _status_map(updated)
         self.assertEqual(report.affected_article_ids, (self.article.article_id,))
@@ -168,6 +194,7 @@ class ArticleDependencyTests(unittest.TestCase):
         changed = source_node_id("CONTEXT_SNAPSHOT", f"{snapshot_id}@{snapshot_revision}")
         updated, report = invalidate_article_dependencies(
             self.graph, (changed,), expected_revision=self.graph.state.revision,
+            revision_changes=(_revision_change(self.selection, changed, "snapshot-revision-new"),),
         )
         self.assertTrue(report.affected_claim_ids)
         self.assertTrue(report.affected_paragraph_ids)
@@ -178,6 +205,7 @@ class ArticleDependencyTests(unittest.TestCase):
         changed = source_node_id("PARTICIPANT_KNOWLEDGE", claim.participant_knowledge_refs[0])
         updated, report = invalidate_article_dependencies(
             self.graph, (changed,), expected_revision=self.graph.state.revision,
+            revision_changes=(_revision_change(self.selection, changed, "knowledge-revision-new"),),
         )
         self.assertIn(claim.claim_id, report.affected_claim_ids)
         self.assertEqual(_status_map(updated)[self.graph.article_node_id], "STALE_REVIEW_REQUIRED")
