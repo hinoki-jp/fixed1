@@ -225,7 +225,7 @@ def transform_dialogue(
         # Call sites remain declarative; shared immutable inputs are injected exactly once.
         kwargs.pop("selection", None)
         kwargs.pop("brief", None)
-        return make_sentence(
+        return _make_sentence(
             selection=selection, brief=brief,
             ledger_id=ledger.ledger_id, graph_id=graph.graph_id,
             **kwargs,
