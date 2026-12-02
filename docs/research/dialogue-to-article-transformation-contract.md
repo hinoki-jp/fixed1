@@ -5,7 +5,7 @@
 **Project Owner decision:** APPROVED WITH CONDITIONS — 2026-12-02  
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **ขอบเขต:** การเปลี่ยนข้อมูลจากหลาย Sentence/Turn/Dialogue ให้เป็น Paragraph, Section และ Short Article  
-**ความสัมพันธ์:** ใช้ Context semantics จาก ECP-MC-2A และ Exchange semantics จาก ECP-MC-2B; ไม่ใช่ Article Engine implementation หรือ content approval
+**ความสัมพันธ์:** ใช้ Context semantics จาก ECP-MC-2A และ Exchange semantics จาก ECP-MC-2B; เป็นสัญญาสำหรับการจัดการ Article ภายในระบบและ interoperability ระหว่าง Engine/Adapter เท่านั้น ไม่ใช่ end-user content delivery, publication หรือ content approval
 
 ---
 
@@ -278,14 +278,17 @@ Editorial status:
 - แยกความถูกต้องของเนื้อหาออกจากความเหมาะสมของระดับภาษา
 - ระบุ target level และ register ใน Editorial Brief
 - ห้ามลดความซับซ้อนจนทำให้ข้อเท็จจริงหรือความสัมพันธ์ของเหตุการณ์เปลี่ยน
-- สามารถมี original source, learner-friendly rewrite และ translation เป็นคนละ derived artifacts
-- ทุก version ต้องเชื่อมกลับไปยัง Article revision และ source claims
+- ในอนาคตอาจมี original source, learner-friendly rewrite และ translation เป็นคนละ internal derived artifacts เมื่อมี milestone แยกอนุมัติ
+- derived artifacts ทุก version ต้องเชื่อมกลับไปยัง Article revision และ source claims
+- การกล่าวถึง learner-friendly rewrite หรือ translation ในที่นี้เป็นเพียงความสามารถเชิงโครงสร้างภายในระบบ ไม่ได้หมายถึงการส่งมอบหรือเผยแพร่เนื้อหาให้ผู้ใช้งาน
 - Grammar, Naturalness, Context และ Meaning ต้อง review แยกตามนโยบาย ECP
 - การทำให้ง่ายขึ้นหรือแปลไม่ใช่หลักฐานว่าข้อมูลต้นฉบับได้รับการอนุมัติ
 
-## 10. Export and Reuse
+## 10. Internal Engine Exchange and Reuse
 
-Article และ derived artifacts ต้อง export พร้อม:
+หัวข้อนี้หมายถึง **การแลกเปลี่ยนข้อมูลระหว่าง Engine/Adapter ภายในระบบ (system-to-system interoperability)** ตาม ECP-MC-2B เท่านั้น ไม่ได้หมายถึงการส่งออกบทความให้ผู้ใช้งานปลายทาง การเผยแพร่บทความ หรือการส่งมอบเนื้อหาให้ผู้ใช้
+
+Article และ derived artifacts เป็น internal research records ที่อาจถูกส่งผ่าน Canonical Exchange ไปยัง Engine/Adapter อื่นที่ได้รับอนุญาต โดยต้องรักษา:
 - Article/Section/Paragraph/Sentence IDs และ revisions
 - Editorial Brief
 - Claim/Evidence graph
@@ -296,12 +299,14 @@ Article และ derived artifacts ต้อง export พร้อม:
 - unresolved/contested claims
 - stale dependency markers
 
-การนำ Article เข้า Engine อื่นต้องใช้ MC-2B:
-- preserve canonical IDs
-- preserve source mapping
-- preserve transformation lineage
-- report unsupported fields/loss
-- ห้าม auto-promote approval status
+การแลกเปลี่ยนระหว่าง Engine/Adapter ต้องใช้ ECP-MC-2B:
+- preserve canonical IDs and scoped identity
+- preserve source mapping and provenance
+- preserve transformation lineage and dependency references
+- declare capabilities and report unsupported fields or semantic loss
+- preserve review/status boundaries; ห้าม auto-promote approval status
+
+การทำงานดังกล่าวเป็น internal data interoperability เท่านั้น ไม่ได้กำหนดรูปแบบ UI, download, public API, end-user export, publication หรือ content delivery ซึ่งอยู่นอกขอบเขตของ ECP-MC-2C นี้
 
 ## 11. Test Contract MC-26 ถึง MC-28 และ MC-35 ถึง MC-40
 
@@ -315,7 +320,7 @@ Article และ derived artifacts ต้อง export พร้อม:
 | MC-37 | Source มีข้อเท็จจริงขัดแย้งกัน | Claim ถูก mark CONTESTED/QUALIFIED และไม่เลือกทิ้งเงียบ ๆ |
 | MC-38 | แก้ source Turn หรือ Context Bridge/Snapshot หลัง Article Draft | เฉพาะ downstream claims/paragraphs ที่พึ่ง revision ที่เปลี่ยนเป็น stale; ส่วนที่ไม่พึ่งพายังคง current |
 | MC-39 | สร้างบทความภาษาญี่ปุ่นตาม target level | Language level/register review แยกจาก factual traceability |
-| MC-40 | Export Article ไป Adapter อื่นแล้วนำกลับ | IDs, claim/evidence graph และ transformation lineage คงอยู่หรือมี loss report |
+| MC-40 | แลกเปลี่ยน Article ระหว่าง Engine/Adapter ผ่าน Canonical Exchange แล้วนำกลับเข้าสู่ Engine/Adapter อีกตัว | IDs, claim/evidence graph, provenance และ transformation lineage คงอยู่ หรือมีรายงาน semantic loss ที่ชัดเจน; เป็น internal system-to-system test ไม่ใช่ end-user export |
 
 ### Additional editorial invariants
 
