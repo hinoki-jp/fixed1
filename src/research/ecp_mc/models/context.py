@@ -1,6 +1,7 @@
 """Explicit context propositions, events and deterministic snapshot records."""
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from typing import Literal
 
@@ -134,6 +135,16 @@ class ContextSnapshot:
     participant_knowledge: tuple[ParticipantKnowledge, ...]
     canonical_payload: str
     content_sha256: str
+
+    def __post_init__(self) -> None:
+        if not all((self.snapshot_id, self.snapshot_version, self.dialogue_id,
+                    self.policy_version, self.policy_sha256, self.canonical_payload)):
+            raise ValueError("Context Snapshot identity and canonical payload are required")
+        actual = hashlib.sha256(self.canonical_payload.encode("utf-8")).hexdigest()
+        if actual != self.content_sha256 or self.snapshot_id != "ctx-" + actual[:24]:
+            raise ValueError("Context Snapshot content hash or ID mismatch")
+        if not isinstance(self.ordered_event_ids, tuple) or not isinstance(self.items, tuple) or not isinstance(self.participant_knowledge, tuple):
+            raise ValueError("Context Snapshot collections must be immutable tuples")
 
 
 @dataclass(frozen=True, slots=True)
