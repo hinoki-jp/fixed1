@@ -9,7 +9,7 @@
 **Predecessors:** ECP-MC-3A/3B ACCEPTED_FOR_RESEARCH_ONLY; 3C isolated Research Lab implemented and verified; 3D ACCEPTED_FOR_RESEARCH_ONLY  
 **Design status:** `DESIGN_CLOSED`  
 **Implementation authorization:** `GRANTED — PROJECT OWNER APPROVAL RECORDED 2026-12-03`  
-**Current implementation status:** `IN_PROGRESS — complete in-memory Sentence-to-Short-Article pipeline, dependency invalidation, Traceability Audit and structural Review gate implemented; all four transformation types exercised; 316 focused tests and 3A/3B/3C/3D regressions pass; MC-27/MC-38 sign-off remains partial because the Pilot Fixture lacks Context Bridge/Delta examples`
+**Current implementation status:** `IN_PROGRESS — complete in-memory Sentence-to-Short-Article pipeline, dependency invalidation, Traceability Audit and structural Review gate implemented; all four transformation types exercised; 319 focused tests and 3A/3B/3C/3D regressions pass; MC-27/MC-38 sign-off remains partial because the Pilot Fixture lacks Context Bridge/Delta examples`
 
 ## อ่านสั้น ๆ ก่อน: ผลลัพธ์ที่ต้องทำให้ได้ (Expected Outcome)
 
