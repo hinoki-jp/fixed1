@@ -145,10 +145,17 @@ def register_context_item(
     _check_revision(state, expected_revision)
     if item.dialogue_id != state.dialogue_id or proposal_event.dialogue_id != state.dialogue_id:
         raise ValueError("Context Item and proposal event must belong to this Dialogue")
-    if item.status != "PROPOSED":
-        raise ValueError("new Context Items must begin as PROPOSED")
-    if proposal_event.action != "PROPOSE" or proposal_event.context_item_id != item.context_item_id:
-        raise ValueError("Context Item registration requires its explicit PROPOSE event")
+    initial_status_by_action = {
+        "PROPOSE": "PROPOSED", "ASSERT": "ASSERTED", "QUESTION": "QUESTIONED",
+    }
+    if (proposal_event.action not in initial_status_by_action
+            or proposal_event.new_status != item.status
+            or item.status != initial_status_by_action[proposal_event.action]
+            or proposal_event.previous_status is not None
+            or proposal_event.status_scope is None):
+        raise ValueError("Context Item registration requires an explicit initial lifecycle Status Event")
+    if proposal_event.context_item_id != item.context_item_id:
+        raise ValueError("initial Status Event must reference the new Context Item")
     if proposal_event.actor_id != item.actor_id or proposal_event.target_id != item.target:
         raise ValueError("PROPOSE event actor/target must match the Context Item proposition")
     if proposal_event.scope != item.scope:
@@ -162,7 +169,9 @@ def register_context_item(
     if proposal_event.source_pattern_id != item.source_pattern_id:
         raise ValueError("PROPOSE event Pattern provenance must match the Context Item")
     if proposal_event.source_segment_ids != item.source_segment_ids:
-        raise ValueError("PROPOSE event Segment provenance must match the Context Item")
+        raise ValueError("initial Status Event Segment provenance must match the Context Item")
+    if proposal_event.review_status != item.review_status:
+        raise ValueError("initial Status Event review status must match the Context Item")
     if proposal_event.sequence_index != len(state.events):
         raise ValueError("proposal event must use the next ordered event index")
     if any(existing.context_item_id == item.context_item_id for existing in state.items):
@@ -194,6 +203,10 @@ def append_context_event(
         raise ValueError("stale Context Items require dependency review before new status events")
     if event.action == "PROPOSE":
         raise ValueError("PROPOSE events are created only with Context Item registration")
+    if event.action in {"DEPENDENCY_INVALIDATE", "DEPENDENCY_REVIEW_RESOLVED"}:
+        raise ValueError("dependency lifecycle events are created only by dependency review operations")
+    if event.policy_version != policy.policy_version:
+        raise ValueError("new Context Status Event must use the active Context Policy version")
     if event.action == "ACKNOWLEDGE" and event.recipient_id not in {None, event.actor_id}:
         raise ValueError("ACKNOWLEDGE recipient must be the acknowledging participant")
     if event.action == "ACKNOWLEDGE" and policy.require_delivery_before_acknowledgement:
@@ -207,13 +220,18 @@ def append_context_event(
         if recipient != event.actor_id or not delivered:
             raise ValueError("acknowledgement requires prior delivery to the acknowledging participant")
     if event.action == "CONFIRM":
-        if item.status in {"STALE", "STALE_REVIEW_REQUIRED"}:
-            raise ValueError("stale Context Items must complete dependency review before confirmation")
         if event.actor_id not in policy.authorized_confirmers:
             raise PermissionError("actor is not an explicitly authorized Context Item confirmer")
         if policy.require_evidence_for_confirmation and not event.evidence_refs:
             raise ValueError("Context Item confirmation requires explicit evidence references")
-        item = replace(item, status="CONFIRMED", revision=item.revision + 1)
+    if event.new_status is not None:
+        if event.previous_status != item.status:
+            raise ValueError("Context lifecycle transition previous_status does not match current Item status")
+        _validate_lifecycle_transition(item.status, event.new_status, event.action)
+        item = replace(
+            item, status=event.new_status, review_status=event.review_status,
+            revision=item.revision + 1,
+        )
         items = tuple(item if value.context_item_id == item.context_item_id else value for value in state.items)
     else:
         items = state.items
