@@ -5,6 +5,36 @@
 **Authorization:** [ECP-MC-3D Interoperability Authorization Package](ecp-mc-3d-interoperability-authorization-package-2026-12-02.md)  
 **Status at implementation commit:** IMPLEMENTED — REMOTE CI PENDING
 
+## เครื่องมือนี้ทำอะไรได้ และตัวอย่างผลลัพธ์
+
+**3D Engine Interoperability Prototype** คือชั้นกลางสำหรับแลกเปลี่ยนข้อมูลระหว่าง Engine โดยไม่บังคับให้ Engine หนึ่งต้องรู้โครงสร้างภายในของอีก Engine หนึ่งโดยตรง
+
+### ตัวอย่างการเชื่อมต่อที่มีการทดสอบจริง
+
+สมมติให้มี Adapter ต้นทางและ Adapter ปลายทางสองตัว ซึ่งเป็น In-memory research adapters:
+
+`3A/3B research data → Source Adapter → Canonical Exchange Package → Target Adapter`
+
+1. Source Adapter ส่งออก Entity และ Relation ตามขอบเขตที่เลือก
+2. ระบบสร้าง Package ที่มี manifest, dependency closure และ checksum
+3. Target Adapter ตรวจ contract version, capability, identity collision, required references และความสามารถในการรักษา provenance/relations
+4. ใช้ `VALIDATE_ONLY` เพื่อตรวจสอบก่อน โดยไม่เปลี่ยนข้อมูลปลายทาง
+5. หากต้องทดสอบการนำเข้า ใช้ `APPEND_AS_NEW` ซึ่งสร้าง ID ฝั่งปลายทางใหม่ แต่เก็บ source identity และ mapping เดิมไว้
+
+**ผลลัพธ์ที่คาดหวังจากการทดสอบ:** Target Adapter ได้ข้อมูลชุดใหม่ที่ยังอ้างกลับไปยัง Canonical ID และ provenance ต้นทางได้ หากข้อมูลที่จำเป็นหายไป, ID ชนกัน, contract ไม่รองรับ หรือปลายทางรักษาความสัมพันธ์/ข้อมูลบางชนิดไม่ได้ ระบบต้องปฏิเสธหรือรายงาน Loss อย่างชัดเจน ไม่แอบนำเข้าแบบข้อมูลไม่ครบ
+
+### เครื่องมือนี้เชื่อมกับอะไรได้บ้าง
+
+- **3A/3B → 3D:** แปลงข้อมูล Composition, Dialogue, Context และ Evaluation records ให้อยู่ในรูปแบบกลางที่ประกาศชนิดข้อมูลและความสามารถไว้
+- **3D → Adapter ของ Engine อื่น:** เมื่อมี Adapter ที่ประกาศ contract, entity types และ preservation capabilities ตรงกัน ก็สามารถตรวจสอบ Package และทดสอบการนำเข้าได้
+- **3D กับ 3C:** 3C เป็นหน้าทดลอง ไม่ใช่ Adapter หรือปลายทางนำเข้าข้อมูล การเชื่อมต่อสองส่วนนี้จึงไม่ควรตีความว่า UI กลายเป็นระบบแลกเปลี่ยนข้อมูล
+
+**สิ่งที่ทดสอบแล้ว:** การส่งออก ตรวจสอบ Package และการนำเข้าแบบ APPEND_AS_NEW ระหว่าง In-memory Adapters รวมถึงการรักษา identity/provenance และการรายงานข้อจำกัด
+
+**สิ่งที่ยังไม่มี:** การเชื่อมต่อ Engine ภายนอกจริง, network transport, persistent database, production adapter, MERGE, REPLACE_SCOPED, delete, destructive migration หรือ automatic conflict resolution
+
+ดังนั้น 3D พิสูจน์รูปแบบและความปลอดภัยของการแลกเปลี่ยนในสภาพแวดล้อมทดลองแล้ว แต่ยังไม่ใช่ระบบเชื่อมทุก Engine ในโปรเจ็กต์เข้าด้วยกันโดยอัตโนมัติ
+
 ## 1. Scope and change control
 
 Implementation follows the exact ECP-MC-3D allowlist. Existing 3A/3B Core APIs, 3C UI, fixtures, application files and protected systems are read-only. No dependency file was changed. No production connection, persistent storage, merge or deployment was added.
