@@ -18,7 +18,7 @@ class ContextInvalidationRecord:
     stale_item_ids: tuple[str, ...]
     review_required_item_ids: tuple[str, ...]
     impact_known: bool
-    prior_item_statuses: tuple[tuple[str, str, int], ...] = ()
+    prior_item_statuses: tuple[tuple[str, str, str, int], ...] = ()
 
     def __post_init__(self) -> None:
         if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1:
@@ -42,15 +42,16 @@ class ContextInvalidationRecord:
         if (self.impact_known and self.review_required_item_ids
                 or not self.impact_known and self.stale_item_ids):
             raise ValueError("Context invalidation status sets must match the impact_known decision")
-        if any(not isinstance(row, tuple) or len(row) != 3
+        if any(not isinstance(row, tuple) or len(row) != 4
                or not isinstance(row[0], str) or not row[0]
                or row[1] not in {
                    "ASSERTED", "PROPOSED", "QUESTIONED", "ANSWERED", "ACCEPTED",
                    "CONFIRMED", "DECLINED", "RETRACTED", "SUPERSEDED", "UNRESOLVED",
                }
-               or isinstance(row[2], bool) or not isinstance(row[2], int) or row[2] < 1
+               or row[2] not in {"CURRENT", "STALE", "STALE_REVIEW_REQUIRED", "RECONFIRMED"}
+               or isinstance(row[3], bool) or not isinstance(row[3], int) or row[3] < 1
                for row in self.prior_item_statuses):
-            raise ValueError("prior Context Item statuses must be immutable, valid revision triples")
+            raise ValueError("prior Context Item status/staleness/revision records must be immutable and valid")
         prior_ids = tuple(row[0] for row in self.prior_item_statuses)
         affected_ids = self.stale_item_ids + self.review_required_item_ids
         if len(prior_ids) != len(set(prior_ids)) or set(prior_ids) != set(affected_ids):
@@ -61,8 +62,9 @@ class ContextInvalidationRecord:
 class ContextReviewResolutionRecord:
     revision: int
     context_item_id: str
-    prior_status: str
-    restored_status: str
+    prior_lifecycle_status: str
+    prior_staleness_status: str
+    restored_staleness_status: str
     prior_item_revision: int
     reviewer_id: str
     evidence_refs: tuple[str, ...]
@@ -74,12 +76,13 @@ class ContextReviewResolutionRecord:
             raise ValueError("Context review revisions must be positive integers")
         if not self.context_item_id or not self.reviewer_id or not self.evidence_refs:
             raise ValueError("Context review resolution requires item, reviewer and evidence")
-        if (self.prior_status not in {"STALE", "STALE_REVIEW_REQUIRED"}
-                or self.restored_status not in {
+        if (self.prior_lifecycle_status not in {
                     "ASSERTED", "PROPOSED", "QUESTIONED", "ANSWERED", "ACCEPTED",
                     "CONFIRMED", "DECLINED", "RETRACTED", "SUPERSEDED", "UNRESOLVED",
-                }):
-            raise ValueError("Context review must restore a prior non-stale Item status")
+                }
+                or self.prior_staleness_status not in {"STALE", "STALE_REVIEW_REQUIRED"}
+                or self.restored_staleness_status != "RECONFIRMED"):
+            raise ValueError("Context review must preserve lifecycle status and restore staleness as RECONFIRMED")
         if not isinstance(self.evidence_refs, tuple) or any(not isinstance(value, str) or not value for value in self.evidence_refs):
             raise ValueError("Context review evidence must be an immutable tuple of non-empty references")
 
@@ -87,6 +90,7 @@ class ContextReviewResolutionRecord:
 @dataclass(frozen=True, slots=True)
 class ContextState:
     dialogue_id: str
+    dialogue_revision: str = "r1"
     items: tuple[ContextItem, ...] = ()
     events: tuple[ContextStatusEvent, ...] = ()
     invalidation_history: tuple[ContextInvalidationRecord, ...] = ()
@@ -95,8 +99,8 @@ class ContextState:
     transient: bool = True
 
     def __post_init__(self) -> None:
-        if not self.dialogue_id:
-            raise ValueError("dialogue_id is required")
+        if not self.dialogue_id or not self.dialogue_revision:
+            raise ValueError("dialogue_id and dialogue_revision are required")
         if not all(isinstance(value, tuple) for value in (
             self.items, self.events, self.invalidation_history, self.review_resolution_history
         )):
@@ -137,8 +141,8 @@ class ContextState:
             raise ValueError("Context invalidation and review history must have unique ordered revisions within the current state")
 
 
-def create_context_state(dialogue_id: str) -> ContextState:
-    return ContextState(dialogue_id=dialogue_id)
+def create_context_state(dialogue_id: str, dialogue_revision: str = "r1") -> ContextState:
+    return ContextState(dialogue_id=dialogue_id, dialogue_revision=dialogue_revision)
 
 
 def register_context_item(
