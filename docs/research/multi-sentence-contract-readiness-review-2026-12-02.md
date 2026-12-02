@@ -194,3 +194,16 @@
 ## 8. Project Owner decision update — 2026-12-02
 
 The earlier readiness conclusion that MC design approval was pending has been superseded. The Project Owner has now approved MC-1 and MC-2A/B/C/D as a conditional design baseline and approved Character Token Blueprint v0.1 for research-only use. This update does not change the technical review scope or imply runtime validation, human linguistic review, ECP-1 clearance, or implementation authorization.
+
+
+## 9. Superseding Readiness Result — O-01–O-15 Closed for Design — 2026-12-02
+
+**Current design readiness:** O-01–O-15 are CLOSED_FOR_DESIGN. Their normative decisions, test intent, failure/recovery rules and remaining acceptance gates are recorded in [O-01–O-15 Design Closure Decision Register](ecp-mc-o01-o15-closure-decision-register-2026-12-02.md).
+
+This supersedes the earlier readiness conclusion that these O-items were open design questions. It does not supersede any runtime, source/license, human-review or implementation gate.
+
+**Ready:** prepare a separately authorized ECP-MC-3 implementation/verification decision package using the closed design baseline.
+
+**Not yet accepted / still blocked:** O-01–O-10 runtime tests; Unicode library selection and official conformance; task-specific role assignments; D02 route factual accuracy; human punctuation editorial approval before scoring; official JLPT claim; ECP-1 external source/license clearance; and explicit implementation authorization.
+
+No code, UI, runtime, importer/exporter, Article Engine, external corpus acquisition, protected game-system changes, merge or deploy is authorized by this readiness update.
