@@ -28,6 +28,19 @@ class UtteranceReconstructorTests(unittest.TestCase):
         for key in ("ordered_character_instance_ids","ordered_graphemes","punctuation_instances","assembled_utterance"):
             self.assertEqual(left[key], right[key])
 
+    def test_shared_output_retains_turn_speaker_pattern_and_provenance_contract(self):
+        ws=self._filled("SENTENCE_FIRST")
+        result=reconstruct_utterance(ws).to_dict()
+        self.assertEqual(result["dialogue_id"], "dialogue-01")
+        self.assertEqual(result["turn_id"], "turn-01")
+        self.assertEqual(result["speaker_id"], "learner")
+        self.assertEqual(result["construction_history_ref"], ws.workspace_id)
+        self.assertEqual(len(result["source_provenance"]), 3)
+        self.assertEqual(result["patterns"][0]["evaluation_status"], {
+            "Grammar":"Unverified","Naturalness":"Unverified",
+            "Context":"Unverified","Meaning":"Unverified"
+        })
+
     def test_punctuation_identity_and_position_are_preserved(self):
         ws=self._filled("SENTENCE_FIRST")
         item=ws.punctuation[0]
