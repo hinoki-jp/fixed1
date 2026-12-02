@@ -95,7 +95,7 @@ python -m unittest discover -s tests/research/ecp_mc -p "test_*.py" -v
 ```bash
 python research_apps/ecp_mc_spikes/unicode_egc_spike.py \
   --grapheme-break-test PATH_TO_PINNED_GraphemeBreakTest.txt \
-  --candidate "regex \\X"
+  --candidate "regex \X"
 ```
 
 The hardened harness must reject an unexpected header or a case count other than 853 before segmentation begins. Its JSON output records SHA-256 and byte count of the exact file bytes, as well as pass/fail/skipped/total and the first failing cases.
