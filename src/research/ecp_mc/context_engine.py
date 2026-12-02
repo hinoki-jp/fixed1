@@ -287,25 +287,30 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
         participants = {item.actor_id}
         if item.recipient_id:
             participants.add(item.recipient_id)
+        participants.update(item.required_participant_ids)
         for participant_id in participants:
             knowledge[(item.context_item_id, participant_id)] = _empty_knowledge()
     for event in state.events:
         item = next(value for value in state.items if value.context_item_id == event.context_item_id)
-        participant_ids = {event.actor_id}
-        if event.recipient_id:
-            participant_ids.add(event.recipient_id)
+        participant_ids = set(event.actor_participant_ids)
+        participant_ids.update(event.recipient_participant_ids)
         for participant_id in participant_ids:
             knowledge.setdefault((item.context_item_id, participant_id), _empty_knowledge())
         if event.action == "DELIVER":
-            recipient = event.recipient_id or item.recipient_id
-            if not recipient:
-                raise ValueError("DELIVER requires an explicit recipient")
-            row = knowledge.setdefault((item.context_item_id, recipient), _empty_knowledge())
-            row["delivery_status"] = "DELIVERED"
-            _touch(row, event)
+            if not event.recipient_participant_ids:
+                raise ValueError("DELIVER requires explicit recipient participants")
+            for recipient in event.recipient_participant_ids:
+                row = knowledge.setdefault((item.context_item_id, recipient), _empty_knowledge())
+                row["delivery_status"] = "DELIVERED"
+                row["communication_status"] = "COMMUNICATED_TO"
+                _touch(row, event)
         elif event.action == "ACKNOWLEDGE":
             row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
             row["acknowledgement_status"] = "ACKNOWLEDGED"
+            _touch(row, event)
+        elif event.action == "QUESTION":
+            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
+            row["question_status"] = "QUESTIONED"
             _touch(row, event)
         elif event.action == "KNOW":
             row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
@@ -328,9 +333,10 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
             row["assertion_status"] = "ASSERTED"
             _touch(row, event)
         elif event.action == "ACCEPT":
-            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
-            row["acceptance_status"] = event.acceptance_value
-            _touch(row, event)
+            for actor_id in event.actor_participant_ids:
+                row = knowledge.setdefault((item.context_item_id, actor_id), _empty_knowledge())
+                row["acceptance_status"] = event.acceptance_value
+                _touch(row, event)
         elif event.action == "CONFIRM":
             row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
             row["confirmation_status"] = "CONFIRMED"
@@ -352,7 +358,9 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
             context_item_id=item_id, participant_id=participant_id,
             delivery_status=row["delivery_status"],
             acknowledgement_status=row["acknowledgement_status"],
+            communication_status=row["communication_status"],
             knowledge_status=row["knowledge_status"],
+            question_status=row["question_status"],
             willingness_status=row["willingness_status"],
             belief_status=row["belief_status"],
             answer_status=row["answer_status"],
@@ -370,6 +378,7 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
     payload = {
         "snapshot_version": "context-snapshot-v1",
         "dialogue_id": state.dialogue_id,
+        "dialogue_revision": state.dialogue_revision,
         "policy": asdict(policy),
         "ordered_events": [asdict(event) for event in state.events],
         "items": [asdict(item) for item in state.items],
@@ -381,8 +390,8 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     return ContextSnapshot(
         snapshot_id="ctx-" + digest[:24], snapshot_version="context-snapshot-v1",
-        dialogue_id=state.dialogue_id, policy_version=policy.policy_version,
-        policy_sha256=policy_sha256,
+        dialogue_id=state.dialogue_id, dialogue_revision=state.dialogue_revision,
+        policy_version=policy.policy_version, policy_sha256=policy_sha256,
         ordered_event_ids=tuple(event.event_id for event in state.events),
         items=state.items, participant_knowledge=knowledge_rows,
         canonical_payload=canonical, content_sha256=digest,
@@ -602,8 +611,10 @@ def context_delta(before: ContextSnapshot, after: ContextSnapshot) -> ContextDel
 def _empty_knowledge() -> dict:
     return {
         "delivery_status": "NOT_DELIVERED",
+        "communication_status": "NOT_COMMUNICATED",
         "acknowledgement_status": "NOT_ACKNOWLEDGED",
         "knowledge_status": "UNKNOWN_TO",
+        "question_status": "UNKNOWN",
         "willingness_status": "UNKNOWN",
         "belief_status": "UNKNOWN",
         "answer_status": "UNKNOWN",
