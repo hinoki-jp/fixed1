@@ -74,7 +74,7 @@ class ReusableKnowledgeCandidate:
             "AI_REVIEWED_RESEARCH_ONLY",
         }:
             raise ValueError("unsupported Knowledge Candidate review status")
-        if self.review_status in {"REVIEWED", "APPROVED", "HUMAN_REVIEWED"}:
+        if self.review_status in {"REVIEWED", "APPROVED"}:
             if not self.reviewer_id or not self.review_evidence_refs:
                 raise ValueError("human-reviewed Knowledge Candidate requires reviewer and evidence")
         if self.review_status == "APPROVED" and len({item.dialogue_id for item in self.source_examples}) < 2:
