@@ -7,6 +7,29 @@
 **Predecessors:** ECP-MC-3A and ECP-MC-3B ACCEPTED_FOR_RESEARCH_ONLY  
 **Reference:** [ECP-MC-3 implementation authorization package](ecp-mc-3-implementation-authorization-package-2026-12-02.md)
 
+## เครื่องมือนี้ทำอะไรได้ และตัวอย่างผลลัพธ์
+
+**3C Isolated Streamlit Research UI** คือหน้าทดลองที่ทำให้ผู้วิจัยมองเห็นและใช้งานความสามารถของ 3A และ 3B ได้โดยตรง ไม่ใช่ Game UI สำหรับผู้เล่น และไม่ใช่ Engine ที่มีตรรกะทางภาษาเป็นของตัวเอง
+
+**ตัวอย่างการใช้งานจริงตามขอบเขตที่ทดสอบ**
+
+1. เปิด Pilot และ Character Token Blueprint ที่อนุมัติให้ใช้ใน Research-only
+2. เลือก Dialogue และ Turn ที่ต้องการทดลอง
+3. จัด Character Token ใน Word-first หรือ Sentence-first ผ่าน API ของ 3A
+4. วางหรือย้ายเครื่องหมายวรรคตอนแยกจาก Character Token
+5. ดูข้อความที่ Reconstruction สร้างขึ้น พร้อมข้อมูล Segment และ provenance
+6. ส่งผลเข้า 3B เพื่อบันทึก Submission และดูใน Dialogue History
+7. ตรวจ Context Items, lifecycle/staleness และผลการ resolve referent
+8. ดู Grammar, Naturalness, Context และ Meaning แยกเป็น 4 สถานะ โดย UI ไม่เปลี่ยนสถานะเหล่านี้เอง
+
+**ผลลัพธ์ที่ผู้ทดลองเห็น:** ข้อความญี่ปุ่นที่ประกอบได้, ลำดับ Token, ข้อมูล Turn/Speaker, ประวัติ Submission และ Context ที่เกี่ยวข้อง ทั้งหมดอยู่ในหน้าทดลองเดียวกัน
+
+**การเชื่อมต่อ:** 3C เรียกใช้ 3A Composition Core และ 3B Dialogue/Context Core โดยตรงผ่าน Python API ภายในโปรเจ็กต์ ไม่ได้เชื่อมกับ Engine ผ่านเครือข่าย และไม่ได้ใช้ 3D เป็นช่องทาง import/export
+
+**ผลลัพธ์ที่คาดหวัง:** ผู้วิจัยสามารถทดลองเส้นทาง Composition → Reconstruction → Submission → Dialogue History → Context ได้จากหน้าจอเดียว และตรวจความสัมพันธ์ของข้อมูลต้นทางกับผลลัพธ์ได้ โดยไม่ต้องเขียน business logic ซ้ำใน UI
+
+**ข้อจำกัด:** Reset สร้าง Session ใหม่ในหน่วยความจำเท่านั้น ไม่มี Login, Player Data, การบันทึกถาวร, คะแนน, Challenge/Guided mode, ระบบเกมจริง หรือการ Export/Download/Import ข้อมูล
+
 ## 1. Purpose and decision record
 
 Create one isolated Streamlit research interface that demonstrates the accepted 3A Composition Core and 3B Dialogue/Context Core together. This is a research tool for inspecting and exercising the core models; it is not a replacement for the existing game app and is not player-facing production UI.
