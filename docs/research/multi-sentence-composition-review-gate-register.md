@@ -1,7 +1,7 @@
 # ECP-MC Review Gate Decision Register
 
-**สถานะ:** RG-01 และ RG-04–RG-09 ได้รับอนุมัติจาก Project Owner แล้ว; RG-02 และ RG-03 ยัง Pending  
-**ความคืบหน้า:** Cross-contract consistency review ปิดแล้ว; RG-01 และ RG-04–RG-09 อนุมัติแล้วเมื่อ 2026-12-02; Human linguistic/context review (RG-02) และ Character Token Blueprint (RG-03) ยัง Pending
+**สถานะ:** RG-01 และ RG-04–RG-09 ได้รับอนุมัติ; RG-02 = AI_REVIEWED_RESEARCH_ONLY; RG-03 = AI research blueprint draft ready, owner approval pending  
+**ความคืบหน้า:** AI-only research review policy ได้รับอนุมัติจาก Project Owner เมื่อ 2026-12-02; Pilot AI review และ provisional Character Token Blueprint จัดทำแล้ว โดยยังไม่ใช่ Human Review หรือ production approval
 **Workstream:** ECP Multi-Sentence Composition  
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **ใช้ร่วมกับ:** MC-1 Test Contract, Pilot Fixture v0.1, MC-2A/B/C/D, Cross-Contract Consistency Review
@@ -19,8 +19,8 @@
 | ID | ประเด็น | ค่าเริ่มต้นที่เสนอ | เหตุผล / ผลกระทบ | สถานะ |
 |---|---|---|---|---|
 | RG-01 | ขอบเขตของ Turn | Turn คือ communicative contribution หนึ่งครั้ง; อนุญาตหลาย Utterance Segments เมื่อ Fixture ระบุแยกชัด | รองรับคำตอบที่มีการตอบและถามต่อใน contribution เดียว โดยไม่บังคับให้ทุก Turn เป็นประโยคเดียว | APPROVED |
-| RG-02 | ภาษาญี่ปุ่น D01–D03 | ต้อง Human review ราย Turn และรายมิติ Grammar, Naturalness, Context, Meaning; ยังไม่เปลี่ยนสถานะใดเป็น Approved จากการตรวจเอกสาร | ป้องกันการใช้ตัวอย่างที่ยังไม่ผ่านการตรวจเป็น benchmark หรือ Accepted Answer | PENDING HUMAN REVIEW |
-| RG-03 | Character Token inventory | สร้างจาก reviewed/approved pattern blueprint เท่านั้น; สร้างแบบ deterministic แล้วตรวจ multiplicity, punctuation, source roles และ EGC ด้วยคน/ชุดทดสอบ | ไม่สร้าง Token จากข้อความ draft หรือ raw corpus โดยตรง และรักษา source provenance | PROPOSED |
+| RG-02 | ภาษาญี่ปุ่น D01–D03 | AI review ราย Turn/Pattern/Segment และ 4 มิติได้ใน research-only scope; dimension statuses ยังคง Unverified; Human Review ไม่ได้ทำ | เดินหน้าวิจัยได้โดยไม่อ้างการรับรองภาษา | AI_REVIEWED_RESEARCH_ONLY |
+| RG-03 | Character Token inventory | สร้าง provisional blueprint จาก AI-reviewed research fixture ได้; ต้องตรวจ reconstruction, multiplicity, punctuation, provenance และ EGC conformance; source roles ยังไม่กำหนด | อนุญาตเฉพาะ blueprint research-only; ไม่ใช่ runtime token bank | AI_RESEARCH_BLUEPRINT_DRAFT_READY — OWNER APPROVAL PENDING |
 | RG-04 | การแก้ Turn ก่อนหน้า | ใช้ dependency-intersection invalidation; stale เฉพาะ downstream ที่พึ่งข้อมูลเปลี่ยน; ผลกระทบไม่ชัดให้ STALE_REVIEW_REQUIRED | ลดการ invalidate เกินจำเป็น แต่ไม่ปล่อยให้ dependency เก่าผ่านโดยเงียบ | APPROVED |
 | RG-05 | Persistence ของ Pilot | In-memory/transient เท่านั้น; อนุญาต export research snapshot เฉพาะเมื่อระบุใน test scope แยก | ไม่สร้าง Player Data หรือ persistent progress โดยไม่จำเป็น | APPROVED |
 | RG-06 | Mode switching | อนุญาตสลับ Word-first/Sentence-first ระหว่าง Turn ที่ยังไม่ LEARNER_CONFIRMED; ต้องรักษา instance IDs, multiplicity, order และ punctuation | พิสูจน์ว่า Mode เป็น presentation/workflow ไม่ใช่ inventory หรือ output คนละชุด | APPROVED |
@@ -255,3 +255,44 @@ The official-source review is recorded in [ECP-1 Source and License Audit](ecp-1
 - Human-authored examples remain the preferred initial Pilot source.
 
 **ECP-1 research status:** Source landscape research updated for the listed sources. **External corpus acquisition/import remains NOT AUTHORIZED.** Exact selected release, intended use and contract/permission must be reviewed before any external data is acquired or embedded. RG-10 remains NON-NEGOTIABLE.
+
+
+## 10. Project Owner Decision — AI-Only Research Review — 2026-12-02
+
+The Project Owner explicitly authorized the AI-only research review approach and instructed the assistant to continue the next steps while preserving the critical safeguards.
+
+This decision supersedes the earlier RG-02 requirement that work must stop until a human language reviewer is available. It does **not** convert AI review into Human Review.
+
+### 10.1 Approved policy
+
+See [AI-Only Research Review Policy](ai-only-research-review-policy.md).
+
+- RG-02 may reach `AI_REVIEWED_RESEARCH_ONLY` after the defined AI review and structural checks are recorded.
+- All four dimension statuses remain `Unverified`.
+- Human review status remains `NOT_PERFORMED`.
+- No candidate becomes an approved Accepted Answer, benchmark gold item or player-facing learning content.
+- AI may produce non-destructive correction proposals and research-only structural artifacts.
+
+### 10.2 RG-02 result
+
+The Pilot Fixture now carries `release_status = AI_REVIEWED_RESEARCH_ONLY`. All 9 Turns, 13 Patterns and 15 Segments have explicit AI-review metadata. Original `review_status = NEEDS_REVIEW` values and all 36 dimension values `Unverified` are preserved.
+
+### 10.3 RG-03 result
+
+A provisional [Character Token Blueprint v0.1](fixtures/multi-sentence-character-token-blueprint-v0.1.json) has been generated from all 13 Candidate Patterns.
+
+- 177 distinct Character Token instances
+- 24 separate punctuation instances
+- 61 distinct grapheme values
+- all 13 Pattern strings and all 15 Segment strings reconstruct exactly
+- duplicate graphemes retain distinct instance IDs
+- source role assignments remain unassigned
+- EGC generation is provisional; Unicode version and conformance suite are not yet pinned/passed
+
+**RG-03 status:** AI research blueprint draft ready; Project Owner approval remains pending. No runtime generation or implementation is authorized.
+
+### 10.4 Remaining boundaries
+
+F-01–F-07 remain explicit findings; no original utterance was silently rewritten and no missing context fact was invented. MC-1/MC-2A/B/C/D design approval remains pending. ECP-1 external source/license clearance remains separate. RG-10 remains NON-NEGOTIABLE. ECP-MC-3 implementation remains unauthorized.
+
+**Current gate state:** RG-01 and RG-04–RG-09 APPROVED; RG-02 AI_REVIEWED_RESEARCH_ONLY; RG-03 AI_RESEARCH_BLUEPRINT_DRAFT_READY — OWNER APPROVAL PENDING; RG-10 NON-NEGOTIABLE; MC contract design approval pending; ECP-1 acquisition/import not authorized.
