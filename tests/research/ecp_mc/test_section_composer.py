@@ -70,6 +70,8 @@ class SectionComposerTests(unittest.TestCase):
 
     def test_section_keeps_claim_evidence_and_context_lineage(self):
         section = self.compose("MC-D02")
+        self.assertTrue(section.sentence_ids)
+        self.assertTrue(section.transformation_ids)
         self.assertTrue(section.claim_ids)
         self.assertTrue(section.evidence_ids)
         self.assertTrue(section.source_turn_ids)

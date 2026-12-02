@@ -46,6 +46,8 @@ def compose_section(
         raise SectionCompositionError("Paragraph Editorial Brief/template revision differs")
 
     paragraph_ids = tuple(row.paragraph_id for row in paragraphs)
+    sentence_ids = _ordered_unique(value for row in paragraphs for value in row.sentence_ids)
+    transformation_ids = _ordered_unique(value for row in paragraphs for value in row.transformation_ids)
     if len(paragraph_ids) != len(set(paragraph_ids)):
         raise SectionCompositionError("Article Paragraph IDs must be unique")
     text = "\n".join(row.text for row in paragraphs)
@@ -83,6 +85,8 @@ def compose_section(
         "brief_revision": brief.revision,
         "template_version": brief.template_version,
         "paragraph_ids": paragraph_ids,
+        "sentence_ids": sentence_ids,
+        "transformation_ids": transformation_ids,
         "claim_ids": claim_ids,
         "evidence_ids": evidence_ids,
         "source_turn_ids": turn_ids,
@@ -103,6 +107,8 @@ def compose_section(
         order_index=outline_section.order_index,
         text=text,
         paragraph_ids=paragraph_ids,
+        sentence_ids=sentence_ids,
+        transformation_ids=transformation_ids,
         claim_ids=claim_ids,
         evidence_ids=evidence_ids,
         source_turn_ids=turn_ids,

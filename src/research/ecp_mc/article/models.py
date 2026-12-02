@@ -768,6 +768,8 @@ class ArticleSection:
     order_index: int
     text: str
     paragraph_ids: tuple[str, ...]
+    sentence_ids: tuple[str, ...]
+    transformation_ids: tuple[str, ...]
     claim_ids: tuple[str, ...]
     evidence_ids: tuple[str, ...]
     source_turn_ids: tuple[str, ...]
@@ -794,7 +796,8 @@ class ArticleSection:
         if isinstance(self.order_index, bool) or not isinstance(self.order_index, int) or self.order_index < 0:
             raise ValueError("ArticleSection order_index must be non-negative")
         for name, values in (
-            ("paragraph_ids", self.paragraph_ids), ("claim_ids", self.claim_ids),
+            ("paragraph_ids", self.paragraph_ids), ("sentence_ids", self.sentence_ids),
+            ("transformation_ids", self.transformation_ids), ("claim_ids", self.claim_ids),
             ("evidence_ids", self.evidence_ids), ("source_turn_ids", self.source_turn_ids),
             ("source_segment_ids", self.source_segment_ids),
             ("canonical_context_event_ids", self.canonical_context_event_ids),
@@ -813,3 +816,112 @@ class ArticleSection:
             json.loads(self.provenance_json)
         except json.JSONDecodeError as exc:
             raise ValueError("ArticleSection provenance must be valid JSON") from exc
+
+
+@dataclass(frozen=True, slots=True)
+class ShortArticle:
+    """Internal Research-only Short Article candidate with complete source lineage."""
+
+    article_id: str
+    outline_id: str
+    source_selection_id: str
+    claim_graph_id: str
+    title: str
+    body: str
+    source_dialogue_ids: tuple[str, ...]
+    section_ids: tuple[str, ...]
+    paragraph_ids: tuple[str, ...]
+    sentence_ids: tuple[str, ...]
+    transformation_ids: tuple[str, ...]
+    claim_ids: tuple[str, ...]
+    evidence_ids: tuple[str, ...]
+    source_turn_ids: tuple[str, ...]
+    source_segment_ids: tuple[str, ...]
+    participant_knowledge_refs: tuple[str, ...]
+    outline_context_snapshot_refs: tuple[tuple[str, str], ...]
+    canonical_context_snapshot_refs: tuple[tuple[str, str], ...]
+    canonical_context_event_ids: tuple[str, ...]
+    source_revision: str
+    brief_id: str
+    brief_revision: str
+    template_version: str
+    length_policy_id: str
+    length_policy_version: str
+    measured_grapheme_clusters: int
+    maximum_grapheme_clusters: int
+    length_status: str
+    article_status: str
+    fixture_origin: str
+    fixture_creator_agent: str
+    original_references_status: str
+    eligibility_status: str
+    usage_scope: str
+    fixture_review_status: str
+    human_review_status: str
+    linguistic_dimensions: tuple[tuple[str, str], ...]
+    cross_dialogue_synthesis: bool = False
+    context_bridge_refs: tuple[str, ...] = ()
+    provenance_json: str = "{}"
+
+    def __post_init__(self) -> None:
+        required = (
+            self.article_id, self.outline_id, self.source_selection_id, self.claim_graph_id,
+            self.title, self.body, self.source_revision, self.brief_id, self.brief_revision,
+            self.template_version, self.length_policy_id, self.length_policy_version,
+            self.fixture_origin, self.fixture_creator_agent, self.original_references_status,
+            self.eligibility_status, self.usage_scope, self.fixture_review_status,
+            self.human_review_status,
+        )
+        if any(not isinstance(value, str) or not value for value in required):
+            raise ValueError("ShortArticle identity, body and provenance metadata are required")
+        for name, values in (
+            ("source_dialogue_ids", self.source_dialogue_ids), ("section_ids", self.section_ids),
+            ("paragraph_ids", self.paragraph_ids), ("sentence_ids", self.sentence_ids),
+            ("transformation_ids", self.transformation_ids), ("claim_ids", self.claim_ids),
+            ("evidence_ids", self.evidence_ids), ("source_turn_ids", self.source_turn_ids),
+            ("source_segment_ids", self.source_segment_ids), ("canonical_context_event_ids", self.canonical_context_event_ids),
+        ):
+            if not isinstance(values, tuple) or not values or len(values) != len(set(values)):
+                raise ValueError(f"ShortArticle {name} must be a non-empty unique tuple")
+        for name, values in (
+            ("participant_knowledge_refs", self.participant_knowledge_refs),
+            ("outline_context_snapshot_refs", self.outline_context_snapshot_refs),
+            ("canonical_context_snapshot_refs", self.canonical_context_snapshot_refs),
+            ("context_bridge_refs", self.context_bridge_refs),
+        ):
+            if not isinstance(values, tuple) or len(values) != len(set(values)):
+                raise ValueError(f"ShortArticle {name} must be an immutable unique tuple")
+        if not self.outline_context_snapshot_refs or not self.canonical_context_snapshot_refs:
+            raise ValueError("ShortArticle must preserve both Outline and canonical Context Snapshot lineage")
+        if isinstance(self.measured_grapheme_clusters, bool) or not isinstance(self.measured_grapheme_clusters, int) or self.measured_grapheme_clusters < 0:
+            raise ValueError("ShortArticle grapheme count must be a non-negative integer")
+        if self.maximum_grapheme_clusters != 400:
+            raise ValueError("ShortArticle v1.0 maximum must remain exactly 400 grapheme clusters")
+        expected_length_status = "PASS" if self.measured_grapheme_clusters <= 400 else "LENGTH_LIMIT_EXCEEDED"
+        if self.length_status != expected_length_status:
+            raise ValueError("ShortArticle length status must match the measured grapheme count")
+        if self.length_policy_id != "ECP-MC-SHORT-ARTICLE-LENGTH" or self.length_policy_version != "1.0":
+            raise ValueError("ShortArticle must pin the approved length policy v1.0")
+        if self.article_status != "REVIEW_REQUIRED":
+            raise ValueError("initial 3E ShortArticle must remain REVIEW_REQUIRED")
+        if self.fixture_origin != "AI_GENERATED" or self.fixture_creator_agent != "ChatGPT":
+            raise ValueError("ShortArticle must preserve AI-generated fixture origin")
+        if self.original_references_status != "UNAVAILABLE_UNVERIFIED":
+            raise ValueError("ShortArticle must disclose unavailable original references")
+        if self.eligibility_status != "ACCEPTED_BY_PROJECT_OWNER" or self.usage_scope != "INTERNAL_RESEARCH_ONLY":
+            raise ValueError("ShortArticle must remain Project Owner-accepted Internal Research-only")
+        if self.fixture_review_status != "AI_REVIEWED_RESEARCH_ONLY" or self.human_review_status != "NOT_PERFORMED":
+            raise ValueError("ShortArticle must not promote source review status")
+        if self.linguistic_dimensions != (
+            ("Grammar", "Unverified"), ("Naturalness", "Unverified"),
+            ("Context", "Unverified"), ("Meaning", "Unverified"),
+        ):
+            raise ValueError("ShortArticle must preserve all four Unverified linguistic dimensions")
+        if type(self.cross_dialogue_synthesis) is not bool or self.cross_dialogue_synthesis:
+            raise ValueError("cross-Dialogue synthesis is disabled in the initial 3E baseline")
+        if self.context_bridge_refs:
+            raise ValueError("no Context Bridge is approved for this fixture baseline")
+        try:
+            json.loads(self.provenance_json)
+        except json.JSONDecodeError as exc:
+            raise ValueError("ShortArticle provenance must be valid JSON") from exc
