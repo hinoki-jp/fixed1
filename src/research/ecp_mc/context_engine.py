@@ -236,6 +236,8 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
         )
         for (item_id, participant_id), row in sorted(knowledge.items())
     )
+    policy_canonical = json.dumps(asdict(policy), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    policy_sha256 = hashlib.sha256(policy_canonical.encode("utf-8")).hexdigest()
     payload = {
         "snapshot_version": "context-snapshot-v1",
         "dialogue_id": state.dialogue_id,
@@ -251,6 +253,7 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
     return ContextSnapshot(
         snapshot_id="ctx-" + digest[:24], snapshot_version="context-snapshot-v1",
         dialogue_id=state.dialogue_id, policy_version=policy.policy_version,
+        policy_sha256=policy_sha256,
         ordered_event_ids=tuple(event.event_id for event in state.events),
         items=state.items, participant_knowledge=knowledge_rows,
         canonical_payload=canonical, content_sha256=digest,
@@ -393,6 +396,7 @@ def context_delta(before: ContextSnapshot, after: ContextSnapshot) -> ContextDel
         added_event_ids=added_events, removed_event_ids=removed_events,
         event_order_changed=before_events != after_events,
         policy_version_changed=before.policy_version != after.policy_version,
+        policy_inputs_changed=before.policy_sha256 != after.policy_sha256,
     )
 
 
