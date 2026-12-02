@@ -177,3 +177,18 @@ The Project Owner approved using a GitHub-hosted ephemeral runner for S0V1. A ma
 The workflow file is configuration only. Its creation does not mean the workflow has been dispatched or that S0V1 has run. The GitHub Actions connector available for this session supports reading workflow runs and logs but does not expose a workflow-dispatch write operation. Therefore, the first run must be started by the repository owner from the Actions page using **Run workflow** on branch `study/japanese-example-corpus-pipeline`. Once a run exists, its status, job steps, logs, and artifact metadata can be inspected.
 
 **Current S0V1 execution state remains: READY FOR MANUAL DISPATCH — NOT YET RUN.** No candidate conformance result is claimed.
+
+
+## 11. Superseding execution result — 2026-12-02
+
+The manual GitHub Actions run completed successfully. The exact evidence is recorded in [S0V1 Unicode 18.0.0 Verification Report](ecp-mc-3a-s0v1-unicode-egc-verification-report-2026-12-02.md).
+
+- Run ID: `46882011642`; result: SUCCESS.
+- Candidate: `regex==2026.11.30`; runtime Python `3.13.18`.
+- Pinned test-data Git blob: expected and actual `75196cefa5ad20776d7737fc9f3a37c53c87c231`.
+- Test-data SHA-256: `b0cf047ee94485bbdc846de2b902f5f8a815f6b674f9d04223cddadd91c9df31`; bytes: `137090`.
+- Focused tests: 13 passed, 0 failed, 0 skipped.
+- Official Unicode 18.0.0 conformance: **853 passed, 0 failed, 0 skipped**; exit code 0.
+- Artifact ID: `15604055546`.
+
+**Superseding status: S0V1 = PASS_FOR_CANDIDATE_VERIFICATION.** The candidate is selected for isolated ECP-MC research implementation at the exact pinned version. This is not permission to change global dependencies or protected runtime systems. It does not establish Japanese word segmentation or linguistic correctness. The implementation must retain a re-verification gate on any candidate/version/runtime change.
