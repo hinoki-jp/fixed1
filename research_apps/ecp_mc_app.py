@@ -435,14 +435,16 @@ with right:
     if st.button("ส่ง Reconstruction เข้า Dialogue Session", key="submit_reconstruction"):
         try:
             candidate = submit(workspace, expected_revision=workspace.revision, structural_policy_passed=complete)
-            st.session_state.workspace = candidate
             if candidate.submission_status == "SUBMITTED":
                 rr = reconstruct_utterance(candidate)
-                st.session_state.dialogue_session = record_submission(
+                updated_session = record_submission(
                     st.session_state.dialogue_session, rr, submission_id=uuid4().hex,
                     expected_revision=st.session_state.dialogue_session.revision)
+                st.session_state.workspace = candidate
+                st.session_state.dialogue_session = updated_session
                 st.session_state.action_message = "บันทึก immutable submission แล้ว"
             else:
+                st.session_state.workspace = candidate
                 st.session_state.action_message = "ยังไม่ครบโครงสร้าง จึงคงเป็น DRAFT"
         except Exception as exc:
             st.session_state.action_message = type(exc).__name__ + ": " + str(exc)
