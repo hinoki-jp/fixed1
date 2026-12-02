@@ -429,11 +429,18 @@ def context_delta(before: ContextSnapshot, after: ContextSnapshot) -> ContextDel
     removed_events = tuple(event_id for event_id in before_events if event_id not in set(after_events))
     before_payload = json.loads(before.canonical_payload)
     after_payload = json.loads(after.canonical_payload)
+    before_event_map = {event["event_id"]: event for event in before_payload["ordered_events"]}
+    after_event_map = {event["event_id"]: event for event in after_payload["ordered_events"]}
+    changed_events = tuple(sorted(
+        event_id for event_id in set(before_event_map) & set(after_event_map)
+        if before_event_map[event_id] != after_event_map[event_id]
+    ))
     return ContextDelta(
         from_snapshot_id=before.snapshot_id, to_snapshot_id=after.snapshot_id,
         added_item_ids=added, removed_item_ids=removed, changed_item_ids=changed,
         changed_participant_knowledge=changed_knowledge,
         added_event_ids=added_events, removed_event_ids=removed_events,
+        changed_event_ids=changed_events,
         event_order_changed=(
             tuple(event_id for event_id in before_events if event_id in set(after_events))
             != tuple(event_id for event_id in after_events if event_id in set(before_events))
