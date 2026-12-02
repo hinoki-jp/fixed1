@@ -33,6 +33,17 @@ class InvalidationRecord:
     invalidated_node_ids: tuple[str, ...]
     review_required_node_ids: tuple[str, ...]
     impact_known: bool
+    prior_statuses: tuple[tuple[str, str, int], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewResolutionRecord:
+    revision: int
+    node_id: str
+    prior_status: str
+    prior_node_revision: int
+    reviewer_id: str
+    evidence_refs: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +51,7 @@ class DependencyState:
     edges: tuple[DependencyEdge, ...] = ()
     statuses: tuple[DependencyStatus, ...] = ()
     history: tuple[InvalidationRecord, ...] = ()
+    review_history: tuple[ReviewResolutionRecord, ...] = ()
     revision: int = 0
 
     def __post_init__(self) -> None:
@@ -109,6 +121,11 @@ def invalidate_dependents(
                 descendants.add(child)
                 frontier.append(child)
     status_map = {item.node_id: item for item in state.statuses}
+    prior_statuses = tuple(
+        (node_id, status_map.get(node_id, DependencyStatus(node_id=node_id)).status,
+         status_map.get(node_id, DependencyStatus(node_id=node_id)).revision)
+        for node_id in sorted(descendants)
+    )
     for node_id in descendants:
         previous = status_map.get(node_id, DependencyStatus(node_id=node_id))
         new_status = "STALE" if impact_known else "STALE_REVIEW_REQUIRED"
@@ -121,7 +138,7 @@ def invalidate_dependents(
         revision=next_revision, changed_node_ids=tuple(sorted(changed)),
         invalidated_node_ids=tuple(sorted(descendants)) if impact_known else (),
         review_required_node_ids=tuple(sorted(descendants)) if not impact_known else (),
-        impact_known=impact_known,
+        impact_known=impact_known, prior_statuses=prior_statuses,
     )
     return replace(
         state,
@@ -145,13 +162,18 @@ def resolve_stale_node(
     current = status_map.get(node_id)
     if current is None or current.status == "FRESH":
         raise ValueError("node is not stale")
+    record = ReviewResolutionRecord(
+        revision=state.revision + 1, node_id=node_id,
+        prior_status=current.status, prior_node_revision=current.revision,
+        reviewer_id=reviewer_id, evidence_refs=tuple(evidence_refs),
+    )
     status_map[node_id] = replace(
         current, status="FRESH", revision=current.revision + 1,
         reason="HUMAN_REVIEWED:" + reviewer_id + ":" + ",".join(evidence_refs),
     )
     return replace(
         state, statuses=tuple(status_map[key] for key in sorted(status_map)),
-        revision=state.revision + 1,
+        review_history=state.review_history + (record,), revision=state.revision + 1,
     )
 
 
