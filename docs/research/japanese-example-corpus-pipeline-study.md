@@ -676,4 +676,12 @@ MC-2C กำหนด Editorial Brief, source selection, Evidence Ledger, Claim/
 
 MC-2D กำหนด Character Token instance identity และ Unicode EGC, inventory multiplicity, active-location invariants, Word-first/Sentence-first, mode switching, punctuation, state transitions, shared output contract และ error/recovery semantics
 
+## 22. Cross-Contract Consistency Review
+
+**รายงานตรวจสอบ:** [Multi-Sentence Composition Cross-Contract Consistency Review](multi-sentence-composition-contract-review.md)
+
+รายงานนี้บันทึกการตรวจความสอดคล้องระหว่าง MC-1, MC-2A/B/C/D, Technical Architecture และ Experiment Plan พร้อมประเด็นที่พบ การแก้ไขที่ทำแล้ว การจัดสรร Test IDs และประเด็นที่ยังต้องได้รับการ review/approval ก่อน ECP-MC-3
+
+**สถานะหลังตรวจ:** แก้ความไม่สอดคล้องทางเอกสารที่ระบุในรายงานแล้ว แต่ทุก Contract และ Pilot Fixture ยังคงเป็น Draft/NEEDS_REVIEW; ไม่มีการอนุมัติภาษา ไม่มี Runtime implementation และไม่มีการเปลี่ยน production/gameplay systems
+
 **สถานะ:** Research contract / Draft for review เท่านั้น ยังไม่มี Workspace runtime หรือ UI
