@@ -183,6 +183,16 @@ class ContextStatusEvent:
                 raise ValueError("dependency review must restore a prior non-stale status")
             if not self.evidence_refs or not self.reviewer_id:
                 raise ValueError("dependency review status events require reviewer and evidence")
+        if self.action not in transition_actions and self.new_status is not None:
+            raise ValueError("non-lifecycle actions cannot change Context Item status")
+        if self.action == "ACCEPT" and self.status_scope != "PARTICIPANT_SPECIFIC":
+            raise ValueError("ACCEPT is participant-specific until explicit collective consensus is modeled")
+        if self.action == "CONFIRM" and self.status_scope != "SYSTEM_VERIFIED":
+            raise ValueError("CONFIRM requires an explicit system-verified status scope")
+        if self.action == "DEPENDENCY_INVALIDATE" and self.actor_id != "system:dependency-tracker":
+            raise ValueError("dependency invalidation must be attributed to the dependency tracker")
+        if self.action == "DEPENDENCY_REVIEW_RESOLVED" and self.review_status != "HUMAN_REVIEWED":
+            raise ValueError("dependency review resolution requires HUMAN_REVIEWED status")
         if self.action == "DELIVER" and not self.recipient_id:
             raise ValueError("DELIVER events require an explicit recipient_id")
         if self.action == "KNOW" and not self.evidence_refs:
