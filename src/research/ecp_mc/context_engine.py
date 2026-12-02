@@ -26,6 +26,7 @@ class ContextReviewResolutionRecord:
     revision: int
     context_item_id: str
     prior_status: str
+    restored_status: str
     prior_item_revision: int
     reviewer_id: str
     evidence_refs: tuple[str, ...]
@@ -54,6 +55,12 @@ class ContextState:
             raise ValueError("Context event IDs must be unique")
         if [event.sequence_index for event in self.events] != list(range(len(self.events))):
             raise ValueError("Context event sequence must be contiguous and ordered")
+        if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 0:
+            raise ValueError("Context State revision must be a non-negative integer")
+        history_revisions = [record.revision for record in self.invalidation_history]
+        review_revisions = [record.revision for record in self.review_resolution_history]
+        if history_revisions != sorted(history_revisions) or review_revisions != sorted(review_revisions):
+            raise ValueError("Context invalidation and review history must be ordered")
 
 
 def create_context_state(dialogue_id: str) -> ContextState:
@@ -318,7 +325,8 @@ def resolve_context_dependency_review(
     items = tuple(updated_item if value.context_item_id == context_item_id else value for value in state.items)
     record = ContextReviewResolutionRecord(
         revision=state.revision + 1, context_item_id=context_item_id,
-        prior_status=item.status, prior_item_revision=item.revision,
+        prior_status=item.status, restored_status=prior_status,
+        prior_item_revision=item.revision,
         reviewer_id=reviewer_id, evidence_refs=tuple(evidence_refs),
     )
     updated_state = replace(
@@ -413,11 +421,14 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
         elif event.action == "ACKNOWLEDGE" and policy.require_delivery_before_acknowledgement:
             if (event.context_item_id, event.actor_id) not in delivered:
                 raise ValueError("snapshot contains acknowledgement without prior delivery")
-    stale_history_ids = {
-        item_id
-        for record in state.invalidation_history
-        for item_id in record.stale_item_ids + record.review_required_item_ids
-    }
+    latest_status_history: dict[str, tuple[int, str]] = {}
+    for record in state.invalidation_history:
+        for item_id in record.stale_item_ids:
+            latest_status_history[item_id] = (record.revision, "STALE")
+        for item_id in record.review_required_item_ids:
+            latest_status_history[item_id] = (record.revision, "STALE_REVIEW_REQUIRED")
+    for record in state.review_resolution_history:
+        latest_status_history[record.context_item_id] = (record.revision, record.restored_status)
     for item_id, item in item_by_id.items():
         proposal_events = proposals.get(item_id, [])
         if len(proposal_events) != 1:
@@ -430,8 +441,10 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
             raise ValueError("Context Item cannot be CONFIRMED without an authorized confirmation event")
         if confirmed and item.status not in {"CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED"}:
             raise ValueError("authorized confirmation event and Context Item status disagree")
-        if item.status in {"STALE", "STALE_REVIEW_REQUIRED"} and item_id not in stale_history_ids:
-            raise ValueError("stale Context Item requires an explicit dependency invalidation record")
+        if item.status in {"STALE", "STALE_REVIEW_REQUIRED"}:
+            latest = latest_status_history.get(item_id)
+            if latest is None or latest[1] != item.status:
+                raise ValueError("stale Context Item requires a matching latest dependency invalidation record")
 
 
 def _check_revision(state: ContextState, expected_revision: int) -> None:
