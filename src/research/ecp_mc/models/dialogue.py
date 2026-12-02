@@ -17,8 +17,9 @@ class DialogueSegment:
     def __post_init__(self) -> None:
         if not self.segment_id or not self.text:
             raise ValueError("segment_id and text are required")
-        if not isinstance(self.source_refs, tuple):
-            raise ValueError("Segment source_refs must be an immutable tuple")
+        if (not isinstance(self.source_refs, tuple)
+                or any(not isinstance(value, str) or not value for value in self.source_refs)):
+            raise ValueError("Segment source_refs must be an immutable tuple of non-empty references")
         if isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int) or self.sequence_index < 0:
             raise ValueError("segment sequence_index must be a non-negative integer")
 
@@ -40,16 +41,26 @@ class DialogueTurn:
             raise ValueError("turn, speaker and revision IDs are required")
         if isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int) or self.sequence_index < 0:
             raise ValueError("turn sequence_index must be a non-negative integer")
-        if not isinstance(self.segments, tuple) or not isinstance(self.source_refs, tuple) or not isinstance(self.provenance, tuple):
+        if (not isinstance(self.segments, tuple) or not isinstance(self.source_refs, tuple)
+                or not isinstance(self.provenance, tuple)):
             raise ValueError("Turn Segments, source references and provenance must be immutable tuples")
+        if any(not isinstance(segment, DialogueSegment) for segment in self.segments):
+            raise ValueError("Turn segments must be explicit DialogueSegment instances")
+        if any(not isinstance(value, str) or not value for value in self.source_refs):
+            raise ValueError("Turn source references must be non-empty strings")
+        if any(not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], str) or not pair[0]
+               for pair in self.provenance):
+            raise ValueError("Turn provenance must be immutable key/value pairs with non-empty keys")
+        if len([pair[0] for pair in self.provenance]) != len(set(pair[0] for pair in self.provenance)):
+            raise ValueError("Turn provenance keys must be unique")
         if not self.segments:
             raise ValueError("a Turn requires at least one explicit Segment")
         ids = [segment.segment_id for segment in self.segments]
         if len(ids) != len(set(ids)):
             raise ValueError("Segment IDs must be unique within a Turn")
         indexes = [segment.sequence_index for segment in self.segments]
-        if indexes != sorted(indexes) or len(indexes) != len(set(indexes)):
-            raise ValueError("Segments must be in explicit, unique sequence order")
+        if indexes != list(range(len(self.segments))):
+            raise ValueError("Segment sequence indexes must be contiguous and ordered from zero")
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,12 +85,16 @@ class LearnerSubmission:
                     self.turn_id, self.speaker_id, self.snapshot_json)
         if any(not value for value in required) or not self.snapshot_sha256:
             raise ValueError("submission identity, immutable snapshot and snapshot hash are required")
+        if (len(self.snapshot_sha256) != 64
+                or any(char not in "0123456789abcdef" for char in self.snapshot_sha256)):
+            raise ValueError("submission snapshot hash must be a lowercase SHA-256 hex digest")
         if (isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int)
                 or isinstance(self.workspace_revision, bool) or not isinstance(self.workspace_revision, int)
                 or self.sequence_index < 0 or self.workspace_revision < 0):
             raise ValueError("submission sequence and workspace revision must be non-negative integers")
-        if not isinstance(self.source_refs, tuple):
-            raise ValueError("submission source_refs must be an immutable tuple")
+        if (not isinstance(self.source_refs, tuple)
+                or any(not isinstance(value, str) or not value for value in self.source_refs)):
+            raise ValueError("submission source_refs must be an immutable tuple of non-empty references")
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,5 +111,6 @@ class LearnerConfirmationEvent:
             raise ValueError("learner confirmation event identity is required")
         if isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int) or self.sequence_index < 0:
             raise ValueError("confirmation sequence_index must be a non-negative integer")
-        if not isinstance(self.evidence_refs, tuple):
-            raise ValueError("confirmation evidence_refs must be an immutable tuple")
+        if (not isinstance(self.evidence_refs, tuple)
+                or any(not isinstance(value, str) or not value for value in self.evidence_refs)):
+            raise ValueError("confirmation evidence_refs must be an immutable tuple of non-empty references")
