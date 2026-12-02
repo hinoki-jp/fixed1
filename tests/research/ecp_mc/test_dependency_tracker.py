@@ -55,6 +55,12 @@ class DependencyTrackerTests(unittest.TestCase):
         self.assertEqual(result.review_history[-1].prior_status, "STALE")
         self.assertEqual(result.review_history[-1].evidence_refs, ("review:case-1",))
 
+    def test_stale_node_cannot_be_used_as_a_new_change_source_before_review(self):
+        state = self._graph()
+        state = invalidate_dependents(state, ("source",), expected_revision=2)
+        with self.assertRaises(ValueError):
+            invalidate_dependents(state, ("affected-a",), expected_revision=3)
+
     def test_rejects_cycles_and_stale_revision(self):
         state = self._graph()
         with self.assertRaises(ValueError):
