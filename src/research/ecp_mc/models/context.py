@@ -134,3 +134,7 @@ class ContextDelta:
     removed_item_ids: tuple[str, ...]
     changed_item_ids: tuple[str, ...]
     changed_participant_knowledge: tuple[tuple[str, str], ...]
+    added_event_ids: tuple[str, ...]
+    removed_event_ids: tuple[str, ...]
+    event_order_changed: bool
+    policy_version_changed: bool
