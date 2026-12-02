@@ -649,6 +649,6 @@ CT-4 v1 adopts a versioned CharacterConstructionProfile sidecar for particle slo
 
 Acquisition Order, Composition Order, and Construction Order remain distinct. source_raw_text is preserved; constructed_surface_text is reconstructed only from explicit Construction Order.
 
-Character Token CI run 46780622243 passed 59 tests on CPython 3.14.10; Gameplay Test Lab run 46780622175 passed 21 tests on Python 3.14.6. Full Repository Test Suite run 46780622198 was still running at the time of this update.
+Character Token CI run 46780622243 passed 59 tests on CPython 3.14.10; Gameplay Test Lab run 46780622175 passed 21 tests on Python 3.14.6. Full Repository Test Suite run 46780622198 passed 410 tests on Python 3.12, including dependency consistency and real ja_ginza 5.3.0 model loading.
 
 Full audit and test details: docs/character-token-ct4-construction-adapter-design.md. No existing GameSession, ConstructionState, SentenceReconstructor, ParticleComposer, Scenario Schema v1, C1/S5 contract, current Submit flow, Sentence Engine, SentenceData, Dictionary Engine, app.py, or gameplay_test_app.py was modified.
