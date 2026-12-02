@@ -5,6 +5,32 @@
 **Research branch:** `study/japanese-example-corpus-pipeline`  
 **Latest fully tested code commit:** `5fd832565a189233e8e16a2f4f22c734d6ecd539`
 
+## เครื่องมือนี้ทำอะไรได้ และตัวอย่างผลลัพธ์
+
+**3A Composition Core** คือเครื่องมือสำหรับนำ Character Token ที่มีอยู่แล้วมาจัดเรียงเป็นคำหรือประโยค โดยรักษาตัวตนของ Token แต่ละชิ้นไว้ ไม่ใช่ระบบตัดคำ ไม่ใช่ Dictionary และไม่ใช่ระบบตรวจไวยากรณ์
+
+**ตัวอย่างจาก Pilot ที่ใช้ทดสอบจริง**
+
+ข้อมูลต้นทางมี Pattern:
+
+`明日、図書館へ行きませんか。`
+
+3A สามารถโหลด Blueprint ของ Pattern นี้เป็น Character Token instances และเครื่องหมายวรรคตอนที่แยกเป็นคนละรายการ จากนั้นให้จัดเรียงผ่าน Word-first หรือ Sentence-first และสร้างผลลัพธ์มาตรฐานเดียวกันได้:
+
+`明日、図書館へ行きませんか。`
+
+ผลตรวจจาก Blueprint จริงครอบคลุม 13 Candidate Patterns, 15 Utterance Segments, 177 Character Token instances และเครื่องหมายวรรคตอนแยก 24 instances โดยการประกอบกลับตรงกับต้นฉบับครบทั้ง 13 Patterns ทั้งนี้เป็นการยืนยันความถูกต้องของการแบ่งและประกอบตาม Blueprint ไม่ใช่การรับรองว่าประโยคเหล่านั้นถูกไวยากรณ์หรือเป็นคำตอบที่อนุมัติแล้ว
+
+**เมื่อนำไปเชื่อมกับเครื่องมืออื่น**
+
+- **3A → 3B Dialogue Session:** ส่ง ReconstructionResult ที่ประกอบเสร็จแล้วเข้า Dialogue Session เพื่อบันทึกเป็น Submission ของ Turn นั้น พร้อม Speaker, Segment, revision และ provenance จากนั้น 3B สามารถแสดง Submission ใน Dialogue History ได้
+- **3A → 3C Research UI:** หน้า Streamlit เรียก API ของ 3A เพื่อให้ผู้ทดลองเลือก Token, จัดกลุ่ม, วางเครื่องหมายวรรคตอน สลับโหมด และดูประโยคที่ประกอบได้ โดย UI ไม่เขียนกติกาการประกอบซ้ำเอง
+- **3A/3B → 3D Exchange:** ส่ง Snapshot และข้อมูลที่เกี่ยวข้องออกเป็น Canonical Exchange Package เพื่อให้ Adapter อีกฝั่งตรวจสอบและรับข้อมูลได้ โดยไม่ทำให้ ID และ provenance สูญหาย
+
+**ผลลัพธ์ที่คาดหวังเมื่อเชื่อมครบ:** ผู้ทดลองเริ่มจาก Token instances ใน Blueprint จัดเรียงจนได้ข้อความญี่ปุ่น ส่งผลการประกอบเข้า Dialogue Session และเปิดดูย้อนหลังได้ โดยยังตรวจกลับได้ว่าแต่ละส่วนมาจาก Token, Pattern และ Segment ใด
+
+**ขอบเขตที่ต้องไม่เข้าใจผิด:** ตัวอย่างข้างต้นเป็นการจัดเรียงจาก Blueprint ที่เตรียมไว้แล้ว ไม่ใช่การรับประโยคใด ๆ แล้วแบ่งเป็น Token อัตโนมัติ และไม่ใช่การสุ่ม Token ลงกระดานเกมหรือระบบ CTF การเชื่อมกับระบบเกมจริงยังไม่ได้รับอนุมัติในขอบเขตนี้
+
 ## 1. Acceptance summary
 
 ECP-MC-3A Composition Core has passed its current implementation and source-level acceptance review for isolated research use.
