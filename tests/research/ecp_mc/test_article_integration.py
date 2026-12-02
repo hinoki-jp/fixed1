@@ -66,15 +66,17 @@ class ArticleIntegrationTests(unittest.TestCase):
         self.assertTrue(self.bundle.proposition_report.valid)
 
         target = next(row for row in self.bundle.claim_graph.claims if row.context_item_id == "meeting-time-1")
-        inferred = replace(target, is_inference=True)
+        with self.assertRaises(ValueError):
+            replace(target, is_inference=True)
+        promoted = replace(target, status="CONFIRMED")
         bad_graph = replace(
             self.bundle.claim_graph,
-            claims=tuple(inferred if row.claim_id == target.claim_id else row
+            claims=tuple(promoted if row.claim_id == target.claim_id else row
                          for row in self.bundle.claim_graph.claims),
         )
         invalid = validate_propositions(self.selection, self.bundle.ledger, bad_graph)
         self.assertFalse(invalid.valid)
-        self.assertTrue(any("inference" in issue.lower() for issue in invalid.issues))
+        self.assertTrue(any("status differs" in issue.lower() for issue in invalid.issues))
 
     def test_mc35_independent_dialogues_remain_separate_sections_without_bridge(self):
         self.assertEqual(
