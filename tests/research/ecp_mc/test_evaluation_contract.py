@@ -48,6 +48,28 @@ class EvaluationContractTests(unittest.TestCase):
         self.assertEqual(statuses["Grammar"], "Acceptable")
         self.assertTrue(all(statuses[name] == "Unverified" for name in ("Naturalness", "Context", "Meaning")))
 
+    def test_grammar_and_context_can_have_different_human_reviewed_statuses(self):
+        result = create_unverified_evaluation("eval-independent", "submission-independent")
+        result = replace_dimension_assessment(
+            result, DimensionAssessment(
+                "Grammar", "Good", evidence_refs=("human-review:grammar",),
+                reviewer_status="HUMAN_REVIEWED", reviewer_id="reviewer-1",
+            )
+        )
+        result = replace_dimension_assessment(
+            result, DimensionAssessment(
+                "Context", "Needs improvement",
+                evidence_refs=("human-review:context",),
+                reviewer_status="HUMAN_REVIEWED", reviewer_id="reviewer-2",
+            )
+        )
+        statuses = {item.dimension: item.status for item in result.assessments}
+        self.assertEqual(statuses["Grammar"], "Good")
+        self.assertEqual(statuses["Context"], "Needs improvement")
+        self.assertEqual(statuses["Naturalness"], "Unverified")
+        self.assertEqual(statuses["Meaning"], "Unverified")
+        self.assertEqual(validate_evaluation_contract(result), [])
+
     def test_learner_confirmation_does_not_change_evaluation_status(self):
         result = create_unverified_evaluation("eval-1", "submission-1")
         confirmed = attach_learner_confirmation(result, "learner-confirm-1")
