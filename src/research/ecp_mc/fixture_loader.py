@@ -1,6 +1,7 @@
 """Load explicit research fixture blueprints without inferring roles or boundaries."""
 from __future__ import annotations
 import json
+import hashlib
 from pathlib import Path
 from .models.turn import TurnBlueprint
 
@@ -57,8 +58,14 @@ def load_character_token_blueprint(
 
     blueprint_path = Path(blueprint_path)
     pilot_path = Path(pilot_path)
-    raw = json.loads(blueprint_path.read_text(encoding="utf-8"))
-    pilot = json.loads(pilot_path.read_text(encoding="utf-8"))
+    blueprint_bytes = blueprint_path.read_bytes()
+    pilot_bytes = pilot_path.read_bytes()
+    raw = json.loads(blueprint_bytes.decode("utf-8"))
+    pilot = json.loads(pilot_bytes.decode("utf-8"))
+    blueprint_sha256 = hashlib.sha256(blueprint_bytes).hexdigest()
+    pilot_sha256 = hashlib.sha256(pilot_bytes).hexdigest()
+    fixture_revision = "sha256:" + hashlib.sha256(
+        blueprint_bytes + b"\\0" + pilot_bytes).hexdigest()
     if not isinstance(raw, dict) or not isinstance(pilot, dict):
         raise ValueError("blueprint and Pilot roots must be objects")
     if raw.get("blueprint_schema_version") != "ecp-mc-character-token-blueprint-0.1":
@@ -236,6 +243,8 @@ def load_character_token_blueprint(
                     "source_segmentation_generator": raw.get("segmentation", {}).get("draft_generator"),
                     "source_runtime_unicode_version": raw.get("segmentation", {}).get("runtime_unicode_version"),
                     "source_conformance_status": raw.get("segmentation", {}).get("conformance_status"),
+                    "source_blueprint_sha256": blueprint_sha256,
+                    "source_pilot_sha256": pilot_sha256,
                 },
             })
 
@@ -300,10 +309,12 @@ def load_character_token_blueprint(
             "ordered_element_ids": element_ids,
             "ordered_elements": ordered_elements,
             "segment_records": enriched_segments,
+            "source_blueprint_sha256": blueprint_sha256,
+            "source_pilot_sha256": pilot_sha256,
         }
         turn_blueprint = TurnBlueprint(
             blueprint_id=raw["blueprint_id"],
-            fixture_revision=raw["blueprint_schema_version"],
+            fixture_revision=fixture_revision,
             session_id=raw["fixture_set_id"],
             dialogue_id=dialogue_id,
             turn_id=turn_id,
