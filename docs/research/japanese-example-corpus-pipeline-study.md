@@ -636,3 +636,11 @@ Corpus ไม่ควรแบ่งคำแล้วสร้าง Word Toke
 
 ข้อกำหนดทั้งหมดนี้ยังเป็นแผน ไม่ใช่การอนุมัติให้สร้าง UI หรือแก้ไฟล์ปัจจุบัน การทดลองจริงต้องอยู่ใน Experimental Composition Workspace / entry point แยกต่างหาก และต้องผ่านแผนกับ Test Contract ก่อน
 
+## 17. Technical Architecture — Continuity and Engine Interoperability
+
+**เอกสารสถาปัตยกรรม:** [Multi-Sentence Composition — Technical Architecture](multi-sentence-composition-technical-architecture.md)
+
+เอกสารนี้ขยายการทดลองจากการต่อเนื่องระหว่าง Turn ไปสู่การถ่ายโอนความเข้าใจระหว่างประโยค บทสนทนาหลายชุด Dialogue Thread และการเรียบเรียงเป็น Paragraph / Short Article พร้อมกำหนดการแยก Content, Context และ Reusable Knowledge รวมถึง Engine Adapter, Canonical Exchange Package และกติกา Connect / Disconnect / Replace / Reconnect / Import / Export
+
+**สถานะ:** Research / Architecture Proposal เท่านั้น ยังไม่ใช่ implementation approval และไม่เปลี่ยนขอบเขตข้อห้ามในเอกสารนี้
+
