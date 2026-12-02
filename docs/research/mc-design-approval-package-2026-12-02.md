@@ -1,6 +1,6 @@
 # MC Design Approval Package — 2026-12-02
 
-**สถานะ:** READY FOR PROJECT OWNER DESIGN REVIEW — NOT APPROVED  
+**สถานะ:** APPROVED WITH CONDITIONS — PROJECT OWNER DECISION RECORDED 2026-12-02  
 **Workstream:** ECP Multi-Sentence Composition  
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **Purpose:** ขอให้ Project Owner พิจารณาอนุมัติฐานการออกแบบของ MC-1 และ MC-2A/B/C/D และพิจารณาสถานะของ research-only Character Token Blueprint แยกจากกัน  
@@ -90,8 +90,8 @@ AI technical audit ตรวจพบ Test IDs ครบทั้ง 52 หม�
 
 **พร้อมเข้าสู่ Project Owner design review:** YES  
 **ผ่าน implementation/runtime validation:** NOT TESTED  
-**ได้รับ Project Owner design approval:** PENDING  
-**อนุญาตเริ่ม implementation:** NO
+**ได้รับ Project Owner design approval:** APPROVED WITH CONDITIONS (2026-12-02)  
+**อนุญาตเริ่ม implementation:** NO — separate explicit authorization required
 
 ---
 
@@ -315,4 +315,44 @@ AI technical audit ตรวจพบ Test IDs ครบทั้ง 52 หม�
 | Existing game integration | NOT AUTHORIZED |
 | Merge / deployment | NOT AUTHORIZED |
 
-**ข้อสรุป:** ชุดเอกสารพร้อมให้ Project Owner ตัดสินใจในระดับ design baseline แล้ว แต่ยังไม่มีการอนุมัติใด ๆ เพิ่มเติมจนกว่า Project Owner จะตอบรับอย่างชัดเจน
+**ข้อสรุป:** Project Owner อนุมัติ MC Design Baseline แบบมีเงื่อนไข และอนุมัติ Character Token Blueprint v0.1 เฉพาะ research-only use เมื่อ 2026-12-02 ตามบันทึกการอนุมัติในหัวข้อ 11
+
+## 11. Project Owner Approval Record — 2026-12-02
+
+**Decision source:** Explicit Project Owner instruction in the project conversation on 2026-12-02.
+
+### A. MC Design Baseline
+
+<badge>APPROVED WITH CONDITIONS</badge>
+
+อนุมัติ MC-1 และ MC-2A/B/C/D เป็น design baseline โดยมีเงื่อนไข:
+- O-01–O-15 ยังคงเป็น open items และต้องปิดก่อน milestone/acceptance gate ที่เกี่ยวข้องตามตารางในหัวข้อ 5
+- ข้อกำหนด non-negotiable และ cross-contract invariants ในเอกสารและ contracts ยังคงมีผล
+- การอนุมัตินี้ไม่ใช่ runtime validation หรือ implementation authorization
+- ไม่อนุญาตให้เริ่ม ECP-MC-3 implementation โดยอัตโนมัติ
+
+### B. Character Token Blueprint v0.1
+
+<badge>APPROVED FOR RESEARCH-ONLY USE</badge>
+
+อนุมัติ Blueprint เฉพาะการใช้งานเป็น research fixture / test-design artifact ภายใต้เงื่อนไข:
+- `fixture_release_status = AI_REVIEWED_RESEARCH_ONLY`
+- Human Review ยังคง `NOT_PERFORMED`
+- Grammar, Naturalness, Context และ Meaning ยังคง `Unverified`
+- Required / Alternative / Decoy source roles ยังคง unassigned
+- Unicode 18.0.0 ยังคง proposed target; official GraphemeBreakTest ยังไม่ได้รัน
+- ห้ามใช้เป็น runtime/player-facing token inventory และห้ามอ้างว่าได้รับ linguistic approval
+
+### C. Scope and next-step authorization
+
+การอนุมัติครั้งนี้เป็นการอนุมัติ design baseline และ research-only Blueprint เท่านั้น ไม่อนุญาต:
+- code, UI, runtime, workspace implementation;
+- importer/exporter หรือ engine integration;
+- Article Engine / automatic summarization runtime;
+- external corpus acquisition/import (ECP-1 remains open);
+- modification of protected game systems/files;
+- merge or deployment.
+
+ECP-MC-3 implementation ยังคง `NOT AUTHORIZED`. การเริ่ม implementation ต้องได้รับคำสั่งอนุมัติแยกต่างหากจาก Project Owner.
+
+**Approval record status:** RECORDED. No additional approval is inferred.
