@@ -394,7 +394,10 @@ def context_delta(before: ContextSnapshot, after: ContextSnapshot) -> ContextDel
         added_item_ids=added, removed_item_ids=removed, changed_item_ids=changed,
         changed_participant_knowledge=changed_knowledge,
         added_event_ids=added_events, removed_event_ids=removed_events,
-        event_order_changed=before_events != after_events,
+        event_order_changed=(
+            tuple(event_id for event_id in before_events if event_id in set(after_events))
+            != tuple(event_id for event_id in after_events if event_id in set(before_events))
+        ),
         policy_version_changed=before.policy_version != after.policy_version,
         policy_inputs_changed=before.policy_sha256 != after.policy_sha256,
     )
