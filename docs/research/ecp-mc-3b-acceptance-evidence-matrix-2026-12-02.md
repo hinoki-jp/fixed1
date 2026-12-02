@@ -2,8 +2,8 @@
 
 **Status:** TEST EVIDENCE MAPPED — OWNER ACCEPTANCE REVIEW STILL OPEN  
 **Branch:** `study/japanese-example-corpus-pipeline`  
-**Tested commit:** `f9cb6e7d9162bd3ad8a1599477c142ab9914ed52`  
-**CI:** [Run #318](https://github.com/hinoki-jp/fixed1/actions/runs/46915470227)
+**Tested commit:** `099aa076328609c6480f7101c82d9d804ecb5e06`  
+**CI:** [Run #319](https://github.com/hinoki-jp/fixed1/actions/runs/46915622252)
 
 ## 1. Evidence baseline
 
@@ -13,8 +13,8 @@
 - CPython 3.13.18.
 - Exact ECP research dependency `regex==2026.11.30`; full-suite test dependencies also include `SudachiPy==0.7.0` and `sudachidict-core==20261015`.
 - `compileall`: PASS for isolated research package and repository Python sources.
-- Research artifact ID: `15622353990`; SHA-256 `044c8b4ca7c917117cf0c169bb72be414298be96b02902703b8cf7f2520cfd2f`.
-- Full repository artifact ID: `15622279069`; SHA-256 `fdbdf01b6962e0b6b3af997ee062766aefd83220513dff958e5281d2e7d8a44d`.
+- Research artifact ID: `15623379793`; SHA-256 `1e3f71f4efb02c6198e1e4a9ce4075045a90a42ff5f383e35e6db11d88235f1d`.
+- Full repository artifact ID: `15623672691`; SHA-256 `5025bb355751c003ee0634464c2dda481a80c0ff5384845ca4135008562f540a`.
 - Both artifacts were downloaded and inspected; test counts and final summaries match the CI job logs.
 
 ## 2. MC-08–MC-18: Dialogue construction and evaluation
@@ -67,4 +67,4 @@ Dialogue Session now owns an explicit Turn Dependency State built only from `dep
 2. The actual Pilot alternative Pattern remains `AI_REVIEWED_RESEARCH_ONLY` and UNVERIFIED. The synthetic human-review test fixture proves the gate behavior; it is not approval of Pilot content.
 3. Grammar, Naturalness, Context and Meaning remain separate. Pattern matching does not assign Good/Acceptable/Needs improvement to any dimension.
 4. The full repository regression has one explicit GiNZA integration skip because the model is not installed in this minimal environment. The separate GiNZA model integration behavior is therefore not verified by Run #318.
-5. This matrix records test evidence, not final Project Owner acceptance. Source-level review and explicit owner closure remain required before 3B is marked accepted or 3C begins.
+5. This matrix records test evidence, not final Project Owner acceptance. Run #319 additionally verifies that learner confirmation is rejected for stale or superseded Turn revisions. Source-level review and explicit owner closure remain required before 3B is marked accepted or 3C begins.
