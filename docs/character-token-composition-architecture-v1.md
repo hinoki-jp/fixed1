@@ -1,7 +1,7 @@
 # Character Token & Composition Architecture Specification v1
 
 **Project:** ことばの使い方ラボ (Kotoba no Tsukaikata Lab)  
-**Status:** Architecture baseline approved; CT-1/CT-2 core slices and CT-3 mode-aware workflow API implemented; CT-4 explicit Character-to-Construction adapter and exact-version Character Profile Repository implemented; S5 Scope Registry / Snapshot integration, Workspace UI, CT-5 and CT-6 remain  
+**Status:** Architecture baseline approved; CT-1/CT-2 core slices and CT-3 mode-aware workflow API implemented; CT-4 explicit Character-to-Construction adapter, exact-version Character Profile Repository, and C2.4-compatible Context/Intent scope resolver implemented; Scope Registry persistence, S5 Snapshot assembly, Workspace UI, CT-5 and CT-6 remain  
 **Version:** 1.0  
 **Decision date:** 2026-12-02  
 **Compatibility target:** Existing World / Game / Construction / Sentence / Language Evaluation architecture
@@ -676,3 +676,19 @@ Changed paths:
 This update does not change the Character Composition Output contract, Scenario Schema v1, GameSession, SentenceReconstructor, C1/S5 contracts, current Submit flow, or protected UI entry points. The profile repository stores only construction particle-slot rules; it does not store Context/Intent IDs or Scope Registry versions.
 
 The next required boundary is the C2.4 canonical Scenario capture + Scope Registry resolver. S5.0 SubmissionSnapshot assembly must remain blocked until exact scope records and their canonical digests are resolved. Missing or stale scope must not be guessed or silently treated as complete.
+
+
+## 24. CT-4 Context / Intent Scope Resolver progress — 2026-12-02
+
+Added a pure resolver that binds an explicit Scope Registry record to the exact captured Scenario context and communicative_intent objects.
+
+Changed paths:
+- src/game/character_construction/scope_binding.py — canonical SHA-256 digest, qualified S5 profile-version token, immutable scope records, and independent Context/Intent resolution.
+- src/game/character_construction/__init__.py — public exports.
+- tests/test_character_scope_binding.py — canonicalization and scope-binding contract tests.
+
+The resolver follows C2.4 canonical JSON rules: UTF-8, recursively sorted object keys, compact separators, ensure_ascii=False, allow_nan=False, preserved array order, and exact string code points. Context and Intent are validated independently. Missing registry or Scenario mismatch yields NOT_DEFINED; a stale Context digest invalidates Context only, and a stale Intent digest invalidates Intent only. It does not infer profile IDs, versions, or completeness.
+
+This resolver does not persist registry records, create SubmissionSnapshot, call S5.3, load Evidence, or change Scenario Schema v1. The next implementation slice is strict Scope Registry persistence followed by a Snapshot Assembly Adapter that requires READY CharacterConstructionOutput and an explicit resolved scope result. Structurally incomplete mapping must never reach S5.3.
+
+No current GameSession, SentenceReconstructor, C1 Submit path, S5 contract, Scenario Schema v1, app.py, gameplay_test_app.py, or deployment setting was changed.
