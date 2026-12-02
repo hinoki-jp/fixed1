@@ -71,6 +71,9 @@ class ContextBridge:
         )
         if any(not isinstance(value, str) or not value for value in required):
             raise ValueError("Context Bridge requires exact source/target identities, revisions and reason")
+        if (len(self.source_snapshot_sha256) != 64
+                or any(char not in "0123456789abcdef" for char in self.source_snapshot_sha256)):
+            raise ValueError("Context Bridge source Snapshot hash must be a lowercase SHA-256 digest")
         if self.source_dialogue_id == self.target_dialogue_id:
             raise ValueError("Context Bridge must connect distinct Dialogues")
         if self.bridge_type not in {"CONTINUATION", "HANDOFF", "REFERENCE_ONLY", "BRANCH", "SUMMARY_TRANSFER"}:
