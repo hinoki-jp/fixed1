@@ -1,0 +1,250 @@
+"""Deterministic event-derived Context Engine; all state is transient and immutable."""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import asdict, dataclass, replace
+
+from .models.context import (
+    ContextDelta, ContextItem, ContextSnapshot, ContextStatusEvent,
+    ContextPolicy, ParticipantKnowledge,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class ContextState:
+    dialogue_id: str
+    items: tuple[ContextItem, ...] = ()
+    events: tuple[ContextStatusEvent, ...] = ()
+    revision: int = 0
+    transient: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.dialogue_id:
+            raise ValueError("dialogue_id is required")
+        if not self.transient:
+            raise ValueError("ECP-MC 3B Context State must remain transient")
+        ids = [item.context_item_id for item in self.items]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Context Item IDs must be unique")
+        event_ids = [event.event_id for event in self.events]
+        if len(event_ids) != len(set(event_ids)):
+            raise ValueError("Context event IDs must be unique")
+        if [event.sequence_index for event in self.events] != list(range(len(self.events))):
+            raise ValueError("Context event sequence must be contiguous and ordered")
+
+
+def create_context_state(dialogue_id: str) -> ContextState:
+    return ContextState(dialogue_id=dialogue_id)
+
+
+def register_context_item(
+    state: ContextState,
+    item: ContextItem,
+    proposal_event: ContextStatusEvent,
+    *,
+    expected_revision: int,
+) -> ContextState:
+    _check_revision(state, expected_revision)
+    if item.dialogue_id != state.dialogue_id or proposal_event.dialogue_id != state.dialogue_id:
+        raise ValueError("Context Item and proposal event must belong to this Dialogue")
+    if item.status != "PROPOSED":
+        raise ValueError("new Context Items must begin as PROPOSED")
+    if proposal_event.action != "PROPOSE" or proposal_event.context_item_id != item.context_item_id:
+        raise ValueError("Context Item registration requires its explicit PROPOSE event")
+    if proposal_event.sequence_index != len(state.events):
+        raise ValueError("proposal event must use the next ordered event index")
+    if any(existing.context_item_id == item.context_item_id for existing in state.items):
+        raise ValueError("duplicate Context Item ID")
+    _validate_event_scope(proposal_event)
+    return replace(
+        state, items=state.items + (item,), events=state.events + (proposal_event,),
+        revision=state.revision + 1,
+    )
+
+
+def append_context_event(
+    state: ContextState,
+    event: ContextStatusEvent,
+    *,
+    expected_revision: int,
+    policy: ContextPolicy,
+) -> ContextState:
+    _check_revision(state, expected_revision)
+    if event.dialogue_id != state.dialogue_id:
+        raise ValueError("Context event belongs to another Dialogue")
+    if event.sequence_index != len(state.events):
+        raise ValueError("Context event must use the next ordered event index")
+    _validate_event_scope(event)
+    item = next((value for value in state.items if value.context_item_id == event.context_item_id), None)
+    if item is None:
+        raise ValueError("Context event references an unknown Context Item")
+    if event.action == "ACKNOWLEDGE" and policy.require_delivery_before_acknowledgement:
+        recipient = event.recipient_id or item.recipient_id
+        delivered = any(
+            prior.context_item_id == item.context_item_id
+            and prior.action == "DELIVER"
+            and (prior.recipient_id or item.recipient_id) == event.actor_id
+            for prior in state.events
+        )
+        if recipient != event.actor_id or not delivered:
+            raise ValueError("acknowledgement requires prior delivery to the acknowledging participant")
+    if event.action == "CONFIRM":
+        if event.actor_id not in policy.authorized_confirmers:
+            raise PermissionError("actor is not an explicitly authorized Context Item confirmer")
+        if policy.require_evidence_for_confirmation and not event.evidence_refs:
+            raise ValueError("Context Item confirmation requires explicit evidence references")
+        item = replace(item, status="CONFIRMED", revision=item.revision + 1)
+        items = tuple(item if value.context_item_id == item.context_item_id else value for value in state.items)
+    else:
+        items = state.items
+    return replace(
+        state, items=items, events=state.events + (event,), revision=state.revision + 1,
+    )
+
+
+def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> ContextSnapshot:
+    """Derive a reproducible snapshot from ordered events and explicit policy inputs."""
+    _validate_state(state)
+    knowledge: dict[tuple[str, str], dict] = {}
+    for item in state.items:
+        participants = {item.actor_id}
+        if item.recipient_id:
+            participants.add(item.recipient_id)
+        for participant_id in participants:
+            knowledge[(item.context_item_id, participant_id)] = _empty_knowledge()
+    for event in state.events:
+        item = next(value for value in state.items if value.context_item_id == event.context_item_id)
+        participant_ids = {event.actor_id}
+        if event.recipient_id:
+            participant_ids.add(event.recipient_id)
+        for participant_id in participant_ids:
+            knowledge.setdefault((item.context_item_id, participant_id), _empty_knowledge())
+        if event.action == "DELIVER":
+            recipient = event.recipient_id or item.recipient_id
+            if not recipient:
+                raise ValueError("DELIVER requires an explicit recipient")
+            row = knowledge.setdefault((item.context_item_id, recipient), _empty_knowledge())
+            row["delivery_status"] = "DELIVERED"
+            _touch(row, event)
+        elif event.action == "ACKNOWLEDGE":
+            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
+            row["acknowledgement_status"] = "ACKNOWLEDGED"
+            _touch(row, event)
+        elif event.action == "BELIEVE":
+            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
+            row["belief_status"] = event.belief_value
+            _touch(row, event)
+        elif event.action == "ACCEPT":
+            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
+            row["acceptance_status"] = event.acceptance_value
+            _touch(row, event)
+        elif event.action == "CONFIRM":
+            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
+            row["confirmation_status"] = "CONFIRMED"
+            _touch(row, event)
+        elif event.action == "CONTRADICT":
+            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
+            row["belief_status"] = "REJECTS"
+            _touch(row, event)
+        elif event.action == "QUALIFY":
+            row = knowledge.setdefault((item.context_item_id, event.actor_id), _empty_knowledge())
+            _touch(row, event)
+
+    knowledge_rows = tuple(
+        ParticipantKnowledge(
+            context_item_id=item_id, participant_id=participant_id,
+            delivery_status=row["delivery_status"],
+            acknowledgement_status=row["acknowledgement_status"],
+            belief_status=row["belief_status"],
+            acceptance_status=row["acceptance_status"],
+            confirmation_status=row["confirmation_status"],
+            evidence_refs=tuple(dict.fromkeys(row["evidence_refs"])),
+            latest_event_ids=tuple(row["latest_event_ids"]),
+        )
+        for (item_id, participant_id), row in sorted(knowledge.items())
+    )
+    payload = {
+        "snapshot_version": "context-snapshot-v1",
+        "dialogue_id": state.dialogue_id,
+        "policy": asdict(policy),
+        "ordered_events": [asdict(event) for event in state.events],
+        "items": [asdict(item) for item in state.items],
+        "participant_knowledge": [asdict(row) for row in knowledge_rows],
+    }
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return ContextSnapshot(
+        snapshot_id="ctx-" + digest[:24], snapshot_version="context-snapshot-v1",
+        dialogue_id=state.dialogue_id, policy_version=policy.policy_version,
+        ordered_event_ids=tuple(event.event_id for event in state.events),
+        items=state.items, participant_knowledge=knowledge_rows,
+        canonical_payload=canonical, content_sha256=digest,
+    )
+
+
+def context_delta(before: ContextSnapshot, after: ContextSnapshot) -> ContextDelta:
+    if before.dialogue_id != after.dialogue_id:
+        raise ValueError("Context Delta requires snapshots from the same Dialogue")
+    old_items = {item.context_item_id: asdict(item) for item in before.items}
+    new_items = {item.context_item_id: asdict(item) for item in after.items}
+    added = tuple(sorted(set(new_items) - set(old_items)))
+    removed = tuple(sorted(set(old_items) - set(new_items)))
+    changed = tuple(sorted(
+        item_id for item_id in set(old_items) & set(new_items)
+        if old_items[item_id] != new_items[item_id]
+    ))
+    old_knowledge = {
+        (row.context_item_id, row.participant_id): asdict(row)
+        for row in before.participant_knowledge
+    }
+    new_knowledge = {
+        (row.context_item_id, row.participant_id): asdict(row)
+        for row in after.participant_knowledge
+    }
+    changed_knowledge = tuple(sorted(
+        key for key in set(old_knowledge) | set(new_knowledge)
+        if old_knowledge.get(key) != new_knowledge.get(key)
+    ))
+    return ContextDelta(
+        from_snapshot_id=before.snapshot_id, to_snapshot_id=after.snapshot_id,
+        added_item_ids=added, removed_item_ids=removed, changed_item_ids=changed,
+        changed_participant_knowledge=changed_knowledge,
+    )
+
+
+def _empty_knowledge() -> dict:
+    return {
+        "delivery_status": "NOT_DELIVERED",
+        "acknowledgement_status": "NOT_ACKNOWLEDGED",
+        "belief_status": "UNKNOWN",
+        "acceptance_status": "UNKNOWN",
+        "confirmation_status": "UNKNOWN",
+        "evidence_refs": [],
+        "latest_event_ids": [],
+    }
+
+
+def _touch(row: dict, event: ContextStatusEvent) -> None:
+    row["evidence_refs"].extend(event.evidence_refs)
+    row["latest_event_ids"].append(event.event_id)
+
+
+def _validate_event_scope(event: ContextStatusEvent) -> None:
+    if not event.scope:
+        raise ValueError("Context event requires explicit scope")
+    if event.action == "DELIVER" and not (event.recipient_id or event.target_id):
+        raise ValueError("DELIVER requires an explicit recipient or target participant")
+
+
+def _validate_state(state: ContextState) -> None:
+    item_ids = {item.context_item_id for item in state.items}
+    if any(event.context_item_id not in item_ids for event in state.events):
+        raise ValueError("Context event references an unknown Context Item")
+    if [event.sequence_index for event in state.events] != list(range(len(state.events))):
+        raise ValueError("Context event order is not contiguous")
+
+
+def _check_revision(state: ContextState, expected_revision: int) -> None:
+    if expected_revision != state.revision:
+        raise ValueError(f"stale Context State revision: expected {expected_revision}, current {state.revision}")
