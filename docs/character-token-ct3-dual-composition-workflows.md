@@ -5,7 +5,7 @@
 **Date:** 2026-12-02  
 **Branch:** streamlit-gameplay-realtime-v3  
 **PR:** #30 — Draft / Open / Unmerged  
-**Status:** Mode-aware workflow API added; CI validation pending  
+**Status:** Mode-aware workflow API implemented; focused, gameplay, and full-repository CI passed on code commit 43c2cf1ce6a8b0fb5f59262d6a39fccd705fb5a9  
 **Scope:** Additive Character Composition package only
 
 ## 1. Purpose
@@ -92,7 +92,11 @@ The new test module covers:
 Test command in CI:
 python -m unittest discover -s tests -p "test_character_*.py" -v
 
-The new tests have been committed. CI result must be read from the latest PR head before this audit can be marked validated. No local Python execution is claimed in this report.
+The new tests have been committed and passed in the following PR workflows on code commit 43c2cf1ce6a8b0fb5f59262d6a39fccd705fb5a9:
+- Character Token Foundation CI run 46779245593: 41 tests passed on CPython 3.14.10; compile and pinned regex verification passed.
+- Gameplay Test Lab CI run 46779245575: 21 tests passed on Python 3.14.6.
+- Full Repository Test Suite run 46779245513: 392 tests passed on Python 3.12; dependency consistency and real ja_ginza 5.3.0 model load passed.
+All three workflows completed successfully. These are CI results; no local Python execution is claimed.
 
 ## 5. Architecture boundaries
 
@@ -146,5 +150,5 @@ The World Pickup Entity → Character Instance conversion remains CT-6 work. The
 - **Architecture boundaries:** all protected modules listed in Section 5 remain unchanged.
 - **Reason / expected effect:** make the two gameplay composition approaches genuinely distinct while retaining one source of truth and one output contract.
 - **Regression risks:** incorrect mode guard or span-order validation; mitigated by focused tests and CI.
-- **Tests:** eight CT-3 tests authored. CI status pending at time of writing; no local test run is claimed.
+- **Tests:** eight CT-3 tests authored and passed as part of the 41-test Character Token workflow. Gameplay regression: 21 passed. Full repository suite: 392 passed. No local test run is claimed.
 - **Not implemented:** Workspace UI, undo/redo UI, construction mapping, Scenario authoring integration, World pickup conversion, Challenge/Guided integration, deployment validation.
