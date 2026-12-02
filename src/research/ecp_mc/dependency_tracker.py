@@ -49,8 +49,26 @@ class InvalidationRecord:
             raise ValueError("a node cannot be stale and review-required in one invalidation")
         if type(self.impact_known) is not bool:
             raise ValueError("impact_known must be boolean")
-        if any(not isinstance(row, tuple) or len(row) != 3 for row in self.prior_statuses):
-            raise ValueError("prior dependency statuses must be immutable triples")
+        all_ids = self.changed_node_ids + self.invalidated_node_ids + self.review_required_node_ids
+        if any(not isinstance(value, str) or not value for value in all_ids):
+            raise ValueError("dependency invalidation IDs must be non-empty strings")
+        if any(len(values) != len(set(values)) for values in (
+            self.changed_node_ids, self.invalidated_node_ids, self.review_required_node_ids
+        )):
+            raise ValueError("dependency invalidation IDs must be unique within each role")
+        if (self.impact_known and self.review_required_node_ids
+                or not self.impact_known and self.invalidated_node_ids):
+            raise ValueError("dependency invalidation status sets must match impact_known")
+        if any(not isinstance(row, tuple) or len(row) != 3
+               or not isinstance(row[0], str) or not row[0]
+               or row[1] != "FRESH"
+               or isinstance(row[2], bool) or not isinstance(row[2], int) or row[2] < 1
+               for row in self.prior_statuses):
+            raise ValueError("prior dependency statuses must be immutable FRESH revision triples")
+        prior_ids = tuple(row[0] for row in self.prior_statuses)
+        affected_ids = self.invalidated_node_ids + self.review_required_node_ids
+        if len(prior_ids) != len(set(prior_ids)) or set(prior_ids) != set(affected_ids):
+            raise ValueError("dependency invalidation must preserve one prior status per affected node")
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +87,8 @@ class ReviewResolutionRecord:
             raise ValueError("dependency review revisions must be positive integers")
         if not self.node_id or not self.reviewer_id:
             raise ValueError("dependency review requires node and reviewer IDs")
+        if self.prior_status not in {"STALE", "STALE_REVIEW_REQUIRED"}:
+            raise ValueError("dependency review must resolve a previously stale node")
         if not isinstance(self.evidence_refs, tuple) or not self.evidence_refs or any(
             not isinstance(value, str) or not value for value in self.evidence_refs
         ):
@@ -96,8 +116,16 @@ class DependencyState:
         node_ids = [item.node_id for item in self.statuses]
         if len(node_ids) != len(set(node_ids)):
             raise ValueError("duplicate dependency node statuses")
-        if not {value for edge in self.edges for value in (edge.source_id, edge.dependent_id)}.issubset(set(node_ids)):
+        known_node_ids = set(node_ids)
+        if not {value for edge in self.edges for value in (edge.source_id, edge.dependent_id)}.issubset(known_node_ids):
             raise ValueError("every dependency edge endpoint must have an explicit node status")
+        for record in self.history:
+            referenced = set(record.changed_node_ids + record.invalidated_node_ids + record.review_required_node_ids)
+            referenced.update(row[0] for row in record.prior_statuses)
+            if not referenced.issubset(known_node_ids):
+                raise ValueError("dependency invalidation history references an unknown node")
+        if any(record.node_id not in known_node_ids for record in self.review_history):
+            raise ValueError("dependency review history references an unknown node")
         history_revisions = [record.revision for record in self.history]
         review_revisions = [record.revision for record in self.review_history]
         all_revisions = history_revisions + review_revisions
