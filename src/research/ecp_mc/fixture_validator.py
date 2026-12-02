@@ -88,6 +88,73 @@ def validate_blueprint(blueprint: TurnBlueprint) -> list[str]:
         if missing_p:
             issues.append(f"pattern {pattern_id!r} references unknown punctuation items: {sorted(missing_p)}")
 
+        ordered_elements = pattern.get("ordered_elements")
+        segments = pattern.get("segment_records")
+        source_utterance = pattern.get("source_utterance")
+        if ordered_elements is not None:
+            if not isinstance(ordered_elements, list):
+                issues.append(f"pattern {pattern_id!r} ordered_elements must be a list")
+                continue
+            element_text = {}
+            element_ids = []
+            for element in ordered_elements:
+                if not isinstance(element, dict):
+                    issues.append(f"pattern {pattern_id!r} ordered element must be an object")
+                    continue
+                element_id, text = element.get("element_id"), element.get("text")
+                if not element_id or element_id in element_text or not isinstance(text, str):
+                    issues.append(f"pattern {pattern_id!r} has missing/duplicate element ID or invalid text")
+                    continue
+                element_ids.append(element_id)
+                element_text[element_id] = text
+            if set(element_ids) != set(char_refs) | set(punct_refs):
+                issues.append(f"pattern {pattern_id!r} ordered elements do not match character/punctuation inventory")
+            if len(element_ids) != len(set(element_ids)):
+                issues.append(f"pattern {pattern_id!r} ordered element IDs are duplicated")
+        else:
+            element_text = {}
+
+        if segments is not None:
+            if not isinstance(segments, list) or not segments:
+                issues.append(f"pattern {pattern_id!r} segment_records must be a non-empty list")
+                continue
+            segment_ids = []
+            reconstructed_segments = []
+            covered_elements = []
+            for segment in segments:
+                if not isinstance(segment, dict):
+                    issues.append(f"pattern {pattern_id!r} segment record must be an object")
+                    continue
+                segment_id = segment.get("segment_id")
+                source_text = segment.get("source_text")
+                segment_elements = segment.get("ordered_element_ids")
+                if not segment_id or segment_id in segment_ids:
+                    issues.append(f"pattern {pattern_id!r} has missing/duplicate segment ID")
+                    continue
+                segment_ids.append(segment_id)
+                if not isinstance(source_text, str) or not isinstance(segment_elements, list):
+                    issues.append(f"segment {segment_id!r} has invalid source_text/ordered_element_ids")
+                    continue
+                if element_text:
+                    missing_segment_elements = set(segment_elements) - set(element_text)
+                    if missing_segment_elements:
+                        issues.append(f"segment {segment_id!r} references unknown elements: {sorted(missing_segment_elements)}")
+                        continue
+                    rebuilt = "".join(element_text[item_id] for item_id in segment_elements)
+                    if rebuilt != source_text:
+                        issues.append(f"segment {segment_id!r} does not reconstruct exact source_text")
+                else:
+                    rebuilt = segment.get("reconstructed_text")
+                    if rebuilt != source_text:
+                        issues.append(f"segment {segment_id!r} reconstructed_text differs from source_text")
+                reconstructed_segments.append(source_text)
+                covered_elements.extend(segment_elements)
+            if element_text and (len(covered_elements) != len(set(covered_elements)) or
+                                 set(covered_elements) != set(element_text)):
+                issues.append(f"pattern {pattern_id!r} segments do not cover ordered elements exactly once")
+            if source_utterance is not None and "".join(reconstructed_segments) != source_utterance:
+                issues.append(f"pattern {pattern_id!r} ordered segments do not reconstruct source_utterance")
+
     for item in blueprint.character_items:
         if isinstance(item, dict) and isinstance(item.get("applicable_pattern_ids", []), list):
             for pattern_id in item.get("applicable_pattern_ids", []):
