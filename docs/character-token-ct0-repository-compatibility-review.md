@@ -177,3 +177,11 @@ The CT-1 isolated foundation has been implemented under src/game/character_token
 Full audit: [CT-1 Character Token Foundation — Implementation and Test Audit](character-token-ct1-foundation-implementation.md).
 
 Remaining validation: Windows/local installation and target Streamlit deployment. CT-2 has not started.
+
+
+### Latest CI confirmation — 2026-12-02
+
+Latest PR checks for the current documentation/code head completed successfully:
+- Character Token Foundation workflow run 46777736330: 17 tests passed on Python 3.14.10.
+- Gameplay Test Lab workflow run 46777736309: 21 gameplay tests passed on Python 3.14.6.
+- Both overall jobs succeeded. Full repository-wide tests and Windows/deployment validation remain outstanding.
