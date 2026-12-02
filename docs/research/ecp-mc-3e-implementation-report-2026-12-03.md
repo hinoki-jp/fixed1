@@ -2,7 +2,7 @@
 
 **Repository:** \`hinoki-jp/fixed1\`  
 **Branch:** \`study/japanese-example-corpus-pipeline\`  
-**Implementation commit verified:** \`c0435565d794614ee0d069e4d089780221815dc0\`  
+**Implementation commit verified:** \`19bda322127ad3d40ecf3b8910956f94a61a8978\`  
 **Authorization:** Project Owner approval recorded 2026-12-03  
 **Implementation scope:** Exact allowlist in \`ecp-mc-3e-article-transformation-authorization-package-2026-12-03.md\`  
 **Status:** \`IMPLEMENTED — CI VERIFIED — ACCEPTANCE SIGN-OFF PARTIAL\`
@@ -21,7 +21,7 @@ On commit \`967cce6cc3863984bf9298c2773e2d56bcc2a118\`:
 
 | Verification | Result |
 |---|---:|
-| ECP-MC Research Core focused suite | 316 tests, 0 failures, 9 expected skips |
+| ECP-MC Research Core focused suite | 319 tests, 0 failures, 9 expected skips |
 | Full repository regression | 187 tests, 0 failures, 1 optional GiNZA skip |
 | 3C isolated Streamlit UI regression | PASS |
 | 3D isolated interoperability regression | PASS |
@@ -143,6 +143,7 @@ The returned \`ArticleCompositionBundle\` contains the selected source, Editoria
 - Source review status and Project Owner internal-use classification are not promoted: PASS
 - Fixture snapshot remains unchanged during composition: PASS
 - Old/new revision records required; missing/mismatched revisions rejected: PASS
+- Segment, Context Item/Event/Snapshot and Participant Knowledge stale propagation: PASS
 - Human Review and Linguistic Review: NOT PERFORMED — correctly remain required
 - DIRECT and EDITORIAL_CONNECTIVE template examples: PASS; finite Pilot examples only
 - Context Bridge/Delta invalidation: NOT TESTED — absent from Pilot Fixture
