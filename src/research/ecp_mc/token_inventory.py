@@ -6,7 +6,7 @@ from .fixture_validator import require_valid_blueprint
 from .grapheme_segmenter import EGC_POLICY_ID, segment_graphemes
 from .models.character_token import CharacterTokenInstance
 from .models.punctuation import PunctuationInstance
-from .models.pattern import CompositionPattern
+from .models.pattern import CompositionPattern, UtteranceSegmentRecord
 from .models.turn import TurnBlueprint
 
 @dataclass(frozen=True, slots=True)
@@ -81,7 +81,17 @@ class TokenInventory:
             relation=item.get("relation"),
             source_utterance=item.get("source_utterance"),
             ordered_element_ids=tuple(item.get("ordered_element_ids", ())),
-            segment_records=tuple(item.get("segment_records", ())))
+            segment_records=tuple(UtteranceSegmentRecord(
+                segment_id=segment["segment_id"],
+                sequence_index=segment.get("sequence_index", index + 1),
+                source_text=segment["source_text"],
+                ordered_element_ids=tuple(segment.get("ordered_element_ids", ())),
+                reconstructed_text=segment["reconstructed_text"],
+                communicative_function=segment.get("communicative_function"),
+                review_status=segment.get("review_status"),
+                ai_review_status=segment.get("ai_review_status"),
+                human_review_status=segment.get("human_review_status"))
+                for index, segment in enumerate(item.get("segment_records", ()))))
             for item in blueprint.patterns)
         return cls(
             session_id=blueprint.session_id, fixture_revision=blueprint.fixture_revision,
