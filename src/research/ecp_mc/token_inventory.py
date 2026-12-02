@@ -32,7 +32,8 @@ class TokenInventory:
     @classmethod
     def from_blueprint(cls, blueprint: TurnBlueprint) -> "TokenInventory":
         require_valid_blueprint(blueprint)
-        scope = f"{blueprint.session_id}@{blueprint.fixture_revision}"
+        pattern_scope = "|".join(sorted(item["pattern_id"] for item in blueprint.patterns))
+        scope = f"{blueprint.session_id}@{blueprint.fixture_revision}:{pattern_scope or blueprint.blueprint_id}"
         tokens = []
         for item in blueprint.character_items:
             item_id = item["item_id"]
