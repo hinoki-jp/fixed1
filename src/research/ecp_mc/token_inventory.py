@@ -37,12 +37,18 @@ class TokenInventory:
         for item in blueprint.character_items:
             item_id = item["item_id"]
             for index, grapheme in enumerate(segment_graphemes(item["text"])):
-                instance_id = str(uuid5(NAMESPACE_URL,
-                    f"ecp-mc:{scope}:{blueprint.blueprint_id}:{item_id}:{index}"))
-                provenance = tuple(sorted((str(k), str(v)) for k, v in item.get("provenance", {}).items()))
+                instance_id = item.get("character_instance_id") or str(uuid5(
+                    NAMESPACE_URL, f"ecp-mc:{scope}:{blueprint.blueprint_id}:{item_id}:{index}"))
+                provenance_data = dict(item.get("provenance", {}))
+                for key in ("source_pattern_id", "source_segment_id", "source_sequence_index",
+                            "source_offset_start", "source_offset_end", "source_role_original"):
+                    if key in item:
+                        provenance_data[key] = item[key]
+                provenance = tuple(sorted((str(k), str(v)) for k, v in provenance_data.items()))
                 tokens.append(CharacterTokenInstance(
                     character_instance_id=instance_id, instance_scope=scope, grapheme=grapheme,
-                    source_blueprint_id=blueprint.blueprint_id, source_item_id=item_id,
+                    source_blueprint_id=blueprint.blueprint_id,
+                    source_item_id=item.get("source_item_id", item_id),
                     source_role=item.get("source_role", "UNASSIGNED"),
                     applicable_pattern_ids=tuple(item.get("applicable_pattern_ids", ())),
                     origin_ref=item.get("origin_ref"), provenance=provenance,
@@ -50,20 +56,32 @@ class TokenInventory:
         punctuation = []
         for item in blueprint.punctuation_items:
             item_id = item["item_id"]
+            punctuation_provenance = dict(item.get("provenance", {}))
+            for key in ("source_pattern_id", "source_segment_id", "source_sequence_index",
+                        "source_offset_start", "source_offset_end", "source_role_original"):
+                if key in item:
+                    punctuation_provenance[key] = item[key]
             punctuation.append(PunctuationInstance(
-                punctuation_instance_id=str(uuid5(NAMESPACE_URL,
-                    f"ecp-mc:{scope}:{blueprint.blueprint_id}:punctuation:{item_id}")),
+                punctuation_instance_id=item.get("punctuation_instance_id") or str(uuid5(
+                    NAMESPACE_URL, f"ecp-mc:{scope}:{blueprint.blueprint_id}:punctuation:{item_id}")),
                 mark=item["mark"], source_blueprint_id=blueprint.blueprint_id,
                 applicable_pattern_ids=tuple(item.get("applicable_pattern_ids", ())),
                 placement_rule=item.get("placement_rule", "POSITION_CONSTRAINED"),
-                position=0, suggested_position=item.get("position", 0),
+                position=0, suggested_position=item.get("suggested_position", item.get("position", 0)),
                 current_location="PUNCTUATION_POOL", review_status=blueprint.review_status,
-                provenance_ref=item.get("provenance_ref")))
+                provenance_ref=item.get("provenance_ref"),
+                provenance=tuple(sorted((str(k), str(v)) for k, v in punctuation_provenance.items()))))
         patterns = tuple(CompositionPattern(
             pattern_id=item["pattern_id"], label=item.get("label", item["pattern_id"]),
             character_item_ids=tuple(item.get("character_item_ids", ())),
             punctuation_item_ids=tuple(item.get("punctuation_item_ids", ())),
-            review_status=blueprint.review_status)
+            review_status=blueprint.review_status,
+            source_dialogue_id=item.get("source_dialogue_id"),
+            source_turn_id=item.get("source_turn_id"),
+            relation=item.get("relation"),
+            source_utterance=item.get("source_utterance"),
+            ordered_element_ids=tuple(item.get("ordered_element_ids", ())),
+            segment_records=tuple(item.get("segment_records", ())))
             for item in blueprint.patterns)
         return cls(
             session_id=blueprint.session_id, fixture_revision=blueprint.fixture_revision,
