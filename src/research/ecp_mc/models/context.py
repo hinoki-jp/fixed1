@@ -1,0 +1,121 @@
+"""Explicit context propositions, events and deterministic snapshot records."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+ContextItemStatus = Literal["PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED", "REJECTED"]
+ContextAction = Literal["DELIVER", "ACKNOWLEDGE", "BELIEVE", "ACCEPT", "CONFIRM", "CONTRADICT", "QUALIFY"]
+BeliefValue = Literal["BELIEVES", "DOUBTS", "REJECTS"]
+AcceptanceValue = Literal["ACCEPTED", "DECLINED"]
+
+
+@dataclass(frozen=True, slots=True)
+class ContextItem:
+    context_item_id: str
+    dialogue_id: str
+    proposition_type: str
+    actor_id: str
+    action: str
+    target: str
+    recipient_id: str | None
+    scope: str
+    evidence_refs: tuple[str, ...] = ()
+    status: ContextItemStatus = "PROPOSED"
+    revision: int = 1
+    source_turn_id: str | None = None
+    source_segment_ids: tuple[str, ...] = ()
+    attribution: str | None = None
+    uncertainty: str | None = None
+
+    def __post_init__(self) -> None:
+        required = (self.context_item_id, self.dialogue_id, self.proposition_type,
+                    self.actor_id, self.action, self.target, self.scope)
+        if any(not value for value in required):
+            raise ValueError("Context Item requires explicit identity, proposition fields and scope")
+        if self.revision < 1:
+            raise ValueError("Context Item revision must be positive")
+        if self.status not in {"PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED", "REJECTED"}:
+            raise ValueError("unsupported Context Item status")
+
+
+@dataclass(frozen=True, slots=True)
+class ContextStatusEvent:
+    event_id: str
+    dialogue_id: str
+    sequence_index: int
+    context_item_id: str
+    actor_id: str
+    action: ContextAction
+    target_id: str | None = None
+    recipient_id: str | None = None
+    scope: str = ""
+    evidence_refs: tuple[str, ...] = ()
+    belief_value: BeliefValue | None = None
+    acceptance_value: AcceptanceValue | None = None
+    policy_inputs: tuple[tuple[str, str], ...] = ()
+    source_turn_id: str | None = None
+    source_segment_ids: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        required = (self.event_id, self.dialogue_id, self.context_item_id, self.actor_id, self.action)
+        if any(not value for value in required):
+            raise ValueError("Context Status Event identity and actor/action are required")
+        if isinstance(self.sequence_index, bool) or self.sequence_index < 0:
+            raise ValueError("event sequence_index must be non-negative")
+        if self.action == "BELIEVE" and self.belief_value not in {"BELIEVES", "DOUBTS", "REJECTS"}:
+            raise ValueError("BELIEVE events require an explicit belief_value")
+        if self.action == "ACCEPT" and self.acceptance_value not in {"ACCEPTED", "DECLINED"}:
+            raise ValueError("ACCEPT events require an explicit acceptance_value")
+        if self.action not in {"DELIVER", "ACKNOWLEDGE", "BELIEVE", "ACCEPT", "CONFIRM", "CONTRADICT", "QUALIFY"}:
+            raise ValueError("unsupported Context action")
+
+
+@dataclass(frozen=True, slots=True)
+class ContextPolicy:
+    policy_version: str = "context-policy-v1"
+    authorized_confirmers: tuple[str, ...] = ()
+    require_evidence_for_confirmation: bool = True
+    require_delivery_before_acknowledgement: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.policy_version:
+            raise ValueError("policy_version is required")
+        if len(self.authorized_confirmers) != len(set(self.authorized_confirmers)):
+            raise ValueError("authorized confirmer IDs must be unique")
+
+
+@dataclass(frozen=True, slots=True)
+class ParticipantKnowledge:
+    context_item_id: str
+    participant_id: str
+    delivery_status: str = "NOT_DELIVERED"
+    acknowledgement_status: str = "NOT_ACKNOWLEDGED"
+    belief_status: str = "UNKNOWN"
+    acceptance_status: str = "UNKNOWN"
+    confirmation_status: str = "UNKNOWN"
+    evidence_refs: tuple[str, ...] = ()
+    latest_event_ids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ContextSnapshot:
+    snapshot_id: str
+    snapshot_version: str
+    dialogue_id: str
+    policy_version: str
+    ordered_event_ids: tuple[str, ...]
+    items: tuple[ContextItem, ...]
+    participant_knowledge: tuple[ParticipantKnowledge, ...]
+    canonical_payload: str
+    content_sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class ContextDelta:
+    from_snapshot_id: str
+    to_snapshot_id: str
+    added_item_ids: tuple[str, ...]
+    removed_item_ids: tuple[str, ...]
+    changed_item_ids: tuple[str, ...]
+    changed_participant_knowledge: tuple[tuple[str, str], ...]
