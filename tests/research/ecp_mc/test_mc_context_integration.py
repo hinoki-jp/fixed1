@@ -188,8 +188,8 @@ class ContextIntegrationTests(unittest.TestCase):
             evidence_refs=("pilot-bridge-review:1",),
         )
         selected_bridge_items = get_context_bridge_items(
-            bridge, target_dialogue_id=followup_dialogue_id,
-            target_dialogue_revision="r1", recipient_id=blueprint.addressee_id,
+            bridge, target_snapshot=followup_snapshot,
+            recipient_id=blueprint.addressee_id,
         )
         self.assertEqual(selected_bridge_items[0].status, "PROPOSED")
         self.assertEqual(selected_bridge_items[0].source_pattern_id, pattern["pattern_id"])
