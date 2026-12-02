@@ -12,7 +12,7 @@ class PatternReviewEvidenceTests(unittest.TestCase):
             "pattern_id": "pattern-alt-1",
             "source_dialogue_id": "dialogue-a",
             "source_turn_id": "turn-3",
-            "relation": "ALTERNATIVE",
+            "relation": "alternative_draft",
             "source_segment_ids": ("segment-3a", "segment-3b"),
             "review_status": "NEEDS_REVIEW",
         }
