@@ -7,6 +7,21 @@
 **Design authority:** `docs/research/engine-interoperability-contract.md` (ECP-MC-2B), especially MC-29–MC-34 and O-03–O-06  
 **Status:** ACCEPTED_FOR_RESEARCH_ONLY — IMPLEMENTED AND CI-VERIFIED
 
+## เครื่องมือนี้ทำอะไรได้ และตัวอย่างการเชื่อมต่อ
+
+**3D** มีหน้าที่ทำให้ Engine ต่างตัวแลกเปลี่ยนข้อมูลกันผ่านสัญญากลาง แทนการอ่านหรือแก้ฐานข้อมูลภายในของกันและกันโดยตรง
+
+**ตัวอย่าง:** Engine A ส่ง Dialogue/Turn/Context Snapshot ออกมาเป็น Canonical Exchange Package จากนั้น Adapter ของ Engine B ตรวจว่าอ่าน contract version นี้ได้ รองรับ Entity type เหล่านี้หรือไม่ และรักษา Canonical ID, revision, relation และ provenance ได้ครบหรือไม่
+
+ผลจากการตรวจอาจเป็น:
+- `VALIDATE_ONLY: SUCCESS` — Package ผ่านการตรวจและยังไม่มีการเขียนข้อมูล
+- `VALIDATE_ONLY: REJECTED` — พบข้อมูลอ้างอิงที่ขาด, ID ชนกัน, contract ไม่รองรับ หรือข้อมูลบางส่วนรักษาไว้ไม่ได้ พร้อมรายงานสาเหตุ
+- `APPEND_AS_NEW: SUCCESS` — ใน In-memory research adapter สร้างข้อมูลปลายทางเป็นรายการใหม่ พร้อมเก็บ mapping กลับไปยังต้นทาง
+
+**ผลลัพธ์ที่คาดหวังเมื่อใช้กับ Engine จริงในอนาคต:** Engine ปลายทางได้รับข้อมูลที่ตรวจสอบแล้วและรู้ที่มาของข้อมูลทุกชิ้น โดยไม่มีการเลื่อนสถานะ Review/Evaluation หรือเปลี่ยนข้อมูลต้นทางโดยเงียบ ๆ
+
+**ข้อจำกัดสำคัญ:** ตัวอย่าง Engine A และ B ข้างต้นอธิบายรูปแบบการเชื่อมต่อ ส่วน implementation ปัจจุบันใช้ In-memory research adapters เท่านั้น ยังไม่มี Adapter ของ Engine ภายนอกหรือการเชื่อมผ่าน Network และการอนุญาต 3D ไม่ได้อนุญาตให้เชื่อมเข้ากับระบบเกมหรือฐานข้อมูล Production
+
 ## 1. Owner decision and purpose
 
 The Project Owner instructed on 2026-12-02 to continue the next foundation milestone and stated that it is approved in principle. This package records the next staged milestone as **ECP-MC-3D — Engine Interoperability Research Prototype**.
