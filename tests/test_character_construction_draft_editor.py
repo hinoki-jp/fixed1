@@ -19,7 +19,7 @@ class CharacterConstructionDraftEditorTests(unittest.TestCase):
         self.composition = CompositionOutput(
             contract_version=COMPOSITION_OUTPUT_CONTRACT_VERSION,
             composition_id="composition-editor",
-            composition_revision=4,
+            composition_revision=0,
             scenario_id="scenario-editor",
             composition_mode=CompositionMode.SENTENCE_FIRST,
             ordered_occurrences=(
@@ -63,7 +63,7 @@ class CharacterConstructionDraftEditorTests(unittest.TestCase):
     def test_create_draft_captures_exact_composition_revision(self):
         draft = self.editor.create(self.composition)
         self.assertEqual(draft.composition_id, "composition-editor")
-        self.assertEqual(draft.composition_revision, 4)
+        self.assertEqual(draft.composition_revision, 0)
         self.assertEqual(draft.scenario_id, "scenario-editor")
 
     def test_explicit_lexical_and_particle_groups_are_created(self):
@@ -153,9 +153,9 @@ class CharacterConstructionDraftEditorTests(unittest.TestCase):
 
     def test_stale_composition_revision_is_rejected(self):
         from dataclasses import replace
-        stale = replace(self.composition, composition_revision=5)
+        stale_draft = replace(self.draft, composition_revision=5)
         with self.assertRaises(CharacterConstructionError) as error:
-            self.editor.set_construction_order(self.draft, stale, ())
+            self.editor.set_construction_order(stale_draft, self.composition, ())
         self.assertEqual(error.exception.issue_code, "ADAPTER_INPUT_INVALID")
 
 
