@@ -6,8 +6,19 @@ import json
 from dataclasses import asdict, dataclass
 from typing import Literal
 
-ContextItemStatus = Literal["PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED"]
-ContextAction = Literal["PROPOSE", "ASSERT", "DELIVER", "ACKNOWLEDGE", "KNOW", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"]
+ContextItemStatus = Literal[
+    "ASSERTED", "PROPOSED", "QUESTIONED", "ANSWERED", "ACCEPTED", "CONFIRMED",
+    "DECLINED", "RETRACTED", "SUPERSEDED", "UNRESOLVED",
+    "STALE", "STALE_REVIEW_REQUIRED",
+]
+StatusScope = Literal["PARTICIPANT_SPECIFIC", "COLLECTIVE", "SYSTEM_VERIFIED"]
+ContextAction = Literal[
+    "PROPOSE", "ASSERT", "QUESTION", "ANSWER", "ACCEPT", "CONFIRM",
+    "RETRACT", "SUPERSEDE", "MARK_UNRESOLVED",
+    "DEPENDENCY_INVALIDATE", "DEPENDENCY_REVIEW_RESOLVED",
+    "DELIVER", "ACKNOWLEDGE", "KNOW", "EXPRESS_WILLINGNESS",
+    "BELIEVE", "COMMIT", "CONTRADICT", "QUALIFY",
+]
 BeliefValue = Literal["BELIEVES", "DOUBTS", "REJECTS"]
 AcceptanceValue = Literal["ACCEPTED", "DECLINED"]
 
@@ -24,6 +35,7 @@ class ContextItem:
     scope: str
     evidence_refs: tuple[str, ...] = ()
     status: ContextItemStatus = "PROPOSED"
+    review_status: str = "NEEDS_REVIEW"
     revision: int = 1
     source_turn_id: str | None = None
     source_pattern_id: str | None = None
@@ -39,8 +51,17 @@ class ContextItem:
             raise ValueError("Context Item requires explicit identity, proposition fields and scope")
         if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1:
             raise ValueError("Context Item revision must be a positive integer")
-        if self.status not in {"PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED"}:
+        if self.status not in {
+            "ASSERTED", "PROPOSED", "QUESTIONED", "ANSWERED", "ACCEPTED",
+            "CONFIRMED", "DECLINED", "RETRACTED", "SUPERSEDED", "UNRESOLVED",
+            "STALE", "STALE_REVIEW_REQUIRED",
+        }:
             raise ValueError("unsupported Context Item status")
+        if self.review_status not in {
+            "NEEDS_REVIEW", "AI_REVIEWED_RESEARCH_ONLY", "HUMAN_REVIEWED",
+            "APPROVED", "UNVERIFIED",
+        }:
+            raise ValueError("unsupported Context Item review status")
         if self.speech_act not in {"INFORMATION", "ASSERTION", "WILLINGNESS", "PROPOSAL", "ANSWER", "ACCEPTANCE", "CONFIRMATION", "COMMITMENT", "REQUEST", "QUESTION", "OTHER"}:
             raise ValueError("unsupported speech-act distinction")
         if (not isinstance(self.evidence_refs, tuple) or not isinstance(self.source_segment_ids, tuple)
@@ -71,6 +92,12 @@ class ContextStatusEvent:
     belief_value: BeliefValue | None = None
     acceptance_value: AcceptanceValue | None = None
     state_value: str | None = None
+    previous_status: ContextItemStatus | None = None
+    new_status: ContextItemStatus | None = None
+    status_scope: StatusScope | None = None
+    policy_version: str = "context-policy-v1"
+    review_status: str = "NEEDS_REVIEW"
+    reviewer_id: str | None = None
     policy_inputs: tuple[tuple[str, str], ...] = ()
     source_turn_id: str | None = None
     source_pattern_id: str | None = None
@@ -84,6 +111,32 @@ class ContextStatusEvent:
             raise ValueError("event sequence_index must be a non-negative integer")
         if not self.scope or not self.target_id:
             raise ValueError("Context events require explicit target_id and scope")
+        if not isinstance(self.policy_version, str) or not self.policy_version:
+            raise ValueError("Context Status Events require an explicit policy version")
+        if self.review_status not in {
+            "NEEDS_REVIEW", "AI_REVIEWED_RESEARCH_ONLY", "HUMAN_REVIEWED",
+            "APPROVED", "UNVERIFIED",
+        }:
+            raise ValueError("unsupported Context Status Event review status")
+        if self.review_status == "APPROVED" and (not self.reviewer_id or not self.evidence_refs):
+            raise ValueError("APPROVED Context Status Events require a human reviewer and evidence")
+        if self.reviewer_id is not None and not self.reviewer_id:
+            raise ValueError("reviewer_id must be absent or non-empty")
+        if self.new_status is None:
+            if self.previous_status is not None or self.status_scope is not None:
+                raise ValueError("non-transition events cannot carry partial status transition fields")
+        else:
+            allowed_statuses = {
+                "ASSERTED", "PROPOSED", "QUESTIONED", "ANSWERED", "ACCEPTED",
+                "CONFIRMED", "DECLINED", "RETRACTED", "SUPERSEDED", "UNRESOLVED",
+                "STALE", "STALE_REVIEW_REQUIRED",
+            }
+            if self.new_status not in allowed_statuses or (
+                self.previous_status is not None and self.previous_status not in allowed_statuses
+            ):
+                raise ValueError("unsupported Context Item status transition")
+            if self.status_scope not in {"PARTICIPANT_SPECIFIC", "COLLECTIVE", "SYSTEM_VERIFIED"}:
+                raise ValueError("status-changing events require explicit status_scope")
         if (not isinstance(self.evidence_refs, tuple) or not isinstance(self.policy_inputs, tuple)
                 or not isinstance(self.source_segment_ids, tuple)):
             raise ValueError("Context event evidence, policy inputs and Segment provenance must be immutable tuples")
@@ -104,6 +157,32 @@ class ContextStatusEvent:
             raise ValueError("Context event Segment provenance requires source Turn and Pattern IDs")
         if self.source_pattern_id is not None and (not isinstance(self.source_pattern_id, str) or not self.source_pattern_id):
             raise ValueError("Context event source_pattern_id must be absent or a non-empty Pattern ID")
+        transition_actions = {
+            "PROPOSE", "ASSERT", "QUESTION", "ANSWER", "ACCEPT", "CONFIRM",
+            "RETRACT", "SUPERSEDE", "MARK_UNRESOLVED",
+            "DEPENDENCY_INVALIDATE", "DEPENDENCY_REVIEW_RESOLVED",
+        }
+        if self.action in transition_actions and self.new_status is None:
+            raise ValueError("Context lifecycle actions require explicit previous/new status and scope")
+        expected_status = {
+            "PROPOSE": "PROPOSED", "ASSERT": "ASSERTED", "QUESTION": "QUESTIONED",
+            "ANSWER": "ANSWERED", "CONFIRM": "CONFIRMED", "RETRACT": "RETRACTED",
+            "SUPERSEDE": "SUPERSEDED", "MARK_UNRESOLVED": "UNRESOLVED",
+        }.get(self.action)
+        if expected_status is not None and self.new_status != expected_status:
+            raise ValueError("Context action does not match its explicit lifecycle status")
+        if self.action == "ACCEPT":
+            expected_acceptance_status = "ACCEPTED" if self.acceptance_value == "ACCEPTED" else "DECLINED"
+            if self.new_status != expected_acceptance_status:
+                raise ValueError("ACCEPT event lifecycle status must match its explicit acceptance value")
+        if self.action == "DEPENDENCY_INVALIDATE":
+            if self.new_status not in {"STALE", "STALE_REVIEW_REQUIRED"} or self.status_scope != "SYSTEM_VERIFIED":
+                raise ValueError("dependency invalidation requires a system-scoped stale status")
+        if self.action == "DEPENDENCY_REVIEW_RESOLVED":
+            if self.previous_status not in {"STALE", "STALE_REVIEW_REQUIRED"} or self.new_status in {"STALE", "STALE_REVIEW_REQUIRED"}:
+                raise ValueError("dependency review must restore a prior non-stale status")
+            if not self.evidence_refs or not self.reviewer_id:
+                raise ValueError("dependency review status events require reviewer and evidence")
         if self.action == "DELIVER" and not self.recipient_id:
             raise ValueError("DELIVER events require an explicit recipient_id")
         if self.action == "KNOW" and not self.evidence_refs:
@@ -116,7 +195,13 @@ class ContextStatusEvent:
             raise ValueError("EXPRESS_WILLINGNESS requires WILLING or UNWILLING")
         if self.action == "COMMIT" and self.state_value not in {"COMMITTED", "NOT_COMMITTED"}:
             raise ValueError("COMMIT requires COMMITTED or NOT_COMMITTED")
-        if self.action not in {"PROPOSE", "ASSERT", "DELIVER", "ACKNOWLEDGE", "KNOW", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"}:
+        if self.action not in {
+            "PROPOSE", "ASSERT", "QUESTION", "ANSWER", "ACCEPT", "CONFIRM",
+            "RETRACT", "SUPERSEDE", "MARK_UNRESOLVED",
+            "DEPENDENCY_INVALIDATE", "DEPENDENCY_REVIEW_RESOLVED",
+            "DELIVER", "ACKNOWLEDGE", "KNOW", "EXPRESS_WILLINGNESS",
+            "BELIEVE", "COMMIT", "CONTRADICT", "QUALIFY",
+        }:
             raise ValueError("unsupported Context action")
 
 
