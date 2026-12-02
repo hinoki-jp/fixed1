@@ -13,7 +13,7 @@ ECP-MC-3E now has a working, deterministic, in-memory Research-only pipeline tha
 
 The pipeline does not concatenate raw dialogue transcripts. It uses finite, versioned Japanese sentence templates, explicit Claim/Evidence relations, 3B Context records, Conflict Analysis, proposition validation, Outline slots, source-span provenance, dependency tracking, exact traceability and a structural review gate.
 
-The implementation is **not yet accepted as complete**. The verified Pilot Fixture does not contain Context Bridge/Delta cases, and the current finite-template examples exercise PARAPHRASE and SYNTHESIS but not DIRECT or EDITORIAL_CONNECTIVE. Human Review and Linguistic Review have not been performed. MC-40 remains a separate deferred compatibility gate.
+The implementation is **not yet accepted as complete**. The verified Pilot Fixture does not contain Context Bridge/Delta cases, so MC-27/MC-38 remain partial for those source types. The current finite-template Pilot exercises all four types—DIRECT, PARAPHRASE, SYNTHESIS and EDITORIAL_CONNECTIVE—with exact quote or source-turn-order provenance. Human Review and Linguistic Review have not been performed. MC-40 remains a separate deferred compatibility gate.
 
 ## 2. Verified CI evidence
 
