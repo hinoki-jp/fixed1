@@ -226,7 +226,7 @@ Character Tokens → Word/Phrase → Sentence → Sentence Group → Dialogue A 
 - **ECP-MC-2C — Article transformation model:** นิยาม Paragraph/Section/Document และ provenance ของ editorial transformations
 - **ECP-MC-2D — Composition core and workspace:** นิยาม Character Token instance lifecycle, workspace invariants, mode parity, state transitions และ shared output
 - **ECP-MC-3 — Isolated prototype:** สร้าง prototype ใน research sandbox เท่านั้น หลัง MC-1 และ MC-2A/B/C/D ผ่าน review และ explicit approval
-- **ECP-MC-4 — Validation:** ทดสอบ MC-01–MC-50 และ end-to-end growth test
+- **ECP-MC-4 — Validation:** ทดสอบ MC-01–MC-52 และ end-to-end growth test
 - **ECP-MC-5 — Integration proposal:** เสนอแนวทางเชื่อมกับ Engines อื่นเป็นเอกสารแยก ต้องได้รับอนุมัติก่อนแตะระบบจริง
 
 ## 12. ข้อห้ามและจุดที่ต้องระวัง
@@ -278,4 +278,4 @@ Character Tokens → Word/Phrase → Sentence → Sentence Group → Dialogue A 
 
 **เอกสารสัญญา MC-2D:** [Composition Core and Workspace Contract](composition-core-workspace-contract.md)
 
-กำหนด Character Token instance identity/Unicode EGC, inventory multiplicity, active locations, Word-first/Sentence-first parity, mode switching, punctuation, construction/submission/context state separation, conceptual operations และ MC-41–MC-50
+กำหนด Character Token instance identity/Unicode EGC, inventory multiplicity, active locations, Word-first/Sentence-first parity, mode switching, punctuation, construction/submission/context state separation, conceptual operations และ MC-41–MC-50 รวม MC-51/MC-52 สำหรับ Segment provenance
