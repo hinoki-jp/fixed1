@@ -70,12 +70,12 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
-      - name: Install existing repository requirements
+      - name: Install deterministic test dependencies
         run: |
-          python -m pip install --disable-pip-version-check --no-input -r requirements.txt
-          python -m pip install --disable-pip-version-check --no-input --no-deps -r requirements-ecp-mc-research.txt
+          python -m pip install --disable-pip-version-check --no-input --no-deps \
+            "regex==2026.11.30" "sudachipy==0.7.0" "sudachidict_core==20261015"
 
       - name: Record runtime and dependency versions
         run: |
