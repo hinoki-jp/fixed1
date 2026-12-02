@@ -143,14 +143,14 @@ Mode switching ใน Pilot ควรทำเฉพาะก่อน `LEARNER_
 
 ผู้ตรวจต้องยืนยันว่า Segment text ต่อกันแล้วได้ utterance เดิมครบถ้วน และตรวจว่า Context Status Event ทุกตัวอ้าง Segment ที่รองรับจริง โดยเฉพาะ D01-T02 และ D03-T02
 
-**AI-assisted pre-review aid:** [Pilot Linguistic Pre-Review](multi-sentence-pilot-linguistic-pre-review.md). ใช้เป็นรายการประเด็นช่วยตรวจเท่านั้น ไม่ใช่ผล Human Review และไม่เปลี่ยนสถานะในตารางนี้
+**AI review record:** [Pilot AI Review](multi-sentence-pilot-ai-review-2026-12-02.md), governed by the Project Owner-authorized AI-only research policy. It does not create Human Approval or dimension approval.
 
 ## 5. Review Sequence ก่อน ECP-MC-3
 
 1. ตรวจรายงาน Cross-Contract Consistency Review และยืนยันว่าการแก้ semantics ใน MC-2A/B/C/D ตรงตามเป้าหมาย รวมถึง actor/scope/evidence ของ Context Status Events
 2. ตัดสิน RG-01 และ RG-04–RG-09 หรืออนุมัติค่าเริ่มต้นเป็นรายข้อ
-3. ทำ Human review D01–D03 ตาม RG-02 รวมทั้ง 13 Candidate Patterns และ 15 Segment boundaries; ใช้ AI pre-review เป็นเพียง checklist และอย่าแก้ review status ด้วยการคาดเดา
-4. หลัง pattern review จึงสร้าง/ตรวจ Character Token blueprint ตาม RG-03
+3. ทำ AI-only research review ตาม policy ให้ครบทุก Turn/Pattern/Segment และบันทึกข้อจำกัด โดยคง dimension statuses เป็น Unverified
+4. สร้าง provisional Character Token Blueprint จาก AI-reviewed research fixture; ตรวจ reconstruction, identity, punctuation และ provenance; คง source roles unassigned และ EGC conformance pending
 5. ตรวจ MC-01–MC-52 กับ fixture และ contract ที่ได้รับอนุมัติ โดยเฉพาะ MC-51/52
 6. จัดทำ ECP-MC-3 implementation plan พร้อม isolated file allowlist และ test plan
 7. ขอ explicit approval ก่อนเริ่ม code/UI
@@ -159,7 +159,7 @@ ECP-1 license research ยังคงเป็น workstream แยกและ
 
 ---
 
-**Exit condition:** Review gates จะถือว่าพร้อมเมื่อมี decision record ที่ระบุผู้อนุมัติ/วันที่/ขอบเขต และ Human review ของ pilot ที่จำเป็นเสร็จครบ การมีเอกสารนี้เพียงอย่างเดียวไม่ถือว่าผ่าน gate และไม่อนุญาตให้เริ่ม implementation.
+**Exit condition:** RG-02 research gate requires an AI review record under the approved policy; RG-03 requires a validated research Blueprint and separate Project Owner approval before implementation. Human review, if later available, is recorded separately. No gate alone authorizes implementation.
 
 
 ## 6. Approval Record — 2026-12-02
@@ -168,7 +168,7 @@ Project Owner explicitly approved the proposed defaults for **RG-01 and RG-04–
 
 | Gate | Approved decision | Scope / guardrail |
 |---|---|---|
-| RG-01 | One Turn is one communicative contribution by one Speaker; a Turn may contain multiple explicitly segmented Utterance Segments. | Segment boundaries and intent remain subject to RG-02 human review. |
+| RG-01 | One Turn is one communicative contribution by one Speaker; a Turn may contain multiple explicitly segmented Utterance Segments. | Segment boundaries and intent may be AI-reviewed for research-only use under RG-02; linguistic approval remains Unverified. |
 | RG-04 | Use dependency-intersection invalidation; stale only affected downstream descendants; use `STALE_REVIEW_REQUIRED` when impact cannot be established. | Preserve prior revisions; unaffected article claims/paragraphs remain current; reconfirmation requires evidence/reviewer and the checked revision. |
 | RG-05 | Pilot persistence is in-memory/transient only. | Research snapshot export is allowed only when separately declared in a test scope; no Player Data or persistent progress. |
 | RG-06 | Allow Word-first/Sentence-first switching only before `LEARNER_CONFIRMED`. | Preserve instance IDs, multiplicity, order and punctuation; ambiguous grouping requires learner choice and must not be silently discarded. |
@@ -178,7 +178,7 @@ Project Owner explicitly approved the proposed defaults for **RG-01 and RG-04–
 
 **Approval provenance:** explicit user instruction in the project conversation, 2026-12-02. No GitHub account identity is asserted as the approver. The GitHub commit records only the repository author/committer.
 
-**Remaining gates:** RG-02 Human linguistic/context review remains pending. RG-03 Character Token Blueprint remains blocked until the relevant patterns have passed review. RG-10 source/license gate remains non-negotiable. MC-1 and MC-2A/B/C/D still require explicit review/design approval before ECP-MC-3 implementation.
+**Remaining gates:** RG-02 AI_REVIEWED_RESEARCH_ONLY; RG-03 research Blueprint draft ready with Project Owner approval pending; RG-10 source/license gate remains non-negotiable. MC-1 and MC-2A/B/C/D still require explicit design approval before ECP-MC-3 implementation.
 
 
 ## 7. AI-Assisted Review Completion Record — 2026-12-02
@@ -198,7 +198,7 @@ An evidence-based AI-assisted linguistic/context review has been completed and r
 
 ### 7.1 Current RG-02 handling where no language reviewer is available
 
-RG-02 remains **PENDING HUMAN REVIEW**. The AI review report may be used to:
+RG-02 is now **AI_REVIEWED_RESEARCH_ONLY** under the Project Owner-authorized policy. The AI review report may be used to:
 - guide future fixture corrections;
 - identify contextual assumptions and missing evidence;
 - prepare an owner/reviewer decision record;
@@ -210,7 +210,7 @@ It must not be used to:
 - release the fixture as player-facing or benchmark content;
 - unblock RG-03 or ECP-MC-3 by itself.
 
-If the project later adopts an AI-only research policy, that policy must be an explicit Project Owner decision with a separate status model (for example `AI_REVIEWED_RESEARCH_ONLY`) and must not be represented as Human Approval. Until then, the existing RG-02 rule remains unchanged.
+The Project Owner subsequently adopted an AI-only research policy with the separate status `AI_REVIEWED_RESEARCH_ONLY`. This status must never be represented as Human Approval.
 
 ### 7.2 Findings that block the Character Token Blueprint
 
@@ -227,7 +227,7 @@ Before RG-03 can proceed, the owner must resolve:
 
 A draft isolated implementation plan has been prepared at [ECP-MC-3 Isolated Implementation Plan](ecp-mc-3-implementation-plan-draft.md). It defines milestone separation, proposed file allowlist, test groups, EGC research decision and protected boundaries. It is a planning artifact only; it does not authorize code, UI, Runtime, Importer/Exporter, Article Engine or game integration.
 
-**Gate summary remains unchanged:** RG-01 and RG-04–RG-09 APPROVED; RG-02 PENDING HUMAN REVIEW; RG-03 BLOCKED; RG-10 NON-NEGOTIABLE; MC-1/MC-2A/B/C/D explicit design approval pending; ECP-1 source/license gate open.
+**Historical gate summary (superseded 2026-12-02):** RG-02 PENDING HUMAN REVIEW and RG-03 BLOCKED. See the later Project Owner AI-only policy decision and current gate state below.
 
 
 ## 8. MC Contract Readiness Review — 2026-12-02
@@ -241,7 +241,7 @@ An AI technical consistency and test coverage audit has been recorded in [MC Con
 
 This is a readiness review, not explicit design approval. The Acceptance Criteria checklists in MC-2A/B/C/D remain unchecked until the Project Owner reviews and approves the contracts. The technical review does not close RG-02, RG-03, RG-10 or ECP-1.
 
-**Current gate state remains:** RG-01 and RG-04–RG-09 APPROVED; RG-02 PENDING HUMAN REVIEW; RG-03 BLOCKED; RG-10 NON-NEGOTIABLE; MC-1/MC-2A/B/C/D design approval pending; ECP-1 source/license gate open.
+**Historical gate state (superseded 2026-12-02):** RG-02 PENDING HUMAN REVIEW; RG-03 BLOCKED. Current state is recorded in Section 10.
 
 
 ## 9. ECP-1 Source / License Research Update — 2026-12-02
