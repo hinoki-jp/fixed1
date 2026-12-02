@@ -45,6 +45,8 @@ def create_dialogue_branch(
     if parent is None or parent_revision not in parent.revision_history:
         raise ValueError("Branch must pin an exact existing parent Dialogue revision")
     bridge_id = None
+    bridge_revision = None
+    bridge_sha256 = None
     if context_bridge is not None:
         if context_bridge.review_status not in {"REVIEWED", "APPROVED"}:
             raise PermissionError("Branch Context Bridge must be human-reviewed")
@@ -63,6 +65,8 @@ def create_dialogue_branch(
         if source is None or context_bridge.source_dialogue_revision not in source.revision_history:
             raise ValueError("Branch Context Bridge source must reference an exact Dialogue Thread revision")
         bridge_id = context_bridge.context_bridge_id
+        bridge_revision = context_bridge.revision
+        bridge_sha256 = context_bridge.content_sha256
     node = DialogueThreadNode(
         dialogue_id=dialogue_id,
         dialogue_revision=dialogue_revision,
@@ -70,6 +74,8 @@ def create_dialogue_branch(
         parent_dialogue_id=parent_dialogue_id,
         parent_revision=parent_revision,
         context_bridge_id=bridge_id,
+        context_bridge_revision=bridge_revision,
+        context_bridge_sha256=bridge_sha256,
         inherited_local_context_ids=(),
     )
     return replace(thread, nodes=thread.nodes + (node,), revision=thread.revision + 1)
@@ -119,3 +125,26 @@ def _check_thread_revision(thread: DialogueThread, expected_revision: int) -> No
         raise ValueError(
             f"stale Thread revision: expected {expected_revision}, current {thread.revision}"
         )
+
+
+
+def validate_dialogue_branch_context_bridge(
+    thread: DialogueThread,
+    dialogue_id: str,
+    context_bridge: ContextBridge,
+) -> bool:
+    """Validate a supplied Bridge against the exact immutable revision pinned by a Branch."""
+    node = next((value for value in thread.nodes if value.dialogue_id == dialogue_id), None)
+    if node is None:
+        raise ValueError("Dialogue is not a member of this Thread")
+    if (
+        node.context_bridge_id != context_bridge.context_bridge_id
+        or node.context_bridge_revision != context_bridge.revision
+        or node.context_bridge_sha256 != context_bridge.content_sha256
+        or context_bridge.target_dialogue_id != node.dialogue_id
+        or context_bridge.target_dialogue_revision != node.dialogue_revision
+        or context_bridge.source_dialogue_id != node.parent_dialogue_id
+        or context_bridge.source_dialogue_revision != node.parent_revision
+    ):
+        raise ValueError("supplied Context Bridge does not match the exact revision pinned by this Branch")
+    return True
