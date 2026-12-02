@@ -203,6 +203,42 @@ class ContextBridgeTests(unittest.TestCase):
             (),
         )
 
+    def test_summary_transfer_requires_explicit_source_mapped_summary_and_preserves_status(self):
+        source, target, _ = self._bridge()
+        with self.assertRaises(ValueError):
+            create_context_bridge(
+                source, target,
+                context_bridge_id="bridge-summary-missing",
+                bridge_type="SUMMARY_TRANSFER",
+                selected_context_item_ids=("ctx-share",),
+                excluded_context_item_ids=("ctx-private",),
+                transformation="SUMMARIZED",
+                recipient_scope=("participant-b",),
+                reason="A summary cannot be inferred from source text",
+            )
+        bridge = create_context_bridge(
+            source, target,
+            context_bridge_id="bridge-summary",
+            bridge_type="SUMMARY_TRANSFER",
+            selected_context_item_ids=("ctx-share",),
+            excluded_context_item_ids=("ctx-private",),
+            transformation="SUMMARIZED",
+            recipient_scope=("participant-b",),
+            reason="Transfer an explicitly reviewed summary",
+            transformed_summaries=(("ctx-share", "A proposed meeting day, not an accepted plan."),),
+        )
+        reviewed = review_context_bridge(
+            bridge, reviewer_id="human-reviewer",
+            evidence_refs=("bridge-summary-review:1",),
+        )
+        payload = get_context_bridge_items(
+            reviewed, target_snapshot=target, recipient_id="participant-b",
+        )[0]
+        self.assertEqual(payload.transformed_content, "A proposed meeting day, not an accepted plan.")
+        self.assertEqual(payload.source_item.target, "Sunday")
+        self.assertEqual(payload.status, "PROPOSED")
+        self.assertEqual(payload.source_refs, ("source:ctx-share",))
+
     def test_bridge_requires_explicit_selection_or_exclusion_for_every_source_item(self):
         source, target, _ = self._bridge()
         with self.assertRaises(ValueError):
