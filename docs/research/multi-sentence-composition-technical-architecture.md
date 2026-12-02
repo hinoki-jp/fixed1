@@ -255,3 +255,15 @@ Character Tokens → Word/Phrase → Sentence → Sentence Group → Dialogue A 
 
 เอกสาร MC-2A ขยาย Context Item, Context Snapshot/Delta, Participant Knowledge, dependency impact, staleness, Context Bridge และ MC-19–MC-25 ให้เป็นกติกาที่ทดสอบได้ โดยยังคงเป็น Research contract และไม่อนุญาตให้เริ่ม runtime implementation
 
+
+## 10.2 Engine Interoperability Contract
+
+**เอกสารสัญญา MC-2B:** [Engine Interoperability and Exchange Contract](engine-interoperability-contract.md)
+
+กำหนด Adapter Manifest, capability negotiation, canonical identity/local ID mapping, Connect/Disconnect/Replace/Reconnect, Canonical Exchange Package, import modes, conflict handling, idempotency, migration และ loss reporting
+
+## 10.3 Dialogue-to-Article Transformation Contract
+
+**เอกสารสัญญา MC-2C:** [Dialogue-to-Article Transformation Contract](dialogue-to-article-transformation-contract.md)
+
+กำหนด Editorial Brief, source scope, Evidence/Claim graph, provenance, contradiction handling, inference policy, source-revision staleness และการส่งออกบทความโดยไม่สูญเสีย traceability
