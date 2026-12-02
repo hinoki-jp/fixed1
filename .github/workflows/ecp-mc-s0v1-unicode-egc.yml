@@ -1,0 +1,132 @@
+name: ECP-MC S0V1 — Unicode 18.0.0 EGC verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecp-mc-s0v1-unicode-egc
+  cancel-in-progress: false
+
+jobs:
+  verify-unicode-egc:
+    name: Verify regex 2026.11.30 against Unicode 18.0.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout authorized research branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Set up isolated Python 3.13
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.13"
+          cache: false
+
+      - name: Install exact candidate in runner environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-input --no-deps "regex==2026.11.30"
+          python - <<'PY' | tee candidate-version.txt
+          import importlib.metadata
+          import platform
+          import sys
+
+          version = importlib.metadata.version("regex")
+          print(f"regex={version}")
+          print(f"python={sys.version}")
+          print(f"executable={sys.executable}")
+          print(f"platform={platform.platform()}")
+          if version != "2026.11.30":
+              raise SystemExit(f"Unexpected regex version: {version}")
+          PY
+
+      - name: Retrieve and verify pinned Unicode 18.0.0 test data
+        shell: bash
+        run: |
+          set -euo pipefail
+          test_file="GraphemeBreakTest-18.0.0.txt"
+          source_url="https://raw.githubusercontent.com/unicode-org/unicodetools/013a5971c6dd7b2129a4048a58a0db38d289f2dd/unicodetools/data/ucd/18.0.0/auxiliary/GraphemeBreakTest.txt"
+          expected_blob="75196cefa5ad20776d7737fc9f3a37c53c87c231"
+          curl --fail --location --retry 3 --retry-delay 2 "$source_url" --output "$test_file"
+          actual_blob="$(git hash-object "$test_file")"
+          if [[ "$actual_blob" != "$expected_blob" ]]; then
+            echo "Pinned Unicode test-data Git blob mismatch: $actual_blob" >&2
+            exit 1
+          fi
+          {
+            echo "source_commit=013a5971c6dd7b2129a4048a58a0db38d289f2dd"
+            echo "source_path=unicodetools/data/ucd/18.0.0/auxiliary/GraphemeBreakTest.txt"
+            echo "source_url=$source_url"
+            echo "expected_git_blob_sha1=$expected_blob"
+            echo "actual_git_blob_sha1=$actual_blob"
+            echo "sha256=$(sha256sum "$test_file" | cut -d ' ' -f 1)"
+            echo "bytes=$(wc -c < "$test_file" | tr -d ' ')"
+          } | tee test-data-provenance.txt
+          python - <<'PY'
+          from research_apps.ecp_mc_spikes.unicode_egc_spike import validate_test_data
+
+          result = validate_test_data("GraphemeBreakTest-18.0.0.txt")
+          print(f"header={result['header']}")
+          print(f"parsed_cases={result['case_count']}")
+          if result["case_count"] != 853:
+              raise SystemExit("Expected exactly 853 official cases")
+          PY
+
+      - name: Run focused Japanese and harness tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests/research/ecp_mc -p "test_*.py" -v 2>&1 | tee focused-tests.log
+
+      - name: Run all 853 official Unicode 18.0.0 cases
+        id: conformance
+        shell: bash
+        run: |
+          set -uo pipefail
+          set +e
+          python research_apps/ecp_mc_spikes/unicode_egc_spike.py \
+            --grapheme-break-test GraphemeBreakTest-18.0.0.txt \
+            --candidate "regex \\X" > conformance.json 2> conformance.stderr
+          result=$?
+          set -e
+          printf '%s\n' "$result" > conformance-exit-code.txt
+          cat conformance.json
+          if [[ -s conformance.stderr ]]; then
+            cat conformance.stderr >&2
+          fi
+          if [[ "$result" -ne 0 ]]; then
+            exit "$result"
+          fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          result = json.loads(Path("conformance.json").read_text(encoding="utf-8"))["conformance"]
+          expected = {"passed": 853, "failed": 0, "skipped": 0, "total": 853}
+          actual = {key: result.get(key) for key in expected}
+          if actual != expected:
+              raise SystemExit(f"Acceptance gate failed: {actual!r} != {expected!r}")
+          print("S0V1 ACCEPTANCE: 853/853 passed; 0 failed; 0 skipped")
+          PY
+
+      - name: Publish verification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ecp-mc-s0v1-unicode-egc-evidence
+          if-no-files-found: warn
+          retention-days: 30
+          path: |
+            candidate-version.txt
+            test-data-provenance.txt
+            focused-tests.log
+            conformance.json
+            conformance.stderr
+            conformance-exit-code.txt
