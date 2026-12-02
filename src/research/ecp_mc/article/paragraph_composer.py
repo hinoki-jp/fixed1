@@ -81,6 +81,9 @@ def compose_paragraph(
     canonical_events = _ordered_unique(
         value for row in sentences for value in row.canonical_context_event_ids
     )
+    participant_knowledge_refs = _ordered_unique(
+        value for row in sentences for value in row.participant_knowledge_refs
+    )
     paragraph_id = "PARA:" + hashlib.sha256(
         (outline_paragraph.paragraph_id + "\0" + selection.source_revision + "\0" +
          brief.brief_id + "\0" + brief.revision + "\0" + brief.template_version)
@@ -102,6 +105,7 @@ def compose_paragraph(
         "outline_context_snapshot_refs": outline_paragraph.context_snapshot_refs,
         "canonical_context_snapshot_refs": canonical_snapshots,
         "canonical_context_event_ids": canonical_events,
+        "participant_knowledge_refs": participant_knowledge_refs,
         "composition_method": "ORDERED_SENTENCE_CONCATENATION",
         "inference_used": False,
         "editorial_status": "NEEDS_REVIEW",
@@ -117,6 +121,7 @@ def compose_paragraph(
         evidence_ids=evidence_ids,
         source_turn_ids=turn_ids,
         source_segment_ids=segment_ids,
+        participant_knowledge_refs=participant_knowledge_refs,
         outline_context_snapshot_refs=outline_paragraph.context_snapshot_refs,
         canonical_context_snapshot_refs=canonical_snapshots,
         canonical_context_event_ids=canonical_events,

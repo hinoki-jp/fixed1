@@ -72,6 +72,7 @@ class ParagraphComposerTests(unittest.TestCase):
         self.assertTrue(paragraph.outline_context_snapshot_refs)
         self.assertTrue(paragraph.canonical_context_snapshot_refs)
         self.assertTrue(paragraph.canonical_context_event_ids)
+        self.assertTrue(paragraph.participant_knowledge_refs)
         self.assertTrue(paragraph.source_turn_ids)
         self.assertTrue(paragraph.source_segment_ids)
         provenance = json.loads(paragraph.provenance_json)

@@ -615,6 +615,7 @@ class ArticleSentence:
     evidence_ids: tuple[str, ...]
     source_turn_ids: tuple[str, ...]
     source_segment_ids: tuple[str, ...]
+    participant_knowledge_refs: tuple[str, ...]
     canonical_context_snapshot_refs: tuple[tuple[str, str], ...]
     canonical_context_event_ids: tuple[str, ...]
     transformation_type: str
@@ -639,6 +640,8 @@ class ArticleSentence:
         ):
             if not isinstance(values, tuple) or not values or len(values) != len(set(values)):
                 raise ValueError(f"ArticleSentence {name} must be a non-empty unique tuple")
+        if not isinstance(self.participant_knowledge_refs, tuple) or len(self.participant_knowledge_refs) != len(set(self.participant_knowledge_refs)):
+            raise ValueError("ArticleSentence participant-knowledge references must be immutable and unique")
         if not isinstance(self.canonical_context_snapshot_refs, tuple) or not self.canonical_context_snapshot_refs:
             raise ValueError("ArticleSentence requires canonical Context Snapshot references")
         if self.transformation_type not in {"DIRECT", "PARAPHRASE", "SYNTHESIS", "EDITORIAL_CONNECTIVE"}:
@@ -714,6 +717,7 @@ class ArticleParagraph:
     evidence_ids: tuple[str, ...]
     source_turn_ids: tuple[str, ...]
     source_segment_ids: tuple[str, ...]
+    participant_knowledge_refs: tuple[str, ...]
     outline_context_snapshot_refs: tuple[tuple[str, str], ...]
     canonical_context_snapshot_refs: tuple[tuple[str, str], ...]
     canonical_context_event_ids: tuple[str, ...]
@@ -739,6 +743,8 @@ class ArticleParagraph:
         ):
             if not isinstance(values, tuple) or not values or len(values) != len(set(values)):
                 raise ValueError(f"ArticleParagraph {name} must be a non-empty unique tuple")
+        if not isinstance(self.participant_knowledge_refs, tuple) or len(self.participant_knowledge_refs) != len(set(self.participant_knowledge_refs)):
+            raise ValueError("ArticleParagraph participant-knowledge references must be immutable and unique")
         if not isinstance(self.outline_context_snapshot_refs, tuple) or not self.outline_context_snapshot_refs:
             raise ValueError("ArticleParagraph must preserve Outline Context Snapshot references")
         if not isinstance(self.canonical_context_snapshot_refs, tuple) or not self.canonical_context_snapshot_refs:
@@ -766,6 +772,7 @@ class ArticleSection:
     evidence_ids: tuple[str, ...]
     source_turn_ids: tuple[str, ...]
     source_segment_ids: tuple[str, ...]
+    participant_knowledge_refs: tuple[str, ...]
     outline_context_snapshot_refs: tuple[tuple[str, str], ...]
     canonical_context_snapshot_refs: tuple[tuple[str, str], ...]
     canonical_context_event_ids: tuple[str, ...]
@@ -794,6 +801,8 @@ class ArticleSection:
         ):
             if not isinstance(values, tuple) or not values or len(values) != len(set(values)):
                 raise ValueError(f"ArticleSection {name} must be a non-empty unique tuple")
+        if not isinstance(self.participant_knowledge_refs, tuple) or len(self.participant_knowledge_refs) != len(set(self.participant_knowledge_refs)):
+            raise ValueError("ArticleSection participant-knowledge references must be immutable and unique")
         if not isinstance(self.outline_context_snapshot_refs, tuple) or not self.outline_context_snapshot_refs:
             raise ValueError("ArticleSection must preserve Outline Context Snapshot references")
         if not isinstance(self.canonical_context_snapshot_refs, tuple) or not self.canonical_context_snapshot_refs:

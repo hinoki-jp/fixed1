@@ -67,6 +67,9 @@ def compose_section(
     canonical_events = _ordered_unique(
         value for row in paragraphs for value in row.canonical_context_event_ids
     )
+    participant_knowledge_refs = _ordered_unique(
+        value for row in paragraphs for value in row.participant_knowledge_refs
+    )
     section_id = "SEC:" + hashlib.sha256(
         (outline_section.section_id + "\0" + selection.source_revision + "\0" +
          brief.brief_id + "\0" + brief.revision + "\0" + brief.template_version)
@@ -87,6 +90,7 @@ def compose_section(
         "outline_context_snapshot_refs": outline_snapshots,
         "canonical_context_snapshot_refs": canonical_snapshots,
         "canonical_context_event_ids": canonical_events,
+        "participant_knowledge_refs": participant_knowledge_refs,
         "composition_method": "ORDERED_PARAGRAPH_JOIN",
         "cross_dialogue_synthesis": False,
         "editorial_status": "NEEDS_REVIEW",
@@ -103,6 +107,7 @@ def compose_section(
         evidence_ids=evidence_ids,
         source_turn_ids=turn_ids,
         source_segment_ids=segment_ids,
+        participant_knowledge_refs=participant_knowledge_refs,
         outline_context_snapshot_refs=outline_snapshots,
         canonical_context_snapshot_refs=canonical_snapshots,
         canonical_context_event_ids=canonical_events,

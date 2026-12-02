@@ -77,6 +77,7 @@ class SectionComposerTests(unittest.TestCase):
         self.assertTrue(section.outline_context_snapshot_refs)
         self.assertTrue(section.canonical_context_snapshot_refs)
         self.assertTrue(section.canonical_context_event_ids)
+        self.assertTrue(section.participant_knowledge_refs)
         self.assertEqual(section.editorial_status, "NEEDS_REVIEW")
 
     def test_independent_dialogues_cannot_be_combined(self):

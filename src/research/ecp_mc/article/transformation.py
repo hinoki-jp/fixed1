@@ -112,6 +112,9 @@ def _make_sentence(
     event_ids = _ordered_unique(
         value for row in claims for value in row.canonical_context_event_ids
     )
+    participant_knowledge_refs = _ordered_unique(
+        value for row in claims for value in row.participant_knowledge_refs
+    )
     sentence_id = "SEN:" + hashlib.sha256(
         (selection.selection_id + "\0" + dialogue_id + "\0" + template_id + "\0" +
          selection.source_revision).encode("utf-8")
@@ -158,6 +161,7 @@ def _make_sentence(
         evidence_ids=evidence_ids,
         source_turn_ids=turn_ids,
         source_segment_ids=segment_ids,
+        participant_knowledge_refs=participant_knowledge_refs,
         canonical_context_snapshot_refs=snapshot_refs,
         canonical_context_event_ids=event_ids,
         transformation_type=transformation_type,
