@@ -3,6 +3,7 @@ import unittest
 from research.ecp_mc.context_engine import (
     append_context_event, build_context_snapshot, context_delta,
     create_context_state, invalidate_context_dependents, register_context_item,
+    resolve_context_dependency_review,
 )
 from research.ecp_mc.models.context import (
     ContextItem, ContextPolicy, ContextStatusEvent,
@@ -164,7 +165,7 @@ class ContextEngineTests(unittest.TestCase):
         )
         dependencies = create_dependency_state(("ctx-item-1", "ctx-item-2"))
         dependencies = add_dependency(dependencies, "ctx-item-1", "ctx-item-2", expected_revision=0)
-        state, _ = invalidate_context_dependents(
+        state, dependencies = invalidate_context_dependents(
             state, dependencies, ("ctx-item-1",),
             expected_context_revision=2, expected_dependency_revision=1,
             impact_known=False,
@@ -176,6 +177,18 @@ class ContextEngineTests(unittest.TestCase):
         self.assertEqual(
             build_context_snapshot(state, ContextPolicy()).items[1].status,
             "STALE_REVIEW_REQUIRED",
+        )
+        state, dependencies = resolve_context_dependency_review(
+            state, dependencies, "ctx-item-2",
+            expected_context_revision=3, expected_dependency_revision=2,
+            reviewer_id="reviewer-1", evidence_refs=("review:ctx-item-2",),
+        )
+        restored = next(item for item in state.items if item.context_item_id == "ctx-item-2")
+        self.assertEqual(restored.status, "PROPOSED")
+        self.assertEqual(state.review_resolution_history[-1].prior_status, "STALE_REVIEW_REQUIRED")
+        self.assertEqual(
+            build_context_snapshot(state, ContextPolicy()).items[1].status,
+            "PROPOSED",
         )
 
     def test_snapshot_is_deterministic_and_policy_inputs_are_versioned(self):
