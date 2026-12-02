@@ -110,6 +110,8 @@ Context Item ต้องมีขอบเขตชัดเจน อย่า
 
 สำหรับ Pilot ระยะแรกอาจใช้แบบจำลองง่าย: ผู้รับสารที่ระบุใน Turn ได้รับข้อมูลที่สื่อสารชัดเจน แต่ต้องไม่ขยายเป็นผู้ร่วมสนทนาคนอื่นหรือ Dialogue ใหม่โดยอัตโนมัติ
 
+**การมองเห็น Context ไม่เท่ากับ Participant Knowledge:** การอยู่ใน Context Snapshot หรืออยู่ใน recipient scope ของ Context Bridge หมายถึงระบบอนุญาตให้ใช้ข้อมูลนั้นในขอบเขตที่กำหนดเท่านั้น ไม่ใช่หลักฐานว่า Participant ทุกคนได้รับแจ้งหรือรับรู้แล้ว การเปลี่ยน `communicated_to` หรือ `known_by` ต้องมี delivery/communication event ที่ระบุผู้รับและหลักฐานตาม Fixture; การเปลี่ยนเป็น `believed_by` ต้องมีหลักฐานแยกต่างหาก ห้ามอนุมานความเชื่อจากการได้รับข้อมูลเพียงอย่างเดียว
+
 การละประธาน/การอ้างอิงกลับ (anaphora, ellipsis) ต้องอาศัย referent ที่เข้าถึงได้ในบริบทของ Speaker/Listener ณ Turn นั้น ไม่ใช่เพียงมีคำดังกล่าวอยู่ที่ใดก็ได้ใน Transcript
 
 ## 5. Context Snapshot, Delta และ Event History
@@ -211,12 +213,13 @@ Stale ไม่ได้แปลว่าภาษาผิด แต่หม�
 | `selected_context_item_ids` | Items ที่อนุญาตให้ส่งต่อ |
 | `excluded_context_item_ids` | Items ที่ตั้งใจไม่ส่งต่อ |
 | `transformation` | วิธีแปลง/สรุป เช่น exact carry, summarized, participant handoff |
-| `recipient_scope` | ผู้ที่ได้รับ Context ใน Dialogue ปลายทาง |
+| `recipient_scope` | ผู้/บทบาทที่ได้รับอนุญาตให้เข้าถึง Context ใน Dialogue ปลายทาง; ไม่ใช่หลักฐานว่าได้รับแจ้งแล้ว |
+| `knowledge_transfer` | NONE / DELIVERED / ACKNOWLEDGED พร้อม participant-level evidence เมื่อมี |
 | `reason` | เหตุผลที่เชื่อม |
 | `source_refs` | Provenance ของแต่ละ item |
 | `review_status` | สถานะการตรวจ Bridge |
 
-Bridge ต้องไม่ส่งข้อมูลที่ไม่มีสิทธิ์หรือไม่มีเหตุผลให้ส่งต่อ และต้องไม่เปลี่ยนข้อเสนอเป็นข้อตกลงเพียงเพราะถูกย้ายไป Dialogue ใหม่
+Bridge ต้องไม่ส่งข้อมูลที่ไม่มีสิทธิ์หรือไม่มีเหตุผลให้ส่งต่อ และต้องไม่เปลี่ยนข้อเสนอเป็นข้อตกลงเพียงเพราะถูกย้ายไป Dialogue ใหม่ การอนุญาตให้ปลายทางเข้าถึง Context ไม่ได้เปลี่ยน Participant Knowledge โดยอัตโนมัติ; หากต้องการส่งต่อความรู้ ต้องมี delivery event แยกและระบุ recipient แต่ละราย ส่วนการ ACKNOWLEDGED ต้องมีหลักฐานการรับทราบตาม Fixture
 
 ### 8.3 ประเภทการเชื่อม
 
@@ -268,10 +271,10 @@ Bridge ต้องไม่ส่งข้อมูลที่ไม่มี�
 | Test ID | Setup / action | Expected result |
 |---|---|---|
 | MC-19 | Turn ใหม่ใช้ referent ที่ถูกแนะนำก่อนหน้า | Resolve ได้จาก Context Snapshot ที่เข้าถึงได้ ไม่ใช่ค้น Transcript อย่างเดียว |
-| MC-20 | สร้าง Context Bridge ที่เลือกส่งต่อเพียงบาง Context Items | ส่งเฉพาะรายการที่เลือก พร้อม provenance |
+| MC-20 | สร้าง Context Bridge ที่เลือกส่งต่อเพียงบาง Context Items | ส่งเฉพาะรายการที่เลือก พร้อม provenance; recipient scope ให้สิทธิ์เข้าถึงแต่ไม่เพิ่ม known_by/communicated_to หากไม่มี delivery event |
 | MC-21 | เปิด Dialogue ใหม่โดยไม่มี Bridge | ไม่มี Local Context เก่ารั่วเข้ามา |
 | MC-22 | แก้ Context Item ที่ Turn ภายหลังอ้างอิง | ทำ stale เฉพาะ dependency descendants ที่ได้รับผล; เก็บ revision เดิม |
-| MC-23 | เชื่อม Dialogue B กับ A ด้วย Bridge | B รับเฉพาะ selected context และรักษาสถานะ PROPOSED/CONFIRMED เดิม |
+| MC-23 | เชื่อม Dialogue B กับ A ด้วย Bridge | B เข้าถึงเฉพาะ selected context และรักษาสถานะ PROPOSED/CONFIRMED เดิม; Participant Knowledge เปลี่ยนเฉพาะผู้รับที่มี delivery/acknowledgement evidence |
 | MC-24 | Dialogue ใหม่ reuse Knowledge Candidate แต่ไม่ carry-forward event context | ไม่มีการนำวัน/สถานที่/Participant จากเหตุการณ์เดิมไปใช้เป็นข้อเท็จจริง |
 | MC-25 | สร้าง Dialogue Thread ที่มี branch | แต่ละ branch มี parent revision ชัดเจนและแก้ไขแยกกันได้ |
 
@@ -285,6 +288,8 @@ Bridge ต้องไม่ส่งข้อมูลที่ไม่มี�
 6. Stale ไม่เท่ากับ linguistically wrong
 7. Dialogue ใหม่ไม่ inherit Local Context โดยไม่มี Bridge
 8. Knowledge reuse ไม่ทำให้ event context ถูก import โดยปริยาย
+9. Context visibility/recipient scope ไม่เท่ากับ communicated_to, known_by หรือ believed_by
+10. Bridge delivery และ participant acknowledgement ต้องมีหลักฐานแยกจากการสร้าง Bridge
 
 ## 12. ค่าเริ่มต้นที่เสนอเพื่อปิด Review Gates ของ MC-1
 
