@@ -179,3 +179,52 @@ Project Owner explicitly approved the proposed defaults for **RG-01 and RG-04–
 **Approval provenance:** explicit user instruction in the project conversation, 2026-12-02. No GitHub account identity is asserted as the approver. The GitHub commit records only the repository author/committer.
 
 **Remaining gates:** RG-02 Human linguistic/context review remains pending. RG-03 Character Token Blueprint remains blocked until the relevant patterns have passed review. RG-10 source/license gate remains non-negotiable. MC-1 and MC-2A/B/C/D still require explicit review/design approval before ECP-MC-3 implementation.
+
+
+## 7. AI-Assisted Review Completion Record — 2026-12-02
+
+An evidence-based AI-assisted linguistic/context review has been completed and recorded in [ECP-MC Pilot v0.1 — AI-Assisted Linguistic and Context Review](multi-sentence-pilot-ai-review-2026-12-02.md).
+
+**Completed in this pass:**
+- reviewed all 13 Candidate Patterns across 9 Turns;
+- examined all 15 explicit Utterance Segments and their communicative boundaries;
+- checked that ordered Segment text reconstructs every Pattern utterance;
+- checked Context Status Event source references against the corresponding Turn, Pattern and Segment;
+- reviewed Grammar, Naturalness, Context and Meaning separately as preliminary analysis;
+- researched particle usage, invitation/response forms, indirect refusal, directions, pragmatic interpretation, JLPT level claims and Unicode EGC requirements;
+- recorded non-destructive fixture findings F-01–F-07.
+
+**Important limitation:** This is AI-assisted analysis, not Human Review. No linguistic dimension has been promoted to Good, Acceptable, Needs improvement, Reviewed or Approved. All 9 Turns remain `NEEDS_REVIEW`; all 36 dimension entries remain `Unverified`.
+
+### 7.1 Current RG-02 handling where no language reviewer is available
+
+RG-02 remains **PENDING HUMAN REVIEW**. The AI review report may be used to:
+- guide future fixture corrections;
+- identify contextual assumptions and missing evidence;
+- prepare an owner/reviewer decision record;
+- prevent obvious semantic overclaims in the draft.
+
+It must not be used to:
+- approve Candidate Patterns or Segment boundaries;
+- create an approved Accepted Answer set;
+- release the fixture as player-facing or benchmark content;
+- unblock RG-03 or ECP-MC-3 by itself.
+
+If the project later adopts an AI-only research policy, that policy must be an explicit Project Owner decision with a separate status model (for example `AI_REVIEWED_RESEARCH_ONLY`) and must not be represented as Human Approval. Until then, the existing RG-02 rule remains unchanged.
+
+### 7.2 Findings that block the Character Token Blueprint
+
+Before RG-03 can proceed, the owner must resolve:
+- **F-01:** D01 objective says the participants agree on a time, but the last Turn only proposes 10:00 and no B confirmation exists.
+- **F-02:** D02 direction says to continue straight, but the fixture does not establish that the station lies along that road.
+- **F-03:** D03 Sunday availability is an implied alternative, not an explicit proposal; Context evidence must preserve that distinction.
+- **F-04:** D01/D03 alternatives need register metadata where forms differ in tone.
+- **F-05:** “N5-compatible” needs an internal level rubric and must not be described as an official JLPT grammar classification.
+- **F-06:** punctuation style for comma/ellipsis/full stop needs a consistent policy.
+- **F-07:** willingness, acceptance, commitment and confirmation must remain distinct Context concepts.
+
+### 7.3 Implementation planning record
+
+A draft isolated implementation plan has been prepared at [ECP-MC-3 Isolated Implementation Plan](ecp-mc-3-implementation-plan-draft.md). It defines milestone separation, proposed file allowlist, test groups, EGC research decision and protected boundaries. It is a planning artifact only; it does not authorize code, UI, Runtime, Importer/Exporter, Article Engine or game integration.
+
+**Gate summary remains unchanged:** RG-01 and RG-04–RG-09 APPROVED; RG-02 PENDING HUMAN REVIEW; RG-03 BLOCKED; RG-10 NON-NEGOTIABLE; MC-1/MC-2A/B/C/D explicit design approval pending; ECP-1 source/license gate open.
