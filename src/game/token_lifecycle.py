@@ -3,7 +3,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 from enum import Enum
-from src.game.world_core import Cell, GridSize, MoveResult, WorldState, WordToken, add_token, move_player, Direction
+from src.game.world_core import Cell, GridSize, MoveResult, WorldState, WordToken, add_token, move_player, Direction, token_enters_stop_zone
 
 class SpawnRuntimeError(ValueError):
     """Invalid Encounter spawn configuration or state."""
@@ -115,6 +115,8 @@ def _try_spawn(state: SpawnRuntimeState, config: EncounterConfig, token_text: st
             attempts += 1
             if cell == state.world.player_cell:
                 continue
+            if token_enters_stop_zone(cell, state.world.player_cell):
+                continue
             if any(token.cell == cell for token in state.world.active_tokens):
                 continue
             token = WordToken(
@@ -137,7 +139,11 @@ def _try_spawn(state: SpawnRuntimeState, config: EncounterConfig, token_text: st
 
 def advance_spawn_runtime(state: SpawnRuntimeState, config: EncounterConfig,
                           token_text: str, rng: random.Random) -> SpawnTickResult:
-    """Advance one logical tick; caller owns tick cadence and word selection."""
+    """Advance one logical lifecycle tick; Tokens never move in this function.
+
+    Caller owns tick cadence and Scenario-provided word selection. This function
+    handles spawn timing, safe placement, age, expiration, and pending replacement.
+    """
     if not isinstance(state, SpawnRuntimeState):
         raise SpawnRuntimeError("state must be a SpawnRuntimeState")
     if not isinstance(config, EncounterConfig):

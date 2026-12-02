@@ -1,43 +1,43 @@
-"""Streamlit 5x5 World Gameplay Test Lab.
-
-This is a manual-step mechanics test harness, not the real-time production loop.
-It uses native Streamlit controls and the engine-agnostic World/Token modules.
-"""
+"""Real-time Streamlit gameplay test lab for the 5x5 World prototype."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import html as html_lib
 import json
 from pathlib import Path
 import random
+import time
 from uuid import uuid4
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src.game.scenario_repository import ScenarioRepository
 from src.game.world_core import Cell, Direction, GridSize, WorldState
-from src.game.token_motion import move_tokens_toward_player
 from src.game.token_lifecycle import (
-    EncounterConfig,
-    SpawnRuntimeState,
-    SpawnSide,
-    advance_spawn_runtime,
-    move_player_in_runtime,
+    EncounterConfig, SpawnRuntimeState, SpawnSide,
+    advance_spawn_runtime, move_player_in_runtime,
 )
+from src.game.motion_telemetry import build_motion_telemetry
+from src.game.autonomous_token_motion import (
+    TokenMotionConfig,
+    advance_token_motion,
+    direction_weights,
+    start_token_motion,
+)
+from src.game.token_motion_presentation import build_token_motion_frame
 
 DATASET = Path(__file__).resolve().parent / "data" / "game_scenarios" / "n5_scenarios.json"
 GRID = GridSize(5, 5)
+MAX_POSITION_ATTEMPTS = 5  # Internal placement safeguard; not a player setting.
+TOKEN_MOTION_CONFIG = TokenMotionConfig(movement_interval_ticks=2)
+DEFAULT_SPAWN_INTERVAL_SECONDS = 5
+DEFAULT_TOKEN_LIFETIME_SECONDS = 30
+SECOND = 1.0
 DIRECTION_BY_DELTA = {
-    (0, -1): Direction.UP,
-    (0, 1): Direction.DOWN,
-    (-1, 0): Direction.LEFT,
-    (1, 0): Direction.RIGHT,
+    (0, -1): Direction.UP, (0, 1): Direction.DOWN,
+    (-1, 0): Direction.LEFT, (1, 0): Direction.RIGHT,
 }
-
-
-def _new_runtime() -> SpawnRuntimeState:
-    return SpawnRuntimeState(
-        world=WorldState(grid=GRID, player_cell=Cell(2, 2))
-    )
 
 
 def _snapshot(runtime: SpawnRuntimeState) -> dict:
@@ -46,22 +46,26 @@ def _snapshot(runtime: SpawnRuntimeState) -> dict:
     return {
         "player_cell": [world.player_cell.x, world.player_cell.y],
         "active_token": (
-            {"text": active.text, "cell": [active.cell.x, active.cell.y]}
+            {
+                "token_id": active.token_id,
+                "text": active.text,
+                "cell": [active.cell.x, active.cell.y],
+            }
             if active else None
         ),
         "inventory": [
             {"text": item.text, "acquisition_order": item.acquisition_order}
             for item in world.inventory
         ],
-        "ticks_since_spawn": runtime.ticks_since_spawn,
+        "elapsed_since_spawn_seconds": runtime.ticks_since_spawn,
         "pending_spawn": runtime.pending_spawn,
-        "active_token_age_ticks": runtime.active_token_age_ticks,
+        "active_token_age_seconds": runtime.active_token_age_ticks,
     }
 
 
 def _record_event(action: str, **details) -> None:
-    runtime = st.session_state.world_runtime
-    events = st.session_state.world_test_events
+    runtime = st.session_state.game_runtime
+    events = st.session_state.game_events
     events.append({
         "sequence": len(events) + 1,
         "at": datetime.now(timezone.utc).isoformat(),
@@ -71,14 +75,43 @@ def _record_event(action: str, **details) -> None:
     })
 
 
-def _reset_run(scenario_id: str, seed: int) -> None:
-    st.session_state.world_runtime = _new_runtime()
-    st.session_state.world_word_cursor = 0
-    st.session_state.world_rng = random.Random(seed)
-    st.session_state.world_test_events = []
-    st.session_state.world_test_session_id = str(uuid4())
-    st.session_state.world_test_signature = (scenario_id, seed)
-    _record_event("start", grid=[GRID.width, GRID.height], random_seed=seed)
+def _make_config(spawn_seconds: int, lifetime_seconds: int) -> EncounterConfig:
+    # The lifecycle engine currently counts logical ticks. This test adapter
+    # advances exactly one logical tick per elapsed wall-clock second.
+    return EncounterConfig(
+        spawn_interval_ticks=spawn_seconds,
+        token_lifetime_ticks=lifetime_seconds,
+        max_position_attempts=MAX_POSITION_ATTEMPTS,
+        spawn_sides=(SpawnSide.TOP, SpawnSide.BOTTOM),
+    )
+
+
+def _start_game(scenario_id: str, seed: int, config: EncounterConfig, word_texts: list[str]) -> None:
+    runtime = SpawnRuntimeState(
+        world=WorldState(grid=GRID, player_cell=Cell(2, 2))
+    )
+    rng = random.Random(seed)
+    # Initial spawn is immediate: mark the first interval as due and run one
+    # lifecycle update before rendering the first playable frame.
+    initial = SpawnRuntimeState(
+        world=runtime.world,
+        ticks_since_spawn=config.spawn_interval_ticks,
+    )
+    result = advance_spawn_runtime(initial, config, word_texts[0], rng)
+    st.session_state.game_runtime = result.state
+    active_token_id = result.spawned_token.token_id if result.spawned_token else None
+    st.session_state.game_motion = start_token_motion(rng, active_token_id)
+    st.session_state.game_rng = rng
+    st.session_state.game_word_cursor = 1 if result.spawned_token else 0
+    st.session_state.game_events = []
+    st.session_state.game_session_id = str(uuid4())
+    st.session_state.game_last_update = time.monotonic()
+    st.session_state.game_signature = (scenario_id, seed, config.spawn_interval_ticks, config.token_lifetime_ticks)
+    _record_event(
+        "game_started",
+        initial_token=result.spawned_token.text if result.spawned_token else None,
+        initial_token_id=result.spawned_token.token_id if result.spawned_token else None,
+    )
 
 
 def _scenario_player_view(scenario) -> dict:
@@ -95,248 +128,484 @@ def _scenario_player_view(scenario) -> dict:
     }
 
 
-def _build_export(scenario, config, seed: int) -> str:
-    runtime = st.session_state.world_runtime
-    payload = {
-        "schema_version": "world-gameplay-test-v1",
-        "session_id": st.session_state.world_test_session_id,
-        "scenario_id": scenario.scenario_id,
-        "scenario_title": scenario.title,
-        "random_seed": seed,
-        "test_config": {
-            "spawn_interval_ticks": config.spawn_interval_ticks if config else None,
-            "token_lifetime_ticks": config.token_lifetime_ticks if config else None,
-            "max_position_attempts": config.max_position_attempts if config else None,
-            "spawn_sides": [side.value for side in config.spawn_sides] if config else None,
-        },
-        "events": list(st.session_state.world_test_events),
-        "final_state": _snapshot(runtime),
-        "note": "Player-action log only. Hidden intent, accepted answers, and evaluation data are excluded.",
-    }
-    return json.dumps(payload, ensure_ascii=False, indent=2)
+def _advance_real_time(config: EncounterConfig, word_texts: list[str]) -> None:
+    now = time.monotonic()
+    previous = st.session_state.get("game_last_update", now)
+    elapsed = max(0.0, now - previous)
+    accumulated = st.session_state.get("game_accumulator", 0.0) + elapsed
+    runtime = st.session_state.game_runtime
+    motion_state = st.session_state.game_motion
+    rng = st.session_state.game_rng
+    cursor = st.session_state.game_word_cursor
+    while accumulated >= SECOND:
+        token_text = word_texts[cursor % len(word_texts)]
+        tick = advance_spawn_runtime(runtime, config, token_text, rng)
+        runtime = tick.state
+        if tick.spawned_token:
+            cursor += 1
+
+        pre_motion_runtime = runtime
+        pre_motion_token = (
+            pre_motion_runtime.world.active_tokens[0]
+            if pre_motion_runtime.world.active_tokens else None
+        )
+        motion = advance_token_motion(
+            runtime, motion_state, TOKEN_MOTION_CONFIG, rng
+        )
+        runtime = motion.runtime
+        motion_state = motion.state
+
+        event_details = {
+            "spawned_text": tick.spawned_token.text if tick.spawned_token else None,
+            "spawned_token_id": tick.spawned_token.token_id if tick.spawned_token else None,
+            "expired_token_id": tick.expired_token_id,
+            "expired_token_age_seconds": (
+                config.token_lifetime_ticks if tick.expired_token_id else None
+            ),
+            "motion_active_duration_seconds": (
+                pre_motion_runtime.active_token_age_ticks
+                if motion.token_id is not None else None
+            ),
+            "motion_outcome": motion.outcome.value,
+            "motion_direction": motion.direction.value if motion.direction else None,
+            "motion_token_id": motion.token_id,
+            "motion_token_text": (
+                pre_motion_token.text
+                if pre_motion_token and pre_motion_token.token_id == motion.token_id
+                else None
+            ),
+            "motion_from_cell": (
+                [motion.from_cell.x, motion.from_cell.y] if motion.from_cell else None
+            ),
+            "motion_to_cell": (
+                [motion.to_cell.x, motion.to_cell.y] if motion.to_cell else None
+            ),
+            "preferred_axis": motion_state.preferred_axis.value,
+            "movement_events": motion_state.movement_events,
+        }
+        st.session_state.game_events.append({
+            "sequence": len(st.session_state.game_events) + 1,
+            "at": datetime.now(timezone.utc).isoformat(),
+            "action": "automatic_second",
+            "state": _snapshot(runtime),
+            "details": event_details,
+        })
+        accumulated -= SECOND
+    st.session_state.game_runtime = runtime
+    st.session_state.game_motion = motion_state
+    st.session_state.game_word_cursor = cursor
+    st.session_state.game_accumulator = accumulated
+    st.session_state.game_last_update = now
+
+
+def _build_world_board_html(
+    player_cell: Cell,
+    active_token,
+    motion_frame: dict | None,
+) -> str:
+    """Render a Cell-based board with presentation-only Token interpolation."""
+    token_text = (
+        active_token.text if active_token is not None
+        else motion_frame.get("text") if motion_frame else None
+    )
+    token_cell = (
+        [active_token.cell.x, active_token.cell.y] if active_token is not None
+        else motion_frame.get("from_cell") if motion_frame else None
+    )
+    cells = []
+    for y in range(GRID.height):
+        for x in range(GRID.width):
+            if (x, y) == (player_cell.x, player_cell.y):
+                content = '<span class="player">🧍<small>YOU</small></span>'
+                extra = " player-cell"
+            else:
+                content = '<span class="empty">·</span>'
+                extra = ""
+            cells.append(
+                f'<div class="cell{extra}" data-x="{x}" data-y="{y}">{content}</div>'
+            )
+
+    token_markup = ""
+    frame_json = "{}"
+    if token_text is not None and token_cell is not None:
+        safe_text = html_lib.escape(str(token_text))
+        token_markup = (
+            f'<div class="token" id="world-token" role="img" '
+            f'data-x="{token_cell[0]}" data-y="{token_cell[1]}" '
+            f'aria-label="Token {safe_text}">{safe_text}</div>'
+        )
+    if motion_frame is not None:
+        frame_json = html_lib.escape(
+            json.dumps(motion_frame, ensure_ascii=False), quote=True
+        )
+
+    return f"""
+<div class="world-shell">
+  <div class="world-board" id="world-board" data-motion-frame="{frame_json}">
+    {''.join(cells)}
+    {token_markup}
+  </div>
+</div>
+<style>
+  html, body {{ margin: 0; padding: 0; background: transparent; }}
+  body {{ font-family: sans-serif; }}
+  .world-shell {{ width: 100%; display: flex; justify-content: flex-start; }}
+  .world-board {{
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    width: min(100%, 420px);
+    aspect-ratio: 1 / 1;
+    overflow: visible;
+  }}
+  .cell {{
+    min-width: 0;
+    min-height: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 11px;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+  }}
+  .player-cell {{ background: #e0f2fe; border-color: #7dd3fc; }}
+  .player {{ display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 23px; line-height: 1.1; }}
+  .player small {{ font-size: 9px; font-weight: 700; letter-spacing: .04em; }}
+  .empty {{ font-size: 20px; }}
+  .token {{
+    position: absolute;
+    z-index: 5;
+    width: calc((100% - 24px) / 5);
+    height: calc((100% - 24px) / 5);
+    box-sizing: border-box;
+    border: 2px solid #d97706;
+    border-radius: 11px;
+    background: #fde68a;
+    color: #78350f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px;
+    text-align: center;
+    font-size: clamp(11px, 3vw, 16px);
+    font-weight: 700;
+    line-height: 1.15;
+    overflow: hidden;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    will-change: left, top, opacity;
+  }}
+</style>
+<script>
+(() => {{
+  const board = document.getElementById("world-board");
+  const marker = document.getElementById("world-token");
+  if (!board || !marker) return;
+  const frame = JSON.parse(board.dataset.motionFrame || "{{}}");
+  const origin = board.querySelector('[data-x="0"][data-y="0"]').getBoundingClientRect();
+  const nextX = board.querySelector('[data-x="1"][data-y="0"]').getBoundingClientRect();
+  const nextY = board.querySelector('[data-x="0"][data-y="1"]').getBoundingClientRect();
+  const boardRect = board.getBoundingClientRect();
+  const stepX = nextX.left - origin.left;
+  const stepY = nextY.top - origin.top;
+  const center = (cell) => ({{
+    x: origin.left + origin.width / 2 + cell[0] * stepX - boardRect.left,
+    y: origin.top + origin.height / 2 + cell[1] * stepY - boardRect.top
+  }});
+  const place = (point) => {{
+    marker.style.left = point.x + "px";
+    marker.style.top = point.y + "px";
+  }};
+
+  if (frame && frame.from_cell && frame.to_cell) {{
+    const from = center(frame.from_cell);
+    const to = center(frame.to_cell);
+    const started = frame.started_at_epoch_ms;
+    const duration = frame.duration_ms;
+    const draw = () => {{
+      const progress = Math.min(1, Math.max(0, (Date.now() - started) / duration));
+      const eased = progress * progress * (3 - 2 * progress);
+      place({{
+        x: from.x + (to.x - from.x) * eased,
+        y: from.y + (to.y - from.y) * eased
+      }});
+      if (frame.outcome === "EXITED_WORLD") marker.style.opacity = String(1 - progress);
+      if (progress < 1) requestAnimationFrame(draw);
+      else if (frame.outcome === "EXITED_WORLD") marker.remove();
+    }};
+    requestAnimationFrame(draw);
+  }} else {{
+    const x = Number(marker.dataset.x);
+    const y = Number(marker.dataset.y);
+    place(center([x, y]));
+  }}
+}})();
+</script>
+"""
+
+def _move_player(direction: Direction) -> None:
+    current: SpawnRuntimeState = st.session_state.game_runtime
+    active_age_before_move = current.active_token_age_ticks
+    moved = move_player_in_runtime(current, direction)
+    st.session_state.game_runtime = moved.state
+    _record_event(
+        "player_move",
+        direction=direction.value,
+        collected=[item.text for item in moved.move.collected],
+        collected_texts=[item.text for item in moved.move.collected],
+        collected_token_ids=[item.token_id for item in moved.move.collected],
+        collected_active_duration_seconds=(
+            active_age_before_move if moved.move.collected else None
+        ),
+    )
+    st.rerun(scope="fragment")
+
+
+def _render_game(scenario, config: EncounterConfig, word_texts: list[str], seed: int) -> None:
+    _advance_real_time(config, word_texts)
+
+    @st.fragment(run_every="250ms")
+    def live_board():
+        # The simulation remains Cell-based. The iframe animates only the
+        # visual Token marker between authoritative Cell snapshots.
+        _advance_real_time(config, word_texts)
+        current: SpawnRuntimeState = st.session_state.game_runtime
+        current_player = current.world.player_cell
+        current_token = current.world.active_tokens[0] if current.world.active_tokens else None
+        active_token_id = current_token.token_id if current_token else None
+        motion_frame = build_token_motion_frame(
+            st.session_state.game_events,
+            active_token_id,
+            int(time.time() * 1000),
+            duration_ms=450,
+        )
+
+        board_col, info_col = st.columns((1.15, 1), gap="medium")
+        with board_col:
+            st.markdown("#### World · 5 × 5")
+            st.caption(
+                "Player moves one Cell by direction controls. Token moves autonomously "
+                "one Cell every 2 seconds; its visual travel is interpolated."
+            )
+            board_html = _build_world_board_html(
+                current_player, current_token, motion_frame
+            )
+            components.html(board_html, height=430, scrolling=False)
+
+            st.markdown("**Move Player**")
+            top = st.columns(3)
+            with top[1]:
+                if st.button(
+                    "↑", key=f"move-up-{scenario.scenario_id}",
+                    disabled=current_player.y == 0, use_container_width=True,
+                ):
+                    _move_player(Direction.UP)
+            middle = st.columns(3)
+            with middle[0]:
+                if st.button(
+                    "←", key=f"move-left-{scenario.scenario_id}",
+                    disabled=current_player.x == 0, use_container_width=True,
+                ):
+                    _move_player(Direction.LEFT)
+            with middle[1]:
+                st.button("·", key=f"move-center-{scenario.scenario_id}", disabled=True, use_container_width=True)
+            with middle[2]:
+                if st.button(
+                    "→", key=f"move-right-{scenario.scenario_id}",
+                    disabled=current_player.x == GRID.width - 1, use_container_width=True,
+                ):
+                    _move_player(Direction.RIGHT)
+            bottom = st.columns(3)
+            with bottom[1]:
+                if st.button(
+                    "↓", key=f"move-down-{scenario.scenario_id}",
+                    disabled=current_player.y == GRID.height - 1, use_container_width=True,
+                ):
+                    _move_player(Direction.DOWN)
+            st.caption("🧍 Player　　🟨 Token　　· Empty Cell")
+
+        with info_col:
+            active = current_token
+            st.markdown("#### Encounter")
+            m1, m2 = st.columns(2)
+            m1.metric(
+                "Token Lifetime",
+                f"{current.active_token_age_ticks}s / {config.token_lifetime_ticks}s"
+                if active else "—",
+            )
+            m2.metric("Next Spawn", f"{current.ticks_since_spawn}s / {config.spawn_interval_ticks}s")
+            st.write(f"**Active Token:** {active.text if active else 'Waiting for spawn'}")
+            if active:
+                st.write(f"**Token position:** ({active.cell.x + 1}, {active.cell.y + 1})")
+            st.write(f"**Player position:** ({current_player.x + 1}, {current_player.y + 1})")
+            motion_state = st.session_state.game_motion
+            weights = direction_weights(motion_state.preferred_axis)
+            st.write(
+                f"**Autonomous movement:** {motion_state.preferred_axis.value.title()} axis profile · "
+                f"every {TOKEN_MOTION_CONFIG.movement_interval_ticks}s · "
+                f"U/D/L/R {weights[0]}/{weights[1]}/{weights[2]}/{weights[3]}%"
+            )
+            if current.pending_spawn:
+                st.info("A new Token is waiting for a safe spawn position.")
+
+            st.markdown("#### Inventory")
+            inventory = current.world.inventory
+            if inventory:
+                for item in inventory:
+                    st.write(f"{item.acquisition_order}. **{item.text}**")
+            else:
+                st.caption("No words collected yet.")
+
+            telemetry = build_motion_telemetry(st.session_state.game_events)
+            st.markdown("#### Movement Telemetry")
+            direction_counts = telemetry["direction_selection_counts"]
+            m1, m2, m3 = st.columns(3)
+            m1.metric("In-bounds moves", telemetry["in_bounds_moves"])
+            m2.metric("Q29 blocked", telemetry["q29_blocked_moves"])
+            m3.metric("Q5 exits", len(telemetry["q5_world_exits"]))
+            m4, m5 = st.columns(2)
+            m4.metric("Player collections", telemetry["player_walk_over_collections"])
+            m5.metric("Direction selections", sum(direction_counts.values()))
+            st.caption(
+                "U/D/L/R selections: "
+                f"{direction_counts['up']}/{direction_counts['down']}/"
+                f"{direction_counts['left']}/{direction_counts['right']}"
+            )
+
+            if st.button("Restart Game", key="restart-live-game", use_container_width=True):
+                _start_game(scenario.scenario_id, seed, config, word_texts)
+                st.session_state.game_accumulator = 0.0
+                st.rerun()
+
+            export = {
+                "schema_version": "world-gameplay-test-v2",
+                "session_id": st.session_state.game_session_id,
+                "scenario_id": scenario.scenario_id,
+                "scenario_title": scenario.title,
+                "random_seed": seed,
+                "time_unit": "seconds",
+                "test_config": {
+                    "spawn_interval_seconds": config.spawn_interval_ticks,
+                    "token_lifetime_seconds": config.token_lifetime_ticks,
+                    "spawn_sides": [side.value for side in config.spawn_sides],
+                    "token_movement_interval_seconds": TOKEN_MOTION_CONFIG.movement_interval_ticks,
+                    "preferred_axis": st.session_state.game_motion.preferred_axis.value,
+                    "direction_weights_up_down_left_right": list(
+                        direction_weights(st.session_state.game_motion.preferred_axis)
+                    ),
+                },
+                "events": list(st.session_state.game_events),
+                "motion_telemetry": build_motion_telemetry(st.session_state.game_events),
+                "final_state": _snapshot(current),
+                "note": "Player-visible gameplay log. Hidden intent and evaluation evidence are excluded.",
+            }
+            st.download_button(
+                "Download Gameplay Log (JSON)",
+                data=json.dumps(export, ensure_ascii=False, indent=2),
+                file_name="world-gameplay-test-log.json",
+                mime="application/json",
+                use_container_width=True,
+            )
+
+    live_board()
 
 
 def main() -> None:
     st.set_page_config(
-        page_title="ことばの使い方ラボ | World Test Lab",
+        page_title="ことばの使い方ラボ | Gameplay Test",
         page_icon="🇯🇵",
         layout="wide",
     )
     st.markdown("""
     <style>
     div[data-testid="stButton"] > button {
-        border-radius: 0.55rem;
-        aspect-ratio: 1 / 1;
-        min-height: 68px;
-        padding: 0.15rem;
+        border-radius: 0.45rem;
+        min-height: 54px;
+        padding: 0.1rem 0.15rem;
         white-space: pre-wrap;
-        line-height: 1.15;
-        font-weight: 650;
+        line-height: 1.05;
+        font-weight: 750;
+        font-size: 0.92rem;
     }
     div[data-testid="stButton"] > button:disabled {
-        opacity: 0.58;
+        opacity: 1 !important;
+        cursor: default !important;
     }
-    div[data-testid="stMarkdownContainer"] h3 {
-        margin-top: 0.55rem;
-        margin-bottom: 0.4rem;
+    div[data-testid="stButton"] > button[data-testid="stBaseButton-primary"]:disabled {
+        background: #1558a6 !important;
+        border: 2px solid #8fc5ff !important;
+        color: #ffffff !important;
+    }
+    div[data-testid="stButton"] > button[data-testid="stBaseButton-secondary"]:disabled {
+        background: #ffd43b !important;
+        border: 2px solid #8a5a00 !important;
+        color: #17202a !important;
+    }
+    div[data-testid="stButton"] > button[data-testid="stBaseButton-tertiary"]:disabled {
+        color: #64748b !important;
+        opacity: 0.72 !important;
+    }
+    div[data-testid="stMetric"] {
+        padding: 0.35rem 0.45rem;
+        background: rgba(120, 140, 160, 0.10);
+        border-radius: 0.5rem;
     }
     </style>
     """, unsafe_allow_html=True)
 
     st.title("ことばの使い方ラボ")
-    st.caption("World Gameplay Test Lab · 5×5 Board · Manual-step prototype")
-    st.info(
-        "このテスト画面は、World / Token の動作を1操作ずつ確認するためのものです。"
-        "リアルタイムアニメーションや Challenge / Guided の完成版ではありません。"
-    )
+    st.caption("World Gameplay Test · Real-time prototype")
 
     try:
         scenarios = ScenarioRepository(DATASET, require_ready=True).load()
     except (OSError, ValueError) as exc:
-        st.error(f"โหลด Scenario ไม่สำเร็จ: {exc}")
+        st.error(f"Unable to load Scenarios: {exc}")
         st.stop()
 
     scenario_by_id = {item.scenario_id: item for item in scenarios}
     sidebar = st.sidebar
-    sidebar.header("Test Configuration")
+    sidebar.header("Game Settings")
     scenario_id = sidebar.selectbox(
         "Scenario",
         options=tuple(scenario_by_id),
         format_func=lambda value: scenario_by_id[value].title,
-        key="world_test_scenario",
+        key="live_scenario",
     )
-    seed = int(sidebar.number_input(
-        "Random seed", min_value=0, max_value=2_147_483_647,
-        value=2026, step=1,
-        help="ใช้ seed เดิมเพื่อทำซ้ำผลการสุ่มเดิม",
+    spawn_seconds = int(sidebar.number_input(
+        "Spawn Interval (seconds)", min_value=1, max_value=120,
+        value=DEFAULT_SPAWN_INTERVAL_SECONDS, step=1,
+        help="Time between Token spawn attempts.",
     ))
-    sidebar.markdown("**ค่าด้านล่างเป็นค่าทดลองใน Test Lab เท่านั้น**")
-    spawn_interval = int(sidebar.number_input(
-        "Spawn Interval (ticks)", min_value=1, max_value=100,
-        value=5, step=1,
+    lifetime_seconds = int(sidebar.number_input(
+        "Token Lifetime (seconds)", min_value=1, max_value=300,
+        value=DEFAULT_TOKEN_LIFETIME_SECONDS, step=1,
     ))
-    token_lifetime = int(sidebar.number_input(
-        "Token Lifetime (ticks)", min_value=1, max_value=200,
-        value=12, step=1,
-    ))
-    max_attempts = int(sidebar.number_input(
-        "จำนวนครั้งลองตำแหน่งต่อด้าน", min_value=1, max_value=25,
-        value=5, step=1,
-    ))
-    side_labels = ("ยังไม่เลือก", "ด้านบน–ด้านล่าง", "ด้านซ้าย–ด้านขวา")
-    side_choice = sidebar.selectbox("คู่ด้านที่ใช้เกิด Token", side_labels, index=0)
-    side_pairs = {
-        "ด้านบน–ด้านล่าง": (SpawnSide.TOP, SpawnSide.BOTTOM),
-        "ด้านซ้าย–ด้านขวา": (SpawnSide.LEFT, SpawnSide.RIGHT),
-    }
-    selected_sides = side_pairs.get(side_choice)
-    config = (
-        EncounterConfig(
-            spawn_interval_ticks=spawn_interval,
-            token_lifetime_ticks=token_lifetime,
-            max_position_attempts=max_attempts,
-            spawn_sides=selected_sides,
-        )
-        if selected_sides else None
-    )
-
+    seed = 2026
+    config = _make_config(spawn_seconds, lifetime_seconds)
     scenario = scenario_by_id[scenario_id]
-    signature = (scenario_id, seed)
-    if st.session_state.get("world_test_signature") != signature:
-        _reset_run(scenario_id, seed)
-
     vocabulary = scenario.data.get("vocabulary", ())
     word_texts = [item["text"] for item in vocabulary if item.get("text")]
     if not word_texts:
-        st.error("Scenario นี้ไม่มี vocabulary สำหรับทดสอบ Token")
+        st.error("This Scenario has no vocabulary for Token spawning.")
         st.stop()
 
     view = _scenario_player_view(scenario)
     st.subheader(view["title"])
-    st.caption(f"สถานที่: {view['setting']}")
-    st.write(view["description"])
+    st.caption(f"{view['setting']} · {view['description']}")
     if view["dialogue"]:
-        with st.expander("บทสนทนาที่ผู้เล่นเห็น", expanded=False):
+        with st.expander("Dialogue", expanded=False):
             for line in view["dialogue"]:
                 st.write(f"**{line['speaker']}:** {line['text']}")
 
-    runtime: SpawnRuntimeState = st.session_state.world_runtime
-    board_col, status_col = st.columns((1.2, 1), gap="large")
+    signature = (scenario_id, seed, spawn_seconds, lifetime_seconds)
+    if st.session_state.get("game_signature") != signature:
+        _start_game(scenario_id, seed, config, word_texts)
+        st.session_state.game_accumulator = 0.0
 
-    with board_col:
-        st.markdown("### กระดาน 5×5")
-        st.caption("คลิกได้เฉพาะช่องติดกัน 4 ทิศ · เดินทับ Token เพื่อเก็บ")
-        player = runtime.world.player_cell
-        token = runtime.world.active_tokens[0] if runtime.world.active_tokens else None
-
-        for y in range(GRID.height):
-            cells = st.columns(GRID.width, gap="small")
-            for x in range(GRID.width):
-                cell = Cell(x, y)
-                if cell == player:
-                    label = "🧍\nPLAYER"
-                elif token and cell == token.cell:
-                    label = f"🟨\n{token.text}"
-                else:
-                    label = "·"
-                dx, dy = x - player.x, y - player.y
-                direction = DIRECTION_BY_DELTA.get((dx, dy))
-                clicked = cells[x].button(
-                    label,
-                    key=f"world-cell-{scenario_id}-{x}-{y}",
-                    disabled=direction is None,
-                    use_container_width=True,
-                )
-                if clicked and direction is not None:
-                    moved = move_player_in_runtime(runtime, direction)
-                    st.session_state.world_runtime = moved.state
-                    _record_event(
-                        "player_move",
-                        direction=direction.value,
-                        collected=[item.text for item in moved.move.collected],
-                    )
-                    st.rerun()
-
-        st.caption("🧍 ผู้เล่น　🟨 Token　· ช่องว่าง")
-
-    with status_col:
-        st.markdown("### Encounter Status")
-        st.metric("ตำแหน่งผู้เล่น", f"({player.x + 1}, {player.y + 1})")
-        st.write(f"**Token ที่ยังอยู่:** {token.text if token else 'ไม่มี'}")
-        if token:
-            st.write(f"ตำแหน่ง Token: ({token.cell.x + 1}, {token.cell.y + 1})")
-            st.write(f"อายุ Token: {runtime.active_token_age_ticks} ticks")
-        st.write(f"Spawn timer: {runtime.ticks_since_spawn} / {spawn_interval}")
-        st.write(f"Pending Spawn: {'มี' if runtime.pending_spawn else 'ไม่มี'}")
-        if not config:
-            st.warning("เลือกคู่ด้านก่อน จึงจะทดสอบ Spawn ได้")
-
-        st.markdown("### ควบคุมการจำลอง")
-        if st.button(
-            "เดิน Token เข้าหาผู้เล่น 1 ช่อง",
-            disabled=token is None,
-            use_container_width=True,
-        ):
-            updated_world = move_tokens_toward_player(runtime.world)
-            st.session_state.world_runtime = SpawnRuntimeState(
-                world=updated_world,
-                ticks_since_spawn=runtime.ticks_since_spawn,
-                pending_spawn=runtime.pending_spawn,
-                active_token_age_ticks=runtime.active_token_age_ticks,
-                next_token_number=runtime.next_token_number,
-            )
-            _record_event("token_move_step")
-            st.rerun()
-
-        if st.button(
-            "เดินเวลา Encounter 1 Tick",
-            disabled=config is None,
-            type="primary",
-            use_container_width=True,
-        ):
-            word_text = word_texts[
-                st.session_state.world_word_cursor % len(word_texts)
-            ]
-            result = advance_spawn_runtime(
-                runtime, config, word_text, st.session_state.world_rng
-            )
-            st.session_state.world_runtime = result.state
-            if result.spawned_token:
-                st.session_state.world_word_cursor += 1
-            _record_event(
-                "encounter_tick",
-                spawned_text=result.spawned_token.text if result.spawned_token else None,
-                expired_token_id=result.expired_token_id,
-                attempted_sides=[side.value for side in result.attempted_sides],
-                spawn_deferred=result.spawn_deferred,
-            )
-            st.rerun()
-
-        if st.button("เริ่มทดสอบรอบใหม่", use_container_width=True):
-            _reset_run(scenario_id, seed)
-            st.rerun()
-
-    st.markdown("### Inventory · ลำดับการเก็บ")
-    inventory = runtime.world.inventory
-    if inventory:
-        inventory_cols = st.columns(min(4, len(inventory)))
-        for index, item in enumerate(inventory):
-            inventory_cols[index % len(inventory_cols)].write(
-                f"{item.acquisition_order}. **{item.text}**"
-            )
-    else:
-        st.caption("ยังไม่มีคำที่เก็บได้")
-
-    st.markdown("### ส่งออกผลการทดสอบ")
-    st.caption("ไฟล์นี้บันทึกเฉพาะการกระทำและสถานะที่ผู้เล่นมองเห็น ไม่บันทึกคำตอบหรือข้อมูลประเมินที่ซ่อนอยู่")
-    export = _build_export(scenario, config, seed)
-    st.download_button(
-        "ดาวน์โหลด World Test Log (JSON)",
-        data=export,
-        file_name="world-gameplay-test-log.json",
-        mime="application/json",
-        use_container_width=True,
-    )
+    _render_game(scenario, config, word_texts, seed)
 
 
 if __name__ == "__main__":

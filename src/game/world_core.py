@@ -1,8 +1,10 @@
-"""Engine-agnostic grid movement and word-token acquisition.
+"""Engine-agnostic Grid state, Player movement, and exact-Cell acquisition.
 
-This module deliberately contains no rendering, timer, spawn scheduler, language
-rules, or Scenario-schema changes. It models only the already-decided first
-World interactions and is suitable for deterministic unit testing.
+This module does not move Tokens autonomously. The separate
+autonomous_token_motion module updates a Token's Cell without pathfinding or
+Player pursuit. The Player moves in four cardinal directions and collects a
+Token only by entering its exact Cell. Spawn safety is enforced when a Token
+is added; existing Tokens may become adjacent as the Player approaches them.
 """
 from __future__ import annotations
 
@@ -123,10 +125,11 @@ class MoveResult:
 
 
 def token_enters_stop_zone(token_cell: Cell, player_cell: Cell) -> bool:
-    """Return true for one of the eight neighboring Cells around the player.
+    """Return true when a Cell is one of the eight neighbors around Player.
 
-    This is a Chebyshev-distance check. It does not collect the Token and does
-    not make the Token an obstacle.
+    This predicate is used to exclude unsafe *spawn positions*. It is not a
+    permanent separation rule: an existing stationary Token may become
+    adjacent as the Player walks toward it.
     """
     dx = abs(token_cell.x - player_cell.x)
     dy = abs(token_cell.y - player_cell.y)
@@ -134,13 +137,15 @@ def token_enters_stop_zone(token_cell: Cell, player_cell: Cell) -> bool:
 
 
 def add_token(state: WorldState, token: WordToken) -> WorldState:
-    """Place a Token without changing the player's position or Inventory."""
+    """Spawn a stationary Token outside the Player's eight-neighbor zone."""
     if not isinstance(token, WordToken):
         raise TypeError("token must be a WordToken")
     if not state.grid.contains(token.cell):
         raise WorldStateError("Token position is outside the World")
     if token.cell == state.player_cell:
         raise WorldStateError("Token cannot spawn on the player's Cell")
+    if token_enters_stop_zone(token.cell, state.player_cell):
+        raise WorldStateError("Token cannot spawn in the eight Cells around the Player")
     if any(existing.token_id == token.token_id for existing in state.active_tokens):
         raise WorldStateError(f"Duplicate active token_id: {token.token_id!r}")
     if any(item.token_id == token.token_id for item in state.inventory):
@@ -156,11 +161,11 @@ def add_token(state: WorldState, token: WordToken) -> WorldState:
 
 
 def move_player(state: WorldState, direction: Direction) -> MoveResult:
-    """Move one Cell in a cardinal direction and collect by walk-over.
+    """Move one Cell cardinally and collect a Token only by exact-cell walk-over.
 
-    Tokens do not block movement. A Token is acquired only when the player
-    enters its exact Cell. Diagonal movement and out-of-bounds movement are
-    not permitted.
+    Tokens are stationary and non-blocking. The Player may approach a Token
+    through an adjacent Cell and collects it only upon entering its Cell.
+    Diagonal and out-of-bounds movement are not permitted.
     """
     if not isinstance(direction, Direction):
         raise WorldStateError("direction must be a Direction")

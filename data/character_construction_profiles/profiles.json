@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "profiles": [
+    {
+      "scenario_id": "n5_self_introduction",
+      "profile_version": "scenario-v1-particle-slots-v1",
+      "particle_slots": [
+        {
+          "slot_id": "pronoun_topic_particle",
+          "allowed_surfaces": ["は"],
+          "required": true
+        }
+      ]
+    },
+    {
+      "scenario_id": "n5_going_somewhere",
+      "profile_version": "scenario-v1-particle-slots-v1",
+      "particle_slots": [
+        {
+          "slot_id": "destination_particle",
+          "allowed_surfaces": ["に", "へ"],
+          "required": true
+        }
+      ]
+    },
+    {
+      "scenario_id": "n5_studying_at_school",
+      "profile_version": "scenario-v1-particle-slots-v1",
+      "particle_slots": [
+        {
+          "slot_id": "place_particle",
+          "allowed_surfaces": ["で"],
+          "required": true
+        }
+      ]
+    },
+    {
+      "scenario_id": "n5_with_a_friend",
+      "profile_version": "scenario-v1-particle-slots-v1",
+      "particle_slots": [
+        {
+          "slot_id": "companion_particle",
+          "allowed_surfaces": ["と"],
+          "required": true
+        },
+        {
+          "slot_id": "object_particle",
+          "allowed_surfaces": ["を"],
+          "required": true
+        }
+      ]
+    },
+    {
+      "scenario_id": "n5_food_preference",
+      "profile_version": "scenario-v1-particle-slots-v1",
+      "particle_slots": [
+        {
+          "slot_id": "subject_particle",
+          "allowed_surfaces": ["が"],
+          "required": true
+        },
+        {
+          "slot_id": "topic_topic_particle",
+          "allowed_surfaces": ["は"],
+          "required": true
+        }
+      ]
+    },
+    {
+      "scenario_id": "n5_yesterdays_activities",
+      "profile_version": "scenario-v1-particle-slots-v1",
+      "particle_slots": [
+        {
+          "slot_id": "object_particle",
+          "allowed_surfaces": ["を"],
+          "required": true
+        },
+        {
+          "slot_id": "place_particle",
+          "allowed_surfaces": ["で"],
+          "required": false
+        }
+      ]
+    }
+  ]
+}

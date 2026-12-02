@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - streamlit-cloud-test-lab-v2
+      - streamlit-gameplay-realtime-v3
   pull_request:
     branches:
       - gameplay-token-lifecycle
+      - streamlit-cloud-test-lab-v2
   workflow_dispatch:
 
 permissions:
