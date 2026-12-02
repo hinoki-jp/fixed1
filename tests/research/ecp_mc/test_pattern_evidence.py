@@ -115,6 +115,39 @@ class PatternReviewEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self._result(source_segment_ids=("segment-1", "segment-1"))
 
+    def test_whitespace_only_pattern_identity_and_segment_ids_are_rejected(self):
+        for field in ("pattern_id", "source_dialogue_id", "source_turn_id", "relation"):
+            with self.subTest(model="evidence", field=field):
+                with self.assertRaises(ValueError):
+                    self._evidence(**{field: "   "})
+        with self.assertRaises(ValueError):
+            self._evidence(source_segment_ids=("segment-1", "   "))
+        for field in ("pattern_id", "dialogue_id", "turn_id"):
+            with self.subTest(model="result", field=field):
+                with self.assertRaises(ValueError):
+                    self._result(**{field: "   "})
+        with self.assertRaises(ValueError):
+            self._result(source_segment_ids=("   ",))
+
+    def test_whitespace_only_human_reviewer_and_evidence_refs_are_rejected(self):
+        for overrides in (
+            {"review_status": "APPROVED", "reviewer_id": "   ", "evidence_refs": ("review:1",)},
+            {"review_status": "APPROVED", "reviewer_id": "human-reviewer", "evidence_refs": ("   ",)},
+        ):
+            with self.subTest(overrides=overrides):
+                with self.assertRaises(ValueError):
+                    self._evidence(**overrides)
+        for overrides in (
+            {"review_status": "APPROVED", "reviewer_id": "   ", "evidence_refs": ("review:1",)},
+            {"review_status": "APPROVED", "reviewer_id": "human-reviewer", "evidence_refs": ("   ",)},
+        ):
+            with self.subTest(result=overrides):
+                with self.assertRaises(ValueError):
+                    self._result(
+                        status="RECOGNIZED_REVIEWED_ALTERNATIVE",
+                        **overrides,
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()
