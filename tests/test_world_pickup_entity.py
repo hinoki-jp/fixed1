@@ -67,6 +67,16 @@ class WorldPickupEntityTests(unittest.TestCase):
                 {"source-ni": wrong_source}, "instance-1", 1
             )
 
+    def test_source_mapping_key_must_resolve_to_exact_source_record_id(self):
+        mismatched = CharacterSourceRecord(
+            "other-source-id", "scenario-world", "def-ni", TokenSourceType.ALTERNATIVE
+        )
+        with self.assertRaises(WorldPickupError):
+            self.adapter.collect(
+                self.entity, (2, 3), self.definitions,
+                {"source-ni": mismatched}, "instance-1", 1
+            )
+
     def test_position_supports_generic_2d_and_3d_coordinates(self):
         three_d = WorldPickupEntity(
             "pickup-3d", "def-ni", "source-ni", (2.0, 3.5, -1.0), 3, 0
