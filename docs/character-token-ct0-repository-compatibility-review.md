@@ -1,7 +1,7 @@
 # CT-0 Repository Compatibility Review — Character Token Foundation
 
 **Project:** Kotoba no Tsukaikata Lab  
-**Status:** CT-0 inspection completed; CT-1 implementation gate remains open  
+**Status:** CT-0 complete; isolated CT-1 foundation implemented and focused CI tests passed; Windows/deployment validation remains pending  
 **Review date:** 2026-12-02  
 **Repository:** hinoki-jp/fixed1  
 **Branch:** streamlit-gameplay-realtime-v3  
@@ -151,14 +151,13 @@ CT-6 connects World Pickup Entity collection to Character Instance creation. Thi
 
 **CT-0 source inspection is complete.** The additive package boundary is compatible with the repository if it remains isolated.
 
-**CT-1 implementation is not yet ready to begin** until the Unicode segmentation implementation/version and its deployment compatibility are selected and tested. This is the only immediate technical dependency identified for the smallest isolated foundation. No new dependency is approved by this review itself.
+**CT-1 implementation has now started and the isolated foundation is implemented.** The selected EGC dependency is regex==2026.11.30; its Python 3.14 CI installation and Unicode tests passed. Windows/local and target Streamlit deployment validation remain outstanding.
 
-The quickest safe path is:
-1. Decide and verify the EGC package/version.
-2. Implement CT-1 models and inventory invariants in the isolated package.
-3. Add focused CT-1 tests.
-4. Run CT-1 tests and the full existing suite.
-5. Freeze CT-1 contracts before beginning CT-2.
+The next safe path is:
+1. Verify the pinned dependency on the user's Windows environment and deployment target.
+2. Complete CT-1 review and freeze the public contracts.
+3. Add any required catalog/repository boundary and tests.
+4. Begin CT-2 only after CT-1 review.
 
 ## 9. Change audit — 2026-12-02
 
@@ -169,3 +168,12 @@ The quickest safe path is:
 - Runtime behavior: unchanged. No source code, tests, dependency manifest, Scenario data/schema, SentenceData, Construction, C1/S5, UI, app.py, or deployment settings modified.
 - Validation: source files and design documents were fetched from streamlit-gameplay-realtime-v3 and reviewed. No Python tests run because this change is documentation-only.
 - Remaining: choose/pin/test EGC implementation; then implement CT-1 in isolation.
+
+
+## 10. CT-1 implementation update — 2026-12-02
+
+The CT-1 isolated foundation has been implemented under src/game/character_tokens/. The dependency regex==2026.11.30 is pinned in requirements.txt and the dedicated Python 3.14 GitHub Actions job passed 17 focused tests. Existing Gameplay Test Lab checks also completed 21 gameplay tests successfully at the test step; the workflow job was subsequently cancelled by concurrency after that step.
+
+Full audit: [CT-1 Character Token Foundation — Implementation and Test Audit](character-token-ct1-foundation-implementation.md).
+
+Remaining validation: Windows/local installation and target Streamlit deployment. CT-2 has not started.
