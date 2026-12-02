@@ -5,7 +5,7 @@
 **Branch:** `study/japanese-example-corpus-pipeline`  
 **Predecessors:** ECP-MC-3A and ECP-MC-3B ACCEPTED_FOR_RESEARCH_ONLY; ECP-MC-3C implemented and CI-verified for isolated Research-only use  
 **Design authority:** `docs/research/engine-interoperability-contract.md` (ECP-MC-2B), especially MC-29–MC-34 and O-03–O-06  
-**Status:** OWNER_AUTHORIZED_IN_PRINCIPLE — EXACT ALLOWLIST DEFINED — IMPLEMENTATION NOT YET STARTED
+**Status:** ACCEPTED_FOR_RESEARCH_ONLY — IMPLEMENTED AND CI-VERIFIED
 
 ## 1. Owner decision and purpose
 
@@ -182,3 +182,19 @@ Stop and return to the Project Owner if the allowlist is insufficient, a 3A/3B A
 
 **Current implementation status:** NOT STARTED.  
 **Current acceptance status:** NOT EVALUATED.
+
+
+## 12. Final implementation and acceptance closure — 2026-12-03
+
+**Status:** `ACCEPTED_FOR_RESEARCH_ONLY`.
+
+- Implementation/test commit: `56d8b365caf23ddd9fb5515dd8a693a8f3a6f3ee`
+- 3D isolated workflow: [Run 46933063031](https://github.com/hinoki-jp/fixed1/actions/runs/46933063031) — PASS; focused suite 200 tests, 0 failures, 9 expected UI skips; full repository regression 187 tests, 0 failures, 1 optional GiNZA skip.
+- 3A/3B Core regression: [Run 46933063017](https://github.com/hinoki-jp/fixed1/actions/runs/46933063017) — PASS.
+- 3C UI regression: [Run 46933063020](https://github.com/hinoki-jp/fixed1/actions/runs/46933063020) — PASS; focused suite 200 tests, 0 failures, 0 skips; full repository regression 187 tests, 0 failures, 1 optional GiNZA skip.
+- 3D evidence artifact: [15636300268](https://github.com/hinoki-jp/fixed1/actions/runs/46933063031/artifacts/15636300268).
+- Detailed results and MC-29–MC-34 / O-03–O-06 evidence mapping: [ECP-MC-3D Implementation Report](ecp-mc-3d-implementation-report-2026-12-02.md).
+
+Acceptance includes two-adapter transfer, relation remapping, scoped instance identity and multiplicity, historical mapping retention, collision abort, dependency closure/partial package rejection, explicit loss reporting, idempotent retry, unknown-outcome reconciliation, disconnect/reconnect, staged replacement fault recovery and versioned immutable-source migration planning.
+
+This closes only the isolated research prototype. It does not authorize real Engine adapters, network connections, persistence, MERGE, REPLACE_SCOPED, delete, migration execution, production integration, merge/deploy or ECP-MC-3E.
