@@ -33,9 +33,21 @@ from src.game.character_tokens.scenario_inventory_factory import (
     ScenarioCharacterInventoryFactory,
     classify_character,
 )
+from src.game.character_tokens.world_pickup import (
+    CharacterPickupAdapter,
+    CharacterPickupResult,
+    WorldPickupEntity,
+    WorldPickupError,
+    WorldPickupStatus,
+)
 
 __all__ = [
     "CharacterCategory",
+    "CharacterPickupAdapter",
+    "CharacterPickupResult",
+    "WorldPickupEntity",
+    "WorldPickupError",
+    "WorldPickupStatus",
     "ScenarioCharacterInventoryError",
     "ScenarioCharacterInventoryFactory",
     "classify_character",
