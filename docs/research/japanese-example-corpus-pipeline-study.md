@@ -686,7 +686,11 @@ MC-2D กำหนด Character Token instance identity และ Unicode EGC, i
 
 ## 23. AI-Assisted Pilot Linguistic Pre-Review and Segment Provenance
 
-**เอกสาร:** [Pilot Linguistic Pre-Review](multi-sentence-pilot-linguistic-pre-review.md)\n\nจัดทำ preliminary observations สำหรับ candidate patterns ทั้ง 9 Turns โดยไม่เปลี่ยนสถานะ NEEDS_REVIEW/Unverified และเพิ่ม Segment IDs ให้ candidate patterns ทั้ง 13 รูปแบบ (รวม 15 Segments) เพื่อให้ Context Status Events อ้างอิงแหล่งที่มาระดับ Segment ได้ โดยเฉพาะ D01-T02 และ D03-T02 การแบ่ง Segment และภาษาญี่ปุ่นทั้งหมดยังรอ Human Review; เพิ่ม MC-51/MC-52 สำหรับตรวจ reconstruction และ provenance\n\n## 24. ECP-MC Review Gate Decision Register
+**เอกสาร:** [Pilot Linguistic Pre-Review](multi-sentence-pilot-linguistic-pre-review.md)
+
+จัดทำ preliminary observations สำหรับ candidate patterns ทั้ง 9 Turns โดยไม่เปลี่ยนสถานะ NEEDS_REVIEW/Unverified และเพิ่ม Segment IDs ให้ candidate patterns ทั้ง 13 รูปแบบ (รวม 15 Segments) เพื่อให้ Context Status Events อ้างอิงแหล่งที่มาระดับ Segment ได้ โดยเฉพาะ D01-T02 และ D03-T02 การแบ่ง Segment และภาษาญี่ปุ่นทั้งหมดยังรอ Human Review; เพิ่ม MC-51/MC-52 สำหรับตรวจ reconstruction และ provenance
+
+## 24. ECP-MC Review Gate Decision Register
 
 **เอกสาร:** [ECP-MC Review Gate Decision Register](multi-sentence-composition-review-gate-register.md)
 
