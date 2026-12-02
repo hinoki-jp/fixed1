@@ -315,7 +315,7 @@ Contract invariants:
 9. The output is immutable at Submit and bound to the exact composition revision.
 10. Word-first and Sentence-first differ in editing history/mode, not in the semantic meaning of the shared fields.
 
-This is a logical contract proposal. Serialization details, canonical digest algorithm, and adapter mapping must be finalized and tested before a production integration.
+Strict JSON serialization is implemented in CT-2 with deterministic key ordering, compact separators, ensure_ascii=False, and strict v1.0 parsing. The canonical digest algorithm and adapter mapping remain open and must be finalized before production integration.
 
 ## 13. Punctuation
 
@@ -516,7 +516,7 @@ This specification does not authorize:
 | O-08 | Return/discard/consume | No implicit discard/consume; explicit future rule required |
 | O-09 | Alternative/Decoy authoring | Scenario-authored, not arbitrary generation (adopted default) |
 | O-10 | Unicode implementation | UAX #29 EGC via regex==2026.11.30 / Unicode 18.0.0; selected for CT-1, platform CI validation in progress |
-| O-11 | Output serialization | Logical contract specified here; canonical wire schema/digest open |
+| O-11 | Output serialization | Strict JSON v1.0 to_dict/from_dict/to_json/from_json implemented; canonical digest algorithm remains open |
 | O-12 | Text Span to Lexical Occurrence | Explicit adapter mapping; never automatic equivalence |
 | O-13 | Pickup-to-instance conversion | New adapter boundary; exact interface open |
 | O-14 | Character distribution / spawn balancing | Scenario-authored data; balancing rules open |
@@ -590,3 +590,22 @@ Validation:
 - Full repository-wide test suite, Windows/local validation, and target deployment validation remain outstanding.
 
 Not implemented: JSON serialization/canonical digest, Workspace UI, undo/redo UI, Character-to-Construction adapter, Scenario integration, World Pickup conversion, and Challenge/Guided integration.
+
+
+## 27. CT-2 JSON contract and full regression validation — 2026-12-02
+
+CompositionOutput v1.0 now has strict JSON methods:
+- to_dict / from_dict
+- to_json / from_json
+- deterministic key ordering and compact separators
+- Japanese characters are not ASCII-escaped
+- unknown or missing object fields are rejected
+- occurrence IDs, category, order, spans, provenance, raw_text, and punctuation references are validated during reconstruction
+
+Latest CI on commit 6644765ddb19e559f48ebe6db3a06d48c8abe536:
+- Character Token Foundation: 33 tests passed on CPython 3.14.10 (workflow 46778402444).
+- Gameplay Test Lab: 21 tests passed on Python 3.14.6 (workflow 46778402515).
+- Full Repository Test Suite: 384 tests passed on Python 3.12, including dependency consistency and real ja_ginza model load (workflow 46778402497).
+- All three PR workflows completed successfully.
+
+Canonical digest, Workspace UI, undo/redo, Construction adapter, World integration, Windows/local, and target deployment validation remain open.
