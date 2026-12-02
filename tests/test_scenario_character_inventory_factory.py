@@ -29,8 +29,12 @@ class ScenarioCharacterInventoryFactoryTests(unittest.TestCase):
                     len(split_graphemes(item["text"]))
                     for item in scenario["vocabulary"]
                 ) + sum(
-                    len(__import__("src.game.character_tokens.grapheme_segmenter", fromlist=["split_graphemes"]).split_graphemes(item["text"]))
+                    len(split_graphemes(item["text"]))
                     for item in scenario.get("punctuation_rules", [])
+                ) + sum(
+                    len(split_graphemes(surface))
+                    for slot in scenario.get("particle_slots", [])
+                    for surface in slot["allowed_particles"]
                 )
                 self.assertEqual(len(inventory.instances), expected_count)
                 self.assertEqual(len(sources), expected_count)
