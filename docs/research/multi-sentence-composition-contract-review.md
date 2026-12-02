@@ -138,7 +138,7 @@ The three pilot dialogues remain `NEEDS_REVIEW`, and all four evaluation dimensi
 ## 7. Recommended next sequence
 
 1. Review this consistency report and the updated MC-2A/B/C/D contracts.
-2. Resolve the open MC-1 review gates and linguistically review the pilot fixture.
+2. Use the [ECP-MC Review Gate Decision Register](multi-sentence-composition-review-gate-register.md) to resolve open decisions and organize the human review of the pilot fixture.
 3. Record explicit approval or requested changes for the full contract set.
 4. Only after approval, prepare the ECP-MC-3 implementation plan and isolated research-sandbox allowlist.
 5. Keep ECP-1 source/license research separate; do not import corpus data until its gate is complete.
