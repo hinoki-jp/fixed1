@@ -16,17 +16,38 @@ from src.game.character_tokens.grapheme_segmenter import (
     split_graphemes,
 )
 from src.game.character_tokens.inventory import CharacterInventory, CharacterInventoryError
+from src.game.character_tokens.composition_models import (
+    COMPOSITION_OUTPUT_CONTRACT_VERSION,
+    CharacterCompositionError,
+    CharacterOccurrence,
+    Composition,
+    CompositionEdit,
+    CompositionMode,
+    CompositionOutput,
+    TextSpan,
+)
+from src.game.character_tokens.composition_engine import CharacterCompositionEngine, CompositionEngineError
 
 __all__ = [
     "CharacterCategory",
+    "CharacterCompositionEngine",
+    "CharacterCompositionError",
+    "CharacterOccurrence",
     "CharacterDefinition",
     "CharacterInstance",
     "CharacterInventory",
     "CharacterInventoryError",
     "CharacterSourceRecord",
     "CharacterTokenError",
+    "Composition",
+    "CompositionEdit",
+    "CompositionEngineError",
+    "CompositionMode",
+    "CompositionOutput",
+    "COMPOSITION_OUTPUT_CONTRACT_VERSION",
     "GraphemeSegmentationError",
     "InventoryStatus",
+    "TextSpan",
     "TokenSourceType",
     "validate_character_instance_references",
     "UNICODE_EGC_POLICY_VERSION",
