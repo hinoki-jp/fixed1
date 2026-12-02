@@ -21,6 +21,16 @@ class CompositionWorkspace:
     mode: CompositionMode
     tokens: tuple[CharacterTokenInstance, ...]
     punctuation: tuple[PunctuationInstance, ...]
+    scenario_id: str | None = None
+    dialogue_id: str = ""
+    dialogue_revision: str = "r1"
+    turn_id: str = ""
+    turn_revision: str = "r1"
+    speaker_id: str = ""
+    addressee_id: str | None = None
+    selected_pattern_id: str | None = None
+    source_refs: tuple[str, ...] = ()
+    construction_history_ref: str | None = None
     groups: tuple[WordGroup, ...] = ()
     group_order: tuple[str, ...] = ()
     word_order: tuple[str, ...] = ()
