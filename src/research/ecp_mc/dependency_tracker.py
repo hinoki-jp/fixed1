@@ -112,6 +112,10 @@ def invalidate_dependents(
     unknown = set(changed) - known - {value for edge in state.edges for value in (edge.source_id, edge.dependent_id)}
     if unknown:
         raise ValueError(f"changed nodes are not in the dependency graph: {sorted(unknown)}")
+    current_statuses = {item.node_id: item.status for item in state.statuses}
+    stale_sources = [node_id for node_id in changed if current_statuses.get(node_id, "FRESH") != "FRESH"]
+    if stale_sources:
+        raise ValueError(f"stale source nodes must be reviewed before they can be revised: {sorted(stale_sources)}")
     descendants: set[str] = set()
     frontier = list(changed)
     while frontier:
