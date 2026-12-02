@@ -448,3 +448,14 @@ The numbering is intentionally grouped by behavior, not by implementation order.
 | MC-52 | Apply Context Status Events to a multi-segment Turn | Each event references the exact source Segment and Pattern; acceptance/question/decline/alternative events do not all collapse to Turn-level provenance | Status Event ID, source Pattern ID, source Segment ID, Context Item ID |
 
 MC-51/52 are cross-contract tests. They do not add a new implementation dependency and do not approve any Segment boundary or Japanese candidate.
+
+
+## AI-Only Research Review Clarification — 2026-12-02
+
+The Project Owner authorized AI-only review for isolated research when no human language reviewer is available. See ai-only-research-review-policy.md.
+
+A Turn/Pattern/Segment may carry AI_REVIEWED_RESEARCH_ONLY metadata while its original review_status remains NEEDS_REVIEW and its four evaluation dimensions remain Unverified. This is intentional: AI research status is not linguistic approval.
+
+The Pilot Blueprint may be used for structural research and test planning only. Candidate Patterns remain non-exhaustive; unknown or unapproved answers are not Wrong by default. No AI-reviewed fixture is automatically an Accepted Answer, benchmark gold item or player-facing content.
+
+This clarification does not approve the MC-1 test contract or authorize implementation.
