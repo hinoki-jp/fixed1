@@ -8,7 +8,7 @@ class CompositionWorkspaceTests(unittest.TestCase):
     def test_initial_workspace_has_all_instances_in_source_pool(self):
         ws=create_workspace(sample_inventory(), "WORD_FIRST")
         self.assertEqual(ws.revision, 0)
-        self.assertTrue(all(t.current_location=="SOURCE_POOL" for t in ws.tokens))
+        self.assertTrue(all(t.current_location=="SOURCE_POOL" for t in ws.tokens))\n        self.assertTrue(all(p.current_location=="PUNCTUATION_POOL" for p in ws.punctuation))
         self.assertEqual(validate_workspace(ws), [])
         require_valid_workspace(ws)
 
