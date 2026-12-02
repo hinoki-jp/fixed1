@@ -104,6 +104,8 @@ class CompositionOperationTests(unittest.TestCase):
         submitted=submit(ws, ws.revision, structural_policy_passed=True)
         submitted_output=reconstruct_utterance(submitted).to_dict()
         submitted_revision=submitted.revision
+        with self.assertRaises(StaleWorkspaceRevision):
+            learner_confirm(submitted, submitted_revision - 1)
         confirmed=learner_confirm(submitted, submitted.revision)
         self.assertEqual(confirmed.submission_status, "LEARNER_CONFIRMED")
         self.assertEqual(submitted.submission_status, "SUBMITTED")
