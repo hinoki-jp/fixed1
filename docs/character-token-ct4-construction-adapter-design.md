@@ -650,7 +650,8 @@ This is a fixture/data-preparation boundary, not the autonomous World Token Move
 - Each grapheme becomes a distinct Character Instance with a unique acquisition sequence.
 - Reusable Character Definitions are keyed by the complete grapheme code-point sequence and visual CharacterCategory.
 - Scenario vocabulary `required: true` maps to source provenance `REQUIRED`; `required: false` maps to `ALTERNATIVE`.
-- Scenario `particle_slots.allowed_particles` are expanded into separate ALTERNATIVE Character Instances, so the player can explicitly select the authored particle choices instead of the factory silently attaching them to a word.\n- Scenario `punctuation_rules` are expanded into separate PUNCTUATION Character Instances with ALTERNATIVE provenance because Scenario v1 does not declare those rule records as mandatory.
+- Scenario `particle_slots.allowed_particles` are expanded into separate ALTERNATIVE Character Instances, so the player can explicitly select the authored particle choices instead of the factory silently attaching them to a word.
+- Scenario `punctuation_rules` are expanded into separate PUNCTUATION Character Instances with ALTERNATIVE provenance because Scenario v1 does not declare those rule records as mandatory.
 - Punctuation embedded in a vocabulary surface (for example, an optional greeting ending in `。`) is also emitted as its own PUNCTUATION Character Instance, not kept inside a non-punctuation Character Definition.
 - No Decoy records are generated because the current Scenario Schema v1 data does not author a Decoy source list.
 
