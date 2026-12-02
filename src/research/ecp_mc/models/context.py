@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 ContextItemStatus = Literal["PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED", "REJECTED"]
-ContextAction = Literal["DELIVER", "ACKNOWLEDGE", "BELIEVE", "ACCEPT", "CONFIRM", "CONTRADICT", "QUALIFY"]
+ContextAction = Literal["PROPOSE", "DELIVER", "ACKNOWLEDGE", "BELIEVE", "ACCEPT", "CONFIRM", "CONTRADICT", "QUALIFY"]
 BeliefValue = Literal["BELIEVES", "DOUBTS", "REJECTS"]
 AcceptanceValue = Literal["ACCEPTED", "DECLINED"]
 
@@ -63,11 +63,15 @@ class ContextStatusEvent:
             raise ValueError("Context Status Event identity and actor/action are required")
         if isinstance(self.sequence_index, bool) or self.sequence_index < 0:
             raise ValueError("event sequence_index must be non-negative")
+        if not self.scope or not self.target_id:
+            raise ValueError("Context events require explicit target_id and scope")
+        if self.action == "DELIVER" and not self.recipient_id:
+            raise ValueError("DELIVER events require an explicit recipient_id")
         if self.action == "BELIEVE" and self.belief_value not in {"BELIEVES", "DOUBTS", "REJECTS"}:
             raise ValueError("BELIEVE events require an explicit belief_value")
         if self.action == "ACCEPT" and self.acceptance_value not in {"ACCEPTED", "DECLINED"}:
             raise ValueError("ACCEPT events require an explicit acceptance_value")
-        if self.action not in {"DELIVER", "ACKNOWLEDGE", "BELIEVE", "ACCEPT", "CONFIRM", "CONTRADICT", "QUALIFY"}:
+        if self.action not in {"PROPOSE", "DELIVER", "ACKNOWLEDGE", "BELIEVE", "ACCEPT", "CONFIRM", "CONTRADICT", "QUALIFY"}:
             raise ValueError("unsupported Context action")
 
 
