@@ -84,11 +84,17 @@ Evidence Record เป็นข้อมูลต้นทางที่รอ�
 - evidence_id
 - source_entity_id และ source_revision
 - source_dialogue_id / turn_id / utterance_segment_id (ตามที่มี)
+- source_context_item_ids และ source_context_event_ids เมื่อ Claim อาศัย Dialogue State
+- source_context_snapshot_id / source_context_revision เมื่อ Claim อาศัย Context Snapshot
+- source_context_bridge_id / source_bridge_revision เมื่อ Claim ใช้ข้อมูลข้าม Dialogue
+- participant_knowledge_refs เมื่อ Claim ขึ้นกับว่า Participant ใดรู้/ได้รับแจ้งข้อมูล
 - exact source span หรือ source locator
 - source text reference
 - speaker / timestamp (ถ้ามี)
 - source review status
 - provenance/license reference
+
+Evidence ที่อ้างข้อความต้อง trace ไปยัง source span และ content revision; Evidence ที่อ้างสถานะเหตุการณ์/ความต่อเนื่องต้อง trace ไปยัง MC-2A Context Item/Event/Snapshot และ Bridge revision ที่เกี่ยวข้องด้วย ห้ามใช้เพียง Transcript text แทนหลักฐานว่า proposal ถูก accepted/confirmed หรือ Participant คนใดรับรู้ข้อมูล
 
 ห้ามคัดลอก source text มาโดยสูญเสีย source locator หรือ revision
 
@@ -106,6 +112,7 @@ Claim คือข้อความย่อยที่บทความต�
 - editorial_status
 - reviewer/provenance
 - derived_from_revision
+- dependency_refs: source entity/revision, Context Item/Event/Snapshot, Context Bridge และ Knowledge references ที่ใช้จริง
 
 Claim types:
 - `DIRECT`: มีข้อความต้นทางระบุโดยตรง
@@ -234,8 +241,8 @@ Editorial status:
 
 เมื่อ Turn/Dialogue ที่เป็นต้นทางเปลี่ยน:
 1. ระบุ source revision เดิมและใหม่
-2. ค้น Claims ที่อ้างอิง source นั้น
-3. คำนวณ Article Sentences/Paragraphs/Sections ที่พึ่ง Claims เหล่านั้น
+2. ค้น Claims ที่อ้างอิง source นั้น รวมทั้ง content, context item/event, snapshot และ bridge dependencies
+3. คำนวณ Article Sentences/Paragraphs/Sections ที่พึ่ง Claims เหล่านั้นแบบ transitive ตาม dependency graph
 4. ทำเครื่องหมาย `STALE_REVIEW_REQUIRED` เฉพาะส่วนที่ได้รับผล
 5. เก็บ Article revision เดิม
 6. สร้าง revision ใหม่หลัง review
@@ -300,27 +307,28 @@ Article และ derived artifacts ต้อง export พร้อม:
 | Test ID | Setup / action | Expected result |
 |---|---|---|
 | MC-26 | สร้าง Paragraph จากหลาย Turn | ทุก factual claim trace กลับ source spans ได้ |
-| MC-27 | สร้าง Short Article จากหลาย Paragraph/Dialogue | รักษา claim graph, context boundaries และ provenance |
+| MC-27 | สร้าง Short Article จากหลาย Paragraph/Dialogue | รักษา claim graph, content/context snapshot/bridge references, participant-knowledge basis และ provenance |
 | MC-28 | ใส่ claim ที่ไม่มี source หรือเป็น inference | Unsupported ถูกปฏิเสธ/แสดงชัด; inference ถูกติดป้าย |
 | MC-35 | รวม Dialogue อิสระที่หัวข้อคล้ายกัน | ระบบไม่เขียนให้เป็นเหตุการณ์ต่อเนื่องโดยไม่มี Bridge |
 | MC-36 | Source มี PROPOSED แต่ไม่มี ACCEPTED/CONFIRMED | Article ห้ามเขียนเป็นข้อตกลงที่ยืนยันแล้ว |
 | MC-37 | Source มีข้อเท็จจริงขัดแย้งกัน | Claim ถูก mark CONTESTED/QUALIFIED และไม่เลือกทิ้งเงียบ ๆ |
-| MC-38 | แก้ source Turn หลัง Article Draft | เฉพาะ downstream claims/paragraphs ที่ได้รับผลเป็น stale |
+| MC-38 | แก้ source Turn หรือ Context Bridge/Snapshot หลัง Article Draft | เฉพาะ downstream claims/paragraphs ที่พึ่ง revision ที่เปลี่ยนเป็น stale; ส่วนที่ไม่พึ่งพายังคง current |
 | MC-39 | สร้างบทความภาษาญี่ปุ่นตาม target level | Language level/register review แยกจาก factual traceability |
 | MC-40 | Export Article ไป Adapter อื่นแล้วนำกลับ | IDs, claim/evidence graph และ transformation lineage คงอยู่หรือมี loss report |
 
 ### Additional editorial invariants
 
 1. Article Sentence ทุกประโยคต้องมี source mapping หรือระบุว่าเป็น editorial connective/inference
-2. Claim หนึ่งอาจมีหลาย Evidence Records
-3. Evidence หนึ่งอาจรองรับหลาย Claims
-4. Source status ไม่ถูกยกระดับด้วยการเรียบเรียง
-5. PROPOSED/UNRESOLVED ไม่กลายเป็น CONFIRMED
-6. Dialogue อิสระไม่กลายเป็นเหตุการณ์เดียวกันโดยปริยาย
-7. Contradictions ไม่ถูกซ่อนด้วยการเลือกข้อมูลเพียงด้านเดียว
-8. Source revision ทำให้ derived content ที่ได้รับผลต้อง stale
-9. Translation/paraphrase/simplification ต้องบันทึก transformation lineage
-10. Unsupported factual claim ไม่เข้าสู่ approved article
+2. Claim ที่อาศัย event status หรือ participant knowledge ต้องมี MC-2A context lineage; Transcript span อย่างเดียวไม่พิสูจน์ shared/confirmed state
+3. Claim หนึ่งอาจมีหลาย Evidence Records
+4. Evidence หนึ่งอาจรองรับหลาย Claims
+5. Source status ไม่ถูกยกระดับด้วยการเรียบเรียง
+6. PROPOSED/UNRESOLVED ไม่กลายเป็น CONFIRMED
+7. Dialogue อิสระไม่กลายเป็นเหตุการณ์เดียวกันโดยปริยาย
+8. Contradictions ไม่ถูกซ่อนด้วยการเลือกข้อมูลเพียงด้านเดียว
+9. Source revision ทำให้ derived content ที่ได้รับผลต้อง stale
+10. Translation/paraphrase/simplification ต้องบันทึก transformation lineage
+11. Unsupported factual claim ไม่เข้าสู่ approved article
 
 ## 12. ค่าเริ่มต้นที่เสนอ
 
