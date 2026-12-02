@@ -526,22 +526,34 @@ This workstream is named **ECP-MC** and runs beside ECP source research. It does
 
 **Exit gate:** every turn has enough context, provenance, construction data and review evidence to run a deterministic experiment.
 
-### ECP-MC-2 — Core composition prototype design
+### ECP-MC-2 — Technical contracts and architecture design
 
+แบ่งเป็นสามสัญญาที่แยกความรับผิดชอบและเชื่อมกันผ่าน canonical contracts:
+
+- **ECP-MC-2A — Context and Continuity:** Transcript, Dialogue State, Participant Knowledge, Context Item, Snapshot/Delta, dependency/staleness และ Context Bridge
+- **ECP-MC-2B — Engine Interoperability:** Adapter Manifest, capability negotiation, canonical IDs, connection lifecycle, exchange package, import/export, conflicts, migration และ loss reporting
+- **ECP-MC-2C — Dialogue-to-Article Transformation:** Editorial Brief, Evidence/Claim graph, source traceability, contradiction/inference policy และ derived-content revisions
+
+เอกสารสัญญา:
+- [MC-2A — Context and Continuity Contract](multi-sentence-context-continuity-contract.md)
+- [MC-2B — Engine Interoperability and Exchange Contract](engine-interoperability-contract.md)
+- [MC-2C — Dialogue-to-Article Transformation Contract](dialogue-to-article-transformation-contract.md)
+
+งานออกแบบที่ยังต้องผูกกับ Composition Core:
 - specify Character Token instance lifecycle in the workspace;
 - specify grouping/ungrouping and ordering operations;
 - specify turn state transitions and revision behavior;
-- specify output contract and mode parity;
-- specify how Unicode grapheme segmentation is tested;
+- specify shared output contract and mode parity;
+- specify Unicode grapheme segmentation test strategy;
 - specify deterministic test strategy.
 
-**Deliverable:** component/API design and state-transition specification.
+**Deliverable:** reviewed contracts for continuity, interoperability, article transformation, plus the remaining Composition Core component/API and state-transition design.
 
-**Exit gate:** no dependency on the current UI or CTF World is required for core composition tests.
+**Exit gate:** MC-2A/B/C contracts are internally consistent and reviewed; core composition can be tested without dependency on the current UI or CTF World. This gate does not itself authorize implementation.
 
 ### ECP-MC-3 — Isolated experimental implementation
 
-Only after ECP-MC-1 and ECP-MC-2 are reviewed and approved:
+Only after ECP-MC-1 and all ECP-MC-2 contracts/designs are reviewed and explicitly approved:
 
 - implement the composition core;
 - add an isolated experimental UI/entry point;
@@ -643,7 +655,7 @@ The workstreams remain independent:
 | Workstream | Next action | Status |
 |---|---|---|
 | ECP Source Research | ECP-1 Source Registry and License Policy | Planned |
-| ECP Multi-Sentence Composition | ECP-MC-0 planning; next ECP-MC-1 Test Contract | Planning started |
+| ECP Multi-Sentence Composition | ECP-MC-0 planning recorded; ECP-MC-1 contract/fixtures drafted for review; ECP-MC-2A/B/C contracts drafted | Planning started |
 | Current Gameplay Test Lab | Preserve current state; no edits from ECP | Protected |
 | CTF / PR #30 | Manual visual verification remains its own gate | Separate |
 | CT-5 | Continue after its existing prerequisite is satisfied | Not started by ECP |
