@@ -1,0 +1,561 @@
+# ECP-MC-3E — Deterministic Dialogue-to-Article Research Prototype Authorization Package
+
+**Date:** 2026-12-03  
+**Repository:** `hinoki-jp/fixed1`  
+**Branch:** `study/japanese-example-corpus-pipeline`  
+**Design baseline HEAD:** `d0191ce38bf3800ae98e9bd154d73052f84269a4`  
+**Normative design contract:** `docs/research/dialogue-to-article-transformation-contract.md` (ECP-MC-2C)  
+**Related contracts:** ECP-MC-2A Context; ECP-MC-2B Engine Interoperability  
+**Predecessors:** ECP-MC-3A/3B ACCEPTED_FOR_RESEARCH_ONLY; 3C isolated Research Lab implemented and verified; 3D ACCEPTED_FOR_RESEARCH_ONLY  
+**Design status:** `DESIGN_CLOSED`  
+**Implementation authorization:** `NOT_GRANTED — REQUIRES SEPARATE EXPLICIT PROJECT-OWNER APPROVAL`  
+**Current implementation status:** `NOT_STARTED`
+
+---
+
+## 1. Owner decisions and Design Gate closure
+
+The Project Owner selected and confirmed the following four decisions for ECP-MC-3E on 2026-12-03. These decisions are normative for this package and must not be silently broadened during implementation.
+
+| Decision area | Locked decision | Consequence |
+|---|---|---|
+| Authoring | **Deterministic** | No LLM/AI authoring, claim generation, paraphrasing, summarization, outline generation or free-form drafting. Same versioned inputs and policies must produce the same outputs. |
+| Source | **Existing repository fixture(s) only** | No external corpus acquisition/import and no newly authored source corpus in this milestone. |
+| Article scope | **Paragraph + Section + Short Article** | No book, chapter-length work, long-form publication pipeline or unrelated content formats. |
+| 3D exchange | **Separate** | Build and verify the 3E Core independently. Article-specific exchange compatibility is a later, separately gated activity; do not change 3D in this milestone. |
+
+**Design Gate decision:** CLOSED for the exact research-only scope defined below.
+
+**Important authorization distinction:** Closing the design gate and recording this package does not authorize implementation. No code, tests, workflow, dependency, UI, or runtime change may begin until the Project Owner gives a separate explicit implementation authorization that references this package and its exact allowlist.
+
+## 2. Purpose
+
+ECP-MC-3E defines an isolated, deterministic research prototype that transforms eligible existing ECP-MC dialogue fixture data into evidence-linked Paragraphs, Sections and Short Articles.
+
+The prototype must demonstrate that:
+- factual claims are represented separately from evidence and article wording;
+- every factual article sentence can be traced through claims and evidence to exact source records/revisions/locators;
+- independent dialogues are not silently turned into one continuous event;
+- proposals, unresolved matters, uncertainty, attribution and contradictions survive transformation;
+- deterministic composition does not invent missing information;
+- source revisions invalidate only dependent derived content;
+- article-level research status never promotes source review, linguistic evaluation or approval status.
+
+This is a research transformation engine, not a publication system, language-quality authority, corpus importer or production content pipeline.
+
+## 3. Preconditions and normative inputs
+
+Implementation, if separately authorized, may begin only after rechecking the branch baseline and all of the following:
+
+1. ECP-MC-2C is the normative Dialogue-to-Article Transformation Contract. This package narrows its implementation choices; it does not replace its semantics.
+2. ECP-MC-2A owns Dialogue/Context semantics, including event state, Context Snapshot/Delta, participant-scoped knowledge and Context Bridge.
+3. ECP-MC-2B owns canonical exchange semantics. 3E Core must not implement or alter exchange behavior.
+4. 3A/3B are accepted Research-only foundations and are read-only dependencies.
+5. 3C remains an isolated Research Lab; its UI is not an implicit Article Engine interface.
+6. 3D remains accepted only as the isolated generic interoperability research prototype; this package does not assert that 3D currently preserves Article-specific graph semantics.
+7. ECP-1 Source and License Audit and the AI-only Research Review Policy remain in force.
+8. The existing source fixture is still present at the exact path and has not changed without a corresponding revision/baseline update.
+
+If any precondition is not met, stop and return to the Project Owner. Do not infer permission from earlier milestones.
+
+## 4. Exact source eligibility and immutable source boundary
+
+### 4.1 Initial source allowlist
+
+The initial Article source is limited to the existing fixture:
+
+```
+docs/research/fixtures/multi-sentence-composition-pilot-v0.1.json
+```
+
+At the design baseline its Git blob SHA is:
+
+```
+8f07eae66bceda0d31cad9b5cc6981acce4a7745
+```
+
+The fixture declares:
+- `fixture_schema_version = ecp-mc-dialogue-fixture-0.1`;
+- `fixture_set_id = ECP-MC-PILOT-DRAFT-01`;
+- `release_status = AI_REVIEWED_RESEARCH_ONLY`;
+- research-only usage scope;
+- no Human Review or linguistic approval;
+- all four linguistic dimensions remain Unverified;
+- no candidate is an approved Accepted Answer or player-facing content.
+
+The fixture currently describes three dialogues and nine turns. Those counts are baseline observations, not hard-coded assumptions about future fixture revisions.
+
+### 4.2 Character Token Blueprint
+
+The existing file below may be read only as a derived structural aid when exact source-pattern/segment provenance is required:
+
+```
+docs/research/fixtures/multi-sentence-character-token-blueprint-v0.1.json
+```
+
+At the design baseline its Git blob SHA is:
+
+```
+75d39e594c721aaf58e37d0c130c5e63c678708a
+```
+
+It is **not an independent article-content source**, not an authority for linguistic correctness, and not an approved token bank. Its own metadata declares `AI_REVIEWED_RESEARCH_ONLY`, `human_review_status = NOT_PERFORMED`, provisional Unicode conformance and unassigned source roles. It must not be used to invent words, claims, dialogue events or source facts.
+
+### 4.3 Eligibility checks
+
+Before selecting a source record, the implementation must validate and preserve:
+- fixture ID, schema version, source path and exact revision/hash;
+- origin/provenance and rights declaration where present;
+- source review/release status;
+- source Dialogue/Turn/Segment IDs and revisions;
+- immutable source text and source boundaries;
+- the intended Research-only use scope.
+
+If required provenance, rights or source locator information is absent or inconsistent, the source record is ineligible and must be reported. The system must not infer a license, author, human-review state or permission.
+
+### 4.4 Explicitly excluded sources
+
+No Tatoeba, JESC, BCCWJ, CSJ, web content, external corpus, newly written dialogue, generated dialogue, user-submitted corpus or other source may be added under this authorization. The ECP-1 audit remains the authority for future source research and does not itself grant a license.
+
+### 4.5 Immutable source
+
+3E is read-only with respect to the fixture, 3A/3B records and existing review artifacts. Corrections, annotations, normalized propositions and editorial decisions must be stored as new derived records with their own IDs/revisions. Never rewrite original utterances or overwrite source metadata.
+
+## 5. Deterministic authoring contract
+
+### 5.1 Meaning of deterministic
+
+All transformations in this milestone must be rule-based and versioned. For identical:
+- source IDs and revisions;
+- source content;
+- Editorial Brief and revision;
+- transformation policy/version;
+- template/rule-set version;
+
+the engine must produce identical structured output and stable ordering.
+
+No random selection, probabilistic model, LLM, remote inference service or hidden nondeterministic fallback is allowed.
+
+### 5.2 Prohibited AI and free-form generation
+
+The 3E runtime must not call or depend on:
+- LLMs or generative AI APIs;
+- AI claim extraction, AI paraphrasing, AI summarization or AI outline generation;
+- AI confidence scoring or AI editorial approval;
+- external search or network services.
+
+A deterministic pipeline must not pretend to be a general natural-language generator. It may use:
+- exact source extraction with preserved locators;
+- explicitly implemented and versioned transformation rules;
+- finite, reviewed templates whose variable slots are populated only from validated source propositions;
+- deterministic ordering and grouping rules.
+
+If the required transformation cannot be expressed safely by an implemented rule/template, the engine must return a structured unsupported/not-composable result. It must not invent a smoother sentence.
+
+Human-authored Editorial Brief values and review annotations may be supplied as explicit inputs, but they do not permit untraceable factual additions or source mutation.
+
+### 5.3 Transformation types
+
+Support the 2C distinctions:
+- `DIRECT`
+- `PARAPHRASE`
+- `SYNTHESIS`
+- `INFERENCE`
+- `EDITORIAL_CONNECTIVE`
+
+Each output claim/sentence must declare its transformation type and policy/template version. In the initial deterministic release:
+- DIRECT extraction is permitted when source span and attribution are retained.
+- PARAPHRASE is permitted only where a deterministic, explicitly tested rule preserves the complete proposition.
+- SYNTHESIS is permitted only when every component claim and their relationship are explicit and evidenced; synthesis across independent dialogues must remain topic-level and must not imply event continuity.
+- INFERENCE is disabled by default. If a future explicitly authorized rule emits an inference, it must be labelled INFERRED, include its premises and rationale, and remain Research-only. No inference may be silently converted into a factual claim.
+- EDITORIAL_CONNECTIVE may organize text only when it adds no factual proposition.
+
+A transformation that cannot meet these conditions must fail closed.
+
+## 6. Article scope and lifecycle
+
+### 6.1 Supported output hierarchy
+
+```
+Article
+  └── Section
+       └── Paragraph
+            └── Article Sentence
+                 └── Claim
+                      └── Evidence
+                           └── Source Record / Source Span
+```
+
+Stable IDs and explicit revisions are required at each derived level. Article Sentence may contain multiple Claims; a Claim may be supported by multiple Evidence Records. Relationships must be explicit rather than encoded only in rendered prose.
+
+### 6.2 Supported artifact scope
+
+The initial prototype supports:
+- Paragraph;
+- Section containing ordered Paragraphs;
+- Short Article containing ordered Sections.
+
+A Short Article must have an explicit Editorial Brief, source scope and deterministic outline. It must not exceed the declared short-form target length in the Brief. The exact numeric length limit must be a versioned policy value defined before implementation; it must not be guessed or silently changed at runtime.
+
+### 6.3 Excluded artifact scope
+
+Not included:
+- books, chapters, long-form essays, serialized publications or editorial CMS;
+- translation products and learner-friendly rewrite variants as separate release artifacts;
+- player-facing learning content, scenarios, accepted answers or benchmark gold data;
+- public release, publication, distribution or production approval.
+
+The data model may preserve transformation lineage in a way that allows future derived variants, but implementing those variants is outside this milestone.
+
+### 6.4 Article status
+
+The initial 3E output is restricted to:
+- `DRAFT`;
+- `REVIEW_REQUIRED`;
+- `STRUCTURALLY_VALIDATED_RESEARCH_ONLY`.
+
+The prototype must not emit `HUMAN_REVIEWED`, `APPROVED`, `APPROVED_FOR_LEARNING` or any equivalent promotion. Article structural validation is not linguistic review, human review, factual approval or release approval.
+
+## 7. Required data contracts
+
+The implementation may refine field names, but it must preserve the following semantics. Any incompatible model change requires a scope amendment before coding.
+
+### 7.1 Editorial Brief
+
+Required concepts:
+- stable `brief_id` and revision;
+- topic and purpose;
+- target audience;
+- target language and register/tone;
+- target length policy;
+- optional language-level target, explicitly labelled as a target rather than verified achievement;
+- exact source IDs/revisions in scope;
+- inference policy;
+- quotation policy;
+- review requirements;
+- deterministic template/rule-set version.
+
+No default source scope may be inferred from topical similarity.
+
+### 7.2 Evidence Record
+
+Required concepts:
+- stable `evidence_id`;
+- source entity ID and exact source revision/hash;
+- Dialogue/Turn/Utterance Segment IDs as applicable;
+- exact source span/locator and coordinate convention;
+- speaker/addressee and timestamp where present;
+- Context Item/Event/Snapshot/Delta/Bridge revisions when the claim depends on Context semantics;
+- participant-knowledge references when relevant;
+- source review status;
+- provenance and rights references;
+- evidence extraction method/version.
+
+Evidence must preserve the distinction between a textual utterance and a Context fact. A Transcript span alone does not prove that a proposal was accepted, an event was confirmed, or another participant knew something.
+
+### 7.3 Claim Record and evidence relations
+
+Required Claim concepts:
+- stable `claim_id`;
+- normalized proposition and/or claim text;
+- claim type;
+- source proposition IDs/revisions;
+- one or more evidence relations;
+- editorial status;
+- qualification/limitation;
+- rationale and transformation lineage;
+- dependency references.
+
+Each Claim-to-Evidence relation must be stored individually as one of:
+- `SUPPORTS`;
+- `CONTRADICTS`;
+- `QUALIFIES`;
+- `CONTEXTUALIZES`.
+
+Required editorial statuses:
+- `SUPPORTED`;
+- `QUALIFIED`;
+- `INFERRED`;
+- `CONTESTED`;
+- `UNSUPPORTED`;
+- `WITHDRAWN`;
+- `NEEDS_REVIEW`.
+
+Do not collapse evidence quality, claim editorial status, source review status, linguistic evaluation status or article status into one field.
+
+**No scalar confidence score** is permitted in this baseline. O-07 explicitly rejects a scalar score because no calibrated dataset/method exists.
+
+### 7.4 Article Structure
+
+Article, Section, Paragraph and Article Sentence records must each preserve:
+- stable ID and revision;
+- parent and ordering relationships;
+- source/claim mappings;
+- editorial status;
+- provenance;
+- transformation lineage;
+- dependency references.
+
+Rendered article text is a projection of structured records, not the only stored representation.
+
+### 7.5 Transformation Record
+
+Each transformation must record:
+- transformation ID;
+- input IDs and exact revisions;
+- Editorial Brief ID/revision;
+- transformation type;
+- deterministic rule/template and policy version;
+- output IDs/revisions;
+- actor/agent type;
+- review state;
+- warnings, assumptions, unresolved items and inference rationale.
+
+A paraphrase, summary or simplification is not the original source text.
+
+### 7.6 Dependency Record
+
+Track dependencies from source and Context revisions through Evidence, Claims, Article Sentences, Paragraphs, Sections and Article. The graph must support transitive impact analysis without marking unrelated content stale.
+
+## 8. Mandatory semantic invariants
+
+### 8.1 Evidence-first
+
+Every factual claim must have one or more exact Evidence references. Claims with no evidence are `UNSUPPORTED` and must not be included as factual statements in a structurally validated Article. Editorial connective text must be explicitly typed and must add no fact.
+
+### 8.2 Proposition preservation — O-08
+
+Every transformation must preserve or explicitly flag:
+- agent;
+- action/state;
+- polarity;
+- modality and commitment;
+- time;
+- location;
+- quantity;
+- condition;
+- comparison;
+- attribution;
+- uncertainty;
+- speech-act force.
+
+Simplification may change syntax/register but not truth conditions or pragmatic force. Negation, conditions, quantity, modality, attribution and commitment may not be silently omitted. Ambiguity must be preserved or marked unresolved. Do not add facts to improve fluency.
+
+### 8.3 Evidence uncertainty — O-07
+
+- Store every Claim-to-Evidence relation separately.
+- Keep contradictory or differently scoped evidence visible.
+- Do not average, hide or silently discard conflicting evidence.
+- Missing, inaccessible or stale evidence moves affected Claims to `NEEDS_REVIEW` or `CONTESTED` as appropriate.
+- Evidence quality, Claim editorial status and source approval status remain separate.
+- Do not create a scalar confidence score.
+
+### 8.4 Context and event boundaries
+
+- A proposal remains PROPOSED unless accepted/confirmed evidence exists.
+- Questions, invitations, offers, proposals, acceptance, commitment and confirmation are distinct speech acts/states.
+- Do not change speaker, addressee, participant knowledge or event status.
+- Independent dialogues with a shared topic may be synthesized only at topic level and must not be narrated as one continuous event.
+- Narrative continuity across dialogues requires the exact Context Bridge/lineage evidence permitted by 2A/2C.
+- Do not infer shared knowledge from the mere presence of information in a transcript.
+
+### 8.5 Missing information and contradictions
+
+Do not fill missing time, place, motive, outcome, participant identity or causal relation. Contradictions must remain `CONTESTED` or `NEEDS_REVIEW` until explicitly resolved by evidence/review. The engine must not select the newest source or one preferred statement as an automatic truth rule.
+
+### 8.6 Status non-promotion
+
+Source `AI_REVIEWED_RESEARCH_ONLY` remains so. The four linguistic dimensions Grammar, Naturalness, Context and Meaning remain `Unverified` under the current AI-only policy. Deterministic composition or structural validation must never assign Good, Acceptable, Needs improvement, Human Reviewed or Approved.
+
+## 9. Deterministic workflow
+
+The initial workflow follows ECP-MC-2C's nine stages, with explicit deterministic outputs:
+
+1. **Source Selection:** explicit fixture IDs/revisions and eligibility report.
+2. **Brief and Scope:** validated Editorial Brief; no inferred scope.
+3. **Evidence Extraction:** source-linked Evidence Ledger.
+4. **Conflict and Context Review:** conflict/context report; block unsafe continuity.
+5. **Outline:** deterministic Section/Paragraph order with Claim candidates.
+6. **Draft Composition:** versioned rule/template composition only.
+7. **Traceability Audit:** every factual Article Sentence/Claim traces to Evidence and source revision.
+8. **Editorial Review:** deterministic structural checks and review findings; no linguistic approval.
+9. **Approval/Release Gate:** initial milestone can produce only Research-only draft states; no approval/release.
+
+Each stage must have a structured result and explicit failure/warning status. A failed stage cannot be bypassed by continuing with a silently weakened result.
+
+## 10. Source revision and stale propagation
+
+When any source Turn, Segment, Context Item/Event, Snapshot/Delta or Bridge revision changes:
+
+1. Record the old and new source revisions.
+2. Find Evidence and Claims that depend on the changed revision.
+3. Traverse dependencies to affected Article Sentences, Paragraphs, Sections and Article.
+4. Mark only affected descendants `STALE_REVIEW_REQUIRED`.
+5. Preserve the previous Article revision unchanged.
+6. Require re-extraction/review and a new derived revision before the affected content can be structurally validated again.
+
+Unrelated branches of the Article dependency graph must remain current. Missing dependency metadata is a blocking defect, not permission to assume no impact.
+
+## 11. Acceptance criteria and test contract
+
+The following 2C test contracts are mandatory for 3E Core:
+
+| Test ID | Required behavior | Acceptance evidence |
+|---|---|---|
+| MC-26 | Paragraph from multiple Turns | Every factual Claim traces to exact source spans/revisions. |
+| MC-27 | Short Article from multiple Paragraphs/Sections/dialogues | Claim graph, Context Snapshot/Bridge references, participant-knowledge basis and provenance survive composition. |
+| MC-28 | Unsupported and inferred claims | Unsupported claims are rejected/visible; inference is explicitly labelled and justified. |
+| MC-35 | Independent dialogues with similar topics | No implied event continuity without valid Bridge/evidence. |
+| MC-36 | Proposal without acceptance/confirmation | Article does not represent it as an agreement or confirmed event. |
+| MC-37 | Conflicting source facts | Conflicts remain visible and Claims are CONTESTED/QUALIFIED/NEEDS_REVIEW. |
+| MC-38 | Source or Context revision after draft | Only dependent downstream content becomes stale; unrelated content remains current. |
+| MC-39 | Japanese target level/register | Target-level/register metadata and review are separate from factual traceability; no linguistic approval is fabricated. |
+
+Additional mandatory tests:
+- deterministic repeatability for identical inputs and versions;
+- unsupported transformation fails closed;
+- exact source span and offset/locator validity;
+- no raw transcript concatenation;
+- all transformation types and provenance;
+- O-07 relation preservation and no scalar confidence;
+- O-08 proposition preservation for polarity, modality, commitment, attribution, uncertainty and speech-act force;
+- no status promotion;
+- no fixture/source mutation;
+- invalid/missing source eligibility and rights/provenance blocks;
+- deterministic ordering and stable IDs/revisions;
+- dependency graph transitive invalidation and unrelated-node preservation;
+- fault cases for malformed fixture, missing Context lineage, conflicting revisions, missing template and unsupported language construction.
+
+### 11.1 MC-40 is deferred by the separate 3D decision
+
+MC-40 in 2C concerns export/import of Article-specific structures and preservation of IDs, Claim/Evidence Graph and Transformation Lineage.
+
+Because the Project Owner selected **3D exchange separate**, MC-40 is **not an acceptance criterion for the 3E Core implementation** and must not be approximated with ad hoc serialization or changes to 3D.
+
+MC-40 becomes a separate Article Exchange Compatibility Gate after 3E Core acceptance. That gate must first verify whether the current 3D canonical contract can represent Article, Section, Paragraph, Article Sentence, Claim, Evidence, relations, dependencies, revisions and review states without semantic loss. Any required 3D contract extension needs its own scope amendment and explicit authorization. Until then, no 3E-to-3D import/export path exists.
+
+## 12. Exact implementation file allowlist — proposal for separate authorization
+
+If the Project Owner later authorizes implementation, only the following paths are in scope. This list is an exact proposed allowlist; no other path is implicitly authorized.
+
+```
+src/research/ecp_mc/
+  article/
+    __init__.py
+    models.py
+    source_selection.py
+    editorial_brief.py
+    evidence_ledger.py
+    claim_graph.py
+    conflict_analyzer.py
+    outline_builder.py
+    article_composer.py
+    transformation.py
+    proposition_validator.py
+    traceability.py
+    dependency_tracker.py
+    review.py
+    reports.py
+
+tests/research/ecp_mc/
+  test_article_models.py
+  test_source_selection.py
+  test_editorial_brief.py
+  test_evidence_ledger.py
+  test_claim_graph.py
+  test_conflict_analyzer.py
+  test_outline_builder.py
+  test_article_composer.py
+  test_transformation.py
+  test_proposition_validator.py
+  test_traceability.py
+  test_article_dependency.py
+  test_article_review.py
+  test_article_integration.py
+  test_article_fault_cases.py
+
+.github/workflows/
+  ecp-mc-3e-tests.yml
+
+docs/research/
+  ecp-mc-3e-article-transformation-authorization-package-2026-12-03.md
+  ecp-mc-3e-implementation-report-2026-12-03.md
+```
+
+The authorization package itself is created as the design record. The implementation report may be created/updated only after a separate implementation authorization and must report actual evidence, not planned results.
+
+If an essential requirement needs a path outside this allowlist, a protected API change, a new dependency or a change to 2C, stop and submit a scope amendment before editing.
+
+## 13. Architecture and protected boundaries
+
+- All 3E runtime code belongs under `src/research/ecp_mc/article/`.
+- 3A Composition, 3B Dialogue/Context, 3C UI and 3D Exchange are read-only dependencies.
+- Use existing 3A/3B contracts and APIs; do not duplicate Context lifecycle, event-state semantics, participant knowledge, referent resolution or source revision logic.
+- No change to canonical exchange models or 3D adapters.
+- No UI, Streamlit page, editor application, HTTP API, plugin, network transport, database, filesystem persistence, cloud sync or production adapter.
+- No global dependency changes; use the existing research environment and pinned dependencies.
+- No changes to fixtures, source dialogue text, source review files or protected app/gameplay paths.
+- No Sentence Engine, Dictionary Engine, Player Data, Scenario, login, score or gameplay integration.
+- No external corpus import, license bypass or external data acquisition.
+- No merge to main, deployment, production integration or public release.
+
+### Protected/read-only areas
+
+At minimum, the following remain read-only:
+- all existing 3A and 3B implementation and public contracts;
+- all 3C UI implementation and tests;
+- all 3D exchange implementation, tests, workflow and acceptance records;
+- `docs/research/fixtures/**`;
+- existing ECP-MC contracts, review policies and source/license audit;
+- existing application/gameplay files and all unrelated repository files.
+
+The final implementation diff must be compared against the authorized baseline and contain only allowlisted paths.
+
+## 14. CI and verification protocol
+
+A separately authorized implementation must:
+- run focused ECP-MC-3E tests;
+- run 3A/3B regression;
+- run 3C UI regression;
+- run 3D regression;
+- run full repository regression;
+- report exact Python/runtime/dependency versions and actual commands;
+- provide exact changed-file comparison against the authorized baseline;
+- map every MC-26–MC-28 and MC-35–MC-39 requirement and O-07/O-08 invariant to tests/evidence;
+- include deterministic repeatability, source immutability, stale propagation and fault-case results;
+- report all skips, failures, limitations and unresolved findings;
+- use a branch-scoped workflow and publish CI artifacts for audit.
+
+No test count or CI success may be claimed before the corresponding workflow actually runs and is inspected.
+
+## 15. Stop conditions and scope amendment triggers
+
+Stop work and return to the Project Owner if:
+- the existing fixture is missing, changed unexpectedly or fails source eligibility;
+- provenance, rights or source revision cannot be established;
+- deterministic rules cannot preserve the required proposition;
+- an LLM/AI call appears necessary to complete the requested transformation;
+- a required feature cannot fit the allowlist;
+- a 3A/3B API change or 3D exchange change appears necessary;
+- a new dependency, persistence layer, UI or external source is required;
+- Context lineage is missing or ambiguous;
+- a source status or linguistic dimension would need promotion;
+- an acceptance test cannot be met without weakening an invariant.
+
+No silent scope expansion is permitted.
+
+## 16. Separate implementation authorization record
+
+**Project Owner decision recorded 2026-12-03:**
+- Authoring = deterministic.
+- Source = existing fixture(s) only.
+- Article scope = Paragraph + Section + Short Article.
+- 3D exchange = separate.
+
+**Design decision:** `DESIGN_CLOSED`.
+
+**Implementation authorization:** `NOT_GRANTED`.
+
+To start implementation, the Project Owner must explicitly authorize ECP-MC-3E implementation and confirm that this package's exact allowlist and constraints are accepted. A request to prepare, review or close the design package is not implementation authorization.
+
+**Current status:** no ECP-MC-3E code, tests, workflow or runtime has been implemented under this package.
