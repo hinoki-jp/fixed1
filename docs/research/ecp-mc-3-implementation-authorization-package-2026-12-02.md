@@ -20,7 +20,7 @@ Current state:
 4. ECP-MC-3B is `ACCEPTED_FOR_RESEARCH_ONLY`; Run #332 passed 156/156 isolated ECP-MC tests and 187 full-repository tests with one explicit optional GiNZA integration skip; the amended MC-08–MC-25/MC-52 and O-01/O-02 evidence matrix is complete.
 5. ECP-MC-3C remains blocked pending separate authorization. 3D/3E remain separately staged and subject to their documented evidence/source gates.
 
-**Recommended next action:** prepare the ECP-MC-3C scope and separate authorization package for Project Owner review. 3B acceptance does not automatically authorize 3C implementation. See [ECP-MC-3B Progress Report](ecp-mc-3b-implementation-progress-2026-12-02.md).
+**Recommended next action:** review the proposed [ECP-MC-3C UI Authorization Package](ecp-mc-3c-ui-authorization-package-2026-12-02.md) and explicitly approve or reject its exact file allowlist. 3B acceptance does not automatically authorize 3C implementation.
 
 **Not authorized:** merge/deploy, protected game-system changes, external corpus acquisition/import before ECP-1 clearance, global dependency changes, or production/runtime integration.
 
@@ -253,6 +253,8 @@ tests/
 ---
 
 ## 7. ECP-MC-3C — Isolated Research UI (separate authorization)
+
+The detailed proposed scope and exact file allowlist are now recorded in [ECP-MC-3C UI Authorization Package](ecp-mc-3c-ui-authorization-package-2026-12-02.md). **Status: PROPOSED — NOT AUTHORIZED FOR IMPLEMENTATION.**
 
 เสนอให้ทำหลัง 3A และ 3B ผ่าน acceptance เท่านั้น
 
