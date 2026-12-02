@@ -668,3 +668,12 @@ MC-2B กำหนดการแยก Engine/Adapter, Canonical ID และ L
 MC-2C กำหนด Editorial Brief, source selection, Evidence Ledger, Claim/Evidence graph, การเรียบเรียง Paragraph/Section/Short Article, contradiction/inference policy, source traceability และ stale propagation เมื่อข้อมูลต้นทางเปลี่ยน
 
 **สถานะ:** Research contract / Draft for review เท่านั้น ยังไม่มี Article Engine หรือ automatic authoring runtime
+
+
+## 21. ECP-MC-2D — Composition Core and Workspace Contract
+
+**เอกสารสัญญา:** [ECP-MC-2D — Composition Core and Workspace Contract](composition-core-workspace-contract.md)
+
+MC-2D กำหนด Character Token instance identity และ Unicode EGC, inventory multiplicity, active-location invariants, Word-first/Sentence-first, mode switching, punctuation, state transitions, shared output contract และ error/recovery semantics
+
+**สถานะ:** Research contract / Draft for review เท่านั้น ยังไม่มี Workspace runtime หรือ UI
