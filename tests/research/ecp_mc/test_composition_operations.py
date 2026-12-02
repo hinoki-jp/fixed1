@@ -61,6 +61,18 @@ class CompositionOperationTests(unittest.TestCase):
         sentence=switch_mode(word, "SENTENCE_FIRST", word.revision)
         self.assertEqual(sentence.ordered_instance_ids(), before)
 
+    def test_removing_group_member_dissolves_singleton_without_losing_remaining_id(self):
+        ws=create_workspace(sample_inventory(), "WORD_FIRST")
+        ids=[t.character_instance_id for t in ws.tokens[:2]]
+        for item in ids:
+            ws=place_instance(ws, item, len(ws.word_order), ws.revision)
+        ws=create_group(ws, ids, ws.revision, group_id="g-single")
+        updated=remove_instance(ws, ids[0], ws.revision)
+        self.assertEqual(updated.groups, ())
+        self.assertEqual(updated.ordered_instance_ids(), (ids[1],))
+        self.assertEqual(updated.token_map()[ids[1]].current_location, "WORD_SEQUENCE")
+        self.assertEqual(updated.token_map()[ids[0]].current_location, "SOURCE_POOL")
+
     def test_punctuation_position_is_explicit_and_reversible(self):
         ws=create_workspace(sample_inventory(), "SENTENCE_FIRST")
         for token in ws.tokens:
@@ -80,7 +92,7 @@ class CompositionOperationTests(unittest.TestCase):
         ws=create_workspace(sample_inventory(), "SENTENCE_FIRST")
         with self.assertRaises(ValueError):
             learner_confirm(ws, ws.revision)
-        submitted=submit(ws, ws.revision, structurally_complete=True)
+        submitted=submit(ws, ws.revision, structural_policy_passed=True)
         confirmed=learner_confirm(submitted, submitted.revision)
         self.assertEqual(confirmed.submission_status, "LEARNER_CONFIRMED")
 
