@@ -4,7 +4,9 @@ from __future__ import annotations
 from dataclasses import replace
 
 from .models.context import ContextSnapshot, ParticipantKnowledge
-from .models.context_bridge import ContextBridge, ContextBridgeKnowledgeEvent
+from .models.context_bridge import (
+    ContextBridge, ContextBridgeItemPayload, ContextBridgeKnowledgeEvent,
+)
 
 
 def create_context_bridge(
@@ -18,6 +20,7 @@ def create_context_bridge(
     transformation: str,
     recipient_scope: tuple[str, ...],
     reason: str,
+    transformed_summaries: tuple[tuple[str, str], ...] = (),
 ) -> ContextBridge:
     if source_snapshot.dialogue_id == target_snapshot.dialogue_id:
         raise ValueError("Context Bridge source and target must be distinct Dialogues")
@@ -54,6 +57,7 @@ def create_context_bridge(
         recipient_scope=recipient_scope,
         reason=reason,
         source_refs=source_refs,
+        transformed_summaries=transformed_summaries,
     )
 
 
@@ -96,7 +100,16 @@ def get_context_bridge_items(
         raise PermissionError("recipient is outside the explicit Context Bridge access scope")
     if bridge.bridge_type == "REFERENCE_ONLY" or bridge.transformation == "REFERENCE_ONLY":
         return ()
-    return bridge.selected_items
+    summaries = dict(bridge.transformed_summaries)
+    return tuple(
+        ContextBridgeItemPayload(
+            source_item=item,
+            transformation=bridge.transformation,
+            transformed_content=summaries.get(item.context_item_id),
+            source_refs=item.evidence_refs,
+        )
+        for item in bridge.selected_items
+    )
 
 
 def record_context_bridge_delivery(
