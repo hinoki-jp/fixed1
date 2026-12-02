@@ -244,16 +244,27 @@ These names are design proposals only. Freeze and version the issue-code set bef
 19. No Dictionary/GiNZA/AI dependency is introduced.
 20. No evaluation occurs during editing or rendering; only explicit Submit may cross the evaluation boundary.
 
-## 13. Open decisions blocking CT-4 implementation
+## 13. CT-4 v1 decisions adopted and implemented
 
-1. **Character particle-slot source:** how Scenario/Encounter authoring supplies valid slot IDs and allowed particles for Character Composition without changing Scenario Schema v1.
-2. **TileMode mapping:** confirm whether all Character Composition submissions use S5 SEPARATE or whether any approved representation can be ATTACHED.
-3. **Construction designation UX:** confirm how the player explicitly marks character ranges as lexical or particle occurrences, especially when a Text Span contains multiple semantic units.
-4. **Incomplete mapping UX:** decide whether unassigned selected characters remain in a construction draft while the rest is submitted, or whether Submit remains blocked until all selected characters are classified. The safe initial default is to block S5 submission while any selected non-punctuation occurrence is unmapped.
-5. **Punctuation inside groups:** initial default is reject; no automatic split.
-6. **Slot reuse and repeated particles:** initial default follows S5.0 uniqueness rules; repeated particle instances require distinct approved slot IDs and stable occurrence IDs.
+The following decisions were adopted for the isolated CT-4 v1 adapter and are reflected in the implementation described in Section 16:
 
-These decisions must be resolved before adapter runtime implementation. Do not guess them in code.
+1. Character particle slots come from a versioned CharacterConstructionProfile sidecar; Scenario Schema v1 is unchanged.
+2. CT-4 v1 emits TileMode.SEPARATE only. Composition mode and pedagogical play mode remain separate trace axes.
+3. Lexical and Particle construction roles require explicit Construction Draft records. Text Span is provenance only.
+4. Any selected non-punctuation Character Occurrence that is not mapped, or any construction item missing from Construction Order, returns INCOMPLETE with no output. Missing required profile slots are reported separately for later PARTIAL assessment.
+5. Punctuation is standalone and explicitly included in Construction Order. Punctuation inside lexical/particle groups is rejected.
+6. Each particle assignment uses one unique slot ID and one unique particle occurrence ID. Repeated surface strings are permitted only as distinct approved occurrences/slots.
+
+### 13.1 Remaining integration decisions
+
+The pure mapping core is implemented. The following decisions belong to later integration work, not the core adapter:
+1. Authoring, versioning, storage, and lifecycle of CharacterConstructionProfile sidecars.
+2. Scope-registry binding and full S5.0 SubmissionSnapshot assembly using the existing C2.4 rules.
+3. Workspace UI and player interaction for explicit lexical/particle designation and Construction Order.
+4. Challenge/Guided hint presentation for suggested groupings without silently changing player data.
+5. Final product-level requirements for which Scenario slots are required in each encounter.
+
+Do not bypass these integration boundaries by adding guessed values to the core adapter.
 
 ## 14. Protected boundaries and non-goals
 
@@ -273,7 +284,7 @@ This CT-4 design does not authorize:
 
 The existing S5.0 snapshot contract can represent a Character-based construction only after the player has explicitly grouped Character Occurrences into lexical and particle construction occurrences and explicitly assigned particle hosts. Text Span alone is insufficient.
 
-The correct next step is to resolve the six implementation blockers in Section 13, then implement an isolated pure adapter that accepts CompositionOutput plus a separate explicit Construction Mapping Draft. The adapter must not modify the Composition Output v1.0 contract or current GameSession.
+The pure adapter now exists and accepts CompositionOutput plus a separate explicit Construction Mapping Draft and versioned CharacterConstructionProfile. The next step is to complete profile authoring/lifecycle, Scope Binding and S5 snapshot assembly, then design Workspace UI and explicit Submit integration under separate review. The adapter does not modify Composition Output v1.0 or current GameSession.
 
 
 ## 16. CT-4 adopted defaults and core implementation — 2026-12-02
