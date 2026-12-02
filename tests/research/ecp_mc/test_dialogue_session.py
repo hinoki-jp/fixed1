@@ -65,6 +65,15 @@ class DialogueSessionTests(unittest.TestCase):
                 ),
             )
 
+    def test_turn_provenance_rejects_mutable_nested_values(self):
+        with self.assertRaises(ValueError):
+            DialogueTurn(
+                turn_id="turn-mutable", sequence_index=0, speaker_id="speaker-a",
+                addressee_id="speaker-b",
+                segments=(DialogueSegment("seg-a", 0, "明日"),),
+                provenance=(("mutable", ["nested"]),),
+            )
+
     def test_turn_append_uses_revision_precondition_and_order(self):
         session = create_dialogue_session("session-a", "dialogue-a")
         session = append_turn(session, self._turn(), expected_revision=0)
