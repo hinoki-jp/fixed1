@@ -125,6 +125,7 @@ class ContextIntegrationTests(unittest.TestCase):
             scope=blueprint.dialogue_id,
             evidence_refs=blueprint.source_refs,
             source_turn_id=blueprint.turn_id,
+            source_pattern_id=pattern["pattern_id"],
             source_segment_ids=segment_ids,
             speech_act="INFORMATION",
         )
@@ -138,12 +139,15 @@ class ContextIntegrationTests(unittest.TestCase):
             scope=blueprint.dialogue_id,
             evidence_refs=blueprint.source_refs,
             source_turn_id=blueprint.turn_id,
+            source_pattern_id=pattern["pattern_id"],
             source_segment_ids=segment_ids,
         )
         context = register_context_item(context, context_item, proposal, expected_revision=0)
         snapshot = build_context_snapshot(context, ContextPolicy())
         self.assertEqual(snapshot.items[0].status, "PROPOSED")
+        self.assertEqual(snapshot.items[0].source_pattern_id, pattern["pattern_id"])
         self.assertEqual(snapshot.items[0].source_segment_ids, segment_ids)
+        self.assertEqual(snapshot.items[0].source_turn_id, blueprint.turn_id)
 
         evaluation = create_unverified_evaluation("pilot-evaluation-1", "pilot-submission-1")
         self.assertEqual(
