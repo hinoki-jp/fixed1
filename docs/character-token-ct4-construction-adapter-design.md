@@ -5,7 +5,7 @@
 **Date:** 2026-12-02  
 **Branch:** streamlit-gameplay-realtime-v3  
 **PR:** #30 — Draft / Open / Unmerged  
-**Status:** Pure Character-to-Construction mapping adapter implemented; Character Token CI 59 tests and Gameplay CI 21 tests passed; full repository CI pending. Workspace and S5 SubmissionSnapshot integration remain unimplemented.  
+**Status:** Pure Character-to-Construction mapping adapter implemented; Character Token CI 59 tests, Gameplay CI 21 tests, and Full Repository CI 410 tests passed. Workspace and full S5 SubmissionSnapshot integration remain unimplemented.  
 **Scope:** Define a safe mapping boundary from Character Composition to existing construction/evaluation contracts
 
 ## 1. Purpose
@@ -333,7 +333,7 @@ No existing source file was modified by CT-4 core implementation.
 
 - Character Token Foundation CI run 46780622243: 59 tests passed on CPython 3.14.10. This includes CT-1, CT-2, CT-3 and 18 CT-4 adapter tests.
 - Gameplay Test Lab CI run 46780622175: 21 tests passed on Python 3.14.6.
-- Full Repository Test Suite run 46780622198 was still in progress when this audit update was written.
+- Full Repository Test Suite run 46780622198: 410 tests passed on Python 3.12; dependency consistency and real ja_ginza 5.3.0 model load passed.
 - No local Python execution is claimed.
 
 ### 16.4 Risks and mitigations
