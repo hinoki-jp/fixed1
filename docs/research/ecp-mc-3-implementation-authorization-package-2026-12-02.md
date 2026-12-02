@@ -494,13 +494,15 @@ These are test/research support paths only. They do not authorize a production d
 
 - Core package modules and focused/integration tests have been added under the existing 3A research allowlist.
 - EGC uses the S0V1-selected exact pin `regex==2026.11.30`.
-- First CI run `46884624647`: compile step passed; unit suite reported 51 tests, 50 passed, 1 error, 0 skipped.
-- The error was a missing `patterns` key in the normalized output serializer. A correction was committed; it has not yet been re-run.
-- Therefore 3A remains `IMPLEMENTATION_IN_PROGRESS — ACCEPTANCE NOT PASSED`.
+- First CI run `46884624647`: 51 tests, 50 passed, 1 error, 0 skipped. The serializer's missing `patterns` field was corrected.
+- Corrected CI run `46885368214`, tested commit `850108f2b66c74a32e540cb9983b93e28b641a79`: Python 3.13.18; exact dependency pin installed; compile passed; **51 tests passed, 0 failed, 0 skipped**; artifact retained and inspected.
+- A subsequent source-level audit found a model-boundary defect: direct construction of `CharacterTokenInstance` did not enforce exactly one EGC. The inventory path segmented correctly, but the model invariant itself was not fail-closed.
+- The defect was corrected in commit `7bbf9a559f6634694edfcc5b15d837dfa1e47f30`; regression tests were added in commit `46cc60bd2bf3ba2ecc8438e6f62d9a3378ff1055`. These commits are within the 3A allowlist.
+- The latest source/test commits have **not yet been executed by CI**. Therefore 3A remains `IMPLEMENTATION_IN_PROGRESS — ACCEPTANCE NOT PASSED`.
 - Current implementation evidence and exact limitations are in the [3A progress report](ecp-mc-3a-implementation-progress-2026-12-02.md).
 
 ### Next required gate
 
-The corrected suite must be executed against the latest branch head, with exact package pin, compile step, total/passed/failed/skipped counts and artifact retained. Only after a successful run and a source-level acceptance review may ECP-MC-3A be marked accepted and ECP-MC-3B begin.
+Run the 3A workflow again against the latest branch head after the model invariant fix. Require exact dependency pin, compile step, complete test count with zero failures/skips, and retained artifact. Then perform the full source-level acceptance review against MC-01–MC-07, MC-41–MC-50 and MC-51 where applicable. Only after both the latest CI run and acceptance review pass may ECP-MC-3A be marked accepted and ECP-MC-3B begin.
 
 **No later milestone is considered accepted by this amendment.** ECP-MC-3B/3C remain predecessor-gated; ECP-MC-3D/3E retain their separate detailed allowlist and source/evidence requirements. No merge or deploy is authorized.
