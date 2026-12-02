@@ -49,8 +49,9 @@ class DialogueTurn:
         if any(not isinstance(value, str) or not value for value in self.source_refs):
             raise ValueError("Turn source references must be non-empty strings")
         if any(not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], str) or not pair[0]
+               or not isinstance(pair[1], (str, int, float, bool, type(None)))
                for pair in self.provenance):
-            raise ValueError("Turn provenance must be immutable key/value pairs with non-empty keys")
+            raise ValueError("Turn provenance must use immutable scalar key/value pairs with non-empty keys")
         if len([pair[0] for pair in self.provenance]) != len(set(pair[0] for pair in self.provenance)):
             raise ValueError("Turn provenance keys must be unique")
         if not self.segments:
