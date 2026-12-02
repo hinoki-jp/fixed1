@@ -188,3 +188,16 @@ Successful CI on code commit 43c2cf1ce6a8b0fb5f59262d6a39fccd705fb5a9:
 - Full Repository Test Suite: 392 tests passed (Python 3.12), including dependency consistency and real ja_ginza 5.3.0 model loading.
 
 CT-4 is now documented as a design-only adapter contract in docs/character-token-ct4-construction-adapter-design.md. It requires explicit player construction mapping and must not treat Text Span as a lexical occurrence. No CT-4 runtime adapter or existing Construction/C1/S5 changes have been made.
+
+
+## CT-4 adapter core validation — 2026-12-02
+
+The additive Character-to-Construction adapter is implemented in src/game/character_construction/ and documented in docs/character-token-ct4-construction-adapter-design.md.
+
+Successful CI on code commit 2c3fd2274a7a156e65d74b71af40a0cfb8a4dd34:
+- Character Token Foundation: 59 tests passed on CPython 3.14.10.
+- Gameplay Test Lab: 21 tests passed on Python 3.14.6.
+- Full Repository Test Suite: 410 tests passed on Python 3.12, with dependency consistency and real ja_ginza 5.3.0 model load.
+No local Python execution is claimed.
+
+CT-4 emits S5.0 construction components only. It does not build a full SubmissionSnapshot, call S5.3, change the current GameSession, or modify C1/S5/Scenario Schema v1.
