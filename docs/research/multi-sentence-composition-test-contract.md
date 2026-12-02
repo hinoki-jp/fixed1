@@ -386,6 +386,8 @@ Until these gates are resolved, the fixture content is draft evidence, not playe
 
 **Cross-contract review record:** [Multi-Sentence Composition Cross-Contract Consistency Review](multi-sentence-composition-contract-review.md). This report records consistency findings and corrections; it does not replace explicit review/approval.
 
+**Open review gates:** [ECP-MC Review Gate Decision Register](multi-sentence-composition-review-gate-register.md).
+
 ECP-MC-1 retains MC-01–MC-18 for character construction and multi-turn dialogue behavior. The following companion contracts define the next test groups:
 
 | Contract | Scope | Test IDs |
