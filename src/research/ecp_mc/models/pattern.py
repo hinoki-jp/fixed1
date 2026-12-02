@@ -1,0 +1,26 @@
+"""Pattern metadata; labels never imply source roles or linguistic approval."""
+from __future__ import annotations
+from dataclasses import dataclass
+
+@dataclass(frozen=True, slots=True)
+class CompositionPattern:
+    pattern_id: str
+    label: str
+    character_item_ids: tuple[str, ...]
+    punctuation_item_ids: tuple[str, ...] = ()
+    review_status: str = "AI_REVIEWED_RESEARCH_ONLY"
+    evaluation_status: tuple[tuple[str, str], ...] = (
+        ("Grammar", "Unverified"),
+        ("Naturalness", "Unverified"),
+        ("Context", "Unverified"),
+        ("Meaning", "Unverified"),
+    )
+
+    def __post_init__(self) -> None:
+        if not self.pattern_id:
+            raise ValueError("pattern_id is required")
+        if len({name for name, _ in self.evaluation_status}) != len(self.evaluation_status):
+            raise ValueError("evaluation dimensions must be unique")
+        expected = {"Grammar", "Naturalness", "Context", "Meaning"}
+        if {name for name, _ in self.evaluation_status} != expected:
+            raise ValueError("all four evaluation dimensions must be represented")
