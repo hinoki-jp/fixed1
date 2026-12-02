@@ -17,6 +17,8 @@ class DialogueSegment:
     def __post_init__(self) -> None:
         if not self.segment_id or not self.text:
             raise ValueError("segment_id and text are required")
+        if not isinstance(self.source_refs, tuple):
+            raise ValueError("Segment source_refs must be an immutable tuple")
         if isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int) or self.sequence_index < 0:
             raise ValueError("segment sequence_index must be a non-negative integer")
 
@@ -94,3 +96,5 @@ class LearnerConfirmationEvent:
             raise ValueError("learner confirmation event identity is required")
         if isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int) or self.sequence_index < 0:
             raise ValueError("confirmation sequence_index must be a non-negative integer")
+        if not isinstance(self.evidence_refs, tuple):
+            raise ValueError("confirmation evidence_refs must be an immutable tuple")
