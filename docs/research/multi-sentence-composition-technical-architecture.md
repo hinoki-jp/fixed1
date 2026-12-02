@@ -252,6 +252,8 @@ Character Tokens → Word/Phrase → Sentence → Sentence Group → Dialogue A 
 
 **Cross-contract review record:** [Multi-Sentence Composition Cross-Contract Consistency Review](multi-sentence-composition-contract-review.md). The review report records corrections and remaining gates; it does not authorize implementation.
 
+**Open decision register:** [ECP-MC Review Gate Decision Register](multi-sentence-composition-review-gate-register.md).
+
 ## 10.1 Context and Continuity Contract
 
 **เอกสารสัญญา MC-2A:** [Context and Continuity Contract](multi-sentence-context-continuity-contract.md)
