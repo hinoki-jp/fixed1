@@ -26,6 +26,16 @@ class EvaluationContractTests(unittest.TestCase):
                 reviewer_status="AI_REVIEWED_RESEARCH_ONLY",
             )
 
+    def test_evaluation_evidence_and_assessments_are_immutable(self):
+        with self.assertRaises(ValueError):
+            DimensionAssessment("Grammar", "Unverified", evidence_refs=["case:1"])
+        result = create_unverified_evaluation("eval-1", "submission-1")
+        with self.assertRaises(ValueError):
+            type(result)(
+                evaluation_id="eval-2", source_submission_id="submission-1",
+                assessments=list(result.assessments),
+            )
+
     def test_human_review_can_update_only_the_named_dimension(self):
         result = create_unverified_evaluation("eval-1", "submission-1")
         result = replace_dimension_assessment(
