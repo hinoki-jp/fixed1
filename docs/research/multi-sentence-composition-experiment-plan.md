@@ -528,7 +528,7 @@ This workstream is named **ECP-MC** and runs beside ECP source research. It does
 
 ### ECP-MC-2 — Technical contracts and architecture design
 
-แบ่งเป็นสามสัญญาที่แยกความรับผิดชอบและเชื่อมกันผ่าน canonical contracts:
+แบ่งเป็นสี่สัญญาที่แยกความรับผิดชอบและเชื่อมกันผ่าน canonical contracts:
 
 - **ECP-MC-2A — Context and Continuity:** Transcript, Dialogue State, Participant Knowledge, Context Item, Snapshot/Delta, dependency/staleness และ Context Bridge
 - **ECP-MC-2B — Engine Interoperability:** Adapter Manifest, capability negotiation, canonical IDs, connection lifecycle, exchange package, import/export, conflicts, migration และ loss reporting
@@ -549,9 +549,9 @@ This workstream is named **ECP-MC** and runs beside ECP source research. It does
 - specify Unicode grapheme segmentation test strategy;
 - specify deterministic test strategy.
 
-**Deliverable:** reviewed contracts for continuity, interoperability, article transformation, plus the remaining integration-level consistency review and explicit design approval.
+**Deliverable:** reviewed contracts for continuity, interoperability, article transformation and composition core/workspace, plus cross-contract consistency review and explicit design approval.
 
-**Exit gate:** MC-2A/B/C contracts are internally consistent and reviewed; core composition can be tested without dependency on the current UI or CTF World. This gate does not itself authorize implementation.
+**Exit gate:** MC-2A/B/C/D contracts are internally consistent and reviewed; core composition can be tested without dependency on the current UI or CTF World. This gate does not itself authorize implementation.
 
 ### ECP-MC-3 — Isolated experimental implementation
 
