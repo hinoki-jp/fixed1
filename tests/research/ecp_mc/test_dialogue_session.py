@@ -84,6 +84,25 @@ class DialogueSessionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             append_turn(session, self._turn(2), expected_revision=1)
 
+    def test_turn_reply_and_dependency_references_must_point_to_prior_turns(self):
+        session = create_dialogue_session("session-a", "dialogue-a")
+        first = self._turn(0)
+        session = append_turn(session, first, expected_revision=0)
+        second = replace(
+            self._turn(1),
+            reply_to_turn_ids=("turn-0",),
+            depends_on_turn_ids=("turn-0",),
+        )
+        session = append_turn(session, second, expected_revision=1)
+        self.assertEqual(session.turns[1].reply_to_turn_ids, ("turn-0",))
+        self.assertEqual(session.turns[1].depends_on_turn_ids, ("turn-0",))
+
+        forward_reference = replace(
+            self._turn(2), reply_to_turn_ids=("turn-not-yet-appended",),
+        )
+        with self.assertRaisesRegex(ValueError, "earlier Turns"):
+            append_turn(session, forward_reference, expected_revision=2)
+
     def test_three_confirmed_turns_remain_visible_in_dialogue_history_order(self):
         session = create_dialogue_session("session-three-turns", "dialogue-three-turns")
         confirmed_submission_ids = []

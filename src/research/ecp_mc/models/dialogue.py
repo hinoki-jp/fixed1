@@ -35,6 +35,8 @@ class DialogueTurn:
     turn_revision: str = "r1"
     source_refs: tuple[str, ...] = ()
     provenance: tuple[tuple[str, Any], ...] = ()
+    reply_to_turn_ids: tuple[str, ...] = ()
+    depends_on_turn_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.turn_id or not self.speaker_id or not self.turn_revision:
@@ -42,8 +44,15 @@ class DialogueTurn:
         if isinstance(self.sequence_index, bool) or not isinstance(self.sequence_index, int) or self.sequence_index < 0:
             raise ValueError("turn sequence_index must be a non-negative integer")
         if (not isinstance(self.segments, tuple) or not isinstance(self.source_refs, tuple)
-                or not isinstance(self.provenance, tuple)):
-            raise ValueError("Turn Segments, source references and provenance must be immutable tuples")
+                or not isinstance(self.provenance, tuple)
+                or not isinstance(self.reply_to_turn_ids, tuple)
+                or not isinstance(self.depends_on_turn_ids, tuple)):
+            raise ValueError("Turn Segments, source references, provenance and Turn relations must be immutable tuples")
+        for relation_ids in (self.reply_to_turn_ids, self.depends_on_turn_ids):
+            if (any(not isinstance(value, str) or not value for value in relation_ids)
+                    or len(relation_ids) != len(set(relation_ids))
+                    or self.turn_id in relation_ids):
+                raise ValueError("Turn reply/dependency references must be unique prior Turn IDs and cannot reference self")
         if any(not isinstance(segment, DialogueSegment) for segment in self.segments):
             raise ValueError("Turn segments must be explicit DialogueSegment instances")
         if any(not isinstance(value, str) or not value for value in self.source_refs):

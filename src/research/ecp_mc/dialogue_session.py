@@ -38,6 +38,12 @@ class DialogueSession:
             raise ValueError("Turn IDs must be unique within a Dialogue Session")
         if [turn.sequence_index for turn in self.turns] != list(range(len(self.turns))):
             raise ValueError("Turn sequence indexes must be contiguous and ordered")
+        known_turn_ids: set[str] = set()
+        for turn in self.turns:
+            references = set(turn.reply_to_turn_ids + turn.depends_on_turn_ids)
+            if not references.issubset(known_turn_ids):
+                raise ValueError("Turn reply/dependency references must point only to earlier Turns in this Dialogue")
+            known_turn_ids.add(turn.turn_id)
         submission_ids = [item.submission_id for item in self.submissions]
         if len(submission_ids) != len(set(submission_ids)):
             raise ValueError("submission IDs must be unique")

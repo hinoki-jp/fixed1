@@ -95,6 +95,40 @@ class ContextIntegrationTests(unittest.TestCase):
             segment = pattern["utterance_segments"][segment_index]
             return turn, pattern, segment
 
+        def session_for(dialogue_id):
+            dialogue = dialogues[dialogue_id]
+            session = create_dialogue_session(f"session-{dialogue_id}", dialogue_id)
+            for sequence_index, raw_turn in enumerate(dialogue["turns"]):
+                pattern = next(
+                    value for value in raw_turn["candidate_patterns"]
+                    if value["relation"] == "primary_draft"
+                )
+                segments = tuple(
+                    DialogueSegment(
+                        segment_id=segment["segment_id"],
+                        sequence_index=segment["sequence_index"],
+                        text=segment["text"],
+                        communicative_function=segment["communicative_function"],
+                        source_refs=(pattern["pattern_id"],),
+                        review_status="AI_REVIEWED_RESEARCH_ONLY",
+                    )
+                    for segment in pattern["utterance_segments"]
+                )
+                turn = DialogueTurn(
+                    turn_id=raw_turn["turn_id"], sequence_index=sequence_index,
+                    speaker_id=raw_turn["speaker_id"],
+                    addressee_id=raw_turn.get("addressee_id"),
+                    segments=segments,
+                    source_refs=(pattern["pattern_id"],),
+                    provenance=(("pattern_id", pattern["pattern_id"]),),
+                    reply_to_turn_ids=tuple(raw_turn.get("reply_to_turn_ids", ())),
+                    depends_on_turn_ids=tuple(raw_turn.get("depends_on_turn_ids", ())),
+                )
+                session = append_turn(
+                    session, turn, expected_revision=session.revision,
+                )
+            return session
+
         def register(state, dialogue_id, item_id, turn_id, segment_index,
                      actor_id, target, proposition_type, action, status,
                      recipient_id=None):
@@ -147,6 +181,10 @@ class ContextIntegrationTests(unittest.TestCase):
 
         # MC-09: D01-T02 sees the T01 invitation, accepts it and asks about time.
         d01 = "MC-D01"
+        d01_history = session_for(d01)
+        d01_turns = {turn.turn_id: turn for turn in d01_history.turns}
+        self.assertEqual(d01_turns["D01-T02"].reply_to_turn_ids, ("D01-T01",))
+        self.assertEqual(d01_turns["D01-T02"].depends_on_turn_ids, ("D01-T01",))
         state = create_context_state(d01)
         state = register(
             state, d01, "plan-proposal-1", "D01-T01", 0, "A",
@@ -188,6 +226,12 @@ class ContextIntegrationTests(unittest.TestCase):
 
         # MC-10: D02 preserves question -> answer -> delivery -> acknowledgement.
         d02 = "MC-D02"
+        d02_history = session_for(d02)
+        d02_turns = {turn.turn_id: turn for turn in d02_history.turns}
+        self.assertEqual(d02_turns["D02-T02"].reply_to_turn_ids, ("D02-T01",))
+        self.assertEqual(d02_turns["D02-T02"].depends_on_turn_ids, ("D02-T01",))
+        self.assertEqual(d02_turns["D02-T03"].reply_to_turn_ids, ("D02-T02",))
+        self.assertEqual(d02_turns["D02-T03"].depends_on_turn_ids, ("D02-T02",))
         state = create_context_state(d02)
         state = register(
             state, d02, "station-location-question", "D02-T01", 0, "A",
@@ -246,6 +290,11 @@ class ContextIntegrationTests(unittest.TestCase):
 
         # MC-11: D03-T03 accepts Sunday; Saturday remains explicitly declined.
         d03 = "MC-D03"
+        d03_history = session_for(d03)
+        d03_turns = {turn.turn_id: turn for turn in d03_history.turns}
+        self.assertEqual(d03_turns["D03-T02"].reply_to_turn_ids, ("D03-T01",))
+        self.assertEqual(d03_turns["D03-T03"].reply_to_turn_ids, ("D03-T02",))
+        self.assertEqual(d03_turns["D03-T03"].depends_on_turn_ids, ("D03-T02",))
         state = create_context_state(d03)
         state = register(
             state, d03, "soccer-plan-proposal", "D03-T01", 0, "A",
