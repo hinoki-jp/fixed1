@@ -292,6 +292,7 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
             willingness_status=row["willingness_status"],
             belief_status=row["belief_status"],
             answer_status=row["answer_status"],
+            assertion_status=row["assertion_status"],
             acceptance_status=row["acceptance_status"],
             confirmation_status=row["confirmation_status"],
             commitment_status=row["commitment_status"],
