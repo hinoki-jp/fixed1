@@ -585,3 +585,38 @@ PR head ที่ตรวจสอบคือ 1ac4763f47815a5a6ef28b3a5818cf68
 4. ทำ Workspace สำหรับผู้เล่น
 5. กำหนด Challenge/Guided behavior และการปกปิด hidden goal
 6. แยกการอนุมัติการเชื่อมกับ GameSession / Submit เดิมออกจากงาน CT-4
+
+
+## บันทึกความคืบหน้า CT-4: Context / Intent Scope Resolver (2026-12-02)
+
+### สิ่งที่เพิ่ม
+
+เพิ่ม resolver สำหรับตรวจสอบ Scope Registry record กับข้อมูล context และ communicative_intent ที่ถูก capture มาแล้ว โดยยึดกติกา C2.4
+
+ไฟล์ที่เปลี่ยน:
+- `src/game/character_construction/scope_binding.py` — เพิ่ม canonical digest, qualified profile version, immutable scope records และ resolver
+- `src/game/character_construction/__init__.py` — เพิ่ม public exports
+- `tests/test_character_scope_binding.py` — เพิ่มชุดทดสอบ scope binding
+
+### หลักการสำคัญ
+
+- คำนวณ Context digest และ Intent digest แยกกัน
+- ใช้ canonical JSON แบบ UTF-8, sort object keys, compact separators, ensure_ascii=False, allow_nan=False
+- รักษาลำดับ Array และ Unicode code points ตามต้นฉบับ ห้าม normalize ข้อความ
+- หาก Context digest ไม่ตรง ให้ยกเลิกเฉพาะ Context binding แต่ยังคง Intent binding ได้เมื่อ digest ของ Intent ตรง
+- หาก Intent digest ไม่ตรง ให้ยกเลิกเฉพาะ Intent binding
+- หากไม่มี registry หรือ Scenario ID ไม่ตรง ให้ทั้งสอง scope เป็น NOT_DEFINED
+- สร้าง qualified profile version ตาม C2.4 โดยผูก registry schema version กับ raw profile version ผ่าน SHA-256
+- COMPLETE ต้องมี profile ID และ raw profile version ที่ระบุชัดเจน
+
+### ขอบเขตที่ยังไม่ทำ
+
+Resolver นี้ยังไม่ใช่ Scope Registry Repository และยังไม่สร้าง S5 SubmissionSnapshot ไม่เรียก S5.3 และไม่โหลด Evidence ใด ๆ การส่งข้อมูลที่ยังไม่มี Scope Registry จะได้ NOT_DEFINED ไม่ใช่การเดาค่า ไม่ใช่ structural invalid และไม่ใช่การยืนยันว่าภาษา Japanese ถูกต้อง
+
+### งานต่อไป
+
+1. ทำ Registry Repository สำหรับอ่าน Scope Registry sidecar แบบ strict และ exact lookup
+2. สร้าง Snapshot Assembly Adapter จาก READY CharacterConstructionOutput และ ResolvedScopeBinding
+3. แยกกรณี structurally valid แต่ requirement ยัง PARTIAL ออกจาก READY/COMPLETE
+4. ทำ immutable Submit-time capture และ trace envelope
+5. ค่อยออกแบบ Workspace UI และ Challenge/Guided integration โดยไม่เปลี่ยน GameSession/C1 Submit เดิม
