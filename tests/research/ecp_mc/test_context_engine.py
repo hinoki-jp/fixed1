@@ -46,11 +46,13 @@ def event(event_id, sequence_index, actor, action, **kwargs):
             new_status = status_actions[action]
     reviewer_id = kwargs.pop("reviewer_id", actor if action == "CONFIRM" else None)
     review_status = kwargs.pop("review_status", "REVIEWED" if action == "CONFIRM" else "UNVERIFIED")
+    acceptance_value = kwargs.pop("acceptance_value", "ACCEPTED" if action == "ACCEPT" else None)
+    recipient_id = kwargs.pop("recipient_id", actor if action == "ACKNOWLEDGE" else None)
     return ContextStatusEvent(
         event_id=event_id, dialogue_id="dialogue-1", sequence_index=sequence_index,
         context_item_id=kwargs.pop("context_item_id", "ctx-item-1"),
         actor_id=actor, action=action, target_id=kwargs.pop("target_id", "library"),
-        recipient_id=kwargs.pop("recipient_id", None),
+        recipient_id=recipient_id,
         scope=kwargs.pop("scope", "dialogue-1"),
         evidence_refs=evidence_refs,
         policy_inputs=tuple(kwargs.pop("policy_inputs", ())),
@@ -61,6 +63,7 @@ def event(event_id, sequence_index, actor, action, **kwargs):
         status_scope=kwargs.pop("status_scope", "PARTICIPANT_SPECIFIC"),
         reviewer_id=reviewer_id, review_status=review_status,
         source_segment_id=source_segment_id,
+        acceptance_value=acceptance_value,
         **kwargs,
     )
 
