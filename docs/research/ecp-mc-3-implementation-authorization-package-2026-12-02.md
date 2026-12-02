@@ -536,11 +536,13 @@ The Project Owner's broad execution authorization covers the documented ECP-MC-3
 
 - Implement the Context Item lifecycle taxonomy from the Context Continuity Contract: `ASSERTED`, `PROPOSED`, `QUESTIONED`, `ANSWERED`, `ACCEPTED`, `CONFIRMED`, `DECLINED`, `RETRACTED`, `SUPERSEDED`, and `UNRESOLVED`, with dependency staleness represented separately as `STALE` / `STALE_REVIEW_REQUIRED`.
 - Every status-changing Status Event records the explicit previous/new status, actor, action, target, status scope, source Turn/Pattern/Segment provenance, evidence, and policy/review metadata. Event type must not be silently equated with item status.
-- Participant Knowledge keeps `COMMUNICATED_TO`, `KNOWN_BY` / `UNKNOWN_TO`, `BELIEVED_BY), acknowledgement, acceptance and confirmation as separate participant-scoped relations. Delivery, visibility, acknowledgement, knowledge, belief, acceptance and learner confirmation must not promote one another implicitly.
+- Participant Knowledge keeps `COMMUNICATED_TO`, `KNOWN_BY` / `UNKNOWN_TO`, `BELIEVED_BY`, acknowledgement, acceptance and confirmation as separate participant-scoped relations. Delivery, visibility, acknowledgement, knowledge, belief, acceptance and learner confirmation must not promote one another implicitly.
 - Add read-only Context Bridge views with source/target Dialogue revisions, selected/excluded Context Items, transformation, recipient scope, reason, provenance, review status and explicit knowledge-transfer evidence. Bridge creation or recipient visibility alone must not mutate Participant Knowledge or Context Item status.
 - Add Dialogue Thread/Branch records with explicit parent Dialogue revision. A new Dialogue/Branch starts with isolated Local Context unless a selected Bridge is explicitly supplied.
 - Add a separate Reusable Knowledge Candidate model. Reuse of a candidate must not carry forward event-specific participants, dates, places or other Local Context; candidates remain unapproved until the required human review.
 - Support referent resolution only from the caller-authorized Context Snapshot and explicit referent identity; do not search the transcript as an implicit fallback.
+- Add a Pattern Review Evidence contract for MC-12: an explicitly related alternative Pattern is evidence for a Turn only when the exact Pattern/Segment mapping has human REVIEWED/APPROVED status, reviewer identity and evidence. AI-only review remains UNVERIFIED; this does not assign linguistic dimension scores.
+- Verify MC-17 transient Dialogue Session restart semantics: a new session starts empty, while prior in-memory snapshots remain immutable; no persistent carry-over is introduced.
 
 ### 18.2 Additional file allowlist
 
@@ -550,21 +552,29 @@ src/research/ecp_mc/
     context_bridge.py
     dialogue_thread.py
     reusable_knowledge.py
+    pattern_evidence.py
   context_bridge.py
   dialogue_thread.py
   knowledge_reuse.py
+  pattern_evidence.py
 
 tests/research/ecp_mc/
   test_context_bridge.py
   test_dialogue_thread.py
   test_knowledge_reuse.py
   test_context_lifecycle.py
+  test_pattern_evidence.py
+
+Existing 3B support test:
+  tests/research/ecp_mc/test_dialogue_session.py (MC-17 restart case)
 ```
 
 The existing 3B allowlist in Section 6.3 remains active. These additional paths are added to it only for the responsibilities listed in this amendment. Existing 3A Composition Core APIs remain read-only dependencies; no duplicate composition logic is permitted.
 
 ### 18.3 Acceptance mapping
 
+- MC-12: explicit alternative Pattern/Segment evidence is recognized only after human review; AI-only Patterns remain Unverified.
+- MC-17: transient session restart creates an empty new session without mutating prior snapshots.
 - MC-19: explicit referent resolution from authorized Context Snapshot.
 - MC-20 and MC-23: selected-item Context Bridge, revision/provenance preservation, and no implicit knowledge/status promotion.
 - MC-21: isolated Dialogue creation without implicit Local Context inheritance.
