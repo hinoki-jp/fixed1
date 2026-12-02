@@ -2,7 +2,7 @@ import unittest
 from dataclasses import replace
 
 from research.ecp_mc.dependency_tracker import (
-    DependencyStatus, add_dependency, create_dependency_state,
+    DependencyStatus, add_dependency, add_dependency_node, create_dependency_state,
     invalidate_dependents, resolve_stale_node,
 )
 
