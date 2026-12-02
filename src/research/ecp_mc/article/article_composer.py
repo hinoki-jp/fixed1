@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import dataclass
 
 from ..grapheme_segmenter import segment_graphemes
 from .models import (
-    ArticleParagraph, ArticleSection, ArticleOutline, ArticleSentence, EditorialBrief,
-    OutlineParagraph, OutlineSection, ShortArticle, SourceSelection, TransformationRecord,
+    ArticleParagraph, ArticleSection, ArticleOutline, ArticleSentence, ClaimGraph,
+    ConflictReport, EditorialBrief, EvidenceLedger, OutlineParagraph, OutlineSection,
+    PropositionValidationReport, ShortArticle, SourceSelection, TransformationRecord,
 )
 
 
@@ -433,4 +435,122 @@ def compose_section(
         template_version=brief.template_version,
         editorial_status="NEEDS_REVIEW",
         provenance_json=json.dumps(provenance, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class ArticleCompositionBundle:
+    """Complete in-memory 3E result with evidence, review and dependency reports."""
+
+    selection: SourceSelection
+    brief: EditorialBrief
+    ledger: EvidenceLedger
+    claim_graph: ClaimGraph
+    conflict_report: ConflictReport
+    proposition_report: PropositionValidationReport
+    outline: ArticleOutline
+    sentences: tuple[ArticleSentence, ...]
+    transformations: tuple[TransformationRecord, ...]
+    paragraphs: tuple[ArticleParagraph, ...]
+    sections: tuple[ArticleSection, ...]
+    article: ShortArticle
+    dependency_graph: object
+
+
+def build_article_candidate(
+    selection: SourceSelection,
+    brief: EditorialBrief,
+) -> ArticleCompositionBundle:
+    """Run the complete deterministic 3E pipeline for one explicit SourceSelection."""
+    from .claim_graph import build_claim_graph
+    from .conflict_analyzer import analyze_conflicts
+    from .dependency_tracker import build_article_dependency_graph
+    from .evidence_ledger import build_evidence_ledger
+    from .outline_builder import build_outline
+    from .proposition_validator import validate_propositions
+    from .transformation import transform_dialogue
+
+    if brief.source_selection_id != selection.selection_id:
+        raise ArticleCompositionError("Editorial Brief and explicit SourceSelection differ")
+    if brief.source_dialogue_ids != selection.dialogue_ids:
+        raise ArticleCompositionError("Editorial Brief Dialogue scope differs from SourceSelection")
+
+    ledger = build_evidence_ledger(selection)
+    claim_graph = build_claim_graph(selection, ledger)
+    proposition_report = validate_propositions(selection, ledger, claim_graph)
+    if not proposition_report.valid:
+        raise ArticleCompositionError(
+            "PROPOSITION_VALIDATION_FAILED: " + "; ".join(proposition_report.issues)
+        )
+
+    conflict_report = analyze_conflicts(selection, claim_graph)
+    if conflict_report.composition_blocked:
+        blocking = tuple(
+            row.finding_id for row in conflict_report.findings if row.blocks_composition
+        )
+        raise ArticleCompositionError(
+            "COMPOSITION_BLOCKED_BY_CONFLICT: " + ", ".join(blocking)
+        )
+
+    outline = build_outline(selection, brief, claim_graph, conflict_report)
+    all_sentences: list[ArticleSentence] = []
+    all_transformations: list[TransformationRecord] = []
+    all_paragraphs: list[ArticleParagraph] = []
+    all_sections: list[ArticleSection] = []
+
+    for outline_section in outline.sections:
+        dialogue_sentences, dialogue_transformations = transform_dialogue(
+            outline_section.dialogue_id, selection, brief, ledger, claim_graph, conflict_report
+        )
+        sentence_by_id = {row.sentence_id: row for row in dialogue_sentences}
+        transformation_by_output = {
+            row.output_entity_ids[0]: row
+            for row in dialogue_transformations if len(row.output_entity_ids) == 1
+        }
+        section_paragraphs: list[ArticleParagraph] = []
+        for outline_paragraph in outline_section.paragraphs:
+            target_claims = set(outline_paragraph.claim_ids)
+            selected_sentences = tuple(
+                row for row in dialogue_sentences if set(row.claim_ids).issubset(target_claims)
+            )
+            selected_sentence_ids = {row.sentence_id for row in selected_sentences}
+            selected_transformations = tuple(
+                transformation_by_output[row.sentence_id]
+                for row in selected_sentences if row.sentence_id in transformation_by_output
+            )
+            if not selected_sentences or len(selected_transformations) != len(selected_sentences):
+                raise ArticleCompositionError(
+                    f"{outline_paragraph.paragraph_id}: no complete deterministic Sentence mapping"
+                )
+            paragraph = compose_paragraph(
+                outline_paragraph, selected_sentences, selected_transformations, selection, brief
+            )
+            section_paragraphs.append(paragraph)
+            all_paragraphs.append(paragraph)
+            all_sentences.extend(selected_sentences)
+            all_transformations.extend(selected_transformations)
+        section = compose_section(
+            outline_section, tuple(section_paragraphs), selection, brief
+        )
+        all_sections.append(section)
+
+    article = compose_short_article(outline, tuple(all_sections), selection, brief)
+    dependency_graph = build_article_dependency_graph(
+        selection, ledger, claim_graph, tuple(all_sentences), tuple(all_transformations),
+        tuple(all_paragraphs), tuple(all_sections), article,
+    )
+    return ArticleCompositionBundle(
+        selection=selection,
+        brief=brief,
+        ledger=ledger,
+        claim_graph=claim_graph,
+        conflict_report=conflict_report,
+        proposition_report=proposition_report,
+        outline=outline,
+        sentences=tuple(all_sentences),
+        transformations=tuple(all_transformations),
+        paragraphs=tuple(all_paragraphs),
+        sections=tuple(all_sections),
+        article=article,
+        dependency_graph=dependency_graph,
     )
