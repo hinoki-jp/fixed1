@@ -203,6 +203,8 @@ class ContextDelta:
     event_order_changed: bool
     policy_version_changed: bool
     policy_inputs_changed: bool
+    invalidation_history_changed: bool
+    review_resolution_history_changed: bool
 
     def __post_init__(self) -> None:
         if not self.from_snapshot_id or not self.to_snapshot_id:
