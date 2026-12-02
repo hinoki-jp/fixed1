@@ -187,6 +187,9 @@ class ContextSnapshot:
         if actual != self.content_sha256 or self.snapshot_id != "ctx-" + actual[:24]:
             raise ValueError("Context Snapshot content hash or ID mismatch")
         payload = json.loads(self.canonical_payload)
+        canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        if canonical != self.canonical_payload:
+            raise ValueError("Context Snapshot payload must use canonical deterministic JSON")
         if (payload.get("snapshot_version") != self.snapshot_version
                 or payload.get("dialogue_id") != self.dialogue_id
                 or payload.get("policy", {}).get("policy_version") != self.policy_version):
