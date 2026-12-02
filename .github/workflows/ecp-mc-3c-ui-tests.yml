@@ -12,7 +12,6 @@ on:
       - "src/research/ecp_mc/**"
       - "tests/research/ecp_mc/**"
       - "docs/research/fixtures/**"
-  workflow_dispatch:
 
 permissions:
   contents: read
