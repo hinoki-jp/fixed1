@@ -52,6 +52,10 @@ def register_context_item(
         raise ValueError("new Context Items must begin as PROPOSED")
     if proposal_event.action != "PROPOSE" or proposal_event.context_item_id != item.context_item_id:
         raise ValueError("Context Item registration requires its explicit PROPOSE event")
+    if proposal_event.actor_id != item.actor_id or proposal_event.target_id != item.target:
+        raise ValueError("PROPOSE event actor/target must match the Context Item proposition")
+    if proposal_event.scope != item.scope:
+        raise ValueError("PROPOSE event scope must match the Context Item scope")
     if proposal_event.sequence_index != len(state.events):
         raise ValueError("proposal event must use the next ordered event index")
     if any(existing.context_item_id == item.context_item_id for existing in state.items):
@@ -79,6 +83,8 @@ def append_context_event(
     item = next((value for value in state.items if value.context_item_id == event.context_item_id), None)
     if item is None:
         raise ValueError("Context event references an unknown Context Item")
+    if event.action == "PROPOSE":
+        raise ValueError("PROPOSE events are created only with Context Item registration")
     if event.action == "ACKNOWLEDGE" and policy.require_delivery_before_acknowledgement:
         recipient = event.recipient_id or item.recipient_id
         delivered = any(
@@ -105,7 +111,7 @@ def append_context_event(
 
 def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> ContextSnapshot:
     """Derive a reproducible snapshot from ordered events and explicit policy inputs."""
-    _validate_state(state)
+    _validate_state(state, policy)
     knowledge: dict[tuple[str, str], dict] = {}
     for item in state.items:
         participants = {item.actor_id}
@@ -237,12 +243,45 @@ def _validate_event_scope(event: ContextStatusEvent) -> None:
         raise ValueError("DELIVER requires an explicit recipient or target participant")
 
 
-def _validate_state(state: ContextState) -> None:
-    item_ids = {item.context_item_id for item in state.items}
+def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
+    item_by_id = {item.context_item_id: item for item in state.items}
+    item_ids = set(item_by_id)
     if any(event.context_item_id not in item_ids for event in state.events):
         raise ValueError("Context event references an unknown Context Item")
     if [event.sequence_index for event in state.events] != list(range(len(state.events))):
         raise ValueError("Context event order is not contiguous")
+    proposals: dict[str, list[ContextStatusEvent]] = {}
+    confirmations: dict[str, list[ContextStatusEvent]] = {}
+    delivered: set[tuple[str, str]] = set()
+    for event in state.events:
+        if event.dialogue_id != state.dialogue_id:
+            raise ValueError("Context event belongs to another Dialogue")
+        _validate_event_scope(event)
+        if event.action == "PROPOSE":
+            proposals.setdefault(event.context_item_id, []).append(event)
+        elif event.action == "CONFIRM":
+            if event.actor_id not in policy.authorized_confirmers:
+                raise PermissionError("snapshot contains a Context confirmation by an unauthorized actor")
+            if policy.require_evidence_for_confirmation and not event.evidence_refs:
+                raise ValueError("snapshot contains a Context confirmation without evidence")
+            confirmations.setdefault(event.context_item_id, []).append(event)
+        elif event.action == "DELIVER":
+            delivered.add((event.context_item_id, event.recipient_id))
+        elif event.action == "ACKNOWLEDGE" and policy.require_delivery_before_acknowledgement:
+            if (event.context_item_id, event.actor_id) not in delivered:
+                raise ValueError("snapshot contains acknowledgement without prior delivery")
+    for item_id, item in item_by_id.items():
+        proposal_events = proposals.get(item_id, [])
+        if len(proposal_events) != 1:
+            raise ValueError("each Context Item requires exactly one explicit PROPOSE event")
+        proposal = proposal_events[0]
+        if proposal.actor_id != item.actor_id or proposal.target_id != item.target or proposal.scope != item.scope:
+            raise ValueError("Context Item proposal event does not match its proposition fields")
+        confirmed = bool(confirmations.get(item_id))
+        if item.status == "CONFIRMED" and not confirmed:
+            raise ValueError("Context Item cannot be CONFIRMED without an authorized confirmation event")
+        if confirmed and item.status != "CONFIRMED":
+            raise ValueError("authorized confirmation event and Context Item status disagree")
 
 
 def _check_revision(state: ContextState, expected_revision: int) -> None:
