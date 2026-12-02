@@ -186,8 +186,8 @@ def register_context_item(
         raise ValueError("PROPOSE event Turn provenance must match the Context Item")
     if proposal_event.source_pattern_id != item.source_pattern_id:
         raise ValueError("PROPOSE event Pattern provenance must match the Context Item")
-    if proposal_event.source_segment_ids != item.source_segment_ids:
-        raise ValueError("initial Status Event Segment provenance must match the Context Item")
+    if not set(proposal_event.source_segment_ids).issubset(item.source_segment_ids):
+        raise ValueError("initial Status Event Segment provenance must be contained in the Context Item source Segments")
     item = replace(
         item, status_scope=proposal_event.status_scope,
         status_evidence_refs=proposal_event.evidence_refs,
@@ -789,6 +789,7 @@ def _validate_state(state: ContextState, policy: ContextPolicy) -> None:
                 or initial.scope != item.scope or initial.recipient_id != item.recipient_id
                 or initial.source_turn_id != item.source_turn_id
                 or initial.source_pattern_id != item.source_pattern_id
+                or not set(initial.source_segment_ids).issubset(item.source_segment_ids)
                 or (item.source_segment_ids and initial.source_segment_id not in item.source_segment_ids)):
             raise ValueError("initial Status Event does not match Context Item proposition/provenance")
         if lifecycle_status.get(item_id) != item.status:
