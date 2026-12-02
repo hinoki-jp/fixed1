@@ -5,7 +5,7 @@
 **Date:** 2026-12-02  
 **Branch:** streamlit-gameplay-realtime-v3  
 **PR:** #30 — Draft / Open / Unmerged  
-**Status:** Character-to-Construction mapping, exact-version profile repository, canonical Context/Intent resolver, strict Scope Registry repository, S5.0 snapshot assembly, and immutable submit-time capture pipeline implemented as pure domain boundaries. Latest CI verification for the capture pipeline is pending. Workspace UI, production profile authoring, and S5.3/Game Submit integration remain unimplemented.  
+**Status:** Character-to-Construction mapping, exact-version profile repository, canonical Context/Intent resolver, strict Scope Registry repository, S5.0 snapshot assembly, immutable submit-time capture pipeline, Scenario-v1 Character inventory fixture factory, and an isolated Character Workspace Test Lab are implemented. Production World integration, production Character source/Decoy authoring, C1/S5.3 Submit routing, and live language evaluation remain unimplemented.  
 **Scope:** Define a safe mapping boundary from Character Composition to existing construction/evaluation contracts
 
 ## 1. Purpose
@@ -737,3 +737,47 @@ The app syntax test compiles the standalone file without importing or executing 
 3. Review whether the Workspace should become a tab in the existing Test Lab or remain standalone; do not change deployment entrypoints without approval.
 4. Add Undo/Redo and mode-switch preservation if those controls are required for the first deliverable.
 5. Keep production World pickup, Character source/Decoy authoring, C1 routing, and S5.3 integration as separately tested boundaries.
+
+
+## 24. Real Scenario-to-S5.0 integration proof — 2026-12-02
+
+### 24.1 Purpose
+
+Add an end-to-end test using the real `n5_going_somewhere` Scenario rather than hand-built Character Definitions, Sources, Profiles, and Scope records. The test proves that Scenario-derived Character inventory, explicit player-style grouping, profile slot validation, explicit particle host assignment, Construction Order, immutable capture, and S5.0 snapshot assembly work together.
+
+### 24.2 Particle-choice source correction
+
+The Scenario inventory factory now also expands each exact `particle_slots.allowed_particles` value into its own ALTERNATIVE Character Instance. This is necessary because the existing N5 vocabulary strings do not themselves contain the standalone particle choices that Challenge-style construction requires.
+
+Each allowed particle remains a separate selectable Character Instance. The factory does not attach it to a lexical occurrence; the Construction Draft must still explicitly assign its particle role, slot, and lexical host.
+
+### 24.3 Changed-file audit
+
+| Path | Operation | Responsibility |
+|---|---|---|
+| `src/game/character_tokens/scenario_inventory_factory.py` | Modify | Add separately sourced Character Instances for authored Scenario particle-slot choices |
+| `tests/test_scenario_character_inventory_factory.py` | Modify | Include particle-slot choice graphemes in expected counts and assert exact particle alternatives are present |
+| `tests/test_character_submission_scenario_integration.py` | Add | Exercise real N5 Scenario inventory → Composition → explicit Construction Draft → capture → S5.0 snapshot |
+
+### 24.4 Integration cases
+
+The real Scenario test proves:
+1. `に` can be explicitly selected from the authored destination slot and mapped to the `学校` lexical occurrence.
+2. `へ` can be selected as the other authored alternative and mapped to the same explicit host.
+3. Omitting the required destination particle while otherwise mapping every selected Character Occurrence produces a structurally READY but requirement-PARTIAL S5.0 snapshot with NOT_EVALUATED structural outcome.
+
+The fixture also selects the period punctuation as a standalone Character Occurrence. Its source Composition sequence intentionally differs from Construction Order because the particle instance is acquired after the punctuation fixture. The adapter preserves both sequences and emits the requested constructed surface without rewriting source Composition text.
+
+### 24.5 Validation
+
+Character Token Foundation CI on commit `7a8649f0ffdc71c3463bca042397f1643034cd45` passed 127 tests. The Full Repository Test Suite and Streamlit Gameplay Test Lab v2 were still running at the time this section was drafted; final status must be verified on the latest PR head.
+
+### 24.6 Boundaries
+
+No Scenario Schema v1 or Scenario JSON was changed. No host was inferred from the Scenario's `token_id`; the test explicitly assigns the player-authored host. No Accepted Answer or evaluation status is used as a shortcut. No C1 or S5.3 runtime is invoked.
+
+Remaining work:
+1. Confirm all workflows on the latest PR head.
+2. Manually run and exercise the standalone Workspace UI.
+3. Review production semantics for optional vocabulary and punctuation-rule source provenance before using the fixture factory in the World.
+4. Keep World movement/acquisition and C1/S5.3 routing as separate integration phases.
