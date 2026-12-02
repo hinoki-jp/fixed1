@@ -210,7 +210,9 @@ No code, UI, runtime, importer/exporter, Article Engine, external corpus acquisi
 
 ## 10. Superseding Unicode EGC readiness update — 2026-12-02
 
-The ECP-MC-3A-S0 technical spike has since closed as `CLOSED_WITH_NO_GO — NOT ACCEPTED FOR ECP-MC-3A`. This supersedes any earlier wording that merely described Unicode conformance as pending without recording the observed failures.\n\nA follow-up isolated installation attempt for `regex==2026.11.30` was blocked by DNS/network resolution failure before installation. No candidate was installed and no full conformance run occurred; this is an environment limitation, not a package verdict.
+The ECP-MC-3A-S0 technical spike has since closed as `CLOSED_WITH_NO_GO — NOT ACCEPTED FOR ECP-MC-3A`. This supersedes any earlier wording that merely described Unicode conformance as pending without recording the observed failures.
+
+A follow-up isolated installation attempt for `regex==2026.11.30` was blocked by DNS/network resolution failure before installation. No candidate was installed and no full conformance run occurred; this is an environment limitation, not a package verdict.
 
 - Normative design target remains Unicode 18.0.0 / UAX #29 Revision 49.
 - Local `regex 2026.5.9` failed all 10 known GB9c probes and is rejected for this target.
