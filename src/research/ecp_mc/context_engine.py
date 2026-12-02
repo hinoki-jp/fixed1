@@ -18,6 +18,17 @@ class ContextInvalidationRecord:
     stale_item_ids: tuple[str, ...]
     review_required_item_ids: tuple[str, ...]
     impact_known: bool
+    prior_item_statuses: tuple[tuple[str, str, int], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ContextReviewResolutionRecord:
+    revision: int
+    context_item_id: str
+    prior_status: str
+    prior_item_revision: int
+    reviewer_id: str
+    evidence_refs: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +37,7 @@ class ContextState:
     items: tuple[ContextItem, ...] = ()
     events: tuple[ContextStatusEvent, ...] = ()
     invalidation_history: tuple[ContextInvalidationRecord, ...] = ()
+    review_resolution_history: tuple[ContextReviewResolutionRecord, ...] = ()
     revision: int = 0
     transient: bool = True
 
@@ -202,6 +214,7 @@ def build_context_snapshot(state: ContextState, policy: ContextPolicy) -> Contex
         "ordered_events": [asdict(event) for event in state.events],
         "items": [asdict(item) for item in state.items],
         "invalidation_history": [asdict(record) for record in state.invalidation_history],
+        "review_resolution_history": [asdict(record) for record in state.review_resolution_history],
         "participant_knowledge": [asdict(row) for row in knowledge_rows],
     }
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
@@ -246,6 +259,10 @@ def invalidate_context_dependents(
         if status == "STALE_REVIEW_REQUIRED" and item_id in item_ids
     ))
     changed = set(stale_ids) | set(review_ids)
+    prior_item_statuses = tuple(
+        (item.context_item_id, item.status, item.revision)
+        for item in state.items if item.context_item_id in changed
+    )
     items = tuple(
         replace(item, status=status_by_id[item.context_item_id], revision=item.revision + 1)
         if item.context_item_id in changed else item
@@ -257,9 +274,56 @@ def invalidate_context_dependents(
         stale_item_ids=stale_ids,
         review_required_item_ids=review_ids,
         impact_known=impact_known,
+        prior_item_statuses=prior_item_statuses,
     )
     updated_state = replace(
         state, items=items, invalidation_history=state.invalidation_history + (record,),
+        revision=state.revision + 1,
+    )
+    return updated_state, updated_dependencies
+
+
+
+def resolve_context_dependency_review(
+    state: ContextState,
+    dependency_state,
+    context_item_id: str,
+    *,
+    expected_context_revision: int,
+    expected_dependency_revision: int,
+    reviewer_id: str,
+    evidence_refs: tuple[str, ...],
+):
+    """Restore the pre-invalidation Context Item status after evidence-backed review."""
+    _check_revision(state, expected_context_revision)
+    item = next((value for value in state.items if value.context_item_id == context_item_id), None)
+    if item is None or item.status not in {"STALE", "STALE_REVIEW_REQUIRED"}:
+        raise ValueError("Context Item is not awaiting dependency review")
+    prior = next((
+        (status, revision)
+        for record in reversed(state.invalidation_history)
+        for item_id, status, revision in record.prior_item_statuses
+        if item_id == context_item_id
+    ), None)
+    if prior is None:
+        raise ValueError("no prior Context Item revision is available for restoration")
+    from .dependency_tracker import resolve_stale_node
+    updated_dependencies = resolve_stale_node(
+        dependency_state, context_item_id,
+        expected_revision=expected_dependency_revision,
+        reviewer_id=reviewer_id, evidence_refs=evidence_refs,
+    )
+    prior_status, prior_revision = prior
+    updated_item = replace(item, status=prior_status, revision=item.revision + 1)
+    items = tuple(updated_item if value.context_item_id == context_item_id else value for value in state.items)
+    record = ContextReviewResolutionRecord(
+        revision=state.revision + 1, context_item_id=context_item_id,
+        prior_status=item.status, prior_item_revision=item.revision,
+        reviewer_id=reviewer_id, evidence_refs=tuple(evidence_refs),
+    )
+    updated_state = replace(
+        state, items=items,
+        review_resolution_history=state.review_resolution_history + (record,),
         revision=state.revision + 1,
     )
     return updated_state, updated_dependencies
