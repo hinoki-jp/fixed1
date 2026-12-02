@@ -17,6 +17,10 @@ def evaluate_pattern_evidence(
     """Match exact reviewed alternative provenance; leave all language dimensions Unverified."""
     if not isinstance(evidence, PatternReviewEvidence):
         raise TypeError("Pattern evidence evaluation requires a PatternReviewEvidence record")
+    if any(not isinstance(value, str) or not value.strip() for value in (
+        submitted_pattern_id, source_dialogue_id, source_turn_id,
+    )):
+        raise ValueError("submitted Pattern, Dialogue and Turn identities must be non-empty")
     if (not isinstance(source_segment_ids, tuple)
             or not source_segment_ids
             or any(not isinstance(value, str) or not value.strip() for value in source_segment_ids)
