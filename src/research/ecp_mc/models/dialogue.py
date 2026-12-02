@@ -59,8 +59,8 @@ class DialogueTurn:
         if len(ids) != len(set(ids)):
             raise ValueError("Segment IDs must be unique within a Turn")
         indexes = [segment.sequence_index for segment in self.segments]
-        if indexes != list(range(len(self.segments))):
-            raise ValueError("Segment sequence indexes must be contiguous and ordered from zero")
+        if indexes != sorted(indexes) or len(indexes) != len(set(indexes)):
+            raise ValueError("Segment sequence indexes must be explicit, ordered and unique")
 
 
 @dataclass(frozen=True, slots=True)
