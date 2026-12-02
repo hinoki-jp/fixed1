@@ -1,6 +1,6 @@
 from __future__ import annotations
 import unittest
-from tests.research.ecp_mc.fixtures import sample_inventory
+from fixtures import sample_inventory
 from research.ecp_mc.composition_operations import (
     create_workspace, place_instance, remove_instance, create_group, ungroup,
     reorder, switch_mode, move_punctuation, mark_incomplete, submit, learner_confirm,
