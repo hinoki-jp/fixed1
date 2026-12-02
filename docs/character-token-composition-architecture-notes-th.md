@@ -57,7 +57,7 @@ Specification ภาษาอังกฤษเป็นเอกสารสั
 
 ระบบต้องรักษาข้อความดิบตามที่ผู้เล่นเลือก การ Normalize ใช้เพื่อเปรียบเทียบได้เมื่อมีนโยบายชัดเจนเท่านั้น ห้ามเขียนทับข้อความต้นฉบับ
 
-ยังไม่เลือก Python package สำหรับแบ่ง EGC และยังไม่อนุมัติเพิ่ม Dependency จนกว่าจะตรวจสอบและทดสอบก่อน CT-1
+เลือกและติดตั้ง `regex==2026.11.30` แล้ว โดยใช้ `\\X` สำหรับ Unicode Extended Grapheme Cluster และกำหนด Policy เป็น `UAX29-EGC-Unicode18.0.0-regex2026.11.30` มี CI บน Linux / CPython 3.14 ผ่านสำหรับ CT-1/CT-2 แล้ว แต่การตรวจสอบบน Windows และสภาพแวดล้อม Deployment จริงยังค้างอยู่ การ Normalize ยังแยกจากข้อความดิบและยังไม่มีนโยบายเปรียบเทียบที่อนุมัติ
 
 ## 6. Composition Workspace และสองโหมด
 
@@ -112,27 +112,40 @@ Guided สามารถแสดง Hint ที่ Scenario อนุมัต
 
 ทั้งสองโหมดใช้ Construction และ Evaluation semantics เดียวกัน
 
-## 10. สิ่งที่ยังไม่ใช่ Runtime Implementation
+## 10. สถานะ Runtime ที่ตรวจสอบแล้ว ณ 2026-12-02
 
-เอกสารนี้ไม่ได้หมายความว่ามีสิ่งต่อไปนี้แล้ว:
-- Character Token runtime
-- Character Inventory runtime
-- Composition Workspace UI
-- Word-first / Sentence-first interaction
-- Unicode EGC segmentation implementation
-- Construction Adapter
+มีการ Implement แบบแยกส่วนแล้ว:
+- Character Definition, Character Source Record และ Character Instance models
+- Unicode EGC segmentation adapter โดยใช้ dependency ที่ pin เวอร์ชัน
+- Immutable Character Inventory พร้อม acquire / reserve / release / explicit consume
+- Character Occurrence, Text Span, Composition และ Composition Output Contract v1.0
+- Pure Composition Engine สำหรับเลือก/นำออก/ล้าง/เรียง Occurrences, สร้าง/แยก/รวม/ยกเลิก Text Spans และสลับโหมดแบบรักษาข้อมูล
+- Strict JSON-compatible `to_dict` / `from_dict` และ deterministic `to_json` / `from_json` พร้อม round-trip tests
+- Focused CI ผ่านสำหรับ CT-1 + CT-2 บน CPython 3.14
+
+สิ่งที่ยังไม่มี:
+- Composition Workspace UI และการโต้ตอบจริงในเกม
+- Undo/Redo UI หรือ revision restoration workflow
+- Canonical digest
+- Character-to-Construction Adapter
 - World Pickup → Character Instance conversion
-- การเชื่อมกับ Challenge/Guided จริง
+- Scenario authoring/runtime integration
+- Challenge/Guided integration
+- Windows/local และ target deployment validation
 
-ทุกอย่างข้างต้นต้องผ่าน CT phase, tests และ review ตามลำดับ
+การมี Data Model และ Pure Engine ไม่ได้หมายความว่าผู้เล่นสามารถเล่น Character Composition ใน Streamlit ได้แล้ว
 
 ## 11. แผนเร่งรัดถึงกำหนดส่ง
 
-1. CT-0: ตรวจสอบ Repository และสัญญาเดิมให้ครบ
-2. รับรอง Architecture Specification v1 และบันทึก Open Decisions
-3. กำหนด CT-1 data contracts และ test matrix
-4. หาก CT-1 contracts ไม่มีข้อขัดแย้ง จึงเริ่ม isolated implementation พร้อม tests โดยไม่แตะ World Core/Scenario v1/Construction/C1/S5
-5. จัดทำ handoff report ระบุสิ่งที่เสร็จจริง สิ่งที่ยังเป็นเอกสาร และข้อจำกัดที่ต้องให้ผู้รีวิวรับทราบ
+1. CT-0: ตรวจสอบ Repository และสัญญาเดิม — เสร็จแล้ว
+2. CT-1: Character Token Foundation — Implemented; focused CI 17 tests ผ่าน
+3. CT-2: Composition Data Model / Pure Engine / Output JSON v1.0 — Implemented; focused CI ผ่าน
+4. CT-3: ตรวจสอบ Dual Mode parity, Composition completeness และ Workspace workflow โดยยังไม่สร้าง UI ที่ยังไม่มีข้อกำหนดชัดเจน
+5. CT-4: ออกแบบ Character-to-Construction Adapter จาก C2.4/S5 contracts และทดสอบ mapping แบบไม่แก้ Construction/C1/S5 เดิม
+6. CT-5/CT-6: วางแผน Challenge/Guided และ World Pickup integration เป็นงานแยก ไม่อ้างว่าเสร็จจาก CT-1/CT-2
+7. รัน Full Repository Test Suite และตรวจ Windows/Deployment ก่อนส่งมอบ
+
+ห้ามลดคุณภาพโดยอ้างว่าทุก Phase เสร็จเพื่อให้ทันเวลา หาก Runtime ยังไม่ผ่านการทดสอบ ต้องระบุเป็นงานค้างอย่างตรงไปตรงมา
 
 ห้ามลดคุณภาพโดยอ้างว่าทุก Phase เสร็จเพื่อให้ทันเวลา หาก Runtime ยังไม่ผ่านการทดสอบ ต้องระบุเป็นงานค้างอย่างตรงไปตรงมา
 
@@ -213,3 +226,12 @@ Guided สามารถแสดง Hint ที่ Scenario อนุมัต
 - ทั้งสาม PR workflows สำเร็จ
 
 ยังเหลือ Canonical Digest, Workspace UI, Undo/Redo, Construction Adapter, World Integration และการทดสอบ Windows/Deployment
+
+
+## 13. บันทึกสถานะเพิ่มเติม — CT-1 / CT-2 (2026-12-02)
+
+- CT-1 และ CT-2 มี Runtime Code และ focused tests จริงใน `src/game/character_tokens/` และ `tests/test_character_*.py` ไม่ใช่เฉพาะเอกสาร
+- Composition Output JSON v1.0 มี `to_dict`, `from_dict`, `to_json`, `from_json` และ strict validation แล้ว ส่วน canonical digest ยังไม่ทำ
+- CI ที่ตรวจสอบในรอบนี้รายงาน Character Token Foundation และ Gameplay Test Lab ผ่านตาม workflow ของแต่ละส่วน
+- Full Repository Test Suite เริ่มทำงานบน commit ที่ตรวจสอบ แต่ต้องตรวจผลสรุปก่อนรายงานว่าผ่าน
+- เอกสารนี้เป็นคำอธิบายภาษาไทย ไม่ใช่เอกสารแทน Specification ภาษาอังกฤษ หากแก้ Specification ต้องปรับเอกสารนี้ให้สอดคล้องในรอบเดียวกัน
