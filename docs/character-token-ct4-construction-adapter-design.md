@@ -634,3 +634,48 @@ Remaining work:
 2. Create separately reviewed Context/Intent scope profiles and registry records if approved evaluation is expected.
 3. Build and test the Character Composition / Construction Workspace.
 4. Implement explicit Submit coordination and then separately review S5.3 integration.
+
+
+## 22. Scenario-v1 grapheme inventory fixture factory — 2026-12-02
+
+### 22.1 Purpose
+
+Added a deterministic factory to expand existing Scenario-v1 vocabulary surfaces into Character-level Inventory records for an isolated Character Workspace test surface.
+
+This is a fixture/data-preparation boundary, not the autonomous World Token Movement Engine. It does not create World Pickup Entities, move Tokens, collect items, or connect to GameSession.
+
+### 22.2 Source mapping
+
+- Each Scenario vocabulary `text` is segmented with the project's Unicode Grapheme Cluster segmenter.
+- Each grapheme becomes a distinct Character Instance with a unique acquisition sequence.
+- Reusable Character Definitions are keyed by the complete grapheme code-point sequence and visual CharacterCategory.
+- Scenario vocabulary `required: true` maps to source provenance `REQUIRED`; `required: false` maps to `ALTERNATIVE`.
+- Scenario `punctuation_rules` are expanded into separate PUNCTUATION Character Instances with ALTERNATIVE provenance because Scenario v1 does not declare those rule records as mandatory.
+- Punctuation embedded in a vocabulary surface (for example, an optional greeting ending in `。`) is also emitted as its own PUNCTUATION Character Instance, not kept inside a non-punctuation Character Definition.
+- No Decoy records are generated because the current Scenario Schema v1 data does not author a Decoy source list.
+
+The factory does not import meanings, infer word boundaries, assign lexical/particle roles, identify particle hosts, or alter Scenario data.
+
+### 22.3 Changed-file audit
+
+| Path | Operation | Responsibility |
+|---|---|---|
+| `src/game/character_tokens/scenario_inventory_factory.py` | Add | Strict Scenario-v1 to grapheme-level Character Inventory fixture expansion and visual category classification |
+| `src/game/character_tokens/__init__.py` | Modify | Export the fixture factory and classifier |
+| `tests/test_scenario_character_inventory_factory.py` | Add | Test all current N5 scenarios, grapheme counts, required/alternative provenance, punctuation separation, category classification, and invalid inputs |
+
+### 22.4 Validation boundaries
+
+- The factory is deterministic for the same Scenario input and source order.
+- Repeated visible graphemes remain separate Character Instances; only Character Definitions are reused.
+- Definition IDs include the full grapheme code-point sequence, so canonically distinct graphemes do not collide.
+- Source type remains gameplay provenance only. It is not an evaluation label.
+- The factory does not synthesize Decoys or infer a source category from grammar.
+- This is suitable for isolated workspace fixtures. It is not yet a production World spawn/respawn source contract.
+
+### 22.5 Remaining work
+
+1. Verify the factory tests and full CI on the latest commit.
+2. Build the isolated Character Composition / Construction Workspace UI using this fixture factory.
+3. Keep World Pickup Entity movement/acquisition lifecycle separate from the factory and from Character Composition.
+4. Decide a reviewed production Scenario source contract for Decoys and any future Alternative character pools.
