@@ -99,8 +99,23 @@
                 "source_turn_id": "D01-T01",
                 "evidence_kind": "UTTERANCE_DRAFT",
                 "status_scope": "PARTICIPANT_SPECIFIC",
-                "review_status": "NEEDS_REVIEW"
-              }
+                "review_status": "NEEDS_REVIEW",
+                "status_event_id": "plan-proposal-1__D01-T01",
+                "event_type": "PROPOSAL_MADE",
+                "previous_status": null,
+                "new_status": "PROPOSED",
+                "recipient_participant_ids": [
+                  "B"
+                ],
+                "delivery_status": "DELIVERED",
+                "evidence_refs": [
+                  {
+                    "entity_type": "TURN",
+                    "entity_id": "D01-T01"
+                  }
+                ]
+              },
+              "context_item_id": "plan-proposal-1"
             }
           ],
           "candidate_patterns": [
@@ -165,14 +180,29 @@
                 "source_turn_id": "D01-T02",
                 "evidence_kind": "UTTERANCE_DRAFT",
                 "status_scope": "PARTICIPANT_SPECIFIC",
-                "review_status": "NEEDS_REVIEW"
-              }
+                "review_status": "NEEDS_REVIEW",
+                "status_event_id": "plan-acceptance-1__D01-T02",
+                "event_type": "PROPOSAL_ACCEPTED",
+                "previous_status": null,
+                "new_status": "ACCEPTED",
+                "recipient_participant_ids": [
+                  "A"
+                ],
+                "delivery_status": "DELIVERED",
+                "evidence_refs": [
+                  {
+                    "entity_type": "TURN",
+                    "entity_id": "D01-T02"
+                  }
+                ]
+              },
+              "context_item_id": "plan-acceptance-1"
             },
             {
               "fact_id": "meeting-time-question-1",
               "type": "UNRESOLVED_QUESTION",
               "subject": "time",
-              "status": "OPEN",
+              "status": "QUESTIONED",
               "status_evidence": {
                 "actor_participant_ids": [
                   "B"
@@ -180,8 +210,23 @@
                 "source_turn_id": "D01-T02",
                 "evidence_kind": "UTTERANCE_DRAFT",
                 "status_scope": "PARTICIPANT_SPECIFIC",
-                "review_status": "NEEDS_REVIEW"
-              }
+                "review_status": "NEEDS_REVIEW",
+                "status_event_id": "meeting-time-question-1__D01-T02",
+                "event_type": "QUESTION_RAISED",
+                "previous_status": null,
+                "new_status": "QUESTIONED",
+                "recipient_participant_ids": [
+                  "A"
+                ],
+                "delivery_status": "DELIVERED",
+                "evidence_refs": [
+                  {
+                    "entity_type": "TURN",
+                    "entity_id": "D01-T02"
+                  }
+                ]
+              },
+              "context_item_id": "meeting-time-question-1"
             }
           ],
           "candidate_patterns": [
@@ -245,8 +290,23 @@
                 "source_turn_id": "D01-T03",
                 "evidence_kind": "UTTERANCE_DRAFT",
                 "status_scope": "PARTICIPANT_SPECIFIC",
-                "review_status": "NEEDS_REVIEW"
-              }
+                "review_status": "NEEDS_REVIEW",
+                "status_event_id": "meeting-time-1__D01-T03",
+                "event_type": "PROPOSAL_MADE",
+                "previous_status": null,
+                "new_status": "PROPOSED",
+                "recipient_participant_ids": [
+                  "B"
+                ],
+                "delivery_status": "DELIVERED",
+                "evidence_refs": [
+                  {
+                    "entity_type": "TURN",
+                    "entity_id": "D01-T03"
+                  }
+                ]
+              },
+              "context_item_id": "meeting-time-1"
             }
           ],
           "candidate_patterns": [
@@ -371,7 +431,7 @@
               "fact_id": "station-location-question",
               "type": "UNRESOLVED_QUESTION",
               "subject": "station location",
-              "status": "OPEN",
+              "status": "QUESTIONED",
               "status_evidence": {
                 "actor_participant_ids": [
                   "A"
@@ -379,8 +439,23 @@
                 "source_turn_id": "D02-T01",
                 "evidence_kind": "UTTERANCE_DRAFT",
                 "status_scope": "PARTICIPANT_SPECIFIC",
-                "review_status": "NEEDS_REVIEW"
-              }
+                "review_status": "NEEDS_REVIEW",
+                "status_event_id": "station-location-question__D02-T01",
+                "event_type": "QUESTION_RAISED",
+                "previous_status": null,
+                "new_status": "QUESTIONED",
+                "recipient_participant_ids": [
+                  "B"
+                ],
+                "delivery_status": "DELIVERED",
+                "evidence_refs": [
+                  {
+                    "entity_type": "TURN",
+                    "entity_id": "D02-T01"
+                  }
+                ]
+              },
+              "context_item_id": "station-location-question"
             }
           ],
           "candidate_patterns": [
@@ -432,7 +507,7 @@
               "fact_id": "station-direction",
               "type": "INFORMATION",
               "direction": "go straight along this road",
-              "status": "PROVIDED",
+              "status": "ASSERTED",
               "status_evidence": {
                 "actor_participant_ids": [
                   "B"
@@ -440,8 +515,23 @@
                 "source_turn_id": "D02-T02",
                 "evidence_kind": "UTTERANCE_DRAFT",
                 "status_scope": "PARTICIPANT_SPECIFIC",
-                "review_status": "NEEDS_REVIEW"
-              }
+                "review_status": "NEEDS_REVIEW",
+                "status_event_id": "station-direction__D02-T02",
+                "event_type": "INFORMATION_PROVIDED",
+                "previous_status": null,
+                "new_status": "ASSERTED",
+                "recipient_participant_ids": [
+                  "A"
+                ],
+                "delivery_status": "DELIVERED",
+                "evidence_refs": [
+                  {
+                    "entity_type": "TURN",
+                    "entity_id": "D02-T02"
+                  }
+                ]
+              },
+              "context_item_id": "station-direction"
             }
           ],
           "candidate_patterns": [
@@ -490,7 +580,7 @@
             {
               "fact_id": "directions-acknowledged",
               "type": "ACKNOWLEDGEMENT",
-              "status": "ACKNOWLEDGED",
+              "status": "ASSERTED",
               "status_evidence": {
                 "actor_participant_ids": [
                   "A"
@@ -498,8 +588,23 @@
                 "source_turn_id": "D02-T03",
                 "evidence_kind": "UTTERANCE_DRAFT",
                 "status_scope": "PARTICIPANT_SPECIFIC",
-                "review_status": "NEEDS_REVIEW"
-              }
+                "review_status": "NEEDS_REVIEW",
+                "status_event_id": "directions-acknowledged__D02-T03",
+                "event_type": "ACKNOWLEDGEMENT",
+                "previous_status": null,
+                "new_status": "ASSERTED",
+                "recipient_participant_ids": [
+                  "B"
+                ],
+                "delivery_status": "DELIVERED",
+                "evidence_refs": [
+                  {
+                    "entity_type": "TURN",
+                    "entity_id": "D02-T03"
+                  }
+                ]
+              },
+              "context_item_id": "directions-acknowledged"
             }
           ],
           "candidate_patterns": [
@@ -614,8 +719,23 @@
                 "source_turn_id": "D03-T01",
                 "evidence_kind": "UTTERANCE_DRAFT",
                 "status_scope": "PARTICIPANT_SPECIFIC",
-                "review_status": "NEEDS_REVIEW"
-              }
+                "review_status": "NEEDS_REVIEW",
+                "status_event_id": "soccer-plan-proposal__D03-T01",
+                "event_type": "PROPOSAL_MADE",
+                "previous_status": null,
+                "new_status": "PROPOSED",
+                "recipient_participant_ids": [
+                  "B"
+                ],
+                "delivery_status": "DELIVERED",
+                "evidence_refs": [
+                  {
+                    "entity_type": "TURN",
+                    "entity_id": "D03-T01"
+                  }
+                ]
+              },
+              "context_item_id": "soccer-plan-proposal"
             }
           ],
           "candidate_patterns": [
@@ -668,7 +788,7 @@
               "fact_id": "saturday-unsuitable",
               "type": "CONSTRAINT",
               "day": "Saturday",
-              "status": "UNSUITABLE_FOR_B",
+              "status": "ASSERTED",
               "status_evidence": {
                 "actor_participant_ids": [
                   "B"
@@ -676,8 +796,23 @@
                 "source_turn_id": "D03-T02",
                 "evidence_kind": "UTTERANCE_DRAFT",
                 "status_scope": "PARTICIPANT_SPECIFIC",
-                "review_status": "NEEDS_REVIEW"
-              }
+                "review_status": "NEEDS_REVIEW",
+                "status_event_id": "saturday-unsuitable__D03-T02",
+                "event_type": "CONSTRAINT_ASSERTED",
+                "previous_status": null,
+                "new_status": "ASSERTED",
+                "recipient_participant_ids": [
+                  "A"
+                ],
+                "delivery_status": "DELIVERED",
+                "evidence_refs": [
+                  {
+                    "entity_type": "TURN",
+                    "entity_id": "D03-T02"
+                  }
+                ]
+              },
+              "context_item_id": "saturday-unsuitable"
             },
             {
               "fact_id": "sunday-alternative",
@@ -691,8 +826,23 @@
                 "source_turn_id": "D03-T02",
                 "evidence_kind": "UTTERANCE_DRAFT",
                 "status_scope": "PARTICIPANT_SPECIFIC",
-                "review_status": "NEEDS_REVIEW"
-              }
+                "review_status": "NEEDS_REVIEW",
+                "status_event_id": "sunday-alternative__D03-T02",
+                "event_type": "PROPOSAL_MADE",
+                "previous_status": null,
+                "new_status": "PROPOSED",
+                "recipient_participant_ids": [
+                  "A"
+                ],
+                "delivery_status": "DELIVERED",
+                "evidence_refs": [
+                  {
+                    "entity_type": "TURN",
+                    "entity_id": "D03-T02"
+                  }
+                ]
+              },
+              "context_item_id": "sunday-alternative"
             }
           ],
           "candidate_patterns": [
@@ -761,8 +911,23 @@
                 "source_turn_id": "D03-T03",
                 "evidence_kind": "UTTERANCE_DRAFT",
                 "status_scope": "PARTICIPANT_SPECIFIC",
-                "review_status": "NEEDS_REVIEW"
-              }
+                "review_status": "NEEDS_REVIEW",
+                "status_event_id": "soccer-plan-revised__D03-T03",
+                "event_type": "PROPOSAL_ACCEPTED",
+                "previous_status": null,
+                "new_status": "ACCEPTED",
+                "recipient_participant_ids": [
+                  "B"
+                ],
+                "delivery_status": "DELIVERED",
+                "evidence_refs": [
+                  {
+                    "entity_type": "TURN",
+                    "entity_id": "D03-T03"
+                  }
+                ]
+              },
+              "context_item_id": "soccer-plan-revised"
             }
           ],
           "candidate_patterns": [
