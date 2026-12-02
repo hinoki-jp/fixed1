@@ -22,6 +22,10 @@ class DependencyTrackerTests(unittest.TestCase):
         self.assertEqual(statuses["affected-b"], "STALE")
         self.assertEqual(statuses["unrelated"], "FRESH")
         self.assertEqual(result.history[-1].invalidated_node_ids, ("affected-a", "affected-b"))
+        self.assertEqual(
+            result.history[-1].prior_statuses,
+            (("affected-a", "FRESH", 1), ("affected-b", "FRESH", 1)),
+        )
 
     def test_uncertain_impact_requires_review_without_global_staleness(self):
         state = self._graph()
@@ -48,6 +52,8 @@ class DependencyTrackerTests(unittest.TestCase):
         status = next(item for item in result.statuses if item.node_id == "affected-a")
         self.assertEqual(status.status, "FRESH")
         self.assertIn("HUMAN_REVIEWED", status.reason)
+        self.assertEqual(result.review_history[-1].prior_status, "STALE")
+        self.assertEqual(result.review_history[-1].evidence_refs, ("review:case-1",))
 
     def test_rejects_cycles_and_stale_revision(self):
         state = self._graph()
