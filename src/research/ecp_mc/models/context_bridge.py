@@ -40,6 +40,26 @@ class ContextBridgeKnowledgeEvent:
 
 
 @dataclass(frozen=True, slots=True)
+class ContextBridgeItemPayload:
+    source_item: ContextItem
+    transformation: BridgeTransformation
+    transformed_content: str | None
+    source_refs: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if self.transformation not in {"EXACT_CARRY", "SUMMARIZED", "PARTICIPANT_HANDOFF"}:
+            raise ValueError("Bridge Item payload requires a Context-carrying transformation")
+        if self.transformation == "SUMMARIZED" and (
+            not isinstance(self.transformed_content, str) or not self.transformed_content
+        ):
+            raise ValueError("summarized Bridge Item requires explicit transformed content")
+        if self.transformation != "SUMMARIZED" and self.transformed_content is not None:
+            raise ValueError("only summarized Bridge Items may carry transformed content")
+        if not isinstance(self.source_refs, tuple) or self.source_refs != self.source_item.evidence_refs:
+            raise ValueError("Bridge Item payload must preserve exact source evidence")
+
+
+@dataclass(frozen=True, slots=True)
 class ContextBridge:
     context_bridge_id: str
     bridge_type: BridgeType
@@ -58,6 +78,7 @@ class ContextBridge:
     recipient_scope: tuple[str, ...]
     reason: str
     source_refs: tuple[tuple[str, tuple[str, ...]], ...]
+    transformed_summaries: tuple[tuple[str, str], ...] = ()
     review_status: str = "NEEDS_REVIEW"
     reviewer_id: str | None = None
     review_evidence_refs: tuple[str, ...] = ()
@@ -86,11 +107,26 @@ class ContextBridge:
             raise ValueError("REFERENCE_ONLY Bridge cannot carry Context Items")
         if self.transformation == "REFERENCE_ONLY" and self.selected_context_item_ids:
             raise ValueError("REFERENCE_ONLY transformation cannot carry Context Items")
+        if self.transformation == "SUMMARIZED":
+            if self.bridge_type != "SUMMARY_TRANSFER":
+                raise ValueError("SUMMARIZED transformation requires SUMMARY_TRANSFER Bridge type")
+            if (tuple(row[0] for row in self.transformed_summaries) != self.selected_context_item_ids
+                    or any(not isinstance(row, tuple) or len(row) != 2
+                           or not isinstance(row[1], str) or not row[1]
+                           for row in self.transformed_summaries)):
+                raise ValueError("every summarized selected Item requires one explicit source-mapped summary")
+        elif self.transformed_summaries:
+            raise ValueError("transformed summaries are only valid for SUMMARIZED Bridges")
+        if self.bridge_type == "SUMMARY_TRANSFER" and self.transformation != "SUMMARIZED":
+            raise ValueError("SUMMARY_TRANSFER Bridge requires an explicit SUMMARIZED transformation")
+        if (self.bridge_type == "REFERENCE_ONLY") != (self.transformation == "REFERENCE_ONLY"):
+            raise ValueError("REFERENCE_ONLY Bridge type and transformation must be paired")
         if (not isinstance(self.selected_context_item_ids, tuple)
                 or not isinstance(self.excluded_context_item_ids, tuple)
                 or not isinstance(self.selected_items, tuple)
                 or not isinstance(self.recipient_scope, tuple)
                 or not isinstance(self.source_refs, tuple)
+                or not isinstance(self.transformed_summaries, tuple)
                 or not isinstance(self.knowledge_events, tuple)
                 or not isinstance(self.review_evidence_refs, tuple)):
             raise ValueError("Context Bridge collections must be immutable tuples")
@@ -136,6 +172,8 @@ class ContextBridge:
             raise ValueError("Bridge review evidence references must be non-empty strings")
         if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1:
             raise ValueError("Context Bridge revision must be a positive integer")
+        if self.knowledge_events and self.review_status not in {"REVIEWED", "APPROVED"}:
+            raise ValueError("Bridge delivery/acknowledgement events require a reviewed Bridge")
         if tuple(event.sequence_index for event in self.knowledge_events) != tuple(range(len(self.knowledge_events))):
             raise ValueError("Bridge knowledge event sequence must be contiguous and ordered")
         if any(event.recipient_id not in self.recipient_scope for event in self.knowledge_events):
