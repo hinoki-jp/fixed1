@@ -322,6 +322,17 @@ def append_context_event(
         raise ValueError("Context event references an unknown Context Item")
     if item.staleness_status in {"STALE", "STALE_REVIEW_REQUIRED"}:
         raise ValueError("stale Context Items require dependency review before new status events")
+    if event.source_turn_id != item.source_turn_id:
+        raise ValueError("Context Status Event source Turn must match the Context Item provenance")
+    if event.source_pattern_id != item.source_pattern_id:
+        raise ValueError("Context Status Event source Pattern must match the Context Item provenance")
+    if not set(event.source_segment_ids).issubset(item.source_segment_ids):
+        raise ValueError("Context Status Event source Segments must be contained in the Context Item provenance")
+    if item.source_segment_ids and (
+        event.source_segment_id is None
+        or event.source_segment_id not in item.source_segment_ids
+    ):
+        raise ValueError("Context Status Event must identify the exact supporting source Segment")
     if event.action == "PROPOSE":
         raise ValueError("PROPOSE events are created only with Context Item registration")
     if event.action in {"DEPENDENCY_INVALIDATE", "DEPENDENCY_REVIEW_RESOLVED"}:
