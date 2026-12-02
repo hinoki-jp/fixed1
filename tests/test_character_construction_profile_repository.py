@@ -101,6 +101,30 @@ class CharacterConstructionProfileRepositoryTests(unittest.TestCase):
         with self.assertRaises(CharacterConstructionProfileRepositoryError):
             repo.load()
 
+    def test_default_catalog_matches_explicit_scenario_v1_particle_slots(self):
+        repo = CharacterConstructionProfileRepository()
+        profiles = repo.load()
+        scenario_path = Path(__file__).resolve().parents[1] / "data" / "game_scenarios" / "n5_scenarios.json"
+        scenarios = json.loads(scenario_path.read_text(encoding="utf-8"))["scenarios"]
+        self.assertEqual(len(profiles), len(scenarios))
+        for scenario in scenarios:
+            scenario_id = scenario["identity"]["scenario_id"]
+            profile = repo.get(scenario_id, "scenario-v1-particle-slots-v1")
+            self.assertIsNotNone(profile, scenario_id)
+            expected = tuple(
+                (
+                    slot["slot_id"],
+                    tuple(slot["allowed_particles"]),
+                    slot["required"],
+                )
+                for slot in scenario["particle_slots"]
+            )
+            actual = tuple(
+                (slot.slot_id, slot.allowed_surfaces, slot.required)
+                for slot in profile.particle_slots
+            )
+            self.assertEqual(actual, expected, scenario_id)
+
     def test_empty_profile_catalog_is_valid_but_has_no_implicit_defaults(self):
         repo = CharacterConstructionProfileRepository(
             self.write_dataset({"schema_version": 1, "profiles": []})
