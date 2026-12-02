@@ -95,7 +95,7 @@ class ContextEngineTests(unittest.TestCase):
         self.assertEqual(b.knowledge_status, "KNOWN_BY")
         self.assertEqual(b.belief_status, "DOUBTS")
         self.assertEqual(b.acceptance_status, "ACCEPTED")
-        self.assertEqual(snapshot.items[0].status, "PROPOSED")
+        self.assertEqual(snapshot.items[0].status, "ACCEPTED")
 
     def test_acknowledgement_without_delivery_is_rejected(self):
         state = self._state()
@@ -157,11 +157,15 @@ class ContextEngineTests(unittest.TestCase):
     def test_assertion_is_distinct_from_proposal_answer_and_acceptance(self):
         state = self._state()
         state = append_context_event(
-            state, event("e1", 1, "speaker-a", "ASSERT", evidence_refs=("source:assertion",)),
+            state, event("e1", 1, "speaker-a", "ASSERT", previous_status="PROPOSED",
+                         evidence_refs=("source:assertion",)),
             expected_revision=1, policy=ContextPolicy(),
         )
+        asserted_snapshot = build_context_snapshot(state, ContextPolicy())
+        self.assertEqual(asserted_snapshot.items[0].status, "ASSERTED")
         state = append_context_event(
-            state, event("e2", 2, "speaker-b", "ACCEPT", acceptance_value="DECLINED"),
+            state, event("e2", 2, "speaker-b", "ACCEPT", acceptance_value="DECLINED",
+                         previous_status="ASSERTED"),
             expected_revision=2, policy=ContextPolicy(),
         )
         snapshot = build_context_snapshot(state, ContextPolicy())
@@ -173,7 +177,7 @@ class ContextEngineTests(unittest.TestCase):
             row for row in snapshot.participant_knowledge
             if row.participant_id == "speaker-b"
         )
-        self.assertEqual(snapshot.items[0].status, "PROPOSED")
+        self.assertEqual(snapshot.items[0].status, "DECLINED")
         self.assertEqual(speaker.assertion_status, "ASSERTED")
         self.assertEqual(speaker.answer_status, "UNKNOWN")
         self.assertEqual(speaker.acceptance_status, "UNKNOWN")
@@ -187,9 +191,11 @@ class ContextEngineTests(unittest.TestCase):
             context_item_id="ctx-item-2", dialogue_id="dialogue-1",
             proposition_type="availability", actor_id="speaker-a", action="available",
             target="Sunday", recipient_id="speaker-b", scope="dialogue-1",
+            evidence_refs=("source:turn-2",),
         )
         proposal = event("e1", 1, "speaker-a", "PROPOSE",
-                         context_item_id="ctx-item-2", target_id="Sunday", recipient_id="speaker-b")
+                         context_item_id="ctx-item-2", target_id="Sunday", recipient_id="speaker-b",
+                         evidence_refs=("source:turn-2",))
         state = register_context_item(state, second, proposal, expected_revision=1)
         dependencies = create_dependency_state(("ctx-item-1", "ctx-item-2", "unrelated"))
         dependencies = add_dependency(
@@ -216,6 +222,7 @@ class ContextEngineTests(unittest.TestCase):
             context_item_id="ctx-item-2", dialogue_id="dialogue-1",
             proposition_type="availability", actor_id="speaker-a", action="available",
             target="Sunday", recipient_id="speaker-b", scope="dialogue-1",
+            evidence_refs=("source:turn-2",),
         )
         state = register_context_item(
             state, second,
@@ -268,11 +275,13 @@ class ContextEngineTests(unittest.TestCase):
             context_item_id="ctx-item-2", dialogue_id="dialogue-1",
             proposition_type="availability", actor_id="speaker-a", action="available",
             target="Sunday", recipient_id="speaker-b", scope="dialogue-1",
+            evidence_refs=("source:turn-2",),
         )
         state = register_context_item(
             state, second,
             event("e1", 1, "speaker-a", "PROPOSE", context_item_id="ctx-item-2",
-                  target_id="Sunday", recipient_id="speaker-b"),
+                  target_id="Sunday", recipient_id="speaker-b",
+                  evidence_refs=("source:turn-2",)),
             expected_revision=1,
         )
         dependencies = create_dependency_state(("ctx-item-1", "ctx-item-2"))
@@ -332,7 +341,7 @@ class ContextEngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ContextPolicy(authorized_confirmers=("reviewer", "reviewer"))
         with self.assertRaises(ValueError):
-            event("e1", 1, "speaker-a", "DELIVER",
+            event("e1", 1, "speaker-a", "DELIVER", recipient_id="speaker-b",
                   policy_inputs=(("mode", "strict"), ("mode", "loose")))
 
     def test_context_models_reject_empty_optional_ids_and_invalid_knowledge_states(self):
@@ -341,6 +350,7 @@ class ContextEngineTests(unittest.TestCase):
                 context_item_id="bad", dialogue_id="dialogue-1",
                 proposition_type="schedule", actor_id="speaker-a", action="meet",
                 target="library", recipient_id="", scope="dialogue-1",
+                evidence_refs=("source:bad",),
             )
         from research.ecp_mc.models.context import ParticipantKnowledge
         with self.assertRaises(ValueError):
