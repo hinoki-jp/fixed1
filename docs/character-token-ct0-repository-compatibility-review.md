@@ -185,3 +185,10 @@ Latest PR checks for the current documentation/code head completed successfully:
 - Character Token Foundation workflow run 46777736330: 17 tests passed on Python 3.14.10.
 - Gameplay Test Lab workflow run 46777736309: 21 gameplay tests passed on Python 3.14.6.
 - Both overall jobs succeeded. Full repository-wide tests and Windows/deployment validation remain outstanding.
+
+
+### CT-2 implementation update — 2026-12-02
+
+The isolated Composition model and engine have been added. Latest PR CI run 46778107004 passed 30 CT-1 + CT-2 tests on CPython 3.14.10. Existing gameplay regression run 46778107165 passed 21 tests on Python 3.14.6. Full repository-wide tests and Windows/deployment validation remain outstanding.
+
+Full audit: [CT-2 Composition implementation and test audit](character-token-ct2-composition-implementation.md).
