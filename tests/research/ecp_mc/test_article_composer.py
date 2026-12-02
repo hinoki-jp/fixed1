@@ -5,7 +5,8 @@ import unittest
 from dataclasses import replace
 
 from research.ecp_mc.article.article_composer import (
-    ArticleCompositionError, ArticleLengthLimitExceeded, compose_short_article,
+    ArticleCompositionError, ArticleLengthLimitExceeded, ParagraphCompositionError,
+    SectionCompositionError, compose_paragraph, compose_section, compose_short_article,
 )
 from research.ecp_mc.article.claim_graph import build_claim_graph
 from research.ecp_mc.article.conflict_analyzer import analyze_conflicts
@@ -13,8 +14,8 @@ from research.ecp_mc.article.editorial_brief import create_editorial_brief
 from research.ecp_mc.article.evidence_ledger import build_evidence_ledger
 from research.ecp_mc.article.models import ArticleSection
 from research.ecp_mc.article.outline_builder import build_outline
-from research.ecp_mc.article.paragraph_composer import compose_paragraph
-from research.ecp_mc.article.section_composer import compose_section
+
+
 from research.ecp_mc.article.source_selection import load_source_selection
 from research.ecp_mc.article.transformation import transform_dialogue
 
