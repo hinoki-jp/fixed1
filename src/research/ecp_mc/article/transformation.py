@@ -11,6 +11,7 @@ from .models import (
     EditorialBrief, SourceSelection, TransformationRecord,
 )
 
+# The v0.1 registry is deliberately fixture-specific; unknown source values fail closed.
 TEMPLATE_VERSION = "ecp-mc-3e-templates-v0.1"
 
 
