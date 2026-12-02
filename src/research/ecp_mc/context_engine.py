@@ -55,12 +55,20 @@ class ContextState:
             raise ValueError("Context event IDs must be unique")
         if [event.sequence_index for event in self.events] != list(range(len(self.events))):
             raise ValueError("Context event sequence must be contiguous and ordered")
+        if any(item.dialogue_id != self.dialogue_id for item in self.items):
+            raise ValueError("Context Item belongs to another Dialogue")
+        if any(event.dialogue_id != self.dialogue_id for event in self.events):
+            raise ValueError("Context event belongs to another Dialogue")
+        if any(event.context_item_id not in set(ids) for event in self.events):
+            raise ValueError("Context event references an unknown Context Item")
         if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 0:
             raise ValueError("Context State revision must be a non-negative integer")
         history_revisions = [record.revision for record in self.invalidation_history]
         review_revisions = [record.revision for record in self.review_resolution_history]
-        if history_revisions != sorted(history_revisions) or review_revisions != sorted(review_revisions):
-            raise ValueError("Context invalidation and review history must be ordered")
+        if (history_revisions != sorted(history_revisions)
+                or review_revisions != sorted(review_revisions)
+                or any(value > self.revision for value in history_revisions + review_revisions)):
+            raise ValueError("Context invalidation and review history must be ordered within the current revision")
 
 
 def create_context_state(dialogue_id: str) -> ContextState:
