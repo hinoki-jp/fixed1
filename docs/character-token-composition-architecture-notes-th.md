@@ -172,3 +172,25 @@ Guided สามารถแสดง Hint ที่ Scenario อนุมัต
 - ยังต้องตรวจสอบการติดตั้งบน Windows ของผู้ใช้และ Streamlit deployment target
 - รายงาน Audit ฉบับเต็ม: docs/character-token-ct1-foundation-implementation.md
 - CT-2 ยังไม่เริ่ม: ยังไม่มี Character Occurrence, Text Span, Composition, Output Contract runtime หรือ Workspace UI
+
+
+## 15. สถานะ CT-2 — Character Composition Core
+
+เพิ่มโมเดลและ Engine สำหรับการประกอบตัวอักษรแบบแยกส่วนแล้ว:
+- CharacterOccurrence เก็บตัวตนของ Character Instance ที่ถูกนำมาใช้ใน Composition
+- TextSpan เป็นกลุ่ม Occurrence ที่ผู้เล่นกำหนดเอง ต้องต่อเนื่องและไม่ซ้อนทับ
+- Composition เก็บลำดับตัวอักษร โหมด Revision และประวัติการแก้ไข
+- CompositionOutput Contract v1.0 เป็นผลลัพธ์ร่วมของ Word-first และ Sentence-first
+- Engine รองรับเลือก/จองตัวอักษร ลบ/คืน Inventory ล้าง Composition เรียงใหม่ สร้าง/แยก/รวม/ยกเลิกกลุ่ม เปลี่ยนโหมด และสร้าง Output
+- Raw Text เกิดจากการต่อ Surface เดิมตามลำดับจริง ไม่มีการ Normalize หรือแก้คำ
+- การประเมินภาษาและ Construction ยังไม่ถูกเรียกใช้
+
+ผลทดสอบล่าสุด:
+- CT-1 + CT-2: 30 tests ผ่านบน CPython 3.14.10
+- Gameplay regression: 21 tests ผ่านบน Python 3.14.6
+- ทั้งสอง GitHub Actions PR workflows สำเร็จ
+- ยังไม่ได้รัน Full Repository Test Suite และยังต้องทดสอบ Windows/Deployment
+
+ยังไม่ทำ: JSON serialization/canonical digest, Workspace UI, Undo/Redo UI, Construction Adapter, Scenario integration, World Pickup conversion และ Challenge/Guided integration
+
+รายงาน Audit ฉบับเต็ม: docs/character-token-ct2-composition-implementation.md
