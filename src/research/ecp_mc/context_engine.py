@@ -160,7 +160,7 @@ class ContextReferentResolution:
     def __post_init__(self) -> None:
         if not all((self.snapshot_id, self.dialogue_id, self.dialogue_revision, self.referent_id)):
             raise ValueError("Context referent resolution requires exact Snapshot and referent identity")
-        if self.status not in {"RESOLVED", "NOT_FOUND", "AMBIGUOUS", "STALE_REVIEW_REQUIRED"}:
+        if self.status not in {"RESOLVED", "NOT_FOUND", "AMBIGUOUS", "STALE_REVIEW_REQUIRED", "NOT_CURRENT"}:
             raise ValueError("unsupported Context referent resolution status")
         if (not isinstance(self.candidate_context_item_ids, tuple)
                 or not isinstance(self.evidence_refs, tuple)
@@ -225,6 +225,13 @@ def resolve_context_referent(
         return ContextReferentResolution(
             snapshot.snapshot_id, snapshot.dialogue_id, snapshot.dialogue_revision,
             referent_id, "STALE_REVIEW_REQUIRED", ids, evidence_refs=evidence,
+            candidate_lifecycle_statuses=lifecycle_statuses,
+        )
+    non_current_statuses = {"DECLINED", "RETRACTED", "SUPERSEDED", "UNRESOLVED"}
+    if any(item.status in non_current_statuses for item in candidates):
+        return ContextReferentResolution(
+            snapshot.snapshot_id, snapshot.dialogue_id, snapshot.dialogue_revision,
+            referent_id, "NOT_CURRENT", ids, evidence_refs=evidence,
             candidate_lifecycle_statuses=lifecycle_statuses,
         )
     semantic_values = {
