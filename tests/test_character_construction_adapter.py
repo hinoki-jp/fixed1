@@ -186,7 +186,7 @@ class CharacterConstructionAdapterTests(unittest.TestCase):
             self.draft,
             lexical_occurrences=(
                 LexicalOccurrenceDraft("lex-school", ("occ-1", "occ-2")),
-                LexicalOccurrenceDraft("lex-watashi", ("occ-2", "occ-4")),
+                LexicalOccurrenceDraft("lex-watashi", ("occ-2", "occ-3")),
                 self.draft.lexical_occurrences[2],
             ),
         )
