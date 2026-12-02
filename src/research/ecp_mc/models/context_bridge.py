@@ -58,6 +58,34 @@ class ContextBridgeItemPayload:
         if not isinstance(self.source_refs, tuple) or self.source_refs != self.source_item.evidence_refs:
             raise ValueError("Bridge Item payload must preserve exact source evidence")
 
+    @property
+    def context_item_id(self) -> str:
+        return self.source_item.context_item_id
+
+    @property
+    def status(self) -> str:
+        return self.source_item.status
+
+    @property
+    def target(self) -> str:
+        return self.transformed_content if self.transformed_content is not None else self.source_item.target
+
+    @property
+    def dialogue_id(self) -> str:
+        return self.source_item.dialogue_id
+
+    @property
+    def source_pattern_id(self) -> str | None:
+        return self.source_item.source_pattern_id
+
+    @property
+    def source_segment_ids(self) -> tuple[str, ...]:
+        return self.source_item.source_segment_ids
+
+    @property
+    def source_turn_id(self) -> str | None:
+        return self.source_item.source_turn_id
+
 
 @dataclass(frozen=True, slots=True)
 class ContextBridge:
