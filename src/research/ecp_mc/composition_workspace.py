@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 from typing import Literal
 from .models.character_token import CharacterTokenInstance
 from .models.punctuation import PunctuationInstance
+from .models.pattern import CompositionPattern
 
 CompositionMode = Literal["WORD_FIRST", "SENTENCE_FIRST"]
 
@@ -31,6 +32,7 @@ class CompositionWorkspace:
     selected_pattern_id: str | None = None
     source_refs: tuple[str, ...] = ()
     construction_history_ref: str | None = None
+    patterns: tuple[CompositionPattern, ...] = ()
     groups: tuple[WordGroup, ...] = ()
     group_order: tuple[str, ...] = ()
     word_order: tuple[str, ...] = ()
