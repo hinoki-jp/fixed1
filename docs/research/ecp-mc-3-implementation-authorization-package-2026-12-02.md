@@ -492,17 +492,38 @@ These are test/research support paths only. They do not authorize a production d
 
 ### Implementation status
 
-- Core package modules and focused/integration tests have been added under the existing 3A research allowlist.
-- EGC uses the S0V1-selected exact pin `regex==2026.11.30`.
-- First CI run `46884624647`: 51 tests, 50 passed, 1 error, 0 skipped. The serializer's missing `patterns` field was corrected.
-- Corrected CI run `46885368214`, tested commit `850108f2b66c74a32e540cb9983b93e28b641a79`: Python 3.13.18; exact dependency pin installed; compile passed; **51 tests passed, 0 failed, 0 skipped**; artifact retained and inspected.
-- A subsequent source-level audit found a model-boundary defect: direct construction of `CharacterTokenInstance` did not enforce exactly one EGC. The inventory path segmented correctly, but the model invariant itself was not fail-closed.
-- The defect was corrected in commit `7bbf9a559f6634694edfcc5b15d837dfa1e47f30`; regression tests were added in commit `46cc60bd2bf3ba2ecc8438e6f62d9a3378ff1055`. These commits are within the 3A allowlist.
-- The latest source/test commits have **not yet been executed by CI**. Therefore 3A remains `IMPLEMENTATION_IN_PROGRESS — ACCEPTANCE NOT PASSED`.
-- Current implementation evidence and exact limitations are in the [3A progress report](ecp-mc-3a-implementation-progress-2026-12-02.md).
+- Core Composition modules and tests are implemented under the 3A allowlist.
+- EGC uses the S0V1-selected exact pin `regex==2026.11.30`, isolated in `requirements-ecp-mc-research.txt`.
+- S0V1 official Unicode 18.0.0 GraphemeBreakTest evidence: **853 passed, 0 failed, 0 skipped** for the exact candidate and pinned source data.
+- Corrected Composition Core CI run `46885368214`: 51/51 passed after the serializer fix.
+- Follow-up model and actual-source integration review added direct one-EGC model enforcement, actual Character Token Blueprint/Pilot loading, exact Pattern/Segment provenance, segment-local UTF-16 offset checks, source role preservation, content-addressed fixture revision, punctuation round-trip and submitted-snapshot immutability tests.
+- Latest CI run `46890153141`, tested commit `5fd832565a189233e8e16a2f4f22c734d6ecd539`: Python 3.13.18; exact dependency pin installed; compile passed; **58 tests passed, 0 failed, 0 skipped**; artifact downloaded and inspected.
+- Actual fixture integration verifies 13 Patterns, 15 Segments, 177 Character Token instances, 24 separate punctuation instances, exact reconstruction, and multi-segment provenance.
+- Source-level review found no violation of the approved 3A invariants within the current research-only scope.
+- ECP-MC-3A is therefore `ACCEPTED_FOR_RESEARCH_ONLY — 3B HANDOFF READY`.
+- Cross-platform behavior and human linguistic correctness remain unverified. All four linguistic dimensions remain Unverified; no source roles are assigned.
 
-### Next required gate
+### MC-47 boundary
 
-Run the 3A workflow again against the latest branch head after the model invariant fix. Require exact dependency pin, compile step, complete test count with zero failures/skips, and retained artifact. Then perform the full source-level acceptance review against MC-01–MC-07, MC-41–MC-50 and MC-51 where applicable. Only after both the latest CI run and acceptance review pass may ECP-MC-3A be marked accepted and ECP-MC-3B begin.
+3A provides immutable submitted Workspace revisions and reconstruction/provenance snapshots. The transient Dialogue Session history collection and Context Item non-promotion rules are implemented in 3B, whose explicit scope includes immutable learner submission history and the separation between learner confirmation and Context Item confirmation. The 3B acceptance suite must verify this end-to-end.
+
+### 3A exclusions retained
+
+No production/gameplay/runtime/UI integration, no global dependency changes, no external corpus, no Player Data/persistence, and no protected systems were touched. The single workflow file on `main` exists only to expose manual dispatch; research code remains on the research branch.
+
+### Next milestone
+
+ECP-MC-3B may now begin under Section 6's existing file allowlist and acceptance gate. 3B must consume the accepted Composition Core API and must not duplicate composition logic.
 
 **No later milestone is considered accepted by this amendment.** ECP-MC-3B/3C remain predecessor-gated; ECP-MC-3D/3E retain their separate detailed allowlist and source/evidence requirements. No merge or deploy is authorized.
+
+
+## 18. ECP-MC-3A Acceptance Decision — 2026-12-02
+
+**Decision:** `ACCEPTED_FOR_RESEARCH_ONLY`.
+
+The decision is based on the latest 58/58 CI result (Run `46890153141`), inspection of its retained artifact, the separate S0V1 853/853 official Unicode conformance evidence, and source-level review against MC-01–MC-07, MC-41–MC-50 and MC-51.
+
+The acceptance boundary is Composition Core only. MC-47's immutable submitted Workspace snapshot is supplied by 3A; the transient Dialogue Session history collection and Context Item state semantics are assigned to 3B and remain part of the 3B acceptance gate.
+
+This decision activates the existing ECP-MC-3B authorization in Section 6. It does not authorize later milestones, merge/deploy, production integration, or changes to protected game systems.
