@@ -188,6 +188,8 @@ def append_context_event(
     item = next((value for value in state.items if value.context_item_id == event.context_item_id), None)
     if item is None:
         raise ValueError("Context event references an unknown Context Item")
+    if item.status in {"STALE", "STALE_REVIEW_REQUIRED"}:
+        raise ValueError("stale Context Items require dependency review before new status events")
     if event.action == "PROPOSE":
         raise ValueError("PROPOSE events are created only with Context Item registration")
     if event.action == "ACKNOWLEDGE" and event.recipient_id not in {None, event.actor_id}:
