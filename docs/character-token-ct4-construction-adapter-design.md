@@ -781,3 +781,49 @@ Remaining work:
 2. Manually run and exercise the standalone Workspace UI.
 3. Review production semantics for optional vocabulary and punctuation-rule source provenance before using the fixture factory in the World.
 4. Keep World movement/acquisition and C1/S5.3 routing as separate integration phases.
+
+
+## 25. Dual Composition mode switching and Workspace reset behavior — 2026-12-02
+
+### 25.1 Workspace behavior added
+
+The isolated Workspace now exposes both Composition modes:
+- **Word-first** — Text Spans are presented as the primary player-authored grouping aid.
+- **Sentence-first** — players arrange Character Occurrences directly; Text Spans remain optional.
+
+Switching between these modes calls the existing Composition Engine mode transition. Character Occurrences, Text Spans, their order, and explicit Construction Draft groupings/particle hosts/Construction Order are preserved.
+
+Because a mode change increments Composition revision, a narrowly scoped `CharacterConstructionDraftEditor.rebind_revision()` operation now permits rebinding only when:
+- the Draft and new Composition retain the same Composition ID and Scenario ID;
+- the new revision is exactly one revision after the Draft;
+- the latest Composition edit is explicitly a `set_mode:` operation;
+- before-order, after-order, affected occurrence IDs, and current occurrence IDs all match exactly.
+
+A reorder, selection, removal, clear, or any other Composition edit cannot use this rebind path. Such edits require a new Draft for the new revision. This prevents stale mappings from being carried across content changes while preserving user work across a pure mode switch.
+
+The Workspace also adds a **Clear Composition and return all characters to Inventory** action. It uses the existing Composition Engine clear operation, returns reserved Character Instances to Inventory without changing their identities, creates a new Draft for the resulting revision, and invalidates any prior snapshot preview.
+
+### 25.2 Changed-file audit
+
+| Path | Operation | Responsibility |
+|---|---|---|
+| `src/game/character_construction/draft_editor.py` | Modify | Add guarded mode-only Draft revision rebinding with exact edit-provenance checks |
+| `tests/test_character_construction_draft_editor.py` | Modify | Verify explicit group/host/order preservation on mode switch and rejection after non-mode edits |
+| `character_workspace_test_app.py` | Modify | Add Word-first/Sentence-first selector and Clear Composition action |
+| `tests/test_character_workspace_test_app.py` | Modify | Add Streamlit AppTest initial-render smoke test; skip only when Streamlit AppTest is unavailable |
+
+### 25.3 Validation
+
+On commit `467d0f1c003f720462ecd3a583d6f36e23d3eb39`:
+- Character Token Foundation Tests: **130 tests passed**, 1 skipped because Streamlit AppTest is not installed in that isolated test environment.
+- Full Repository Test Suite: **488 tests passed**. This run includes the Streamlit AppTest initial-render smoke test, which passed.
+- Streamlit Gameplay Test Lab v2: **21 tests passed**.
+
+All three workflows completed successfully. A Streamlit bare-mode ScriptRunContext warning appeared during AppTest and was explicitly reported by Streamlit as ignorable; the app smoke test itself passed.
+
+### 25.4 Remaining Workspace limitations
+
+- Challenge and Guided are not yet implemented in this Workspace.
+- Dynamic hints, Undo/Redo, production World spawning/collection, and production Decoy authoring remain out of scope.
+- The AppTest validates initial rendering only. Full manual interaction QA across all six Scenarios remains required.
+- The Workspace remains standalone and does not replace `gameplay_test_app.py` or change `app.py` / deployment entrypoints.
