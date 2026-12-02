@@ -8,6 +8,7 @@ from src.game.character_tokens.character_models import (
     CharacterSourceRecord,
     TokenSourceType,
 )
+from src.game.character_tokens.inventory import CharacterInventory
 from src.game.character_tokens.world_pickup import (
     CharacterPickupAdapter,
     WorldPickupEntity,
@@ -39,6 +40,9 @@ class WorldPickupEntityTests(unittest.TestCase):
         self.assertEqual(result.instance.character_definition_id, "def-ni")
         self.assertEqual(result.instance.source_record_id, "source-ni")
         self.assertIs(self.entity.status, WorldPickupStatus.ACTIVE)
+
+        inventory = CharacterInventory().acquire(result.instance)
+        self.assertEqual(inventory.available_instances, (result.instance,))
 
     def test_collection_requires_exact_cell_not_proximity(self):
         with self.assertRaises(WorldPickupError) as error:
@@ -77,20 +81,17 @@ class WorldPickupEntityTests(unittest.TestCase):
                 {"source-ni": mismatched}, "instance-1", 1
             )
 
-    def test_position_supports_generic_2d_and_3d_coordinates(self):
-        three_d = WorldPickupEntity(
-            "pickup-3d", "def-ni", "source-ni", (2.0, 3.5, -1.0), 3, 0
-        )
-        result = self.adapter.collect(
-            three_d, (2.0, 3.5, -1.0), self.definitions, self.sources, "instance-3d", 1
-        )
-        self.assertEqual(result.instance.character_instance_id, "instance-3d")
-
-    def test_position_rejects_non_finite_and_boolean_coordinates(self):
-        for position in ((1, float("nan")), (True, 2), (1, 2, float("inf"))):
-            with self.subTest(position=position):
+    def test_cell_coordinates_are_discrete_and_dimensionally_fixed(self):
+        for cell in ((2.0, 3), (2, 3, 4), (True, 2), (1,)):
+            with self.subTest(cell=cell):
                 with self.assertRaises(WorldPickupError):
-                    WorldPickupEntity("bad", "def-ni", "source-ni", position, 1, 0)
+                    WorldPickupEntity("bad", "def-ni", "source-ni", cell, 1, 0)
+
+    def test_cell_has_no_hard_coded_board_bounds(self):
+        entity = WorldPickupEntity(
+            "pickup-outside-demo-board", "def-ni", "source-ni", (100, -20), 3, 0
+        )
+        self.assertEqual(entity.cell, (100, -20))
 
     def test_expiry_tick_must_follow_spawn_tick(self):
         with self.assertRaises(WorldPickupError):
