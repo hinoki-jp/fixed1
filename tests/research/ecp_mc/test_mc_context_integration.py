@@ -7,6 +7,18 @@ from research.ecp_mc.composition_operations import (
 from research.ecp_mc.context_engine import (
     build_context_snapshot, create_context_state, register_context_item,
 )
+from research.ecp_mc.context_bridge import (
+    create_context_bridge, get_context_bridge_items,
+    record_context_bridge_acknowledgement, record_context_bridge_delivery,
+    review_context_bridge,
+)
+from research.ecp_mc.dialogue_thread import (
+    create_dialogue_branch, create_dialogue_thread,
+)
+from research.ecp_mc.knowledge_reuse import (
+    create_reusable_knowledge_candidate, review_reusable_knowledge_candidate,
+    reuse_knowledge_candidate,
+)
 from research.ecp_mc.dialogue_session import (
     append_turn, confirm_submission, create_dialogue_session, record_submission,
     submission_snapshot,
@@ -113,7 +125,7 @@ class ContextIntegrationTests(unittest.TestCase):
         self.assertEqual(session.submissions[0].snapshot_json, stored_before)
         self.assertEqual(session.learner_confirmation_events[0].learner_id, blueprint.speaker_id)
 
-        context = create_context_state(blueprint.dialogue_id)
+        context = create_context_state(blueprint.dialogue_id, blueprint.dialogue_revision)
         segment_ids = tuple(segment["segment_id"] for segment in segment_records)
         context_item = ContextItem(
             context_item_id="pilot-context-proposal-1",
@@ -156,6 +168,127 @@ class ContextIntegrationTests(unittest.TestCase):
         self.assertEqual(context.events[0].source_pattern_id, pattern["pattern_id"])
         self.assertEqual(context.events[0].source_segment_id, segment_ids[0])
         self.assertEqual(context.events[0].source_segment_ids, (segment_ids[0],))
+
+        followup_dialogue_id = "pilot-follow-up-dialogue"
+        followup_snapshot = build_context_snapshot(
+            create_context_state(followup_dialogue_id, "r1"), ContextPolicy(),
+        )
+        bridge = create_context_bridge(
+            snapshot, followup_snapshot,
+            context_bridge_id="pilot-context-bridge-1",
+            bridge_type="HANDOFF",
+            selected_context_item_ids=("pilot-context-proposal-1",),
+            excluded_context_item_ids=(),
+            transformation="EXACT_CARRY",
+            recipient_scope=(blueprint.addressee_id,),
+            reason="Explicitly hand off the selected Pilot utterance record",
+        )
+        bridge = review_context_bridge(
+            bridge, reviewer_id="research-human-reviewer",
+            evidence_refs=("pilot-bridge-review:1",),
+        )
+        selected_bridge_items = get_context_bridge_items(
+            bridge, target_dialogue_id=followup_dialogue_id,
+            target_dialogue_revision="r1", recipient_id=blueprint.addressee_id,
+        )
+        self.assertEqual(selected_bridge_items[0].status, "PROPOSED")
+        self.assertEqual(selected_bridge_items[0].source_pattern_id, pattern["pattern_id"])
+        bridge = record_context_bridge_delivery(
+            bridge, actor_id=blueprint.speaker_id,
+            recipient_id=blueprint.addressee_id,
+            evidence_refs=("pilot-bridge-delivery:1",),
+        )
+        bridge = record_context_bridge_acknowledgement(
+            bridge, recipient_id=blueprint.addressee_id,
+            evidence_refs=("pilot-bridge-ack:1",),
+        )
+        self.assertEqual(bridge.knowledge_transfer_status, "ACKNOWLEDGED")
+        self.assertEqual(followup_snapshot.items, ())
+        self.assertEqual(followup_snapshot.participant_knowledge, ())
+
+        thread = create_dialogue_thread(
+            "pilot-dialogue-thread", blueprint.dialogue_id,
+            blueprint.dialogue_revision,
+        )
+        thread = create_dialogue_branch(
+            thread,
+            dialogue_id=followup_dialogue_id,
+            dialogue_revision="r1",
+            branch_id="pilot-follow-up-branch",
+            parent_dialogue_id=blueprint.dialogue_id,
+            parent_revision=blueprint.dialogue_revision,
+            expected_revision=1,
+            context_bridge=bridge,
+        )
+        followup_branch = next(
+            node for node in thread.nodes if node.dialogue_id == followup_dialogue_id
+        )
+        self.assertEqual(followup_branch.context_bridge_id, bridge.context_bridge_id)
+        self.assertEqual(followup_branch.inherited_local_context_ids, ())
+
+        knowledge_source_state = create_context_state("pilot-knowledge-example", "r4")
+        knowledge_item = ContextItem(
+            context_item_id="pilot-knowledge-source-item",
+            dialogue_id="pilot-knowledge-example",
+            proposition_type="communication_pattern_example",
+            actor_id="example-speaker", action="propose",
+            target="a separate proposed option",
+            recipient_id="example-recipient",
+            scope="pilot-knowledge-example",
+            evidence_refs=("knowledge-source:example-1",),
+            source_turn_id="knowledge-turn-1",
+            status="PROPOSED",
+        )
+        knowledge_event = ContextStatusEvent(
+            event_id="knowledge-source:event-1",
+            dialogue_id="pilot-knowledge-example", sequence_index=0,
+            context_item_id="pilot-knowledge-source-item",
+            actor_id="example-speaker", action="PROPOSE",
+            target_id="a separate proposed option",
+            recipient_id="example-recipient",
+            scope="pilot-knowledge-example",
+            evidence_refs=("knowledge-source:example-1",),
+            source_turn_id="knowledge-turn-1",
+            new_status="PROPOSED",
+            status_scope="PARTICIPANT_SPECIFIC",
+        )
+        knowledge_source_state = register_context_item(
+            knowledge_source_state, knowledge_item, knowledge_event,
+            expected_revision=0,
+        )
+        knowledge_source_snapshot = build_context_snapshot(
+            knowledge_source_state, ContextPolicy(),
+        )
+        candidate = create_reusable_knowledge_candidate(
+            "pilot-reusable-knowledge-1",
+            "COMMUNICATION_STRUCTURE",
+            "A proposal remains a proposal until a separate explicit acceptance or confirmation event.",
+            "Context lifecycle interpretation; not a factual claim about either Pilot event",
+            (
+                (snapshot, "pilot-context-proposal-1"),
+                (knowledge_source_snapshot, "pilot-knowledge-source-item"),
+            ),
+            limitations=("Does not infer acceptance from delivery or repetition.",),
+        )
+        approved_candidate = review_reusable_knowledge_candidate(
+            candidate, reviewer_id="research-human-reviewer",
+            evidence_refs=("pilot-knowledge-review:1",),
+            approve=True,
+        )
+        reuse_reference = reuse_knowledge_candidate(
+            approved_candidate,
+            reuse_id="pilot-knowledge-reuse-1",
+            target_dialogue_id=followup_dialogue_id,
+            target_dialogue_revision="r1",
+            reuse_scope="context-status interpretation",
+        )
+        self.assertEqual(reuse_reference.source_review_status, "APPROVED")
+        self.assertEqual(reuse_reference.target_dialogue_id, followup_dialogue_id)
+        self.assertEqual(reuse_reference.source_dialogue_ids, (
+            blueprint.dialogue_id, "pilot-knowledge-example",
+        ))
+        self.assertEqual(followup_snapshot.items, ())
+        self.assertEqual(followup_snapshot.participant_knowledge, ())
 
         evaluation = create_unverified_evaluation("pilot-evaluation-1", "pilot-submission-1")
         self.assertEqual(
