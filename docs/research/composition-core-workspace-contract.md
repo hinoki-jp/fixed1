@@ -42,7 +42,8 @@ Composition Core รับผิดชอบการประกอบและ
 ### 3.1 Identity
 
 แต่ละ instance ต้องมี:
-- character_instance_id: unique, stable within the session/fixture revision
+- character_instance_id: unique, stable only within the declared session + fixture revision scope; it is not a cross-session canonical ID
+- instance_scope: session_id + fixture_revision (or equivalent immutable scope descriptor)
 - grapheme: exact visible grapheme value
 - source_blueprint_id
 - source_item_id
@@ -53,7 +54,7 @@ Composition Core รับผิดชอบการประกอบและ
 - current_location
 - instance_revision
 
-ข้อความที่มองเห็นไม่ใช่ identity; grapheme ซ้ำกันต้องมี instance IDs คนละค่า
+ข้อความที่มองเห็นไม่ใช่ identity; grapheme ซ้ำกันต้องมี instance IDs คนละค่า `character_instance_id` เป็น scoped instance identity ไม่ใช่ global canonical identity หาก export/import session ต้องรักษา source scoped ID และ mapping ไปยัง `source_blueprint_id` / `source_item_id` ตาม MC-2B; ห้าม deduplicate instance ที่มี grapheme เหมือนกัน
 
 ### 3.2 Unicode Grapheme Boundary
 
@@ -199,12 +200,12 @@ Renderer อาจแสดง punctuation เป็นข้อความต�
 ต้องแยกอย่างน้อย:
 - Workspace State: ตำแหน่ง instances, groups, order, punctuation
 - Construction Status: EMPTY / IN_PROGRESS / STRUCTURALLY_COMPLETE / INCOMPLETE
-- Submission Status: DRAFT / SUBMITTED / CONFIRMED / REVISION_REQUIRED
+- Submission Status: DRAFT / SUBMITTED / LEARNER_CONFIRMED / REVISION_REQUIRED
 - Evaluation Status: สี่มิติ Grammar/Naturalness/Context/Meaning
 - Context Status: ผลการ apply context delta ตาม MC-2A
 - Staleness Status: CURRENT / STALE / STALE_REVIEW_REQUIRED / RECONFIRMED
 
-การเป็น STRUCTURALLY_COMPLETE ไม่ได้แปลว่าภาษาถูกต้อง และ CONFIRMED ในที่นี้หมายถึงผู้เรียนยืนยันส่ง Turn ไม่ใช่ระบบรับรองว่าคำตอบถูกต้อง
+การเป็น STRUCTURALLY_COMPLETE ไม่ได้แปลว่าภาษาถูกต้อง และ `LEARNER_CONFIRMED` หมายถึงผู้เรียนยืนยันบันทึก Turn เท่านั้น ไม่ใช่ `Context Item.status=CONFIRMED` ของ MC-2A และไม่ใช่การรับรองความถูกต้องของภาษา
 
 ### 10.2 State Transitions
 
@@ -215,9 +216,9 @@ Renderer อาจแสดง punctuation เป็นข้อความต�
 | IN_PROGRESS | structural checks pass | STRUCTURALLY_COMPLETE | produce preview |
 | IN_PROGRESS | submit incomplete | INCOMPLETE | preserve draft; no wrong verdict |
 | STRUCTURALLY_COMPLETE | learner submit | SUBMITTED | freeze submission revision |
-| SUBMITTED | learner confirms | CONFIRMED | append Turn revision to history |
-| CONFIRMED | next turn | next TURN_READY | build context snapshot via MC-2A |
-| CONFIRMED | revise prior turn | REVISION_REQUIRED / STALE propagation | recompute dependencies |
+| SUBMITTED | learner confirms | LEARNER_CONFIRMED | append Turn revision to history |
+| LEARNER_CONFIRMED | next turn | next TURN_READY | build context snapshot via MC-2A under reviewed fixture policy |
+| LEARNER_CONFIRMED | revise prior turn | REVISION_REQUIRED / STALE propagation | recompute dependencies |
 | STALE | review/reconfirm | RECONFIRMED | update context lineage |
 
 Transitions are conceptual; UI may present them differently, but underlying state semantics must remain.
@@ -235,7 +236,7 @@ It does not automatically:
 - convert Unverified evaluation to Good
 - promote the source pattern to Accepted Answer
 
-Context updates must follow the reviewed fixture policy and MC-2A; unverified/incomplete submissions cannot establish confirmed facts by default.
+Context updates must follow the reviewed fixture policy and MC-2A; unverified/incomplete submissions cannot establish confirmed facts by default. A `LEARNER_CONFIRMED` submission is only an immutable learner-history event; Context Item status changes such as `ACCEPTED` or `CONFIRMED` require separate fixture-defined evidence and must never be inferred from the learner action alone.
 
 ## 11. Shared Utterance Output Contract
 
@@ -250,7 +251,7 @@ Word-first and Sentence-first must emit the same normalized output shape:
 - punctuation_instances with positions
 - assembled_utterance
 - construction_status
-- submission_status
+- submission_status (DRAFT / SUBMITTED / LEARNER_CONFIRMED / REVISION_REQUIRED)
 - selected_pattern_id (optional)
 - source/provenance references
 - workspace_revision
@@ -321,7 +322,7 @@ A session snapshot, if exported, must use the research exchange contract and ret
 | MC-44 | Build equivalent output in both modes | normalized output equivalence |
 | MC-45 | Switch mode mid-draft in both directions | no lost/duplicated IDs or punctuation |
 | MC-46 | Submit incomplete construction | draft preserved; not marked wrong; no confirmed context delta |
-| MC-47 | Confirm a structurally complete turn | history stores immutable submitted revision and provenance |
+| MC-47 | Learner-confirms a structurally complete turn | history stores immutable submitted revision and provenance; no Context Item is auto-promoted to ACCEPTED/CONFIRMED |
 | MC-48 | Attempt to confirm stale workspace revision | operation rejected or requires explicit refresh/review |
 | MC-49 | Apply failed move/group operation | last valid workspace state remains intact |
 | MC-50 | Segment Japanese grapheme test corpus | EGC boundaries conform to selected, versioned segmentation policy |
@@ -333,8 +334,9 @@ A session snapshot, if exported, must use the research exchange contract and ret
 3. Mode switching never changes the source inventory.
 4. Punctuation identity remains separate.
 5. STRUCTURALLY_COMPLETE is not a linguistic correctness verdict.
-6. Learner CONFIRMED is not evaluator APPROVED.
+6. LEARNER_CONFIRMED is a submission event, not Context Item CONFIRMED and not evaluator APPROVED.
 7. Context delta is applied only by reviewed fixture policy through MC-2A.
+8. Scoped character instance IDs are not global canonical IDs; export preserves scope and source mapping.
 8. Failed operation preserves last valid revision.
 9. Every confirmed Turn has a traceable construction snapshot.
 10. No Workspace operation mutates CTF World state.
