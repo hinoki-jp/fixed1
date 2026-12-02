@@ -179,8 +179,10 @@ class ContextStatusEvent:
             "AI_REVIEWED_RESEARCH_ONLY",
         }:
             raise ValueError("unsupported Context Status Event review status")
-        if self.review_status == "APPROVED" and (not self.reviewer_id or not self.evidence_refs):
-            raise ValueError("APPROVED Context Status Events require a human reviewer and evidence")
+        if self.review_status in {"REVIEWED", "APPROVED"} and (
+            not self.reviewer_id or not self.evidence_refs
+        ):
+            raise ValueError("REVIEWED/APPROVED Context Status Events require a human reviewer and evidence")
         if self.reviewer_id is not None and not self.reviewer_id:
             raise ValueError("reviewer_id must be absent or non-empty")
         lifecycle_actions = {
