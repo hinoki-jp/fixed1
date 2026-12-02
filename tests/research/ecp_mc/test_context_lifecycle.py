@@ -42,6 +42,7 @@ def referent_item(item_id, referent_id, value, scope_type="DIALOGUE_LOCAL"):
         scope="dialogue-1",
         evidence_refs=(f"source:{item_id}",),
         status="ASSERTED",
+        initial_context=True,
         kind="REFERENT",
         referent_id=referent_id,
         subject="meeting_place",
@@ -124,6 +125,7 @@ class ContextLifecycleTests(unittest.TestCase):
             proposition_type="schedule", actor_id="speaker-a", action="revise",
             target="meeting proposal", recipient_id=None, scope="dialogue-1",
             evidence_refs=("source:trigger",), status="ASSERTED",
+            initial_context=True,
         )
         state = add_item(state, trigger, 1)
         dependencies = create_dependency_state(("ctx-trigger", "ctx-library"))

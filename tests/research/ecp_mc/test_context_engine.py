@@ -219,7 +219,7 @@ class ContextEngineTests(unittest.TestCase):
             context_item_id="ctx-question-1", dialogue_id="dialogue-1",
             proposition_type="question", actor_id="speaker-a", action="ask",
             target="when", recipient_id="speaker-b", scope="dialogue-1",
-            evidence_refs=("source:question",), status="QUESTIONED",
+            evidence_refs=("source:question",), status="QUESTIONED", initial_context=True,
         )
         state = register_context_item(
             state, question,
@@ -298,7 +298,7 @@ class ContextEngineTests(unittest.TestCase):
             context_item_id="ctx-item-2", dialogue_id="dialogue-1",
             proposition_type="availability", actor_id="speaker-a", action="available",
             target="Sunday", recipient_id="speaker-b", scope="dialogue-1",
-            evidence_refs=("source:turn-2",),
+            evidence_refs=("source:turn-2",), initial_context=True,
         )
         proposal = event("e1", 1, "speaker-a", "PROPOSE",
                          context_item_id="ctx-item-2", target_id="Sunday", recipient_id="speaker-b",
@@ -332,7 +332,7 @@ class ContextEngineTests(unittest.TestCase):
                 context_item_id=context_item_id, dialogue_id="dialogue-1",
                 proposition_type="schedule", actor_id="speaker-a", action="propose",
                 target=f"target-{index}", recipient_id="speaker-b", scope="dialogue-1",
-                evidence_refs=(f"source:item-{index}",),
+                evidence_refs=(f"source:item-{index}",), initial_context=True,
             )
             state = register_context_item(
                 state, value,
@@ -340,7 +340,7 @@ class ContextEngineTests(unittest.TestCase):
                     f"e{index}", len(state.events), "speaker-a", "PROPOSE",
                     context_item_id=context_item_id, target_id=f"target-{index}",
                     recipient_id="speaker-b", source_turn_id=None,
-                    evidence_refs=(f"source:item-{index}",),
+                    evidence_refs=(f"source:item-{index}",), initial_context=True,
                 ),
                 expected_revision=state.revision,
             )
@@ -401,7 +401,7 @@ class ContextEngineTests(unittest.TestCase):
             context_item_id="ctx-item-2", dialogue_id="dialogue-1",
             proposition_type="availability", actor_id="speaker-a", action="available",
             target="Sunday", recipient_id="speaker-b", scope="dialogue-1",
-            evidence_refs=("source:turn-2",),
+            evidence_refs=("source:turn-2",), initial_context=True,
         )
         state = register_context_item(
             state, second,
@@ -455,7 +455,7 @@ class ContextEngineTests(unittest.TestCase):
             context_item_id="ctx-item-2", dialogue_id="dialogue-1",
             proposition_type="availability", actor_id="speaker-a", action="available",
             target="Sunday", recipient_id="speaker-b", scope="dialogue-1",
-            evidence_refs=("source:turn-2",),
+            evidence_refs=("source:turn-2",), initial_context=True,
         )
         state = register_context_item(
             state, second,
@@ -480,6 +480,60 @@ class ContextEngineTests(unittest.TestCase):
                 expected_revision=3,
                 policy=ContextPolicy(authorized_confirmers=("reviewer",)),
             )
+
+    def test_context_item_requires_turn_provenance_or_explicit_initial_context(self):
+        with self.assertRaisesRegex(ValueError, "source Turn provenance"):
+            ContextItem(
+                context_item_id="missing-origin", dialogue_id="dialogue-1",
+                proposition_type="schedule", actor_id="speaker-a", action="propose",
+                target="library", recipient_id="speaker-b", scope="dialogue-1",
+                evidence_refs=("source:initial",),
+            )
+        initial = ContextItem(
+            context_item_id="explicit-initial", dialogue_id="dialogue-1",
+            proposition_type="schedule", actor_id="speaker-a", action="propose",
+            target="library", recipient_id="speaker-b", scope="dialogue-1",
+            evidence_refs=("source:initial",), initial_context=True,
+        )
+        self.assertTrue(initial.initial_context)
+        with self.assertRaisesRegex(ValueError, "cannot claim Dialogue Turn"):
+            replace(initial, source_turn_id="turn-1")
+
+    def test_context_snapshot_replay_matches_and_late_event_creates_new_immutable_revision(self):
+        state = self._state()
+        policy = ContextPolicy()
+        original = build_context_snapshot(state, policy)
+        late_event = event(
+            "late-acceptance", len(state.events), "speaker-b", "ACCEPT",
+            previous_status="PROPOSED", new_status="ACCEPTED",
+            acceptance_value="ACCEPTED", status_scope="PARTICIPANT_SPECIFIC",
+            source_turn_id="turn-late", source_pattern_id="pattern-late",
+            source_segment_ids=("segment-late",), source_segment_id="segment-late",
+        )
+        updated = append_context_event(
+            state, late_event, expected_revision=state.revision, policy=policy,
+        )
+        revised = build_context_snapshot(updated, policy)
+        self.assertNotEqual(original.snapshot_id, revised.snapshot_id)
+        self.assertEqual(original.items[0].status, "PROPOSED")
+        self.assertEqual(revised.items[0].status, "ACCEPTED")
+        self.assertEqual(original.ordered_event_ids, (state.events[0].event_id,))
+        self.assertEqual(
+            revised.ordered_event_ids,
+            (state.events[0].event_id, "late-acceptance"),
+        )
+
+        replay = create_context_state("dialogue-1")
+        replay = register_context_item(
+            replay, state.items[0], state.events[0], expected_revision=0,
+        )
+        replay = append_context_event(
+            replay, late_event, expected_revision=replay.revision, policy=policy,
+        )
+        replayed = build_context_snapshot(replay, policy)
+        self.assertEqual(replayed.canonical_payload, revised.canonical_payload)
+        self.assertEqual(replayed.content_sha256, revised.content_sha256)
+        self.assertEqual(original.content_sha256, build_context_snapshot(state, policy).content_sha256)
 
     def test_snapshot_is_deterministic_and_policy_inputs_are_versioned(self):
         state = self._state()
@@ -530,7 +584,7 @@ class ContextEngineTests(unittest.TestCase):
                 context_item_id="bad", dialogue_id="dialogue-1",
                 proposition_type="schedule", actor_id="speaker-a", action="meet",
                 target="library", recipient_id="", scope="dialogue-1",
-                evidence_refs=("source:bad",),
+                evidence_refs=("source:bad",), initial_context=True,
             )
         from research.ecp_mc.models.context import ParticipantKnowledge
         with self.assertRaises(ValueError):

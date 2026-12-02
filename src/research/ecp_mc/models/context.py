@@ -131,6 +131,12 @@ class ContextItem:
             raise ValueError("REFERENT Context Items require referent_id, subject, predicate and value")
         if type(self.initial_context) is not bool:
             raise ValueError("initial_context must be an explicit boolean")
+        if self.initial_context:
+            if (self.source_turn_id is not None or self.source_pattern_id is not None
+                    or self.source_segment_ids):
+                raise ValueError("initial Context Items cannot claim Dialogue Turn/Pattern/Segment provenance")
+        elif self.source_turn_id is None:
+            raise ValueError("Context Item requires source Turn provenance unless explicitly marked initial_context")
         for field_name in ("subject", "predicate", "value", "attribution", "uncertainty"):
             field_value = getattr(self, field_name)
             if field_value is not None and (not isinstance(field_value, str) or not field_value):
