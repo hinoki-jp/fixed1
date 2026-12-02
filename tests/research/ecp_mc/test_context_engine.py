@@ -228,6 +228,20 @@ class ContextEngineTests(unittest.TestCase):
             event("e1", 1, "speaker-a", "DELIVER",
                   policy_inputs=(("mode", "strict"), ("mode", "loose")))
 
+    def test_context_models_reject_empty_optional_ids_and_invalid_knowledge_states(self):
+        with self.assertRaises(ValueError):
+            ContextItem(
+                context_item_id="bad", dialogue_id="dialogue-1",
+                proposition_type="schedule", actor_id="speaker-a", action="meet",
+                target="library", recipient_id="", scope="dialogue-1",
+            )
+        from research.ecp_mc.models.context import ParticipantKnowledge
+        with self.assertRaises(ValueError):
+            ParticipantKnowledge(
+                context_item_id="ctx-item-1", participant_id="speaker-b",
+                acceptance_status="MAYBE",
+            )
+
     def test_snapshot_rejects_projection_fields_that_diverge_from_canonical_payload(self):
         snapshot = build_context_snapshot(self._state(), ContextPolicy())
         with self.assertRaises(ValueError):
