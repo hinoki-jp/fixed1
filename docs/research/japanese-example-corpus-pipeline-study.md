@@ -711,3 +711,25 @@ Key updates:
 - Human-authored examples remain the preferred source for the initial Multi-Sentence Composition Pilot.
 
 **ECP-1 status:** Source landscape research is updated for the sources listed. External corpus acquisition/import remains NOT AUTHORIZED. The initial ECP-MC Pilot should continue using only human-authored fixture content with recorded provenance and separate linguistic review.
+
+
+## 11. AI-Only Research Review and Character Token Blueprint — 2026-12-02
+
+The Project Owner authorized AI-only research review when no human language reviewer is available. The policy is explicit and separate from Human Approval:
+- [AI-Only Research Review Policy](ai-only-research-review-policy.md)
+- [Pilot AI Linguistic and Context Review](multi-sentence-pilot-ai-review-2026-12-02.md)
+- [Pilot Research Finding Resolution Register F-01–F-07](multi-sentence-pilot-research-resolution-register-2026-12-02.md)
+- [Internal N5-Compatible Target Rubric](ecp-internal-n5-compatible-target-rubric.md)
+- [Character Token Blueprint v0.1](fixtures/multi-sentence-character-token-blueprint-v0.1.json)
+- [Blueprint Structural Validation Report](character-token-blueprint-validation-report-2026-12-02.md)
+
+Current research results:
+- 9 Turns, 13 Candidate Patterns and 15 Utterance Segments are AI-reviewed for research-only use.
+- Original Japanese utterances and provenance remain unchanged.
+- All 36 Grammar/Naturalness/Context/Meaning dimension entries remain Unverified.
+- Blueprint contains 177 Character Token instances and 24 separate punctuation instances; all Patterns and Segments reconstruct exactly.
+- Duplicate grapheme values remain distinct instances.
+- Source roles remain unassigned.
+- Unicode 18.0.0 is proposed as a target; official GraphemeBreakTest conformance is not yet run.
+
+**Current gate status:** RG-02 = AI_REVIEWED_RESEARCH_ONLY; RG-03 = research Blueprint draft ready, Project Owner approval pending; MC-1/MC-2A/B/C/D design approval pending; ECP-1 external corpus acquisition/import not authorized; ECP-MC-3 implementation not authorized.
