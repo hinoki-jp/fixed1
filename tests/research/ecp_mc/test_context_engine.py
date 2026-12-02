@@ -32,7 +32,10 @@ def event(event_id, sequence, actor, action, **kwargs):
 class ContextEngineTests(unittest.TestCase):
     def _state(self):
         state = create_context_state("dialogue-1")
-        proposal = event("e0", 0, "speaker-a", "PROPOSE", recipient_id="speaker-b")
+        proposal = event(
+            "e0", 0, "speaker-a", "PROPOSE", recipient_id="speaker-b",
+            evidence_refs=("source:turn-1",), source_turn_id="turn-1",
+        )
         return register_context_item(state, item(), proposal, expected_revision=0)
 
     def test_delivery_acknowledgement_belief_and_acceptance_are_separate(self):
