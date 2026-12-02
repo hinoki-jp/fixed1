@@ -186,6 +186,14 @@ class ContextEngineTests(unittest.TestCase):
             build_context_snapshot(state, ContextPolicy()).items[1].status,
             "STALE_REVIEW_REQUIRED",
         )
+        with self.assertRaises(ValueError):
+            append_context_event(
+                state,
+                event("e2", 2, "reviewer", "CONFIRM", context_item_id="ctx-item-2",
+                      target_id="Sunday", evidence_refs=("review:too-early",)),
+                expected_revision=3,
+                policy=ContextPolicy(authorized_confirmers=("reviewer",)),
+            )
         stale_snapshot = build_context_snapshot(state, ContextPolicy())
         state, dependencies = resolve_context_dependency_review(
             state, dependencies, "ctx-item-2",
