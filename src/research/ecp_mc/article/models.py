@@ -169,3 +169,216 @@ class EditorialBrief:
             raise ValueError("inference is disabled in the initial deterministic 3E baseline")
         if self.length_policy_id != "ECP-MC-SHORT-ARTICLE-LENGTH" or self.length_policy_version != "1.0":
             raise ValueError("Short Article must use the owner-approved 400-EGC policy v1.0")
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceRecord:
+    """One immutable source span or explicit Context/knowledge lineage record."""
+
+    evidence_id: str
+    selection_id: str
+    source_revision: str
+    dialogue_id: str
+    evidence_kind: str
+    source_entity_id: str
+    source_locator_json: str
+    provenance_json: str
+    review_status: str
+    source_review_status: str
+    source_text: str | None = None
+    start_offset: int | None = None
+    end_offset: int | None = None
+    coordinate_system: str | None = None
+    context_snapshot_refs: tuple[tuple[str, str], ...] = ()
+    participant_knowledge_refs: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        required = (
+            self.evidence_id, self.selection_id, self.source_revision,
+            self.dialogue_id, self.evidence_kind, self.source_entity_id,
+            self.source_locator_json, self.provenance_json,
+            self.review_status, self.source_review_status,
+        )
+        if any(not isinstance(value, str) or not value for value in required):
+            raise ValueError("EvidenceRecord requires explicit source identity, locator and provenance")
+        if self.evidence_kind not in {
+            "UTTERANCE_SEGMENT", "CONTEXT_STATUS_EVENT",
+            "CONTEXT_SNAPSHOT", "PARTICIPANT_KNOWLEDGE",
+        }:
+            raise ValueError("unsupported EvidenceRecord kind")
+        if self.review_status != "NEEDS_REVIEW":
+            raise ValueError("source evidence review status cannot be promoted")
+        if self.source_review_status != "AI_REVIEWED_RESEARCH_ONLY":
+            raise ValueError("source evidence must retain AI_REVIEWED_RESEARCH_ONLY")
+        if self.evidence_kind == "UTTERANCE_SEGMENT":
+            if not isinstance(self.source_text, str) or not self.source_text:
+                raise ValueError("utterance evidence requires exact non-empty source text")
+            if (isinstance(self.start_offset, bool) or not isinstance(self.start_offset, int)
+                    or isinstance(self.end_offset, bool) or not isinstance(self.end_offset, int)
+                    or self.start_offset < 0 or self.end_offset <= self.start_offset):
+                raise ValueError("utterance evidence requires a valid half-open source span")
+            if self.coordinate_system != "UNICODE_CODEPOINT":
+                raise ValueError("source span coordinate system must be explicit Unicode code points")
+            if self.end_offset - self.start_offset != len(self.source_text):
+                raise ValueError("source span length must match exact source text code-point length")
+        elif any(value is not None for value in (
+            self.source_text, self.start_offset, self.end_offset, self.coordinate_system
+        )):
+            raise ValueError("non-utterance evidence cannot claim a text span")
+        if not isinstance(self.context_snapshot_refs, tuple) or not isinstance(self.participant_knowledge_refs, tuple):
+            raise ValueError("EvidenceRecord lineage collections must be immutable tuples")
+        if any(not isinstance(row, tuple) or len(row) != 2
+               or any(not isinstance(value, str) or not value for value in row)
+               for row in self.context_snapshot_refs):
+            raise ValueError("Context Snapshot references must contain ID/revision pairs")
+        if any(not isinstance(value, str) or not value for value in self.participant_knowledge_refs):
+            raise ValueError("Participant Knowledge references must be non-empty strings")
+        try:
+            json.loads(self.source_locator_json)
+            json.loads(self.provenance_json)
+        except json.JSONDecodeError as exc:
+            raise ValueError("EvidenceRecord locator and provenance must be valid JSON") from exc
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceLedger:
+    """Ordered evidence inventory for one exact SourceSelection."""
+
+    ledger_id: str
+    selection_id: str
+    source_revision: str
+    records: tuple[EvidenceRecord, ...]
+
+    def __post_init__(self) -> None:
+        if not self.ledger_id or not self.selection_id or not self.source_revision:
+            raise ValueError("EvidenceLedger identity and source revision are required")
+        if not isinstance(self.records, tuple) or not self.records:
+            raise ValueError("EvidenceLedger requires an immutable non-empty record tuple")
+        ids = [record.evidence_id for record in self.records]
+        if len(ids) != len(set(ids)):
+            raise ValueError("EvidenceRecord IDs must be unique")
+        if any(record.selection_id != self.selection_id or record.source_revision != self.source_revision
+               for record in self.records):
+            raise ValueError("EvidenceRecord source scope/revision differs from its ledger")
+
+    def get(self, evidence_id: str) -> EvidenceRecord:
+        for record in self.records:
+            if record.evidence_id == evidence_id:
+                return record
+        raise KeyError(evidence_id)
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimEvidenceRelation:
+    """One explicit Claim-to-Evidence edge; evidence roles are never collapsed."""
+
+    claim_id: str
+    evidence_id: str
+    relation: str
+    rationale: str
+
+    def __post_init__(self) -> None:
+        if not all(isinstance(value, str) and value for value in (
+            self.claim_id, self.evidence_id, self.rationale
+        )):
+            raise ValueError("ClaimEvidenceRelation requires claim/evidence IDs and rationale")
+        if self.relation not in {"SUPPORTS", "CONTRADICTS", "QUALIFIES", "CONTEXTUALIZES"}:
+            raise ValueError("unsupported Claim-to-Evidence relation")
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimRecord:
+    """A source-derived proposition record; its editorial status remains unapproved."""
+
+    claim_id: str
+    selection_id: str
+    source_revision: str
+    dialogue_id: str
+    context_item_id: str
+    claim_type: str
+    status: str
+    attributes_json: str
+    status_event_id: str
+    source_turn_id: str
+    source_pattern_id: str
+    source_segment_id: str
+    evidence_ids: tuple[str, ...]
+    context_snapshot_refs: tuple[tuple[str, str], ...]
+    participant_knowledge_refs: tuple[str, ...]
+    editorial_status: str = "NEEDS_REVIEW"
+    transformation_type: str = "DIRECT"
+    is_inference: bool = False
+
+    def __post_init__(self) -> None:
+        required = (
+            self.claim_id, self.selection_id, self.source_revision,
+            self.dialogue_id, self.context_item_id, self.claim_type,
+            self.status, self.attributes_json, self.status_event_id,
+            self.source_turn_id, self.source_pattern_id, self.source_segment_id,
+        )
+        if any(not isinstance(value, str) or not value for value in required):
+            raise ValueError("ClaimRecord requires complete proposition and source identity")
+        if self.status not in {
+            "ASSERTED", "PROPOSED", "QUESTIONED", "ANSWERED", "ACCEPTED",
+            "CONFIRMED", "DECLINED", "RETRACTED", "SUPERSEDED", "UNRESOLVED",
+        }:
+            raise ValueError("unsupported source Context status")
+        if self.editorial_status != "NEEDS_REVIEW":
+            raise ValueError("AI-only source Claims must remain NEEDS_REVIEW")
+        if self.transformation_type not in {
+            "DIRECT", "PARAPHRASE", "SYNTHESIS", "INFERENCE", "EDITORIAL_CONNECTIVE",
+        }:
+            raise ValueError("unsupported Claim transformation type")
+        if self.transformation_type == "INFERENCE" or self.is_inference:
+            raise ValueError("inference is disabled in the initial 3E baseline")
+        if type(self.is_inference) is not bool:
+            raise ValueError("is_inference must be an explicit boolean")
+        if not isinstance(self.evidence_ids, tuple) or not self.evidence_ids:
+            raise ValueError("every Claim requires explicit Evidence IDs")
+        if len(self.evidence_ids) != len(set(self.evidence_ids)):
+            raise ValueError("Claim Evidence IDs must be unique")
+        if not isinstance(self.context_snapshot_refs, tuple) or not isinstance(self.participant_knowledge_refs, tuple):
+            raise ValueError("Claim lineage collections must be immutable tuples")
+        try:
+            attributes = json.loads(self.attributes_json)
+        except json.JSONDecodeError as exc:
+            raise ValueError("Claim attributes must be valid JSON") from exc
+        if not isinstance(attributes, dict):
+            raise ValueError("Claim attributes must be a JSON object")
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimGraph:
+    """Immutable Claim graph tied to one exact Evidence Ledger."""
+
+    graph_id: str
+    selection_id: str
+    source_revision: str
+    evidence_ledger_id: str
+    evidence_ids: tuple[str, ...]
+    claims: tuple[ClaimRecord, ...]
+    relations: tuple[ClaimEvidenceRelation, ...]
+
+    def __post_init__(self) -> None:
+        if not all((self.graph_id, self.selection_id, self.source_revision, self.evidence_ledger_id)):
+            raise ValueError("ClaimGraph identity and source revision are required")
+        if not isinstance(self.evidence_ids, tuple) or not isinstance(self.claims, tuple) or not isinstance(self.relations, tuple):
+            raise ValueError("ClaimGraph collections must be immutable tuples")
+        if len(self.evidence_ids) != len(set(self.evidence_ids)):
+            raise ValueError("ClaimGraph Evidence IDs must be unique")
+        claim_ids = [claim.claim_id for claim in self.claims]
+        if len(claim_ids) != len(set(claim_ids)):
+            raise ValueError("Claim IDs must be unique")
+        if any(claim.selection_id != self.selection_id or claim.source_revision != self.source_revision
+               for claim in self.claims):
+            raise ValueError("Claim source scope/revision differs from its graph")
+        claim_set, evidence_set = set(claim_ids), set(self.evidence_ids)
+        for claim in self.claims:
+            if not set(claim.evidence_ids).issubset(evidence_set):
+                raise ValueError(f"Claim {claim.claim_id} references unknown Evidence")
+        for relation in self.relations:
+            if relation.claim_id not in claim_set or relation.evidence_id not in evidence_set:
+                raise ValueError("ClaimEvidenceRelation references an unknown Claim or Evidence")
+        relation_pairs = [(row.claim_id, row.evidence_id) for row in self.relations]
+        if len(relation_pairs) != len(set(relation_pairs)):
+            raise ValueError("Claim-to-Evidence relation pairs must be unique")
