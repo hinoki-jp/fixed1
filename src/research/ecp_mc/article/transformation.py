@@ -150,6 +150,7 @@ def _make_sentence(
         "template_id": template_id,
         "template_version": brief.template_version,
         "transformation_type": transformation_type,
+        "slot_values": slot_values,
         "inference_used": False,
         "evidence_ledger_id": ledger_id,
         "claim_graph_id": graph_id,
@@ -353,6 +354,8 @@ def transform_dialogue(
                  "D03 quote no longer matches the exact source Segment")
         _require(alternative_text == "日曜日なら大丈夫です。",
                  "D03 alternative wording no longer matches the exact source Segment")
+        _require(alternative.source_turn_id == "D03-T02" and accepted.source_turn_id == "D03-T03",
+                 "D03 turn order does not support the approved editorial connective")
         rows = [
             make_sentence(
                 dialogue_id=dialogue_id,
@@ -365,18 +368,30 @@ def transform_dialogue(
             ),
             make_sentence(
                 dialogue_id=dialogue_id,
-                text=f"Bは「{quote}」と述べ、日曜日なら大丈夫だと代案を示しました。",
-                claims=(declined, constraint, alternative), selection=selection, brief=brief,
-                template_id="MC-D03-SENTENCE-02", transformation_type="SYNTHESIS",
-                slot_values={"declined_by": "B", "constraint_quote": quote,
-                             "alternative_source": alternative_text, "alternative_day": "日曜日"},
+                text=f"Bは「{quote}」と述べました。",
+                claims=(declined, constraint), selection=selection, brief=brief,
+                template_id="MC-D03-SENTENCE-02", transformation_type="DIRECT",
+                slot_values={"speaker": "B", "exact_quote": quote,
+                             "source_segment_id": constraint.source_segment_id,
+                             "speech_act": "DECLINE"},
             ),
             make_sentence(
                 dialogue_id=dialogue_id,
-                text="Aは日曜日にすることに同意しました。",
+                text=f"Bは「{alternative_text}」と代案を示しました。",
+                claims=(alternative,), selection=selection, brief=brief,
+                template_id="MC-D03-SENTENCE-03", transformation_type="DIRECT",
+                slot_values={"speaker": "B", "exact_quote": alternative_text,
+                             "source_segment_id": alternative.source_segment_id,
+                             "speech_act": "ALTERNATIVE_PROPOSAL"},
+            ),
+            make_sentence(
+                dialogue_id=dialogue_id,
+                text="そして、Aは日曜日にすることに同意しました。",
                 claims=(accepted,), selection=selection, brief=brief,
-                template_id="MC-D03-SENTENCE-03", transformation_type="PARAPHRASE",
-                slot_values={"accepted_by": "A", "accepted_day": acc["day"]},
+                template_id="MC-D03-SENTENCE-04", transformation_type="EDITORIAL_CONNECTIVE",
+                slot_values={"connector": "そして",
+                             "source_turn_order": [alternative.source_turn_id, accepted.source_turn_id],
+                             "accepted_by": "A", "accepted_day": acc["day"]},
             ),
         ]
     else:
