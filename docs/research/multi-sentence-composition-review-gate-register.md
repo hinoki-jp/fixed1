@@ -120,13 +120,37 @@ Mode switching ใน Pilot ควรทำเฉพาะก่อน `LEARNER_
 
 หากผู้ตรวจไม่มั่นใจ ให้คง Unverified/Needs Review ไม่บังคับตัดสิน Good หรือ Wrong
 
+### 4.1 Candidate Pattern and Segment Boundary Worksheet
+
+ตารางนี้ใช้ review pattern และขอบเขต Segment แยกจากการ review มิติของ Turn; ทุกรายการยังเป็น `NEEDS_REVIEW`.
+
+| Turn | Pattern ID | Segments | จุดที่ต้องตรวจ |
+|---|---|---:|---|
+| D01-T01 | D01-T01-P01 | 1 | invitation form / `へ` |
+| D01-T01 | D01-T01-P02 | 1 | alternative destination particle / `に` |
+| D01-T02 | D01-T02-P01 | 2 | acceptance boundary / time-question boundary |
+| D01-T03 | D01-T03-P01 | 1 | time proposal |
+| D01-T03 | D01-T03-P02 | 1 | alternative `しましょう` nuance |
+| D02-T01 | D02-T01-P01 | 1 | location question / polite opener |
+| D02-T02 | D02-T02-P01 | 1 | direction sufficiency for the question |
+| D02-T03 | D02-T03-P01 | 1 | acknowledgement scope |
+| D03-T01 | D03-T01-P01 | 1 | invitation / `土曜日に` |
+| D03-T01 | D03-T01-P02 | 1 | alternative time-topic punctuation |
+| D03-T02 | D03-T02-P01 | 2 | indirect decline / Sunday alternative / ellipsis punctuation |
+| D03-T03 | D03-T03-P01 | 1 | revised-plan acceptance / `では` register |
+| D03-T03 | D03-T03-P02 | 1 | revised-plan acceptance / `じゃあ` register |
+
+ผู้ตรวจต้องยืนยันว่า Segment text ต่อกันแล้วได้ utterance เดิมครบถ้วน และตรวจว่า Context Status Event ทุกตัวอ้าง Segment ที่รองรับจริง โดยเฉพาะ D01-T02 และ D03-T02
+
+**AI-assisted pre-review aid:** [Pilot Linguistic Pre-Review](multi-sentence-pilot-linguistic-pre-review.md). ใช้เป็นรายการประเด็นช่วยตรวจเท่านั้น ไม่ใช่ผล Human Review และไม่เปลี่ยนสถานะในตารางนี้
+
 ## 5. Review Sequence ก่อน ECP-MC-3
 
 1. ตรวจรายงาน Cross-Contract Consistency Review และยืนยันว่าการแก้ semantics ใน MC-2A/B/C/D ตรงตามเป้าหมาย รวมถึง actor/scope/evidence ของ Context Status Events
 2. ตัดสิน RG-01 และ RG-04–RG-09 หรืออนุมัติค่าเริ่มต้นเป็นรายข้อ
-3. ทำ Human review D01–D03 ตาม RG-02; อย่าแก้ review status ด้วยการคาดเดา
+3. ทำ Human review D01–D03 ตาม RG-02 รวมทั้ง 13 Candidate Patterns และ 15 Segment boundaries; ใช้ AI pre-review เป็นเพียง checklist และอย่าแก้ review status ด้วยการคาดเดา
 4. หลัง pattern review จึงสร้าง/ตรวจ Character Token blueprint ตาม RG-03
-5. ตรวจ MC-01–MC-50 กับ fixture และ contract ที่ได้รับอนุมัติ
+5. ตรวจ MC-01–MC-52 กับ fixture และ contract ที่ได้รับอนุมัติ โดยเฉพาะ MC-51/52
 6. จัดทำ ECP-MC-3 implementation plan พร้อม isolated file allowlist และ test plan
 7. ขอ explicit approval ก่อนเริ่ม code/UI
 
