@@ -16,9 +16,9 @@
 
 ลำดับที่แนะนำ:
 
-1. ปิด fixture design findings F-01/F-02 และกำหนด internal learner-level rubric
+1. บันทึกผล F-01–F-07 และกำหนด internal learner-level rubric; คงข้อจำกัดที่ยังไม่มีหลักฐาน
 2. ได้รับ explicit approval ของ MC-1 และ MC-2A/B/C/D
-3. จัดการ RG-02/RG-03 ตามสถานะจริง; หากไม่มี Human Review ให้คง Unverified และห้ามสร้าง production/approved token blueprint
+3. ใช้ AI-only Research Review Policy; สร้างได้เฉพาะ AI_REVIEWED_RESEARCH_ONLY fixture/blueprint และคงทุก dimension เป็น Unverified
 4. ทำ deterministic Composition Core + Dialogue Session ใน isolated research package
 5. ทดสอบ Core และ Context โดยไม่ใช้ external corpus
 6. สร้าง isolated research UI หลัง Core ผ่าน tests
@@ -33,8 +33,8 @@
 | Gate / decision | Current state | Required before relevant implementation |
 |---|---|---|
 | RG-01 Turn semantics | APPROVED | ใช้ one communicative contribution per Turn; multiple explicit Segments allowed |
-| RG-02 Japanese linguistic/context review | PENDING HUMAN REVIEW | AI review aid เสร็จแล้ว แต่ยังไม่ใช่ Human Review; คง all dimensions Unverified |
-| RG-03 Character Token Blueprint | PROPOSED / BLOCKED | ห้ามสร้าง blueprint จาก draft patterns; ต้องผ่าน pattern/segment review และ blueprint review |
+| RG-02 Japanese linguistic/context review | AI_REVIEWED_RESEARCH_ONLY | AI review completed under Project Owner-authorized research policy; no Human Review; all dimensions remain Unverified |
+| RG-03 Character Token Blueprint | AI_RESEARCH_BLUEPRINT_DRAFT_READY — OWNER APPROVAL PENDING | Provisional research blueprint generated; source roles and EGC conformance remain open; not a runtime token bank |
 | RG-04 dependency invalidation | APPROVED | dependency-intersection; uncertain impact = STALE_REVIEW_REQUIRED |
 | RG-05 persistence | APPROVED | in-memory/transient Pilot only |
 | RG-06 mode switching | APPROVED | switch only before LEARNER_CONFIRMED; preserve IDs/multiplicity/order/punctuation |
@@ -47,9 +47,9 @@
 | MC-2B Interoperability | Draft; explicit approval pending | owner review/approval before adapter implementation |
 | MC-2C Article Transformation | Draft; explicit approval pending | owner review/approval before article runtime |
 | MC-2D Composition Core | Draft; explicit approval pending | owner review/approval before Core implementation |
-| Fixture F-01 / F-02 | Open findings | resolve D01 objective/time confirmation and D02 route evidence before Blueprint |
+| Fixture F-01–F-07 | Resolution register created | F-01 metadata clarified; F-02 route accuracy remains Unverified; F-03–F-07 annotated/resolved to documented extent |
 
-**สำคัญ:** การไม่มีผู้ช่วยตรวจภาษาไม่ได้ทำให้ RG-02 ผ่าน และผล AI review ไม่สามารถใช้เป็น Human Approval ได้
+**สำคัญ:** AI-only review อนุญาตเฉพาะ research-only work; ไม่ใช่ Human Approval, linguistic approval หรือ player-facing release
 
 ---
 
@@ -408,3 +408,24 @@ The refreshed source decision record is [ECP-1 Source and License Audit](ecp-1-s
 The initial Pilot should remain human-authored only. Tatoeba CC0 Japanese records are the preferred conditional external candidate for a future acquisition phase; JESC remains on hold pending exact license identification; BCCWJ extracted text and CSJ “Analog of CSJ” records must not be treated as freely reusable player-facing examples.
 
 This update does not authorize corpus download, import, embedding, or redistribution. RG-10 remains a hard gate.
+
+
+## 11. Superseding Research Status — 2026-12-02
+
+The Project Owner has authorized the [AI-Only Research Review Policy](ai-only-research-review-policy.md). This supersedes the earlier planning assumption that RG-02 must remain blocked solely because a human language reviewer is unavailable.
+
+Completed:
+- RG-02 AI review of 9 Turns / 13 Patterns / 15 Segments under `AI_REVIEWED_RESEARCH_ONLY`;
+- Pilot fixture metadata and pragmatic annotations, preserving all Japanese source utterances;
+- [F-01–F-07 Resolution Register](multi-sentence-pilot-research-resolution-register-2026-12-02.md);
+- [Internal N5-Compatible Target Rubric](ecp-internal-n5-compatible-target-rubric.md);
+- [Provisional Character Token Blueprint](fixtures/multi-sentence-character-token-blueprint-v0.1.json): 177 Character Token instances, 24 punctuation instances, exact reconstruction of all 13 Patterns and 15 Segments.
+
+Important limitations:
+- F-02 route-to-station accuracy remains Unverified; no spatial fact was invented.
+- Unicode 18.0.0 is the proposed target, not a completed implementation lock; official GraphemeBreakTest has not yet been run against the selected runtime/library.
+- source roles REQUIRED / ALTERNATIVE / DECOY remain unassigned pending task-specific blueprint review.
+- punctuation house style remains open.
+- all four language dimensions remain Unverified; no Human Review or player-facing approval is claimed.
+
+**Current status:** RG-02 = AI_REVIEWED_RESEARCH_ONLY; RG-03 = AI research Blueprint draft ready, owner approval pending; MC-1/MC-2A/B/C/D design approval remains pending; ECP-1 external source/license clearance remains a separate gate; ECP-MC-3 implementation is NOT AUTHORIZED.
