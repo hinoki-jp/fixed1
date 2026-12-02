@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from typing import Literal
 
 ContextItemStatus = Literal["PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED"]
-ContextAction = Literal["PROPOSE", "DELIVER", "ACKNOWLEDGE", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"]
+ContextAction = Literal["PROPOSE", "ASSERT", "DELIVER", "ACKNOWLEDGE", "EXPRESS_WILLINGNESS", "BELIEVE", "ANSWER", "ACCEPT", "CONFIRM", "COMMIT", "CONTRADICT", "QUALIFY"]
 BeliefValue = Literal["BELIEVES", "DOUBTS", "REJECTS"]
 AcceptanceValue = Literal["ACCEPTED", "DECLINED"]
 
@@ -40,7 +40,7 @@ class ContextItem:
             raise ValueError("Context Item revision must be a positive integer")
         if self.status not in {"PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED"}:
             raise ValueError("unsupported Context Item status")
-        if self.speech_act not in {"INFORMATION", "WILLINGNESS", "PROPOSAL", "ANSWER", "ACCEPTANCE", "CONFIRMATION", "COMMITMENT", "REQUEST", "QUESTION", "OTHER"}:
+        if self.speech_act not in {"INFORMATION", "ASSERTION", "WILLINGNESS", "PROPOSAL", "ANSWER", "ACCEPTANCE", "CONFIRMATION", "COMMITMENT", "REQUEST", "QUESTION", "OTHER"}:
             raise ValueError("unsupported speech-act distinction")
         if (not isinstance(self.evidence_refs, tuple) or not isinstance(self.source_segment_ids, tuple)
                 or any(not isinstance(value, str) or not value for value in self.evidence_refs + self.source_segment_ids)):
@@ -140,6 +140,7 @@ class ParticipantKnowledge:
     willingness_status: str = "UNKNOWN"
     belief_status: str = "UNKNOWN"
     answer_status: str = "UNKNOWN"
+    assertion_status: str = "UNKNOWN"
     acceptance_status: str = "UNKNOWN"
     confirmation_status: str = "UNKNOWN"
     commitment_status: str = "UNKNOWN"
@@ -158,6 +159,7 @@ class ParticipantKnowledge:
             "willingness_status": {"UNKNOWN", "WILLING", "UNWILLING"},
             "belief_status": {"UNKNOWN", "BELIEVES", "DOUBTS", "REJECTS"},
             "answer_status": {"UNKNOWN", "ANSWERED"},
+            "assertion_status": {"UNKNOWN", "ASSERTED"},
             "acceptance_status": {"UNKNOWN", "ACCEPTED", "DECLINED"},
             "confirmation_status": {"UNKNOWN", "CONFIRMED"},
             "commitment_status": {"UNKNOWN", "COMMITTED", "NOT_COMMITTED"},
