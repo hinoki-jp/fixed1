@@ -23,7 +23,7 @@ def item():
 def event(event_id, sequence, actor, action, **kwargs):
     return ContextStatusEvent(
         event_id=event_id, dialogue_id="dialogue-1", sequence_index=sequence,
-        context_item_id="ctx-item-1", actor_id=actor, action=action,
+        context_item_id=kwargs.pop("context_item_id", "ctx-item-1"), actor_id=actor, action=action,
         target_id=kwargs.pop("target_id", "library"),
         scope=kwargs.pop("scope", "dialogue-1"), **kwargs,
     )
@@ -136,7 +136,7 @@ class ContextEngineTests(unittest.TestCase):
             target="Sunday", recipient_id="speaker-b", scope="dialogue-1",
         )
         proposal = event("e1", 1, "speaker-a", "PROPOSE",
-                         target_id="Sunday", recipient_id="speaker-b")
+                         context_item_id="ctx-item-2", target_id="Sunday", recipient_id="speaker-b")
         state = register_context_item(state, second, proposal, expected_revision=1)
         dependencies = create_dependency_state(("ctx-item-1", "ctx-item-2", "unrelated"))
         dependencies = add_dependency(
@@ -163,7 +163,8 @@ class ContextEngineTests(unittest.TestCase):
         )
         state = register_context_item(
             state, second,
-            event("e1", 1, "speaker-a", "PROPOSE", target_id="Sunday", recipient_id="speaker-b"),
+            event("e1", 1, "speaker-a", "PROPOSE", context_item_id="ctx-item-2",
+                  target_id="Sunday", recipient_id="speaker-b"),
             expected_revision=1,
         )
         dependencies = create_dependency_state(("ctx-item-1", "ctx-item-2"))
