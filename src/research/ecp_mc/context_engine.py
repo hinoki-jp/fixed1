@@ -220,7 +220,7 @@ def append_context_event(
     item = next((value for value in state.items if value.context_item_id == event.context_item_id), None)
     if item is None:
         raise ValueError("Context event references an unknown Context Item")
-    if item.status in {"STALE", "STALE_REVIEW_REQUIRED"}:
+    if item.staleness_status in {"STALE", "STALE_REVIEW_REQUIRED"}:
         raise ValueError("stale Context Items require dependency review before new status events")
     if event.action == "PROPOSE":
         raise ValueError("PROPOSE events are created only with Context Item registration")
@@ -245,12 +245,30 @@ def append_context_event(
             raise PermissionError("actor is not an explicitly authorized Context Item confirmer")
         if policy.require_evidence_for_confirmation and not event.evidence_refs:
             raise ValueError("Context Item confirmation requires explicit evidence references")
+        if event.reviewer_id != event.actor_id or event.review_status not in {"REVIEWED", "APPROVED"}:
+            raise ValueError("Context Item confirmation requires explicit reviewer identity and review status")
     if event.new_status is not None:
         if event.previous_status != item.status:
             raise ValueError("Context lifecycle transition previous_status does not match current Item status")
+        if policy.require_evidence_for_status_transitions and not event.evidence_refs:
+            raise ValueError("Context lifecycle transition requires explicit evidence references")
+        if event.policy_version != policy.policy_version:
+            raise ValueError("Context lifecycle transition must use the active policy version")
+        if event.status_scope == "PARTICIPANT_SPECIFIC" and len(event.actor_participant_ids) != 1:
+            raise ValueError("participant-specific status transition must identify exactly one actor")
+        if event.status_scope == "COLLECTIVE":
+            if not policy.allow_collective_acceptance or not item.required_participant_ids:
+                raise ValueError("collective status transition is not enabled or lacks required participants")
+            if not set(item.required_participant_ids).issubset(event.actor_participant_ids):
+                raise ValueError("collective status transition lacks evidence from every required participant")
+        if event.status_scope == "SYSTEM_VERIFIED" and event.action != "CONFIRM":
+            raise ValueError("SYSTEM_VERIFIED scope is reserved for authorized confirmation")
+        if item.source_segment_ids and event.source_segment_id not in item.source_segment_ids:
+            raise ValueError("status transition must cite the exact supporting source Segment")
         _validate_lifecycle_transition(item.status, event.new_status, event.action)
         item = replace(
-            item, status=event.new_status, review_status=event.review_status,
+            item, status=event.new_status, status_scope=event.status_scope,
+            status_evidence_refs=event.evidence_refs, review_status=event.review_status,
             revision=item.revision + 1,
         )
         items = tuple(item if value.context_item_id == item.context_item_id else value for value in state.items)
