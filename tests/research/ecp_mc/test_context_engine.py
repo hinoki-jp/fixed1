@@ -260,6 +260,19 @@ class ContextEngineTests(unittest.TestCase):
         self.assertTrue(policy_delta.policy_version_changed)
         self.assertTrue(policy_delta.policy_inputs_changed)
 
+    def test_delta_reports_changed_event_payloads_with_stable_event_ids(self):
+        state = self._state()
+        before = build_context_snapshot(state, ContextPolicy())
+        changed_event = replace(
+            state.events[0], policy_inputs=(("source_policy", "reviewed-v2"),)
+        )
+        changed_state = replace(state, events=(changed_event,))
+        after = build_context_snapshot(changed_state, ContextPolicy())
+        delta = context_delta(before, after)
+        self.assertEqual(delta.changed_event_ids, ("e0",))
+        self.assertEqual(delta.added_event_ids, ())
+        self.assertEqual(delta.removed_event_ids, ())
+
     def test_rejects_stale_revision_and_ambiguous_event_scope(self):
         state = self._state()
         with self.assertRaises(ValueError):
