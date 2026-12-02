@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Literal
 
 ContextItemStatus = Literal["PROPOSED", "CONFIRMED", "STALE", "STALE_REVIEW_REQUIRED"]
@@ -145,13 +145,26 @@ class ContextSnapshot:
         if actual != self.content_sha256 or self.snapshot_id != "ctx-" + actual[:24]:
             raise ValueError("Context Snapshot content hash or ID mismatch")
         payload = json.loads(self.canonical_payload)
+        if (payload.get("snapshot_version") != self.snapshot_version
+                or payload.get("dialogue_id") != self.dialogue_id
+                or payload.get("policy", {}).get("policy_version") != self.policy_version):
+            raise ValueError("Context Snapshot metadata does not match its canonical payload")
         policy_hash = hashlib.sha256(
             json.dumps(payload["policy"], ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
         ).hexdigest()
         if policy_hash != self.policy_sha256:
             raise ValueError("Context Snapshot policy fingerprint mismatch")
-        if not isinstance(self.ordered_event_ids, tuple) or not isinstance(self.items, tuple) or not isinstance(self.participant_knowledge, tuple):
+        if not all(isinstance(value, tuple) for value in (
+            self.ordered_event_ids, self.items, self.participant_knowledge
+        )):
             raise ValueError("Context Snapshot collections must be immutable tuples")
+        payload_event_ids = tuple(event["event_id"] for event in payload["ordered_events"])
+        if payload_event_ids != self.ordered_event_ids:
+            raise ValueError("Context Snapshot event index does not match its canonical payload")
+        if payload["items"] != [asdict(item) for item in self.items]:
+            raise ValueError("Context Snapshot Items do not match its canonical payload")
+        if payload["participant_knowledge"] != [asdict(row) for row in self.participant_knowledge]:
+            raise ValueError("Context Snapshot participant knowledge does not match its canonical payload")
 
 
 @dataclass(frozen=True, slots=True)
