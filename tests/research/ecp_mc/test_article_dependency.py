@@ -339,7 +339,7 @@ class ArticleDependencyTests(unittest.TestCase):
         self.assertTrue(d01_evidence_ids)
 
         bridge = create_context_bridge(
-            before if before.dialogue_id != d02_snapshots[0].dialogue_id else d01_snapshots[-1],
+            d01_snapshots[-1],
             d02_snapshots[0],
             context_bridge_id=manifest["bridge_test_case"]["context_bridge_id"],
             bridge_type="REFERENCE_ONLY",
@@ -380,7 +380,7 @@ class ArticleDependencyTests(unittest.TestCase):
         bridge_node = source_node_id(
             "CONTEXT_BRIDGE", f"{bridge_dependency.reference_id}@{bridge_dependency.revision}"
         )
-        edges = set(graph.state.edges)
+        edges = {(edge.source_id, edge.dependent_id) for edge in graph.state.edges}
         self.assertTrue(any(source == delta_node for source, _ in edges))
         self.assertIn((bridge_node, graph.article_node_id), edges)
         self.assertFalse(article_with_lineage.cross_dialogue_synthesis)
