@@ -223,9 +223,9 @@ def build_article_dependency_graph(
             for evidence_id in dependency.evidence_ids:
                 edges.add((source, derived("EVIDENCE", evidence_id)))
         else:
-            if dependency.kind != "CONTEXT_BRIDGE":
+            if dependency.kind != "CONTEXT_BRIDGE" or not dependency.reference_only:
                 raise ArticleDependencyError(
-                    "only a reference-only Context Bridge may depend directly on Article metadata"
+                    "only an explicitly reference-only Context Bridge may depend directly on Article metadata"
                 )
             article_context_nodes.append(source)
 
