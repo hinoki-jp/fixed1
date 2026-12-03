@@ -6,6 +6,7 @@ This directory records research decisions for the isolated ECP-MC (Example Corpu
 - Source Registry (source-registry.md): candidate Japanese-language sources, usefulness, access model, provenance requirements, and current disposition.
 - License and Data-Handling Policy (license-policy.md): conservative handling rules for source text, translations, metadata, derived examples, and redistribution.
 - Tatoeba Pilot Data Map (tatoeba-pilot-data-map.md): official export files, field mapping, provenance staging, and a research-only import sequence.
+- Tatoeba-to-ECP-MC Model Fit Review (tatoeba-to-model-fit-review.md): compatibility analysis against the current Pattern, TurnBlueprint, ContextItem, DialogueThread, ReusableKnowledgeCandidate, and CharacterTokenInstance models.
 
 ## Scope
 ECP-MC research is separate from the production Japanese sentence-building game. The research may inform future capabilities: free sentence construction, multiple candidate constructions with provenance, sentence-to-context and sentence-to-player-intent relationships, multi-turn dialogue, reviewable evidence for Grammar/Naturalness/Context/Meaning, and source-preserving tokenization.
