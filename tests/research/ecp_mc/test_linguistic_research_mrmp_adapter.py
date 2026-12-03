@@ -233,7 +233,10 @@ class MRMPAdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             MRMPSourceBundle(
                 dialogues=bundle.dialogues,
-                interlocutors=(bad_pair, bundle.interlocutors[1]),
+                interlocutors=(
+                bad_pair,
+                speaker("てばさき", "りんご", "産みと育ての母", ["Someone known for years"]),
+            ),
                 license_evidence=bundle.license_evidence,
             )
 
