@@ -40,3 +40,16 @@ from .mrmp_dialogue_dispersion import (
     MRMPDialogueDispersionResult, build_mrmp_dialogue_dispersion,
 )
 __all__ += ["MRMPDialogueDispersionResult", "build_mrmp_dialogue_dispersion"]
+
+from .mrmp_target_matching import (
+    MATCHER_METHOD, MRMPMatcherProcess, MRMPMatchTrace,
+    MRMPStratumMatchResult, MRMPTargetExpression,
+    build_mrmp_dispersion_from_match_result, load_pinned_mrmp_dialogues,
+    match_mrmp_stratum, run_mrmp_corpus_matching, verify_mrmp_match_trace,
+)
+__all__ += [
+    "MATCHER_METHOD", "MRMPMatcherProcess", "MRMPMatchTrace",
+    "MRMPStratumMatchResult", "MRMPTargetExpression",
+    "build_mrmp_dispersion_from_match_result", "load_pinned_mrmp_dialogues",
+    "match_mrmp_stratum", "run_mrmp_corpus_matching", "verify_mrmp_match_trace",
+]
