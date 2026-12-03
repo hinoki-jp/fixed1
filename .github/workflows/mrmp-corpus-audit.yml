@@ -1,0 +1,64 @@
+name: MRMP Corpus-wide Audit
+
+on:
+  push:
+    branches:
+      - study/japanese-example-corpus-pipeline
+    paths:
+      - "tools/audit_mrmp_corpus.py"
+      - ".github/workflows/mrmp-corpus-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mrmp-corpus-audit
+  cancel-in-progress: false
+
+jobs:
+  audit-pinned-corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout project at triggering commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.13"
+
+      - name: Fetch exact pinned MRMP source revision
+        env:
+          MRMP_REVISION: e6e39cb896df88781c7a2e0451226a527c5f1e2e
+          MRMP_DIR: ${{ runner.temp }}/mrmp-source
+        run: |
+          git init "${MRMP_DIR}"
+          git -C "${MRMP_DIR}" remote add origin https://github.com/nu-dialogue/multi-relational-multi-party-chat-corpus.git
+          git -C "${MRMP_DIR}" fetch --depth 1 origin "${MRMP_REVISION}"
+          git -C "${MRMP_DIR}" checkout --detach FETCH_HEAD
+          test "$(git -C "${MRMP_DIR}" rev-parse HEAD)" = "${MRMP_REVISION}"
+
+      - name: Audit every dialogue and all speaker metadata
+        env:
+          MRMP_DIR: ${{ runner.temp }}/mrmp-source
+        run: |
+          python tools/audit_mrmp_corpus.py \
+            --corpus-root "${MRMP_DIR}" \
+            --output-json mrmp-corpus-audit.json \
+            --output-md mrmp-corpus-audit.md
+
+      - name: Upload complete audit evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mrmp-corpus-wide-audit
+          path: |
+            mrmp-corpus-audit.json
+            mrmp-corpus-audit.md
+          if-no-files-found: error
+          retention-days: 90
