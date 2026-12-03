@@ -215,6 +215,28 @@ class MRMPAdapterTests(unittest.TestCase):
                 utterance_ids_by_dialogue={"B10901": (9, 99)},
             )
 
+    def test_rejects_unknown_dialogue_and_duplicate_selection_ids(self):
+        with self.assertRaises(ValueError):
+            build_mrmp_evidence_references(
+                make_bundle(),
+                utterance_ids_by_dialogue={"B99999": (1,)},
+            )
+        with self.assertRaises(ValueError):
+            build_mrmp_evidence_references(
+                make_bundle(),
+                utterance_ids_by_dialogue={"B10901": (9, 9)},
+            )
+
+    def test_rejects_nonreciprocal_speaker_pair_metadata(self):
+        bundle = make_bundle()
+        bad_pair = speaker("えのき", "りんご", "同居の母と娘", ["Someone known for years"])
+        with self.assertRaises(ValueError):
+            MRMPSourceBundle(
+                dialogues=bundle.dialogues,
+                interlocutors=(bad_pair, bundle.interlocutors[1]),
+                license_evidence=bundle.license_evidence,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
