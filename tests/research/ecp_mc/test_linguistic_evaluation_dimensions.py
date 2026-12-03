@@ -165,6 +165,20 @@ class TestDimensionRequirementProfiles(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "syntactic_representation"):
             require_eligible_for_evaluation(tampered)
 
+    def test_relationship_metadata_is_conditional_for_context_and_meaning(self):
+        for dimension in ("context", "meaning"):
+            with self.subTest(dimension=dimension):
+                feature_profile = profile_for(
+                    dimension, features=("requires_relationship_metadata",),
+                    omit=("participant_relationship",),
+                )
+                result = assess_dimension_eligibility(
+                    subject=subject(), dimension_id=dimension,
+                    profile=feature_profile, eligibility_id=f"relationship-{dimension}",
+                )
+                self.assertEqual(result.decision, "NOT_ELIGIBLE")
+                self.assertIn("participant_relationship", result.missing_components)
+
     def test_cross_conversation_history_is_conditional_not_universal(self):
         baseline = assess_dimension_eligibility(
             subject=subject(), dimension_id="context",
