@@ -6,6 +6,8 @@ on:
       - study/japanese-example-corpus-pipeline
     paths:
       - "tools/audit_mrmp_corpus.py"
+      - "tools/audit_mrmp_context_readiness.py"
+      - "src/research/ecp_mc/linguistic_integration/**"
       - ".github/workflows/mrmp-corpus-audit.yml"
   workflow_dispatch:
 
@@ -19,7 +21,7 @@ concurrency:
 jobs:
   audit-pinned-corpus:
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 30
     steps:
       - name: Checkout project at triggering commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -59,6 +61,17 @@ jobs:
         run: |
           set -o pipefail
           python -m unittest discover -s tests/research/ecp_mc -p "test_linguistic_research_mrmp_corpus_ingestion.py" -v 2>&1 | tee mrmp-corpus-ingestion-tests.log
+      - name: Run E2 Context readiness over all 100,680 MRMP utterances
+        env:
+          MRMP_CORPUS_ROOT: ${{ runner.temp }}/mrmp-source
+          PYTHONPATH: src
+        run: |
+          python tools/audit_mrmp_context_readiness.py \
+            --corpus-root "${MRMP_CORPUS_ROOT}" \
+            --output-json mrmp-context-readiness-audit.json \
+            --output-md mrmp-context-readiness-audit.md \
+            --output-jsonl mrmp-context-readiness.jsonl
+
       - name: Upload complete audit evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -68,5 +81,8 @@ jobs:
             mrmp-corpus-audit.json
             mrmp-corpus-audit.md
             mrmp-corpus-ingestion-tests.log
+            mrmp-context-readiness-audit.json
+            mrmp-context-readiness-audit.md
+            mrmp-context-readiness.jsonl
           if-no-files-found: error
           retention-days: 90
