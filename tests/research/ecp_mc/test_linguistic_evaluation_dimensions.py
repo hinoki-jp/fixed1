@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import unittest
+from dataclasses import replace
 
 from research.ecp_mc.linguistic_evaluation import (
     EvaluationSubject, EvidenceRef, sha256_text,
@@ -138,6 +139,20 @@ class TestDimensionRequirementProfiles(unittest.TestCase):
         )
         self.assertEqual(context.decision, "NOT_ELIGIBLE")
         self.assertIn("audio_visual_signal", context.missing_components)
+
+    def test_eligibility_revalidates_conditional_requirements_from_profile_id(self):
+        eligible = assess_dimension_eligibility(
+            subject=subject(), dimension_id="grammar",
+            profile=profile_for("grammar", features=("requires_syntax",)),
+            eligibility_id="grammar-syntax-eligible",
+        )
+        self.assertIn("requires_syntax", eligible.requirement_profile_id)
+        tampered = replace(
+            eligible,
+            available_components=("language", "target_text"),
+        )
+        with self.assertRaisesRegex(ValueError, "syntactic_representation"):
+            require_eligible_for_evaluation(tampered)
 
     def test_cross_conversation_history_is_conditional_not_universal(self):
         baseline = assess_dimension_eligibility(
