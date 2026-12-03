@@ -13,6 +13,7 @@ from .serialization import JsonContractMixin
 from .validation import (
     require_canonical_json_object,
     require_distinct,
+    require_enum_string,
     require_non_empty_string,
     require_non_negative_int,
     require_non_negative_number,
@@ -159,8 +160,7 @@ class DimensionEligibility(JsonContractMixin):
         require_positive_int(self.revision, "revision")
         if not isinstance(self.subject_ref, SubjectRef):
             raise ValueError("subject_ref must be a SubjectRef")
-        if self.decision not in ELIGIBILITY_DECISIONS:
-            raise ValueError(f"unsupported eligibility decision: {self.decision}")
+        require_enum_string(self.decision, ELIGIBILITY_DECISIONS, "eligibility decision")
         require_string_tuple(self.available_components, "available_components", unique=True)
         require_string_tuple(self.missing_components, "missing_components", unique=True)
         require_tuple(self.evidence_refs, "evidence_refs")
@@ -245,8 +245,7 @@ class DimensionEvaluation(JsonContractMixin):
             raise ValueError("eligibility_ref must be an EligibilityRef")
         if not isinstance(self.manifest_ref, ManifestRef):
             raise ValueError("manifest_ref must be a ManifestRef")
-        if self.status not in EVALUATION_STATUSES:
-            raise ValueError(f"unsupported evaluation status: {self.status}")
+        require_enum_string(self.status, EVALUATION_STATUSES, "evaluation status")
         require_tuple(self.benchmark_refs, "benchmark_refs")
         if not self.benchmark_refs or any(not isinstance(x, BenchmarkRef) for x in self.benchmark_refs):
             raise ValueError("benchmark_refs must contain one or more BenchmarkRef values")
@@ -330,8 +329,11 @@ class ReproducibilityManifest(JsonContractMixin):
             require_optional_string(right, f"{label}_version")
         if self.random_seed is not None:
             require_non_negative_int(self.random_seed, "random_seed")
-        if self.determinism_mode not in {"DETERMINISTIC", "SEEDED", "NONDETERMINISTIC"}:
-            raise ValueError(f"unsupported determinism_mode: {self.determinism_mode}")
+        require_enum_string(
+            self.determinism_mode,
+            {"DETERMINISTIC", "SEEDED", "NONDETERMINISTIC"},
+            "determinism_mode",
+        )
         if self.determinism_mode == "SEEDED" and self.random_seed is None:
             raise ValueError("SEEDED determinism_mode requires random_seed")
         if self.contract_version != EVALUATION_CONTRACT_VERSION:
