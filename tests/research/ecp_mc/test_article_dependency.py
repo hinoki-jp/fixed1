@@ -263,6 +263,28 @@ class ArticleDependencyTests(unittest.TestCase):
         self.assertIn(claim.claim_id, report.affected_claim_ids)
         self.assertEqual(_status_map(updated)[self.graph.article_node_id], "STALE_REVIEW_REQUIRED")
 
+    def test_context_lineage_dependencies_require_explicit_delta_and_bridge_evidence_modes(self):
+        with self.assertRaises(ValueError):
+            ContextLineageDependency(
+                kind="CONTEXT_DELTA", reference_id="delta-without-evidence",
+                revision="delta-rev-1",
+            )
+        with self.assertRaises(ValueError):
+            ContextLineageDependency(
+                kind="CONTEXT_BRIDGE", reference_id="bridge-without-evidence",
+                revision="1:hash",
+            )
+        with self.assertRaises(ValueError):
+            ContextLineageDependency(
+                kind="CONTEXT_BRIDGE", reference_id="bridge-reference-only-with-evidence",
+                revision="1:hash", evidence_ids=("EV-1",), reference_only=True,
+            )
+        with self.assertRaises(ValueError):
+            ContextLineageDependency(
+                kind="CONTEXT_DELTA", reference_id="delta-reference-only",
+                revision="delta-rev-1", evidence_ids=("EV-1",), reference_only=True,
+            )
+
     def test_context_delta_and_reference_only_bridge_lineage_from_2a_are_tracked_selectively(self):
         # The manifest explicitly labels the Bridge as a test-only reference boundary.
         manifest_path = (
@@ -276,10 +298,11 @@ class ArticleDependencyTests(unittest.TestCase):
         self.assertEqual(manifest["bridge_test_case"]["bridge_type"], "REFERENCE_ONLY")
 
         projection = _build_context_projection(self.selection)
-        d01_snapshots = [
-            canonical for dialogue_id, _source, canonical in projection["snapshots"]
+        d01_snapshot_rows = [
+            (source, canonical) for dialogue_id, source, canonical in projection["snapshots"]
             if dialogue_id == "MC-D01"
         ]
+        d01_snapshots = [canonical for _source, canonical in d01_snapshot_rows]
         d02_snapshots = [
             canonical for dialogue_id, _source, canonical in projection["snapshots"]
             if dialogue_id == "MC-D02"
@@ -287,6 +310,14 @@ class ArticleDependencyTests(unittest.TestCase):
         self.assertGreaterEqual(len(d01_snapshots), 2)
         self.assertGreaterEqual(len(d02_snapshots), 1)
         before, after = d01_snapshots[0], d01_snapshots[1]
+        self.assertEqual(
+            d01_snapshot_rows[0][0]["context_snapshot_id"],
+            manifest["context_delta_test_case"]["from_source_snapshot_id"],
+        )
+        self.assertEqual(
+            d01_snapshot_rows[1][0]["context_snapshot_id"],
+            manifest["context_delta_test_case"]["to_source_snapshot_id"],
+        )
         before_payload, after_payload = json.loads(before.canonical_payload), json.loads(after.canonical_payload)
 
         before_items = {row.context_item_id: asdict(row) for row in before.items}
@@ -332,9 +363,22 @@ class ArticleDependencyTests(unittest.TestCase):
         delta_revision = hashlib.sha256(
             json.dumps(asdict(delta), ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
         ).hexdigest()
+        added_event_ids = set(delta.added_event_ids)
         d01_evidence_ids = tuple(
             row.evidence_id for row in self.ledger.records
-            if row.dialogue_id == "MC-D01" and row.evidence_id in self.article.evidence_ids
+            if row.dialogue_id == "MC-D01"
+            and row.evidence_id in self.article.evidence_ids
+            and (
+                (row.evidence_kind == "CONTEXT_STATUS_EVENT" and row.source_entity_id in added_event_ids)
+                or (
+                    row.evidence_kind == "UTTERANCE_SEGMENT"
+                    and json.loads(row.source_locator_json).get("turn_id") == "D01-T01"
+                )
+                or (
+                    row.evidence_kind == "CONTEXT_SNAPSHOT"
+                    and row.source_entity_id in {f"3B:{before.snapshot_id}", f"3B:{after.snapshot_id}"}
+                )
+            )
         )
         self.assertTrue(d01_evidence_ids)
 
@@ -364,6 +408,7 @@ class ArticleDependencyTests(unittest.TestCase):
             reference_id=bridge.context_bridge_id,
             revision=f"{bridge.revision}:{bridge.content_sha256}",
             evidence_ids=(),
+            reference_only=True,
         )
         article_with_lineage = replace(
             self.article,
