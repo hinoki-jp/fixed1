@@ -22,9 +22,9 @@ All components are explicit and evidence-backed. A component is considered prese
 Method features make additional requirements explicit rather than silently imposing them on every task:
 
 - Grammar: `requires_morphosyntax` adds `morphosyntactic_analysis`; `requires_syntax` adds `syntactic_representation`.
-- Naturalness: `requires_prosody` or `requires_visual_behavior` adds `audio_signal / visual_signal`.
-- Context: prosody requires `audio_signal`; visual behavior requires `visual_signal`; `requires_cross_conversation_speaker_history` adds `cross_conversation_history`.
-- Meaning: `speaker_intent` requires dialogue context, speaker and listener identities, participant roles, relationship metadata, situation/topic, and `pragmatic_evidence`; `deictic_or_anaphoric` requires dialogue context and `discourse_referent`; `ellipsis` requires dialogue context. Prosody/visual features require `audio_signal / visual_signal`.
+- Naturalness: `requires_prosody` adds `audio_signal`; `requires_visual_behavior` adds `visual_signal`.
+- Context: prosody requires `audio_signal`; visual behavior requires `visual_signal`; `requires_relationship_metadata` adds `participant_relationship`; `requires_cross_conversation_speaker_history` adds `cross_conversation_history`.
+- Meaning: `speaker_intent` requires dialogue context, speaker and listener identities, participant roles, relationship metadata, situation/topic, and `pragmatic_evidence`; `deictic_or_anaphoric` requires dialogue context and `discourse_referent`; `ellipsis` requires dialogue context. `requires_prosody` adds `audio_signal`; `requires_visual_behavior` adds `visual_signal`; `requires_relationship_metadata` adds `participant_relationship`.
 
 Features not declared for a dimension are rejected. The exact feature set is embedded in the eligibility record's requirement profile identifier, so downstream validation can recover and re-check conditional requirements.
 
@@ -49,7 +49,7 @@ Expected successful integration: the adapter's source revisions and evidence has
 - E2 does not download, embed, approve, or license benchmark datasets.
 - The minimum profiles are operational readiness contracts, not exhaustive linguistic theories or universal claims about every evaluation method.
 - A method must declare any extra modality, syntax, history, or pragmatic evidence it actually uses.
-- `audio_signal` and `visual_signal` are separate evidence components; it does not certify its quality or adequacy.
+- `audio_signal` and `visual_signal` are separate evidence components. Their presence does not certify their quality or adequacy.
 - `comparison_population` and `comparable_reference_basis` must be grounded by a future adapter/method; E2 does not decide comparability.
 - E2 does not infer speaker intent from an isolated word or utterance. An intent task must declare the contextual and pragmatic evidence listed above.
 - No benchmark adapter or real linguistic evaluation has been implemented or tested in E2.
