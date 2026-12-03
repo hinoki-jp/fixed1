@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from .models import EvidenceReference
@@ -62,7 +62,7 @@ class MRMPDialogueRecord:
     source_path: str
     source_git_blob_sha1: str
     payload_json: str
-    raw_artifact_verified: bool = False
+    raw_artifact_verified: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         for field in ("dialogue_id", "source_revision", "source_path", "source_git_blob_sha1"):
@@ -90,14 +90,15 @@ class MRMPDialogueRecord:
             raise ValueError("MRMP dialogue raw_content must be valid JSON") from exc
         if not isinstance(payload, dict):
             raise ValueError("MRMP dialogue raw_content must contain a JSON object")
-        return cls(
+        record = cls(
             dialogue_id=payload.get("dialogue_id", ""),
             source_revision=source_revision,
             source_path=source_path,
             source_git_blob_sha1=source_git_blob_sha1,
             payload_json=canonical_json_object(payload),
-            raw_artifact_verified=True,
         )
+        object.__setattr__(record, "raw_artifact_verified", True)
+        return record
 
     @classmethod
     def from_payload(
@@ -154,14 +155,15 @@ class MRMPInterlocutorRecord:
         payload = source_data[interlocutor_id]
         if not isinstance(payload, dict):
             raise ValueError("MRMP interlocutor record must be a JSON object")
-        return cls(
+        record = cls(
             interlocutor_id=interlocutor_id,
             source_revision=source_revision,
             source_path=source_path,
             source_git_blob_sha1=source_git_blob_sha1,
             payload_json=canonical_json_object(payload),
-            raw_artifact_verified=True,
         )
+        object.__setattr__(record, "raw_artifact_verified", True)
+        return record
 
     @classmethod
     def from_payload(
@@ -199,14 +201,15 @@ class MRMPLicenseEvidence:
         _require_pinned_source(source_revision, source_path, source_git_blob_sha1)
         if "Attribution-ShareAlike 4.0 International" not in raw_content:
             raise ValueError("MRMP LICENSE artifact does not contain the expected CC BY-SA 4.0 license marker")
-        return cls(
+        evidence = cls(
             identifier=MRMP_LICENSE_IDENTIFIER,
             url=MRMP_LICENSE_URL,
             source_revision=source_revision,
             source_path=source_path,
             source_git_blob_sha1=source_git_blob_sha1,
-            raw_artifact_verified=True,
         )
+        object.__setattr__(evidence, "raw_artifact_verified", True)
+        return evidence
 
     def __post_init__(self) -> None:
         for field in ("identifier", "url", "source_revision", "source_path", "source_git_blob_sha1"):
