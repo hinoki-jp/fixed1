@@ -577,8 +577,6 @@ class ArticleOutline:
             raise ValueError("Context Bridge refs must be immutable")
         if type(self.cross_dialogue_synthesis) is not bool or self.cross_dialogue_synthesis:
             raise ValueError("cross-Dialogue synthesis is disabled in the initial 3E baseline")
-        if self.context_bridge_refs:
-            raise ValueError("no Context Bridge is approved for this fixture baseline")
         if tuple(row.dialogue_id for row in self.sections) != self.source_dialogue_ids:
             raise ValueError("Sections must preserve explicit source Dialogue order")
         if any(row.order_index != i for i, row in enumerate(self.sections)):
@@ -819,6 +817,30 @@ class ArticleSection:
 
 
 @dataclass(frozen=True, slots=True)
+class ContextLineageDependency:
+    """Explicit 2A Context Delta/Bridge revision consumed by Article evidence."""
+
+    kind: str
+    reference_id: str
+    revision: str
+    evidence_ids: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.kind not in {"CONTEXT_DELTA", "CONTEXT_BRIDGE"}:
+            raise ValueError("Context lineage dependency must be a Context Delta or Bridge")
+        if not self.reference_id or not self.revision:
+            raise ValueError("Context lineage dependency requires exact identity and revision")
+        if not isinstance(self.evidence_ids, tuple):
+            raise ValueError("Context lineage evidence IDs must be an immutable tuple")
+        if any(not isinstance(value, str) or not value for value in self.evidence_ids):
+            raise ValueError("Context lineage evidence IDs must be non-empty strings")
+        if len(self.evidence_ids) != len(set(self.evidence_ids)):
+            raise ValueError("Context lineage evidence IDs must be unique")
+        if self.kind == "CONTEXT_DELTA" and not self.evidence_ids:
+            raise ValueError("Context Delta must identify the Evidence records that depend on it")
+
+
+@dataclass(frozen=True, slots=True)
 class ShortArticle:
     """Internal Research-only Short Article candidate with complete source lineage."""
 
@@ -861,6 +883,7 @@ class ShortArticle:
     linguistic_dimensions: tuple[tuple[str, str], ...]
     cross_dialogue_synthesis: bool = False
     context_bridge_refs: tuple[str, ...] = ()
+    context_lineage_dependencies: tuple[ContextLineageDependency, ...] = ()
     provenance_json: str = "{}"
 
     def __post_init__(self) -> None:
@@ -891,6 +914,19 @@ class ShortArticle:
         ):
             if not isinstance(values, tuple) or len(values) != len(set(values)):
                 raise ValueError(f"ShortArticle {name} must be an immutable unique tuple")
+        if not isinstance(self.context_lineage_dependencies, tuple):
+            raise ValueError("ShortArticle Context lineage dependencies must be an immutable tuple")
+        if any(not isinstance(row, ContextLineageDependency) for row in self.context_lineage_dependencies):
+            raise ValueError("ShortArticle Context lineage dependencies must use the typed contract")
+        dependency_ids = [(row.kind, row.reference_id) for row in self.context_lineage_dependencies]
+        if len(dependency_ids) != len(set(dependency_ids)):
+            raise ValueError("ShortArticle Context lineage dependencies must be unique")
+        bridge_dependency_ids = {
+            row.reference_id for row in self.context_lineage_dependencies
+            if row.kind == "CONTEXT_BRIDGE"
+        }
+        if set(self.context_bridge_refs) != bridge_dependency_ids:
+            raise ValueError("ShortArticle Context Bridge refs must match explicit Bridge dependencies")
         if not self.outline_context_snapshot_refs or not self.canonical_context_snapshot_refs:
             raise ValueError("ShortArticle must preserve both Outline and canonical Context Snapshot lineage")
         if isinstance(self.measured_grapheme_clusters, bool) or not isinstance(self.measured_grapheme_clusters, int) or self.measured_grapheme_clusters < 0:
