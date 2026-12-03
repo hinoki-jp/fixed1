@@ -196,23 +196,47 @@ They must not convert:
 
 Where source evidence or contextual components are missing, E2 returns NOT_ELIGIBLE; the adapter does not fill the gap with model-generated assumptions.
 
-## 7. E3B acceptance criteria and remaining work
+## 7. E3B acceptance criteria and current results
 
-Implemented in this E3B foundation:
+### Full pinned benchmark import — PASS
+
+GitHub Actions Run #47210354834 fetched all four pinned source revisions into the runner's temporary directory, verified 7 documentation/license Git blobs and every data-file Git blob, ran the complete supported splits, built E1/E2 records, and uploaded an aggregate report plus a per-sample readiness index.
+
+| Dataset | Imported primary samples | Split breakdown | Source annotation summary |
+|---|---:|---|---|
+| JCoLA | 8,469 | 6,919 train; 865 in-domain valid; 685 annotated out-of-domain valid | 6,997 ACCEPTABLE; 1,472 UNACCEPTABLE |
+| JBLiMP | 331 | validated release only | 331 minimal pairs; 662 sentence-member EvidenceReferences |
+| JSTS | 13,908 | 12,451 train; 1,457 valid | similarity labels range 0–5; mean 2.282284 |
+| JNLI | 22,507 | 20,073 train; 2,434 valid | contradiction 6,739; entailment 3,225; neutral 12,543 |
+
+The plain JCoLA out-of-domain validation file contains the same IDs as the annotated view and is retained as a comparison-only source view, not counted twice. No JCoLA or JGLUE test split was present at the pinned repository revisions; none was inferred or imported.
+
+Aggregate results:
+- 45,215 unique benchmark samples.
+- 81,961 target EvidenceReferences.
+- 4 unique pinned task-specification EvidenceReferences, cited by 36,415 JGLUE sample readiness records.
+- 45,215 E2 readiness records; all 45,215 were ELIGIBLE for their declared Grammar or Meaning input profile.
+- 7 documentation/license references verified.
+- All project review states remain NOT_REVIEWED.
+- No DimensionEvaluation, MetricMeasurement, Gold Evidence, or Human Review approval was created.
+
+The artifact includes benchmark-import-audit.json, benchmark-import-audit.md, and benchmark-readiness-index.jsonl. The JSONL index stores sample IDs, source locators, hashes, source annotations, E1/E2 references, and readiness status, but no Japanese sentence text. Raw source files were fetched only into the CI runner's temporary directory and were not committed.
+
+### MRMP full-corpus Context readiness — PASS
+
+The pinned MRMP corpus produced 100,680 E2 Context readiness records across 960 dialogues and 66 interlocutors: 20,483 ELIGIBLE and 80,197 NOT_ELIGIBLE, with zero future-turn or cross-dialogue context leakage. This is readiness, not Context quality. The per-utterance report does not export utterance text or speaker demographic/persona data.
+
+### E3B status and remaining work
+
+Completed for the current pinned source set:
 - immutable source revision and data-file blob pins;
-- JCoLA, JBLiMP, JSTS, and JNLI schema adapters;
+- JCoLA, JBLiMP, JSTS, and JNLI full supported-split imports;
 - source row, file, excerpt, license, and upstream provenance preservation;
 - E1 BenchmarkRef and EvaluationSubject construction;
 - E2 readiness construction for Grammar and Meaning;
-- MRMP utterance-to-Context readiness bridge;
-- synthetic schema tests and a dedicated CI workflow.
+- MRMP full-corpus utterance-to-Context readiness bridge;
+- synthetic schema tests, full-source import audit, and dedicated CI workflows.
 
-MRMP full-corpus E2 Context readiness is complete (100,680 records; 20,483 ELIGIBLE; 80,197 NOT_ELIGIBLE; zero future-turn leakage). The benchmark audit workflow is now added and fetches the exact pinned JCoLA, JBLiMP, JGLUE, and YJ Captions revisions into the CI runner's temporary directory. It verifies the documentation and data-file Git blob pins, runs the complete supported splits, and produces an aggregate report without committing raw source files.
+The remaining source gap is Naturalness. No current imported benchmark supplies all E2 Naturalness components, especially a defensible comparison population and comparable reference basis. The next work item is therefore Naturalness source research and evidence design—not E4 scoring yet.
 
-Still pending before E3B can be called fully data-integrated:
-1. execute and pass the full benchmark audit workflow against all pinned source files;
-2. inspect actual row counts, label distributions, split identity checks, and any source discrepancies reported by the audit;
-3. resolve any malformed or duplicate records without silently dropping them, preserving a review trail;
-4. publish the final reproducible import report and dependency snapshot for E4.
-
-E4 metric/evaluation methods and E5 cross-engine outcome tests remain separate future phases. No production or game integration is included.
+E4 metric/evaluation methods and E5 cross-engine outcome tests remain separate future phases after the Naturalness gap is addressed. No production or game integration is included.

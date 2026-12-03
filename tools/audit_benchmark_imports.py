@@ -128,6 +128,7 @@ def main() -> int:
     parser.add_argument("--yjcaptions-root", required=True, type=Path)
     parser.add_argument("--output-json", required=True, type=Path)
     parser.add_argument("--output-md", required=True, type=Path)
+    parser.add_argument("--output-jsonl", required=True, type=Path)
     args = parser.parse_args()
 
     roots = {
@@ -279,10 +280,15 @@ def main() -> int:
         + count_evidence(jblimp_result)
         + sum(count_evidence(result) for result in jglue_results.values())
     )
-    primary_supporting_evidence_count = sum(
+    primary_task_specification_citation_count = sum(
         count_supporting_evidence(result)
         for result in jglue_results.values()
     )
+    unique_task_specification_ids = {
+        result.task_specification.evidence_ref_id
+        for result in jglue_results.values()
+        if result.task_specification is not None
+    }
     eligibility_counts = Counter()
     for result in primary_results:
         eligibility_counts.update(
@@ -303,6 +309,99 @@ def main() -> int:
     )
     if any(path.exists() for path in (*jcola_test_paths, *jglue_test_paths)):
         raise ValueError("a test split appeared at a pinned revision; update the manifest and review before import")
+
+    def safe_annotation_index(benchmark_id: str, annotations_json: str) -> dict[str, Any]:
+        annotations = json.loads(annotations_json)
+        if benchmark_id == "JCoLA":
+            keys = ("label", "label_meaning", "diacritic", "source", "phenomenon_flags")
+        elif benchmark_id == "JBLiMP":
+            keys = (
+                "good_bad_source_roles", "type", "phenomenon",
+                "phenomenon_2", "paradigm", "annotation_origin",
+            )
+        else:
+            keys = (
+                "label", "label_scale", "label_meaning", "task",
+                "sentence1_role", "sentence2_role", "yjcaptions_id",
+                "annotation_origin",
+            )
+        return {key: annotations[key] for key in keys if key in annotations}
+
+    args.output_jsonl.parent.mkdir(parents=True, exist_ok=True)
+    with args.output_jsonl.open("w", encoding="utf-8", newline="\n") as index_file:
+        for result in primary_results:
+            benchmark = result.benchmark_ref
+            benchmark_meta = {
+                "benchmark_id": benchmark.benchmark_id,
+                "version": benchmark.version,
+                "revision": benchmark.revision,
+                "split": benchmark.split,
+                "content_sha256": benchmark.content_sha256,
+                "source_locator": benchmark.source_locator,
+                "rights_basis": benchmark.rights_basis,
+            }
+            for sample in result.samples:
+                evidence_items = []
+                for evidence in sample.evidence_references:
+                    evidence_items.append({
+                        "evidence_ref_id": evidence.evidence_ref_id,
+                        "revision": evidence.revision,
+                        "content_sha256": evidence.content_sha256,
+                        "evidence_kind": evidence.evidence_kind,
+                        "locator_json": evidence.locator_json,
+                        "provenance_json": evidence.provenance_json,
+                    })
+                supporting_items = []
+                for evidence in sample.supporting_evidence_references:
+                    supporting_items.append({
+                        "evidence_ref_id": evidence.evidence_ref_id,
+                        "revision": evidence.revision,
+                        "content_sha256": evidence.content_sha256,
+                        "evidence_kind": evidence.evidence_kind,
+                        "locator_json": evidence.locator_json,
+                        "provenance_json": evidence.provenance_json,
+                    })
+                index_record = {
+                    "benchmark": benchmark_meta,
+                    "sample_id": sample.sample_id,
+                    "dimension_id": result.dimension_id,
+                    "target_unit": sample.target_unit,
+                    "subject_id": sample.subject.subject_id,
+                    "subject_revision": sample.subject.revision,
+                    "target_evidence_refs": [
+                        {
+                            "evidence_id": item.evidence_id,
+                            "revision": item.revision,
+                            "content_sha256": item.content_sha256,
+                        }
+                        for item in sample.subject.target_evidence_refs
+                    ],
+                    "evidence_references": evidence_items,
+                    "supporting_evidence_references": supporting_items,
+                    "eligibility": {
+                        "eligibility_id": sample.eligibility.eligibility_id,
+                        "decision": sample.eligibility.decision,
+                        "missing_components": list(sample.eligibility.missing_components),
+                        "available_components": list(sample.eligibility.available_components),
+                        "evidence_refs": [
+                            {
+                                "evidence_id": item.evidence_id,
+                                "revision": item.revision,
+                                "content_sha256": item.content_sha256,
+                            }
+                            for item in sample.eligibility.evidence_refs
+                        ],
+                    },
+                    "source_annotations": safe_annotation_index(
+                        benchmark.benchmark_id, sample.annotations_json
+                    ),
+                    "project_review_status": "NOT_REVIEWED",
+                    "source_label_is_project_gold": False,
+                    "contains_source_sentence_text": False,
+                }
+                index_file.write(json.dumps(
+                    index_record, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                ) + "\n")
 
     report = {
         "audit_status": "PASS",
@@ -376,12 +475,17 @@ def main() -> int:
         "aggregate": {
             "primary_unique_sample_count": primary_sample_count,
             "primary_evidence_reference_count": primary_evidence_count,
-            "meaning_task_specification_evidence_reference_count": primary_supporting_evidence_count,
+            "meaning_task_specification_evidence_reference_count": len(unique_task_specification_ids),
+            "meaning_sample_task_specification_citation_count": primary_task_specification_citation_count,
             "e2_readiness_record_count": primary_sample_count,
             "e2_eligible_count": eligibility_counts.get("ELIGIBLE", 0),
             "e2_not_eligible_count": eligibility_counts.get("NOT_ELIGIBLE", 0),
-            "project_evidence_records_checked_not_reviewed": review_evidence_checked,
+            "project_evidence_reference_occurrences_checked_not_reviewed": review_evidence_checked,
             "dimension_evaluation_created_count": 0,
+        },
+        "artifacts": {
+            "per_sample_readiness_index_jsonl": args.output_jsonl.name,
+            "index_contains_source_sentence_text": False,
         },
         "naturalness": {
             "dataset_imported": False,
@@ -449,6 +553,8 @@ def main() -> int:
         "primary_unique_samples": primary_sample_count,
         "evidence_references": primary_evidence_count,
         "e2_eligible": eligibility_counts.get("ELIGIBLE", 0),
+        "unique_task_specification_refs": len(unique_task_specification_ids),
+        "task_specification_sample_citations": primary_task_specification_citation_count,
         "jcola": sum(result.sample_count for result in jcola_primary),
         "jblimp": jblimp_result.sample_count,
         "jsts": len(jsts_samples),
