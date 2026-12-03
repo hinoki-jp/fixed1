@@ -280,6 +280,7 @@ def assess_register_fit(
     target_register: str | None,
     target_genre_or_medium: str | None,
     evidence_refs: tuple[EvidenceRef, ...],
+    reference_genre_stratum: str | None = None,
 ) -> RegisterFitEvidence:
     """Compare declared target metadata with the registered reference profile."""
     if not isinstance(profile, NaturalnessReferenceProfile):
@@ -292,7 +293,21 @@ def assess_register_fit(
             evidence_refs, "Target register or genre/medium is not declared.",
         )
     register_match = target_register.strip().casefold() == profile.register.casefold()
-    medium_match = target_genre_or_medium.strip().casefold() == profile.genre_or_medium.casefold()
+    if profile.profile_id.startswith("NAT-WRITTEN-BCCWJ"):
+        # BCCWJ's profile is deliberately genre-general; a specific query stratum
+        # must be supplied before a written-genre match can be asserted.
+        medium_match = (
+            reference_genre_stratum is not None
+            and reference_genre_stratum.strip().casefold() == target_genre_or_medium.strip().casefold()
+        )
+        if reference_genre_stratum is None:
+            return RegisterFitEvidence(
+                profile.profile_id, target_register, target_genre_or_medium,
+                "UNVERIFIED", evidence_refs,
+                "BCCWJ requires a query stratum matching the target genre; no stratum was supplied.",
+            )
+    else:
+        medium_match = target_genre_or_medium.strip().casefold() == profile.genre_or_medium.casefold()
     if register_match and medium_match:
         state: RegisterFitState = "MATCH"
         rationale = "Declared target register and medium match the selected profile metadata."

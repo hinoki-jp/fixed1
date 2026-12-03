@@ -66,6 +66,26 @@ class NaturalnessEvidenceTests(unittest.TestCase):
         self.assertEqual(result.state, "MATCH")
         self.assertNotIn("naturalness_score", result.__dataclass_fields__)
 
+    def test_bccwj_register_fit_requires_matching_genre_stratum(self):
+        profile = get_naturalness_profile("NAT-WRITTEN-BCCWJ1")
+        unverified = assess_register_fit(
+            profile=profile, target_register=profile.register,
+            target_genre_or_medium="books", evidence_refs=(profile.evidence_ref,),
+        )
+        self.assertEqual(unverified.state, "UNVERIFIED")
+        matched = assess_register_fit(
+            profile=profile, target_register=profile.register,
+            target_genre_or_medium="books", reference_genre_stratum="books",
+            evidence_refs=(profile.evidence_ref,),
+        )
+        self.assertEqual(matched.state, "MATCH")
+        mismatch = assess_register_fit(
+            profile=profile, target_register=profile.register,
+            target_genre_or_medium="books", reference_genre_stratum="newspapers",
+            evidence_refs=(profile.evidence_ref,),
+        )
+        self.assertEqual(mismatch.state, "PARTIAL_MATCH")
+
     def test_missing_register_metadata_is_unverified(self):
         profile = get_naturalness_profile("NAT-CHAT-MRMP")
         result = assess_register_fit(
