@@ -194,7 +194,7 @@ def assess_dimension_eligibility(
         subject_ref=subject_ref_for(subject),
         dimension_id=dimension_id,
         decision=decision,
-        requirement_profile_id=PROFILE_IDS[dimension_id],
+        requirement_profile_id=(PROFILE_IDS[dimension_id] + ("+" + ",".join(profile.method_features) if profile.method_features else "")),
         requirement_profile_version=DIMENSION_CONTRACT_VERSION,
         available_components=tuple(sorted(available)),
         missing_components=missing,
