@@ -58,7 +58,7 @@ def main() -> int:
     utterance_dist, evaluation_dist = Counter(), Counter()
     referenced_speakers: set[str] = set()
     speakers_by_group: dict[str, set[str]] = defaultdict(set)
-    total_utterances = total_bytes = 0
+    total_utterances = total_bytes = verified_dialogue_blobs = 0
 
     def add(severity: str, code: str, path: str, detail: str) -> None:
         issues.append({"severity": severity, "code": code, "path": path, "detail": detail})
@@ -83,6 +83,17 @@ def main() -> int:
     if revision != SOURCE_REVISION:
         add("ERROR", "SOURCE_REVISION_MISMATCH", ".", f"Expected {SOURCE_REVISION}; got {revision or '<unavailable>'}.")
 
+    try:
+        tree_listing = subprocess.check_output(["git", "-C", str(root), "ls-tree", "-r", "--full-tree", "HEAD"], text=True)
+        tree_blobs = {}
+        for line in tree_listing.splitlines():
+            metadata, path = line.split(chr(9), 1)
+            mode, object_type, object_sha = metadata.split()
+            if object_type == "blob":
+                tree_blobs[path] = object_sha
+    except Exception as exc:
+        tree_blobs = {}
+        add("ERROR", "GIT_TREE_CONTENTS_UNAVAILABLE", ".", str(exc))
     for rel, expected in EXPECTED_BLOBS.items():
         file = root / rel
         if not file.is_file():
@@ -199,6 +210,13 @@ def main() -> int:
         raw = file.read_bytes()
         total_bytes += len(raw)
         sha = blob_sha1(raw)
+        tree_sha_for_file = tree_blobs.get(rel)
+        if tree_sha_for_file is None:
+            add("ERROR", "DIALOGUE_MISSING_FROM_PINNED_TREE", rel, "Dialogue file is absent from the pinned Git tree.")
+        elif sha != tree_sha_for_file:
+            add("ERROR", "DIALOGUE_TREE_BLOB_MISMATCH", rel, f"Recomputed Git blob SHA-1 {sha} differs from tree SHA {tree_sha_for_file}.")
+        else:
+            verified_dialogue_blobs += 1
         try:
             data = json.loads(raw.decode("utf-8"))
         except Exception as exc:
@@ -327,7 +345,7 @@ def main() -> int:
                    "revision_expected": SOURCE_REVISION, "revision_actual": revision, "tree_sha": tree_sha,
                    "corpus_version_expected": CORPUS_VERSION},
         "status": "PASS" if errors == 0 else "FAIL",
-        "coverage": {"dialogue_files_discovered": len(dialogue_files), "dialogue_files_parsed": len(rows),
+        "coverage": {"dialogue_files_discovered": len(dialogue_files), "dialogue_files_parsed": len(rows), "dialogue_git_blobs_verified_against_tree": verified_dialogue_blobs,
                      "dialogues_by_group": dict(group_counts), "dialogues_by_type": dict(type_counts),
                      "interlocutor_records": len(speakers), "speakers_referenced": len(referenced_speakers),
                      "distinct_speakers_by_group": {k: len(v) for k, v in speakers_by_group.items()},
