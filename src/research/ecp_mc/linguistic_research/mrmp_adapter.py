@@ -39,7 +39,7 @@ def _sha256_text(value: str) -> str:
 
 def _git_blob_sha1(raw_content: str) -> str:
     raw = raw_content.encode("utf-8")
-    framed = b"blob " + str(len(raw)).encode("ascii") + b"\\0" + raw
+    framed = b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw
     return hashlib.sha1(framed).hexdigest()
 
 
