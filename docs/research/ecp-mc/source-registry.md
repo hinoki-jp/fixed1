@@ -12,7 +12,7 @@ This is a research registry, not a permission grant. Public search or download d
 
 | Source | What it offers | Potential ECP-MC value | Access / rights evidence | Current disposition |
 |---|---|---|---|---|
-| Tatoeba | Community-contributed multilingual sentences and translations | Useful seed source for short sentence pairs; source sentence and translation IDs can support traceability. May contain varied quality and weak/disconnected context. | Tatoeba states that textual sentences are under CC BY 2.0 France by default and requires attribution. Audio has separate, per-contributor licensing. | PILOT CANDIDATE — TEXT ONLY. Preserve sentence ID, author, language, translation link and attribution. Exclude audio unless its individual license is separately recorded. |
+| Tatoeba | Community-contributed multilingual sentences and translations | Useful seed source for short sentence pairs; source sentence and translation IDs can support traceability. May contain varied quality and weak/disconnected context. | Tatoeba's download page says the exports are released under CC BY 2.0 FR, that a subset of sentences is also available under CC0 1.0, and that many Japanese and English sentences originate in the public-domain Tanaka Corpus. The exact source/license class must therefore be retained at record level where available. Audio has separate, per-contributor licensing. | PILOT CANDIDATE — TEXT ONLY. Preserve sentence ID, author, language, translation link and attribution. Exclude audio unless its individual license is separately recorded. |
 | JESC | About 2.8 million Japanese-English subtitle phrase pairs; colloquial and narrative language | Potentially useful for colloquial language, conversational phrasing, and translation-pair research. Subtitle fragments may lack scene context and may be difficult to map to speaker intent. | Stanford's project page says the data are released under a Creative Commons license, but the inspected page does not identify the exact license version or establish rights in the underlying subtitle material. | RESEARCH ONLY / HOLD. Do not import or redistribute corpus text until exact license, source rights, attribution, and redistribution conditions are established from the release and its provenance. |
 | BCCWJ1 / BCCWJ | Balanced contemporary written Japanese across books, magazines, newspapers, reports, blogs, forums, textbooks and legal texts; morphological and structural annotations | Strong reference for written Japanese usage, register, genre and frequency/context checks. Less suitable as a direct source for casual dialogue or player intent. | NINJAL provides free Shonagon search with limited snippets; Chunagon and paid data require contracts. Commercial use is considered individually. Paid corpus data cannot be redistributed. | REFERENCE / VALIDATION ONLY. Use permitted online search and short contextual evidence. Do not bulk-extract, embed or redistribute corpus data under the current access basis. |
 | CSJ | Large spontaneous-speech corpus with transcription and speech-related annotations | Valuable reference for spoken Japanese, disfluency, spoken register, prosody and conversational features. | NINJAL provides online and paid access routes; commercial use is individually handled. | REFERENCE / VALIDATION ONLY. Use official permitted access. No bulk import or redistribution without a suitable agreement. |
@@ -22,7 +22,7 @@ This is a research registry, not a permission grant. Public search or download d
 
 ### 3.1 Tatoeba — first pilot candidate
 
-Official guidance states that textual sentences are normally released under CC BY 2.0 FR. Reuse requires attribution; Tatoeba recommends linking to Tatoeba and identifying the license. Audio licensing is separate and varies by contributor.
+Official download guidance says export files are released under CC BY 2.0 FR, that some sentences are also available under CC0 1.0, and that many Japanese and English sentences are from the public-domain Tanaka Corpus. Tatoeba's reuse guidance requires attribution for CC BY text; the download page also lists a separate CC0 export. Do not assume every Japanese row is public domain or CC0. Audio licensing is separate and varies by contributor.
 
 For each pilot record, preserve at minimum:
 - source name = Tatoeba;
@@ -63,6 +63,8 @@ Assess each candidate on two independent axes:
 A permissive license does not make a sentence linguistically correct. A linguistically excellent example does not make its source license permissive.
 
 ## 5. Pilot recommendation
+
+The official weekly export index exposes separate files including sentences_detailed, sentences_CC0, links, tags, users_sentences, and sentences_with_audio. The official downloads page documents sentence rows as Sentence ID, language code, and text; detailed rows also include username and date metadata; translation links map a sentence ID to a translation ID. The export index inspected on 2026-12-04 showed a 2026-11-28 snapshot. These files provide the provenance and linkage needed for a small pilot, but the license class and source lineage must remain explicit.
 
 Start a small Tatoeba text-only pilot, but do not treat its sentences as approved game answers automatically.
 
