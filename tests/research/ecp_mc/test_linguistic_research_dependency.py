@@ -235,7 +235,7 @@ class ResearchDependencyAdapterTests(unittest.TestCase):
         source_new = make_finding(request, run, evidence, "F-SOURCE", 2)
         new_relation = FindingRelation(
             relation_id="REL-002",
-            source_finding_ref=LinguisticFindingRef("F-SOURCE", 2),
+            source_finding_ref=LinguisticFindingRef("F-SOURCE", 1),
             target_finding_ref=LinguisticFindingRef("F-TARGET", 1),
             relation_type="QUALIFIES",
             rationale="Target finding still points to the old source revision.",
