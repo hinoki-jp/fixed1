@@ -150,6 +150,7 @@ def validate_research_graph(
             raise ValueError("duplicate Evidence Reference identity and revision")
         evidence_by_key[key] = item
 
+    request_input_ref_set = set(request.input_evidence_refs)
     for ref in request.input_evidence_refs:
         evidence = evidence_by_key.get((ref.evidence_ref_id, ref.revision))
         if evidence is None or evidence.content_sha256 != ref.content_sha256:
@@ -167,7 +168,7 @@ def validate_research_graph(
             evidence = evidence_by_key.get((ref.evidence_ref_id, ref.revision))
             if evidence is None or evidence.content_sha256 != ref.content_sha256:
                 raise ValueError("Analysis Run references missing or changed Evidence")
-            if request.input_evidence_refs and ref not in request.input_evidence_refs:
+            if request.input_evidence_refs and ref not in request_input_ref_set:
                 raise ValueError("Analysis Run uses Evidence outside the Request input scope")
 
     finding_by_key = {}
