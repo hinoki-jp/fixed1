@@ -220,11 +220,11 @@ Aggregate results:
 - All project review states remain NOT_REVIEWED.
 - No DimensionEvaluation, MetricMeasurement, Gold Evidence, or Human Review approval was created.
 
-The artifact includes benchmark-import-audit.json, benchmark-import-audit.md, and benchmark-readiness-index.jsonl. The JSONL index stores sample IDs, source locators, hashes, source annotations, E1/E2 references, and readiness status, but no Japanese sentence text. Raw source files were fetched only into the CI runner's temporary directory and were not committed.
+The artifact includes benchmark-import-audit.json, benchmark-import-audit.md, and benchmark-readiness-index.jsonl. The JSONL index contains exactly 45,215 sample records with sample IDs, source locators, hashes, source annotations, E1/E2 references, and readiness status, but no Japanese sentence text. Raw source files were fetched only into the CI runner's temporary directory and were not committed. See [Benchmark Import Audit Run #47210717127](https://github.com/hinoki-jp/fixed1/actions/runs/47210717127) for the successful run and downloadable artifact.
 
 ### MRMP full-corpus Context readiness — PASS
 
-The pinned MRMP corpus produced 100,680 E2 Context readiness records across 960 dialogues and 66 interlocutors: 20,483 ELIGIBLE and 80,197 NOT_ELIGIBLE, with zero future-turn or cross-dialogue context leakage. This is readiness, not Context quality. The per-utterance report does not export utterance text or speaker demographic/persona data.
+The pinned MRMP corpus produced 100,680 E2 Context readiness records across 960 dialogues and 66 interlocutors: 20,483 ELIGIBLE and 80,197 NOT_ELIGIBLE, with zero future-turn or cross-dialogue context leakage. This is readiness, not Context quality. The per-utterance report does not export utterance text or speaker demographic/persona data. See [MRMP Full-corpus Audit Run #12](https://github.com/hinoki-jp/fixed1/actions/runs/47209612356).
 
 ### E3B status and remaining work
 
