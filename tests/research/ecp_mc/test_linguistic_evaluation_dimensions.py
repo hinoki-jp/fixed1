@@ -28,7 +28,7 @@ def profile_for(dimension: str, *, features: tuple[str, ...] = (),
                 omit: tuple[str, ...] = ()) -> DimensionInputProfile:
     components = required_components(dimension, features) - set(omit)
     return DimensionInputProfile(tuple(
-        ComponentEvidence(name, (ref(name),)) for name in sorted(components)
+        ComponentEvidence(name, subject().target_evidence_refs if name == "target_text" else (ref(name),)) for name in sorted(components)
     ), features)
 
 
@@ -72,6 +72,17 @@ class TestDimensionRequirementProfiles(unittest.TestCase):
         )
         self.assertEqual(result.decision, "ELIGIBLE")
         self.assertNotIn("dialogue_context", result.available_components)
+
+    def test_target_text_component_must_match_subject_target_evidence(self):
+        profile = DimensionInputProfile((
+            ComponentEvidence("target_text", (ref("different-target"),)),
+            ComponentEvidence("language", (ref("language"),)),
+        ))
+        with self.assertRaisesRegex(ValueError, "must cite every EvaluationSubject target"):
+            assess_dimension_eligibility(
+                subject=subject(), dimension_id="grammar",
+                profile=profile, eligibility_id="wrong-target-evidence",
+            )
 
     def test_naturalness_requires_register_and_comparable_reference_basis(self):
         result = assess_dimension_eligibility(
@@ -134,7 +145,7 @@ class TestDimensionRequirementProfiles(unittest.TestCase):
         context = assess_dimension_eligibility(
             subject=subject(), dimension_id="context",
             profile=profile_for("context", features=("requires_prosody",),
-                                omit=("audio_visual_signal",)),
+                                omit=("audio_signal",)),
             eligibility_id="context-prosody",
         )
         self.assertEqual(context.decision, "NOT_ELIGIBLE")
