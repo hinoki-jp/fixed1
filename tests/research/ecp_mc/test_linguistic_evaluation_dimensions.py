@@ -149,7 +149,7 @@ class TestDimensionRequirementProfiles(unittest.TestCase):
             eligibility_id="context-prosody",
         )
         self.assertEqual(context.decision, "NOT_ELIGIBLE")
-        self.assertIn("audio_visual_signal", context.missing_components)
+        self.assertIn("audio_signal", context.missing_components)
 
     def test_eligibility_revalidates_conditional_requirements_from_profile_id(self):
         eligible = assess_dimension_eligibility(
