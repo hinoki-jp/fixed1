@@ -127,6 +127,15 @@ class NaturalnessEvidenceTests(unittest.TestCase):
         self.assertEqual(set(report.missing_channels), {"frequency", "dispersion", "norming"})
         self.assertFalse(hasattr(report, "overall_score"))
         self.assertFalse(hasattr(report, "overall_status"))
+        self.assertEqual(report.target_evidence_refs, subject().target_evidence_refs)
+        self.assertEqual(report.profile_evidence_ref, profile.evidence_ref)
+
+    def test_report_rejects_language_profile_mismatch(self):
+        english_subject = EvaluationSubject("subject-en", 1, "en", "sentence", (ref("target:en"),))
+        with self.assertRaisesRegex(ValueError, "language does not match"):
+            build_naturalness_evidence_report(
+                subject=english_subject, report_id="wrong-language", profile_id="NAT-CHAT-MRMP"
+            )
 
     def test_rejects_profile_mixing(self):
         with self.assertRaisesRegex(ValueError, "does not match selected profile"):

@@ -217,6 +217,8 @@ class NaturalnessEvidenceReport:
     subject_id: str
     subject_revision: int
     profile_id: str
+    profile_evidence_ref: EvidenceRef
+    target_evidence_refs: tuple[EvidenceRef, ...]
     frequency: FrequencyEvidence | None
     dispersion: DispersionEvidence | None
     register_fit: RegisterFitEvidence | None
@@ -230,6 +232,9 @@ class NaturalnessEvidenceReport:
         _positive_int(self.subject_revision, "subject_revision")
         if self.profile_id not in NATURALNESS_REFERENCE_PROFILES:
             raise ValueError("unknown Naturalness profile")
+        if not isinstance(self.profile_evidence_ref, EvidenceRef):
+            raise ValueError("profile_evidence_ref must be EvidenceRef")
+        _distinct_refs(self.target_evidence_refs, "target_evidence_refs")
         for field, expected in (
             ("frequency", FrequencyEvidence),
             ("dispersion", DispersionEvidence),
@@ -338,6 +343,8 @@ def build_naturalness_evidence_report(
     if profile_id not in NATURALNESS_REFERENCE_PROFILES:
         raise ValueError(f"unknown Naturalness profile: {profile_id}")
     profile = NATURALNESS_REFERENCE_PROFILES[profile_id]
+    if subject.language != profile.language:
+        raise ValueError("subject language does not match Naturalness profile")
     for item in (frequency, dispersion, register_fit, norming):
         if item is not None and item.profile_id != profile_id:
             raise ValueError("evidence channel profile_id does not match selected profile")
@@ -353,6 +360,8 @@ def build_naturalness_evidence_report(
         subject_id=subject.subject_id,
         subject_revision=subject.revision,
         profile_id=profile_id,
+        profile_evidence_ref=profile.evidence_ref,
+        target_evidence_refs=subject.target_evidence_refs,
         frequency=frequency,
         dispersion=dispersion,
         register_fit=register_fit,
