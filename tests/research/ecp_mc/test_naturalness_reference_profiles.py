@@ -143,6 +143,27 @@ class BCCWJObservationAdapterTests(unittest.TestCase):
         self.assertEqual(result.decision, "ELIGIBLE")
         self.assertIn("comparable_reference_basis", result.available_components)
 
+    def test_bccwj_requires_a_query_observation(self):
+        with self.assertRaisesRegex(ValueError, "requires at least one aggregate query observation"):
+            build_naturalness_readiness(
+                subject=subject(), profile_id="NAT-WRITTEN-BCCWJ1", eligibility_id="elig-bccwj-missing"
+            )
+
+    def test_bccwj_observation_cannot_be_reused_across_editions(self):
+        obs = adapt_bccwj_query_observation(self.observation())
+        with self.assertRaisesRegex(ValueError, "does not match selected profile"):
+            build_naturalness_readiness(
+                subject=subject(), profile_id="NAT-WRITTEN-BCCWJ2",
+                eligibility_id="elig-bccwj-wrong-edition", observation_evidence=(obs.evidence_ref,)
+            )
+
+    def test_subject_language_must_match_profile(self):
+        english_subject = EvaluationSubject("subject-en", 1, "en", "sentence", (ref("target:english"),))
+        with self.assertRaisesRegex(ValueError, "language does not match"):
+            build_naturalness_readiness(
+                subject=english_subject, profile_id="NAT-CHAT-MRMP", eligibility_id="elig-language-mismatch"
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
