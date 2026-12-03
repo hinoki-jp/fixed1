@@ -124,11 +124,48 @@ def main() -> int:
             for metric, value in personality.items():
                 if not isinstance(value, (int, float)) or isinstance(value, bool):
                     add("ERROR", "PERSONALITY_VALUE_INVALID", loc, f"{metric} must be numeric.")
-        require(item.get("demographic_information"), DEMOGRAPHIC_REQUIRED, loc + ".demographic_information", "DEMOGRAPHIC")
-        require(item.get("text_chat_experience"), CHAT_REQUIRED, loc + ".text_chat_experience", "CHAT_EXPERIENCE")
+                    continue
+                if metric.startswith(("BigFive_", "ATQ_")) and not 1 <= value <= 7:
+                    add("ERROR", "PERSONALITY_SCORE_OUT_OF_RANGE", loc, f"{metric} must be within 1..7.")
+                elif metric.startswith(("KiSS18_", "SMS_")) and not 1 <= value <= 5:
+                    add("ERROR", "PERSONALITY_SCORE_OUT_OF_RANGE", loc, f"{metric} must be within 1..5.")
+                elif metric == "IOS" and not 1 <= value <= 7:
+                    add("ERROR", "PERSONALITY_SCORE_OUT_OF_RANGE", loc, "IOS must be within 1..7.")
+        demographic = item.get("demographic_information")
+        require(demographic, DEMOGRAPHIC_REQUIRED, loc + ".demographic_information", "DEMOGRAPHIC")
+        if isinstance(demographic, dict):
+            allowed = {
+                "gender": {"Male", "Female", "Other"},
+                "age": {"-19", "20-29", "30-39", "40-49", "50-59", "60-69"},
+                "education": {"High school graduate", "Two-year college", "Four-year college", "Postgraduate", "Other"},
+                "employment_status": {"Employed", "Homemaker", "Student", "Retired", "Unable to work", "None"},
+            }
+            for field, values in allowed.items():
+                if demographic.get(field) not in values:
+                    add("ERROR", "DEMOGRAPHIC_VALUE_INVALID", loc, f"{field} has undocumented value {demographic.get(field)!r}.")
+            if not isinstance(demographic.get("region_of_residence"), str) or not demographic["region_of_residence"].strip():
+                add("ERROR", "DEMOGRAPHIC_REGION_INVALID", loc, "region_of_residence must be a non-empty prefecture string.")
+        chat = item.get("text_chat_experience")
+        require(chat, CHAT_REQUIRED, loc + ".text_chat_experience", "CHAT_EXPERIENCE")
+        if isinstance(chat, dict):
+            if chat.get("age_of_first_chat") not in {"-9", "10-19", "20-29", "30-39", "40-49", "50-59"}:
+                add("ERROR", "CHAT_AGE_VALUE_INVALID", loc, f"Undocumented age_of_first_chat {chat.get('age_of_first_chat')!r}.")
+            if chat.get("frequency") not in {"Every day", "Once every few days", "Once a week", "Less frequent than these"}:
+                add("ERROR", "CHAT_FREQUENCY_INVALID", loc, f"Undocumented frequency {chat.get('frequency')!r}.")
+            partners = chat.get("chatting_partners")
+            if not isinstance(partners, list) or not all(x in {"Family", "Friend", "Colleague", "Other"} for x in partners):
+                add("ERROR", "CHAT_PARTNERS_INVALID", loc, "chatting_partners must be a list of documented categories.")
+            if not isinstance(chat.get("typical_chat_content"), str):
+                add("ERROR", "CHAT_CONTENT_INVALID", loc, "typical_chat_content must be a string.")
         pair = item.get("pair_information")
         require(pair, PAIR_REQUIRED, loc + ".pair_information", "PAIR")
         if isinstance(pair, dict):
+            pair_labels = pair.get("relationship")
+            allowed_pair_labels = {"Frequent acquaintance", "Someone known for years", "Someone engaged in joint activities"}
+            if not isinstance(pair_labels, list) or not all(x in allowed_pair_labels for x in pair_labels):
+                add("ERROR", "PAIR_RELATIONSHIP_INVALID", loc, "pair_information.relationship must contain documented relationship labels.")
+            if not isinstance(pair.get("relationship_detail"), str):
+                add("ERROR", "PAIR_DETAIL_INVALID", loc, "relationship_detail must be a string.")
             if not isinstance(pair.get("pair_flag"), bool):
                 add("ERROR", "PAIR_FLAG_INVALID", loc, "pair_flag must be boolean.")
             target = pair.get("pair_interlocutor_id")
