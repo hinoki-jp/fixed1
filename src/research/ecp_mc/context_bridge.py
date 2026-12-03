@@ -77,6 +77,27 @@ def review_context_bridge(
         review_status="APPROVED" if approve else "REVIEWED",
         reviewer_id=reviewer_id,
         review_evidence_refs=evidence_refs,
+        research_authorization_ref=None,
+        revision=bridge.revision + 1,
+    )
+
+
+def authorize_context_bridge_research_only(
+    bridge: ContextBridge,
+    *,
+    authorization_ref: str,
+) -> ContextBridge:
+    """Grant explicitly scoped internal Research-only access without claiming Human Review."""
+    if bridge.review_status != "NEEDS_REVIEW" or bridge.knowledge_events:
+        raise ValueError("Research-only authorization applies only to an unreviewed Bridge without delivery events")
+    if not isinstance(authorization_ref, str) or not authorization_ref:
+        raise ValueError("Research-only Bridge access requires an explicit Project Owner authorization reference")
+    return replace(
+        bridge,
+        review_status="AI_REVIEWED_RESEARCH_ONLY",
+        reviewer_id=None,
+        review_evidence_refs=(),
+        research_authorization_ref=authorization_ref,
         revision=bridge.revision + 1,
     )
 
@@ -87,8 +108,8 @@ def get_context_bridge_items(
     target_snapshot: ContextSnapshot,
     recipient_id: str,
 ):
-    if bridge.review_status not in {"REVIEWED", "APPROVED"}:
-        raise PermissionError("Context Bridge must be human-reviewed before its Items are accessible")
+    if bridge.review_status not in {"REVIEWED", "APPROVED", "AI_REVIEWED_RESEARCH_ONLY"}:
+        raise PermissionError("Context Bridge requires Human Review or explicit Project Owner Research-only authorization before its Items are accessible")
     if (
         target_snapshot.dialogue_id != bridge.target_dialogue_id
         or target_snapshot.dialogue_revision != bridge.target_dialogue_revision

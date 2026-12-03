@@ -9,7 +9,7 @@ from typing import Literal
 from .context import ContextItem
 
 BridgeType = Literal[
-    "CONTINUATION", "HANDOFF", "REFERENCE_ONLY", "BRANCH", "SUMMARY_TRANSFER",
+    "CONTINUATION", "HANDOFF", "RELATIONSHIP_CONTEXT", "REFERENCE_ONLY", "BRANCH", "SUMMARY_TRANSFER",
 ]
 BridgeTransformation = Literal[
     "EXACT_CARRY", "SUMMARIZED", "PARTICIPANT_HANDOFF", "REFERENCE_ONLY",
@@ -112,6 +112,7 @@ class ContextBridge:
     review_status: str = "NEEDS_REVIEW"
     reviewer_id: str | None = None
     review_evidence_refs: tuple[str, ...] = ()
+    research_authorization_ref: str | None = None
     knowledge_events: tuple[ContextBridgeKnowledgeEvent, ...] = ()
     revision: int = 1
 
@@ -133,8 +134,12 @@ class ContextBridge:
             raise ValueError("Context Bridge target Snapshot hash must be a lowercase SHA-256 digest")
         if self.source_dialogue_id == self.target_dialogue_id:
             raise ValueError("Context Bridge must connect distinct Dialogues")
-        if self.bridge_type not in {"CONTINUATION", "HANDOFF", "REFERENCE_ONLY", "BRANCH", "SUMMARY_TRANSFER"}:
+        if self.bridge_type not in {"CONTINUATION", "HANDOFF", "RELATIONSHIP_CONTEXT", "REFERENCE_ONLY", "BRANCH", "SUMMARY_TRANSFER"}:
             raise ValueError("unsupported Context Bridge relationship type")
+        if self.bridge_type == "RELATIONSHIP_CONTEXT" and (
+            self.transformation != "EXACT_CARRY" or not self.selected_context_item_ids
+        ):
+            raise ValueError("RELATIONSHIP_CONTEXT requires one or more explicitly selected Items carried without transformation")
         if self.transformation not in {"EXACT_CARRY", "SUMMARIZED", "PARTICIPANT_HANDOFF", "REFERENCE_ONLY"}:
             raise ValueError("unsupported Context Bridge transformation")
         if self.bridge_type == "REFERENCE_ONLY" and self.selected_context_item_ids:
@@ -206,6 +211,12 @@ class ContextBridge:
         if self.review_status in {"REVIEWED", "APPROVED"}:
             if not self.reviewer_id or not self.review_evidence_refs:
                 raise ValueError("reviewed Context Bridge requires human reviewer and evidence")
+        if self.review_status == "AI_REVIEWED_RESEARCH_ONLY":
+            if (not isinstance(self.research_authorization_ref, str) or not self.research_authorization_ref
+                    or self.reviewer_id is not None or self.review_evidence_refs):
+                raise ValueError("Research-only Bridge access requires explicit owner authorization and cannot claim human review")
+        elif self.research_authorization_ref is not None:
+            raise ValueError("research authorization reference is only valid for AI_REVIEWED_RESEARCH_ONLY Bridges")
         if any(not isinstance(value, str) or not value for value in self.review_evidence_refs):
             raise ValueError("Bridge review evidence references must be non-empty strings")
         if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 1:

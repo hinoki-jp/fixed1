@@ -7,9 +7,10 @@ from dataclasses import dataclass, replace
 from research.ecp_mc.dependency_tracker import (
     DependencyState, add_dependency, create_dependency_state, invalidate_dependents,
 )
+from research.ecp_mc.models.context_bridge import ContextBridge
 from .models import (
-    ArticleParagraph, ArticleSection, ArticleSentence, ClaimGraph, EvidenceLedger,
-    ShortArticle, SourceSelection, TransformationRecord,
+    ArticleParagraph, ArticleSection, ArticleSentence, ClaimGraph, ContextLineageDependency,
+    EvidenceLedger, ShortArticle, SourceSelection, TransformationRecord,
 )
 
 
@@ -26,6 +27,72 @@ def source_node_id(kind: str, value: str) -> str:
     if kind not in allowed or not isinstance(value, str) or not value:
         raise ValueError("unsupported or empty Article dependency source reference")
     return f"{kind}:{value}"
+
+
+def adapt_context_bridge_dependency(
+    bridge: ContextBridge,
+    *,
+    context_item_evidence_map: tuple[tuple[str, tuple[str, ...]], ...] = (),
+    reference_only: bool | None = None,
+) -> ContextLineageDependency:
+    """Adapt a real 2A Bridge into the 3E typed lineage contract.
+
+    Each selected 2A Context Item must be explicitly mapped to 3E consumer
+    Evidence IDs. Source corpus locators are never silently treated as
+    Article Evidence IDs.
+    """
+    if not isinstance(bridge, ContextBridge):
+        raise ArticleDependencyError("3E Bridge adapter requires an actual 2A ContextBridge")
+    if bridge.review_status not in {"REVIEWED", "APPROVED", "AI_REVIEWED_RESEARCH_ONLY"}:
+        raise ArticleDependencyError("2A ContextBridge is not authorized for 3E Research dependency use")
+    if bridge.review_status == "AI_REVIEWED_RESEARCH_ONLY" and not bridge.research_authorization_ref:
+        raise ArticleDependencyError("Research-only ContextBridge lacks Project Owner authorization provenance")
+    if not isinstance(context_item_evidence_map, tuple):
+        raise ArticleDependencyError("Context Item to Evidence mapping must be an immutable tuple")
+    if any(
+        not isinstance(row, tuple) or len(row) != 2
+        or not isinstance(row[0], str) or not row[0]
+        or not isinstance(row[1], tuple) or not row[1]
+        or any(not isinstance(value, str) or not value for value in row[1])
+        or len(row[1]) != len(set(row[1]))
+        for row in context_item_evidence_map
+    ):
+        raise ArticleDependencyError("each Context Item mapping requires an immutable non-empty tuple of unique 3E Evidence IDs")
+    mapped_item_ids = tuple(row[0] for row in context_item_evidence_map)
+    if len(mapped_item_ids) != len(set(mapped_item_ids)):
+        raise ArticleDependencyError("each selected Context Item may be mapped only once")
+    flattened_evidence_ids = tuple(
+        evidence_id
+        for _context_item_id, evidence_ids in context_item_evidence_map
+        for evidence_id in evidence_ids
+    )
+    if len(flattened_evidence_ids) != len(set(flattened_evidence_ids)):
+        raise ArticleDependencyError("mapped 3E Evidence IDs must be unique across Context Items")
+
+    bridge_is_reference_only = (
+        bridge.bridge_type == "REFERENCE_ONLY" or bridge.transformation == "REFERENCE_ONLY"
+    )
+    if reference_only is not None and type(reference_only) is not bool:
+        raise ArticleDependencyError("reference_only must be an explicit boolean when supplied")
+    if reference_only is not None and reference_only != bridge_is_reference_only:
+        raise ArticleDependencyError("3E dependency mode must match the actual 2A ContextBridge type")
+    if bridge_is_reference_only:
+        if context_item_evidence_map:
+            raise ArticleDependencyError("Reference-only ContextBridge cannot be mapped to dependent Evidence")
+    elif (
+        not bridge.selected_context_item_ids
+        or mapped_item_ids != bridge.selected_context_item_ids
+        or not flattened_evidence_ids
+    ):
+        raise ArticleDependencyError("Context-carrying ContextBridge requires an exact Evidence mapping for every selected Item")
+
+    return ContextLineageDependency(
+        kind="CONTEXT_BRIDGE",
+        reference_id=bridge.context_bridge_id,
+        revision=f"{bridge.revision}:{bridge.content_sha256}",
+        evidence_ids=flattened_evidence_ids,
+        reference_only=bridge_is_reference_only,
+    )
 
 
 def derived_node_id(kind: str, value: str) -> str:
