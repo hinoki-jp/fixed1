@@ -127,7 +127,7 @@ def make_bundle(nonreciprocal=False):
 class MRMPAdapterTests(unittest.TestCase):
     def test_git_blob_sha1_uses_git_object_framing(self):
         from research.ecp_mc.linguistic_research.mrmp_adapter import _git_blob_sha1
-        self.assertEqual(_git_blob_sha1("hello\\n"), "ce013625030ba8dba906f756967f9e9ca394464a")
+        self.assertEqual(_git_blob_sha1("hello\n"), "ce013625030ba8dba906f756967f9e9ca394464a")
 
     def test_converts_real_mrmp_selected_records_into_evidence_references(self):
         evidence = build_mrmp_evidence_references(make_bundle())
