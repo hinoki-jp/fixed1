@@ -35,3 +35,8 @@ __all__ += [
     "assess_register_fit", "build_naturalness_evidence_report",
     "frequency_from_bccwj_query",
 ]
+
+from .mrmp_dialogue_dispersion import (
+    MRMPDialogueDispersionResult, build_mrmp_dialogue_dispersion,
+)
+__all__ += ["MRMPDialogueDispersionResult", "build_mrmp_dialogue_dispersion"]
