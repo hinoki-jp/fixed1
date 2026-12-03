@@ -6,6 +6,7 @@ on:
       - study/japanese-example-corpus-pipeline
   workflow_dispatch:
 
+ # Phase E2 validates four independent readiness profiles; it does not run linguistic scoring.
 permissions:
   contents: read
 
