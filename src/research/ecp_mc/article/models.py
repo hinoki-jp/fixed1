@@ -955,8 +955,6 @@ class ShortArticle:
             raise ValueError("ShortArticle must preserve all four Unverified linguistic dimensions")
         if type(self.cross_dialogue_synthesis) is not bool or self.cross_dialogue_synthesis:
             raise ValueError("cross-Dialogue synthesis is disabled in the initial 3E baseline")
-        if self.context_bridge_refs:
-            raise ValueError("no Context Bridge is approved for this fixture baseline")
         try:
             json.loads(self.provenance_json)
         except json.JSONDecodeError as exc:
