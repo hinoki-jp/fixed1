@@ -87,9 +87,9 @@ def main() -> int:
             add("ERROR", "PINNED_ARTIFACT_MISSING", str(rel), "Required pinned artifact is missing.")
         elif blob_sha1(file.read_bytes()) != expected:
             add("ERROR", "PINNED_ARTIFACT_HASH_MISMATCH", str(rel), f"Expected {expected}; got {blob_sha1(file.read_bytes())}.")
-    version_file = root / ROOT_REL / "VERSION"
+    version_file = root / "VERSION"
     if not version_file.is_file() or version_file.read_text(encoding="utf-8").strip() != CORPUS_VERSION:
-        add("ERROR", "CORPUS_VERSION_MISMATCH", str(ROOT_REL / "VERSION"), f"Expected {CORPUS_VERSION}.")
+        add("ERROR", "CORPUS_VERSION_MISMATCH", "VERSION", f"Expected {CORPUS_VERSION}.")
 
     speaker_file = root / ROOT_REL / "interlocutors.json"
     speakers: dict[str, Any] = {}
