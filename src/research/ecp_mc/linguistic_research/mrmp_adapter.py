@@ -37,6 +37,12 @@ def _sha256_text(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def _git_blob_sha1(raw_content: str) -> str:
+    raw = raw_content.encode("utf-8")
+    framed = b"blob " + str(len(raw)).encode("ascii") + b"\\0" + raw
+    return hashlib.sha1(framed).hexdigest()
+
+
 def _require_pinned_source(
     source_revision: str, source_path: str, source_git_blob_sha1: str
 ) -> None:
@@ -56,6 +62,7 @@ class MRMPDialogueRecord:
     source_path: str
     source_git_blob_sha1: str
     payload_json: str
+    raw_artifact_verified: bool = False
 
     def __post_init__(self) -> None:
         for field in ("dialogue_id", "source_revision", "source_path", "source_git_blob_sha1"):
@@ -68,6 +75,29 @@ class MRMPDialogueRecord:
         if self.source_path != f"{MRMP_DIALOGUE_ROOT}/{self.dialogue_id}.json":
             raise ValueError("MRMP dialogue locator path does not match dialogue_id")
         _require_pinned_source(self.source_revision, self.source_path, self.source_git_blob_sha1)
+
+    @classmethod
+    def from_raw_content(
+        cls, *, raw_content: str, source_revision: str, source_path: str,
+    ) -> "MRMPDialogueRecord":
+        if not isinstance(raw_content, str) or not raw_content:
+            raise ValueError("MRMP dialogue raw_content must be non-empty UTF-8 text")
+        source_git_blob_sha1 = _git_blob_sha1(raw_content)
+        _require_pinned_source(source_revision, source_path, source_git_blob_sha1)
+        try:
+            payload = json.loads(raw_content)
+        except json.JSONDecodeError as exc:
+            raise ValueError("MRMP dialogue raw_content must be valid JSON") from exc
+        if not isinstance(payload, dict):
+            raise ValueError("MRMP dialogue raw_content must contain a JSON object")
+        return cls(
+            dialogue_id=payload.get("dialogue_id", ""),
+            source_revision=source_revision,
+            source_path=source_path,
+            source_git_blob_sha1=source_git_blob_sha1,
+            payload_json=canonical_json_object(payload),
+            raw_artifact_verified=True,
+        )
 
     @classmethod
     def from_payload(
@@ -92,6 +122,7 @@ class MRMPInterlocutorRecord:
     source_path: str
     source_git_blob_sha1: str
     payload_json: str
+    raw_artifact_verified: bool = False
 
     def __post_init__(self) -> None:
         for field in ("interlocutor_id", "source_revision", "source_path", "source_git_blob_sha1"):
@@ -104,6 +135,33 @@ class MRMPInterlocutorRecord:
         if self.source_path != MRMP_INTERLOCUTORS_PATH:
             raise ValueError("MRMP interlocutor locator must point to interlocutors.json")
         _require_pinned_source(self.source_revision, self.source_path, self.source_git_blob_sha1)
+
+    @classmethod
+    def from_raw_content(
+        cls, *, raw_content: str, interlocutor_id: str,
+        source_revision: str, source_path: str = MRMP_INTERLOCUTORS_PATH,
+    ) -> "MRMPInterlocutorRecord":
+        if not isinstance(raw_content, str) or not raw_content:
+            raise ValueError("MRMP interlocutors raw_content must be non-empty UTF-8 text")
+        source_git_blob_sha1 = _git_blob_sha1(raw_content)
+        _require_pinned_source(source_revision, source_path, source_git_blob_sha1)
+        try:
+            source_data = json.loads(raw_content)
+        except json.JSONDecodeError as exc:
+            raise ValueError("MRMP interlocutors raw_content must be valid JSON") from exc
+        if not isinstance(source_data, dict) or interlocutor_id not in source_data:
+            raise ValueError(f"MRMP interlocutor record is missing: {interlocutor_id}")
+        payload = source_data[interlocutor_id]
+        if not isinstance(payload, dict):
+            raise ValueError("MRMP interlocutor record must be a JSON object")
+        return cls(
+            interlocutor_id=interlocutor_id,
+            source_revision=source_revision,
+            source_path=source_path,
+            source_git_blob_sha1=source_git_blob_sha1,
+            payload_json=canonical_json_object(payload),
+            raw_artifact_verified=True,
+        )
 
     @classmethod
     def from_payload(
@@ -128,6 +186,27 @@ class MRMPLicenseEvidence:
     source_revision: str
     source_path: str
     source_git_blob_sha1: str
+    raw_artifact_verified: bool = False
+
+    @classmethod
+    def from_raw_content(
+        cls, *, raw_content: str, source_revision: str,
+        source_path: str = MRMP_LICENSE_PATH,
+    ) -> "MRMPLicenseEvidence":
+        if not isinstance(raw_content, str) or not raw_content:
+            raise ValueError("MRMP LICENSE raw_content must be non-empty UTF-8 text")
+        source_git_blob_sha1 = _git_blob_sha1(raw_content)
+        _require_pinned_source(source_revision, source_path, source_git_blob_sha1)
+        if "Attribution-ShareAlike 4.0 International" not in raw_content:
+            raise ValueError("MRMP LICENSE artifact does not contain the expected CC BY-SA 4.0 license marker")
+        return cls(
+            identifier=MRMP_LICENSE_IDENTIFIER,
+            url=MRMP_LICENSE_URL,
+            source_revision=source_revision,
+            source_path=source_path,
+            source_git_blob_sha1=source_git_blob_sha1,
+            raw_artifact_verified=True,
+        )
 
     def __post_init__(self) -> None:
         for field in ("identifier", "url", "source_revision", "source_path", "source_git_blob_sha1"):
@@ -160,6 +239,12 @@ class MRMPSourceBundle:
             raise ValueError("MRMPSourceBundle interlocutors contain an invalid record")
         if not isinstance(self.license_evidence, MRMPLicenseEvidence):
             raise ValueError("MRMPSourceBundle requires validated license evidence")
+        if not self.license_evidence.raw_artifact_verified:
+            raise ValueError("MRMP LICENSE must be verified from its raw upstream artifact bytes")
+        if any(not item.raw_artifact_verified for item in self.dialogues):
+            raise ValueError("MRMP dialogues must be verified from raw upstream artifact bytes")
+        if any(not item.raw_artifact_verified for item in self.interlocutors):
+            raise ValueError("MRMP interlocutor metadata must be verified from raw upstream artifact bytes")
         if self.source_revision != MRMP_SOURCE_REVISION:
             raise ValueError("MRMPSourceBundle source revision is not pinned")
         if self.corpus_version != MRMP_CORPUS_VERSION:
@@ -207,7 +292,8 @@ def _provenance(
             "Proceedings of the 29th Workshop on the Semantics and Pragmatics of Dialogue, 193-202."
         ),
         "usage_scope": "INTERNAL_RESEARCH_ONLY",
-        "source_identity_check": "PINNED_COMMIT_AND_GIT_BLOB_MANIFEST",
+        "source_identity_check": "PINNED_COMMIT_AND_GIT_BLOB_SHA1_RECOMPUTED_FROM_RAW_BYTES",
+        "source_artifact_raw_bytes_verified": True,
     })
 
 
