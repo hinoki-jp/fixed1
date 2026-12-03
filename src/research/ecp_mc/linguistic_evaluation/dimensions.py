@@ -66,8 +66,8 @@ CONDITIONAL_REQUIREMENTS: Final = {
         "requires_visual_behavior": frozenset({"visual_signal"}),
     },
     "context": {
-        "requires_prosody": frozenset({"audio_visual_signal"}),
-        "requires_visual_behavior": frozenset({"audio_visual_signal"}),
+        "requires_prosody": frozenset({"audio_signal"}),
+        "requires_visual_behavior": frozenset({"visual_signal"}),
         "requires_relationship_metadata": frozenset({"participant_relationship"}),
         "requires_cross_conversation_speaker_history": frozenset({
             "cross_conversation_history",
@@ -82,8 +82,8 @@ CONDITIONAL_REQUIREMENTS: Final = {
             "dialogue_context", "discourse_referent",
         }),
         "ellipsis": frozenset({"dialogue_context"}),
-        "requires_prosody": frozenset({"audio_visual_signal"}),
-        "requires_visual_behavior": frozenset({"audio_visual_signal"}),
+        "requires_prosody": frozenset({"audio_signal"}),
+        "requires_visual_behavior": frozenset({"visual_signal"}),
     },
 }
 
