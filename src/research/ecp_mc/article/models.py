@@ -824,6 +824,7 @@ class ContextLineageDependency:
     reference_id: str
     revision: str
     evidence_ids: tuple[str, ...] = ()
+    reference_only: bool = False
 
     def __post_init__(self) -> None:
         if self.kind not in {"CONTEXT_DELTA", "CONTEXT_BRIDGE"}:
@@ -836,8 +837,15 @@ class ContextLineageDependency:
             raise ValueError("Context lineage evidence IDs must be non-empty strings")
         if len(self.evidence_ids) != len(set(self.evidence_ids)):
             raise ValueError("Context lineage evidence IDs must be unique")
-        if self.kind == "CONTEXT_DELTA" and not self.evidence_ids:
-            raise ValueError("Context Delta must identify the Evidence records that depend on it")
+        if type(self.reference_only) is not bool:
+            raise ValueError("Context lineage reference_only flag must be boolean")
+        if self.kind == "CONTEXT_DELTA" and (not self.evidence_ids or self.reference_only):
+            raise ValueError("Context Delta must identify dependent Evidence and cannot be reference-only")
+        if self.kind == "CONTEXT_BRIDGE":
+            if self.reference_only and self.evidence_ids:
+                raise ValueError("reference-only Context Bridge cannot claim dependent Evidence")
+            if not self.reference_only and not self.evidence_ids:
+                raise ValueError("Context-carrying Bridge must identify dependent Evidence")
 
 
 @dataclass(frozen=True, slots=True)
