@@ -100,6 +100,12 @@ class MRMPResearchDataFlowIntegrationTests(unittest.TestCase):
         bundle = make_real_mrmp_bundle()
         evidence = build_mrmp_evidence_references(bundle)
         self.assertEqual(len(evidence), 6)
+        self.assertTrue(bundle.license_evidence.raw_artifact_verified)
+
+        expected_artifact_hashes = {
+            item.source_path: item.source_git_blob_sha1
+            for item in (*bundle.dialogues, *bundle.interlocutors)
+        }
 
         evidence_by_key = {
             (item.evidence_ref_id, item.revision): item for item in evidence
@@ -154,6 +160,8 @@ class MRMPResearchDataFlowIntegrationTests(unittest.TestCase):
             tool_or_model="MRMP Evidence Adapter + Research Core",
             tool_or_model_version="0.1",
         )
+
+        self.assertEqual(run.input_evidence_refs, request.input_evidence_refs)
 
         # 4. Findings point to the same exact evidence through typed relations.
         def make_finding(
@@ -273,6 +281,10 @@ class MRMPResearchDataFlowIntegrationTests(unittest.TestCase):
             )
             self.assertEqual(
                 provenance["source_locator"], locator
+            )
+            self.assertEqual(
+                provenance["source_artifact_git_blob_sha1"],
+                expected_artifact_hashes[locator["repository_path"]],
             )
             self.assertTrue(provenance["source_artifact_raw_bytes_verified"])
             self.assertEqual(resolved.rights_basis, "CC BY-SA 4.0")
