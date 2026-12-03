@@ -508,6 +508,7 @@ def _build_mrmp_article_dialogue(
         status_evidence = {
             "status_event_id": event_id,
             "event_type": "INFORMATION_PROVIDED",
+            "evidence_kind": "CONTEXT_STATUS_EVENT",
             "policy_version": "context-policy-v1",
             "source_turn_id": turn_id,
             "source_pattern_id": pattern_id,
