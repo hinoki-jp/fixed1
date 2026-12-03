@@ -213,8 +213,8 @@ class MRMPStratumMatchResult:
             raise ValueError("dialogues_with_hits does not match fingerprint counts")
         if not isinstance(self.target_expression_ref, EvidenceRef) or not isinstance(self.matcher_process_ref, EvidenceRef):
             raise ValueError("target and matcher evidence references are required")
-        if len(self.audit_sha256) != 64:
-            raise ValueError("audit_sha256 must be SHA-256")
+        if len(self.audit_sha256) != 64 or any(c not in "0123456789abcdef" for c in self.audit_sha256):
+            raise ValueError("audit_sha256 must be lowercase SHA-256")
 
     @property
     def counts_by_dialogue(self) -> Mapping[str, int]:
@@ -397,21 +397,38 @@ def match_mrmp_stratum(
         "corpus": "MRMP",
         "source_revision": f"git:{MRMP_SOURCE_REVISION}",
         "stratum": stratum,
-        "matcher": MATCHER_CONTRACT,
+        "matcher": {
+            **MATCHER_CONTRACT,
+            "method": MATCHER_METHOD,
+            "process_evidence_ref": {
+                "evidence_id": matcher.evidence_ref.evidence_id,
+                "revision": matcher.evidence_ref.revision,
+                "content_sha256": matcher.evidence_ref.content_sha256,
+            },
+        },
         "target_expression_evidence_ref": {
             "evidence_id": target.evidence_ref.evidence_id,
             "revision": target.evidence_ref.revision,
             "content_sha256": target.evidence_ref.content_sha256,
         },
-        "matcher_process_evidence_ref": {
-            "evidence_id": matcher.evidence_ref.evidence_id,
-            "revision": matcher.evidence_ref.revision,
-            "content_sha256": matcher.evidence_ref.content_sha256,
+        "frame": {
+            "unit": "dialogue",
+            "dialogue_count": len(ordered_records),
+            "utterances_scanned": utterances_scanned,
+            "complete_pinned_frame": True,
+            "zero_hit_dialogues_included": True,
         },
-        "dialogue_count": len(ordered_records),
-        "utterances_scanned": utterances_scanned,
-        "counts_by_dialogue_fingerprint": fingerprint_counts,
+        "counts_by_dialogue_fingerprint": [
+            {"dialogue_fingerprint": fingerprint, "occurrence_count": count}
+            for fingerprint, count in fingerprint_counts
+        ],
+        "total_occurrences": total_hits,
+        "dialogues_with_occurrences": sum(1 for count in counts.values() if count > 0),
         "match_traces": [trace.to_dict() for trace in traces],
+        "privacy_policy": (
+            "NO_TARGET_TEXT; NO_UTTERANCE_TEXT; NO_RAW_DIALOGUE_IDS; "
+            "NO_RAW_UTTERANCE_IDS; HMAC_PSEUDONYMS_ONLY"
+        ),
     }
     audit_sha256 = _sha256_text(_canonical_json(audit_base))
     return MRMPStratumMatchResult(
@@ -472,6 +489,10 @@ def verify_mrmp_match_trace(
         raise ValueError("trace and dialogue_record have invalid types")
     if not dialogue_record.raw_artifact_verified:
         raise ValueError("dialogue record must be verified from pinned raw bytes")
+    if not isinstance(target, MRMPTargetExpression):
+        raise ValueError("target must be MRMPTargetExpression")
+    if not isinstance(fingerprint_key, bytes) or len(fingerprint_key) < MIN_FINGERPRINT_KEY_BYTES:
+        raise ValueError("fingerprint_key must be secret bytes of at least 32 bytes")
     if _stratum_for_path(dialogue_record.source_path) != trace.stratum:
         return False
     if trace.source_artifact_git_blob_sha1 != dialogue_record.source_git_blob_sha1:

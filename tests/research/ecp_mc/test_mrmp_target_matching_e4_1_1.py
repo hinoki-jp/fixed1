@@ -212,6 +212,9 @@ class MRMPExactSurfaceMatchingTests(unittest.TestCase):
             with patch.dict(
                 "research.ecp_mc.linguistic_integration.mrmp_target_matching.MRMP_PINNED_DIALOGUE_BLOBS",
                 {path: blob}, clear=True,
+            ), patch.dict(
+                "research.ecp_mc.linguistic_research.mrmp_adapter.MRMP_PINNED_BLOBS",
+                {path: blob}, clear=True,
             ):
                 loaded = load_pinned_mrmp_dialogues(directory)
         self.assertEqual(len(loaded), 1)
