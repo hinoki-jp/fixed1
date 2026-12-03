@@ -170,6 +170,14 @@ class MRMPSourceBundle:
             raise ValueError("MRMPSourceBundle contains duplicate dialogue records")
         if len(speaker_ids) != len(set(speaker_ids)):
             raise ValueError("MRMPSourceBundle contains duplicate interlocutor records")
+        speakers_by_id = {item.interlocutor_id: item for item in self.interlocutors}
+        for item in self.interlocutors:
+            pair = json.loads(item.payload_json).get("pair_information", {})
+            pair_id = pair.get("pair_interlocutor_id") if isinstance(pair, dict) else None
+            if pair_id in speakers_by_id:
+                reciprocal = json.loads(speakers_by_id[pair_id].payload_json).get("pair_information", {})
+                if not isinstance(reciprocal, dict) or reciprocal.get("pair_interlocutor_id") != item.interlocutor_id:
+                    raise ValueError("MRMP pair_information is not reciprocal across supplied records")
 
 
 def _provenance(
@@ -219,6 +227,19 @@ def build_mrmp_evidence_references(
         raise ValueError("bundle must be an MRMPSourceBundle")
     if utterance_ids_by_dialogue is not None and not isinstance(utterance_ids_by_dialogue, dict):
         raise ValueError("utterance_ids_by_dialogue must be a mapping")
+    known_dialogue_ids = {item.dialogue_id for item in bundle.dialogues}
+    if utterance_ids_by_dialogue is not None:
+        unknown_dialogues = set(utterance_ids_by_dialogue) - known_dialogue_ids
+        if unknown_dialogues:
+            raise ValueError(f"utterance selection references unknown dialogues: {sorted(unknown_dialogues)}")
+        for dialogue_id, selected in utterance_ids_by_dialogue.items():
+            if not isinstance(selected, tuple) or any(
+                isinstance(value, bool) or not isinstance(value, int) or value < 0
+                for value in selected
+            ):
+                raise ValueError(f"utterance selection for {dialogue_id} must be a tuple of non-negative integers")
+            if len(selected) != len(set(selected)):
+                raise ValueError(f"utterance selection for {dialogue_id} contains duplicates")
 
     results: list[EvidenceReference] = []
     for dialogue in bundle.dialogues:
@@ -229,6 +250,8 @@ def build_mrmp_evidence_references(
             raise ValueError(f"{dialogue.dialogue_id} must declare its participants")
         if not isinstance(utterances, list) or not utterances:
             raise ValueError(f"{dialogue.dialogue_id} must contain utterances")
+        if any(not isinstance(item, str) or not item.strip() for item in participants):
+            raise ValueError(f"{dialogue.dialogue_id} contains an invalid participant ID")
         if len(participants) != len(set(participants)):
             raise ValueError(f"{dialogue.dialogue_id} contains duplicate participants")
         selected_ids = (
