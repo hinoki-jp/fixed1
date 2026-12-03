@@ -22,6 +22,12 @@ def require_optional_string(value: Any, field: str) -> None:
         require_non_empty_string(value, field)
 
 
+def require_enum_string(value: Any, allowed: set[str] | frozenset[str], field: str) -> None:
+    require_non_empty_string(value, field)
+    if value not in allowed:
+        raise ValueError(f"unsupported {field}: {value}")
+
+
 def require_positive_int(value: Any, field: str) -> None:
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
         raise ValueError(f"{field} must be a positive integer")
