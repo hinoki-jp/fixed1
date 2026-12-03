@@ -77,9 +77,10 @@ def make_run(
     request: LinguisticResearchRequest,
     evidence: EvidenceReference,
     revision: int,
+    run_id: str = "RUN-001",
 ) -> LinguisticAnalysisRun:
     return LinguisticAnalysisRun(
-        run_id="RUN-001",
+        run_id=run_id,
         request_ref=ResearchRequestRef(request.request_id, request.revision),
         revision=revision,
         method_type="DEPENDENCY_TEST",
@@ -103,6 +104,7 @@ def make_finding(
     evidence: EvidenceReference,
     finding_id: str = "F-001",
     revision: int = 1,
+    epistemic_status: str = "CANDIDATE",
 ) -> LinguisticFinding:
     finding_ref = LinguisticFindingRef(finding_id, revision)
     return LinguisticFinding(
@@ -124,17 +126,19 @@ def make_finding(
                 rationale="Test fixture evidence supports the observation.",
             ),
         ),
-        epistemic_status="CANDIDATE",
+        epistemic_status=epistemic_status,
         review_status="NOT_REVIEWED",
     )
 
 
 def snapshot(evidence, request, run, findings, relations=(), validate=True):
+    runs = run if isinstance(run, tuple) else (run,)
+    evidence_items = evidence if isinstance(evidence, tuple) else (evidence,)
     return build_dependency_snapshot(
         request=request,
-        analysis_runs=(run,),
+        analysis_runs=runs,
         findings=tuple(findings),
-        evidence_references=(evidence,),
+        evidence_references=evidence_items,
         finding_relations=tuple(relations),
         validate=validate,
     )
@@ -149,6 +153,9 @@ class ResearchDependencyAdapterTests(unittest.TestCase):
         previous = snapshot(old_evidence, old_request, old_run, (old_finding,))
 
         new_evidence = make_evidence(2, "お父さん")
+        self.assertEqual(previous.get("EVIDENCE", "E-001").revision, 1)
+        self.assertEqual(previous.get("EVIDENCE", "E-001").content_hash,
+                         old_evidence.content_sha256)
         # Deliberately leave all dependents on the previous Evidence revision.
         stale_current = snapshot(
             new_evidence, old_request, old_run, (old_finding,), validate=False
@@ -250,6 +257,147 @@ class ResearchDependencyAdapterTests(unittest.TestCase):
         target_item = next(item for item in report.affected if item.object_id == "F-TARGET")
         self.assertEqual(target_item.status, "STALE")
         self.assertEqual(target_item.depth, 1)
+
+
+    def test_request_revision_change_marks_old_run_and_finding_stale_then_recovers(self):
+        evidence = make_evidence(1, "父")
+        old_request = make_request(evidence, 1)
+        old_run = make_run(old_request, evidence, 1)
+        old_finding = make_finding(old_request, old_run, evidence)
+        previous = snapshot(evidence, old_request, old_run, (old_finding,))
+
+        edited_request = make_request(evidence, 2)
+        stale_current = snapshot(
+            evidence, edited_request, old_run, (old_finding,), validate=False
+        )
+        root = DependencyNodeRef("RESEARCH_REQUEST", "REQ-001", 1)
+        stale = analyze_dependency_impact(
+            previous=previous, current=stale_current, changed_roots=(root,)
+        )
+        self.assertEqual(
+            {(item.kind, item.object_id, item.status) for item in stale.affected},
+            {
+                ("ANALYSIS_RUN", "RUN-001", "STALE"),
+                ("FINDING", "F-001", "STALE"),
+            },
+        )
+
+        new_run = make_run(edited_request, evidence, 1, run_id="RUN-002")
+        updated_finding = make_finding(
+            edited_request, new_run, evidence, revision=2
+        )
+        recovered = snapshot(evidence, edited_request, new_run, (updated_finding,))
+        report = analyze_dependency_impact(
+            previous=previous, current=recovered, changed_roots=(root,)
+        )
+        self.assertEqual(previous.get("RESEARCH_REQUEST", "REQ-001").revision, 1)
+        self.assertEqual(recovered.get("RESEARCH_REQUEST", "REQ-001").revision, 2)
+        self.assertIn("RUN-002", {node.object_id for node in recovered.nodes})
+        self.assertIn(("RUN-001", "REMOVED"), {
+            (item.object_id, item.status) for item in report.affected
+            if item.kind == "ANALYSIS_RUN"
+        })
+        self.assertIn(("RUN-002", "ADDED"), {
+            (item.object_id, item.status) for item in report.affected
+            if item.kind == "ANALYSIS_RUN"
+        })
+        self.assertEqual(
+            next(item.status for item in report.affected
+                 if item.kind == "FINDING" and item.object_id == "F-001"),
+            "REFRESHED",
+        )
+
+    def test_analysis_run_is_recreated_with_new_identity_and_finding_is_relinked(self):
+        evidence = make_evidence(1, "父")
+        request = make_request(evidence, 1)
+        old_run = make_run(request, evidence, 1)
+        old_finding = make_finding(request, old_run, evidence)
+        previous = snapshot(evidence, request, old_run, (old_finding,))
+
+        new_run = make_run(request, evidence, 1, run_id="RUN-002")
+        stale_current = snapshot(
+            evidence, request, (old_run, new_run), (old_finding,), validate=False
+        )
+        root = DependencyNodeRef("ANALYSIS_RUN", "RUN-001", 1)
+        stale = analyze_dependency_impact(
+            previous=previous, current=stale_current, changed_roots=(root,)
+        )
+        self.assertEqual(
+            next(item.status for item in stale.affected
+                 if item.kind == "FINDING" and item.object_id == "F-001"),
+            "STALE",
+        )
+
+        updated_finding = make_finding(
+            request, new_run, evidence, revision=2
+        )
+        recovered = snapshot(
+            evidence, request, (new_run,), (updated_finding,)
+        )
+        report = analyze_dependency_impact(
+            previous=previous, current=recovered, changed_roots=(root,)
+        )
+        self.assertEqual(previous.get("ANALYSIS_RUN", "RUN-001").revision, 1)
+        self.assertIsNone(recovered.get("ANALYSIS_RUN", "RUN-001"))
+        self.assertEqual(recovered.get("ANALYSIS_RUN", "RUN-002").revision, 1)
+        self.assertEqual(
+            next(item.status for item in report.affected
+                 if item.kind == "FINDING" and item.object_id == "F-001"),
+            "REFRESHED",
+        )
+
+    def test_finding_revision_and_supersedes_relation_preserve_old_history(self):
+        evidence = make_evidence(1, "父")
+        request = make_request(evidence, 1)
+        run = make_run(request, evidence, 1)
+        prior_source = make_finding(
+            request, run, evidence, "F-NEW", revision=1
+        )
+        prior_target = make_finding(
+            request, run, evidence, "F-OLD", revision=1
+        )
+        previous = snapshot(
+            evidence, request, run, (prior_source, prior_target)
+        )
+
+        updated_source = make_finding(
+            request, run, evidence, "F-NEW", revision=2
+        )
+        superseded_target = make_finding(
+            request, run, evidence, "F-OLD", revision=2,
+            epistemic_status="SUPERSEDED",
+        )
+        supersedes = FindingRelation(
+            relation_id="REL-SUPERSEDES-001",
+            source_finding_ref=LinguisticFindingRef("F-NEW", 2),
+            target_finding_ref=LinguisticFindingRef("F-OLD", 2),
+            relation_type="SUPERSEDES",
+            rationale="The revised finding supersedes the earlier conclusion.",
+        )
+        current = snapshot(
+            evidence, request, run, (updated_source, superseded_target),
+            relations=(supersedes,),
+        )
+        root = DependencyNodeRef("FINDING", "F-NEW", 1)
+        report = analyze_dependency_impact(
+            previous=previous, current=current, changed_roots=(root,)
+        )
+
+        self.assertEqual(previous.get("FINDING", "F-NEW").revision, 1)
+        self.assertEqual(previous.get("FINDING", "F-OLD").revision, 1)
+        self.assertEqual(current.get("FINDING", "F-NEW").revision, 2)
+        self.assertEqual(current.get("FINDING", "F-OLD").revision, 2)
+        self.assertEqual(
+            next(item.status for item in report.affected
+                 if item.kind == "FINDING" and item.object_id == "F-OLD"),
+            "REFRESHED",
+        )
+        self.assertEqual(superseded_target.epistemic_status, "SUPERSEDED")
+        target_node = current.get("FINDING", "F-OLD")
+        self.assertIn(
+            DependencyNodeRef("FINDING", "F-NEW", 2),
+            target_node.dependencies,
+        )
 
     def test_rejects_changed_root_that_does_not_match_previous_snapshot(self):
         evidence = make_evidence(1, "父")
