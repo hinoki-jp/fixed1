@@ -1,0 +1,41 @@
+name: ECP-MC Linguistic Evaluation E1 Contract Tests
+
+on:
+  push:
+    branches:
+      - study/japanese-example-corpus-pipeline
+    paths:
+      - "src/research/ecp_mc/linguistic_evaluation/**"
+      - "tests/research/ecp_mc/test_linguistic_evaluation_contracts.py"
+      - ".github/workflows/linguistic-evaluation-e1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linguistic-evaluation-e1-contracts
+  cancel-in-progress: true
+
+jobs:
+  standalone-contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout triggering revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.13"
+
+      - name: Run standalone E1 contract tests
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: python -m unittest test_linguistic_evaluation_contracts -v
+
+      - name: Compile E1 package
+        run: python -m compileall -q src/research/ecp_mc/linguistic_evaluation
