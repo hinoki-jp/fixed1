@@ -17,14 +17,14 @@ The implementation is **not yet accepted as complete**. The original Pilot Fixtu
 
 ## 2. Verified CI evidence
 
-Runtime and test-code changes are on code head `940bc74d44b44a652351978bcf080215e8befad3`. The final documentation-only head `88e8259c8858e2f60c1a4b3da96dea53a366ce02` also re-ran the 3E and 3A/3B workflows successfully; no runtime or test code changed after the verified code head.
+Runtime and test-code changes are on code head `940bc74d44b44a652351978bcf080215e8befad3`. The documentation-only head `88e8259c8858e2f60c1a4b3da96dea53a366ce02` and the subsequent documentation-only head `3109b5644e67168732f3b5e83af0a5fca24ce544` both re-ran the 3E and 3A/3B workflows successfully; no runtime or test code changed after the verified code head.
 
 | Verification | Result | Workflow run / tested head |
 |---|---:|---|
-| Focused Article Dependency tests | 16 tests, 0 failures | [3E run #47058138075](https://github.com/hinoki-jp/fixed1/actions/runs/47058138075) on docs head `88e8259` |
-| ECP-MC Research Core (3E workflow) | 321 tests, 0 failures, 9 expected skips | [3E run #47058138075](https://github.com/hinoki-jp/fixed1/actions/runs/47058138075) on docs head `88e8259` |
-| Full repository regression | 187 tests, 0 failures, 1 optional GiNZA skip | [3E run #47058138075](https://github.com/hinoki-jp/fixed1/actions/runs/47058138075) |
-| 3A/3B Research Core regression | 321 tests, 0 failures, 9 expected skips | [3A/3B run #47058137956](https://github.com/hinoki-jp/fixed1/actions/runs/47058137956) |
+| Focused Article Dependency tests | 16 tests, 0 failures | [3E run #47058403428](https://github.com/hinoki-jp/fixed1/actions/runs/47058403428) on docs head `3109b564` |
+| ECP-MC Research Core (3E workflow) | 321 tests, 0 failures, 9 expected skips | [3E run #47058403428](https://github.com/hinoki-jp/fixed1/actions/runs/47058403428) |
+| Full repository regression | 187 tests, 0 failures, 1 optional GiNZA skip | [3E run #47058403428](https://github.com/hinoki-jp/fixed1/actions/runs/47058403428) |
+| 3A/3B Research Core regression | 321 tests, 0 failures, 9 expected skips | [3A/3B run #47058403343](https://github.com/hinoki-jp/fixed1/actions/runs/47058403343) |
 | 3C isolated Streamlit UI regression | 321 tests, 0 failures | [3C run #47057236225](https://github.com/hinoki-jp/fixed1/actions/runs/47057236225) on code head `940bc74` |
 | 3D isolated interoperability regression | 320 tests, 0 failures, 9 expected skips | [3D run #47056310505](https://github.com/hinoki-jp/fixed1/actions/runs/47056310505) on code head `9a6db55` |
 
