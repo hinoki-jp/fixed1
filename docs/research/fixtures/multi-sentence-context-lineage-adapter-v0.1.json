@@ -12,8 +12,9 @@
   },
   "context_delta_test_case": {
     "dialogue_id": "MC-D01",
-    "from_snapshot_id": "MC-D01-S00",
-    "to_snapshot_id": "MC-D01-S01",
+    "from_source_snapshot_id": "MC-D01-S00",
+    "to_source_snapshot_id": "MC-D01-S01",
+    "canonical_snapshot_ids": "Resolved by the existing 3B Context Engine projection at test runtime; these generated ctx-* IDs, not the source fixture IDs, are the ContextDelta endpoints.",
     "derivation": "Build canonical 3B Context Snapshots through the existing ECP-MC-3B Context Engine projection, then instantiate the 2A ContextDelta contract by deterministic comparison of the two snapshots. The test computes a content SHA-256 revision from the complete ContextDelta record.",
     "source_facts_added": false
   },
