@@ -84,6 +84,7 @@ CONDITIONAL_REQUIREMENTS: Final = {
         "ellipsis": frozenset({"dialogue_context"}),
         "requires_prosody": frozenset({"audio_signal"}),
         "requires_visual_behavior": frozenset({"visual_signal"}),
+        "requires_relationship_metadata": frozenset({"participant_relationship"}),
     },
 }
 
