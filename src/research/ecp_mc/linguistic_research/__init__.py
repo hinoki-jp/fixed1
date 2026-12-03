@@ -15,6 +15,13 @@ from .models import (
     ResearchScope,
 )
 from .validation import canonical_json_object, validate_research_graph
+from .mrmp_adapter import (
+    MRMPLicenseEvidence,
+    MRMPDialogueRecord,
+    MRMPInterlocutorRecord,
+    MRMPSourceBundle,
+    build_mrmp_evidence_references,
+)
 
 __all__ = [
     "CONTRACT_VERSION",
@@ -31,4 +38,9 @@ __all__ = [
     "LinguisticFinding",
     "canonical_json_object",
     "validate_research_graph",
+    "MRMPDialogueRecord",
+    "MRMPInterlocutorRecord",
+    "MRMPLicenseEvidence",
+    "MRMPSourceBundle",
+    "build_mrmp_evidence_references",
 ]
