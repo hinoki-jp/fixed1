@@ -53,11 +53,11 @@ Keep game/evaluation metadata separate:
 ## 5. Source-specific handling decisions
 
 ### Tatoeba
-- Tatoeba guidance states that textual sentences are normally under CC BY 2.0 France; attribution is required.
+- Tatoeba's downloads page states that export files are under CC BY 2.0 FR, that some sentences are also available under CC0 1.0, and that many Japanese and English sentences originate in the public-domain Tanaka Corpus. The exact class must be retained at record level; do not infer CC0 or public-domain status for an arbitrary row. CC BY text requires attribution.
 - Attribution should identify Tatoeba, link to the source, identify the license, and preserve contributor attribution where available.
 - Translation records retain their own IDs and contributor information; do not assume translations are exact semantic equivalents.
 - Audio is excluded by default. Verify each recording and contributor license separately.
-- CC0 is not the default. Tatoeba says CC0 access is opt-in and currently applies only to original sentences, not translations or audio.
+- CC0 is not the default. Tatoeba says CC0 access is opt-in and currently applies only to original sentences, not translations or audio. The dedicated CC0 export should be treated as the evidence for membership in that subset; do not infer CC0 from sentence language or wording.
 - Do not remove attribution from derived records.
 
 ### JESC
@@ -113,6 +113,8 @@ If any condition is unknown, keep the item out of the distributable dataset.
 - Tatoeba text reuse: https://en.wiki.tatoeba.org/articles/show/using-the-tatoeba-corpus
 - Tatoeba attribution FAQ: https://en.wiki.tatoeba.org/articles/show/faq
 - Tatoeba CC0 limitations: https://en.wiki.tatoeba.org/articles/show/cc0-contributions
+- Tatoeba official downloads and file formats: https://tatoeba.org/en/downloads
+- Tatoeba weekly export index: https://downloads.tatoeba.org/exports/
 - JESC project description: https://nlp.stanford.edu/projects/jesc/
 - BCCWJ access terms: https://clrd.ninjal.ac.jp/bccwj/en/subscription.html
 - BCCWJ paid edition restrictions: https://clrd.ninjal.ac.jp/bccwj/en/dvd-index.html
