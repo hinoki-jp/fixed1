@@ -120,6 +120,7 @@ def compose_short_article(
          "\0" + brief.length_policy_id + "\0" + brief.length_policy_version +
          "\0".join(section_ids)).encode("utf-8")
     ).hexdigest()[:20]
+    source_snapshot = json.loads(selection.source_snapshot_json)
     provenance = {
         "outline_id": outline.outline_id,
         "source_selection_id": selection.selection_id,
@@ -133,6 +134,9 @@ def compose_short_article(
         "usage_scope": selection.usage_scope,
         "fixture_review_status": selection.fixture_review_status,
         "human_review_status": selection.human_review_status,
+        "source_corpus": source_snapshot.get("source_corpus"),
+        "source_approval": source_snapshot.get("project_scope_amendment"),
+        "source_metadata_records": source_snapshot.get("speaker_relationship_records"),
         "linguistic_dimensions": selection.linguistic_dimensions,
         "brief_id": brief.brief_id,
         "brief_revision": brief.revision,

@@ -37,6 +37,8 @@ def build_evidence_ledger(selection: SourceSelection) -> EvidenceLedger:
         raise TypeError("selection must be a validated SourceSelection")
     projection = _build_context_projection(selection)
     fixture = json.loads(selection.source_snapshot_json)
+    source_corpus = fixture.get("source_corpus", {})
+    turn_revision_by_id = dict(selection.turn_revisions)
     selected_ids = set(selection.dialogue_ids)
     records: list[EvidenceRecord] = []
 
@@ -97,7 +99,7 @@ def build_evidence_ledger(selection: SourceSelection) -> EvidenceLedger:
                         "dialogue_id": dialogue_id,
                         "dialogue_revision": dialogue["dialogue_version"],
                         "turn_id": turn_id,
-                        "turn_revision": f"fixture-blob:{selection.fixture_git_blob_sha}",
+                        "turn_revision": turn_revision_by_id[turn_id],
                         "pattern_id": pattern_id,
                         "segment_id": segment_id,
                         "segment_sequence_index": segment["sequence_index"],
@@ -106,6 +108,10 @@ def build_evidence_ledger(selection: SourceSelection) -> EvidenceLedger:
                         "end_offset": end,
                         "context_before_snapshot_id": before_id,
                         "context_after_snapshot_id": after_snapshot["context_snapshot_id"],
+                        "upstream_source_path": turn_origin.get("source_path"),
+                        "upstream_source_git_blob_sha": turn_origin.get("source_git_blob_sha"),
+                        "upstream_source_commit": turn_origin.get("source_commit"),
+                        "upstream_utterance_id": turn_origin.get("utterance_id"),
                     }
                     provenance = {
                         "fixture_origin": selection.fixture_origin,
@@ -113,8 +119,14 @@ def build_evidence_ledger(selection: SourceSelection) -> EvidenceLedger:
                         "original_references_status": selection.original_references_status,
                         "turn_source_id": turn_origin["source_id"],
                         "turn_reported_origin": turn_origin["origin"],
-                        "turn_reported_origin_verification": "UNVERIFIED",
+                        "turn_reported_origin_verification": (
+                            "UNVERIFIED" if selection.fixture_origin == "AI_GENERATED"
+                            else "PINNED_SOURCE_RECORD"
+                        ),
                         "usage_scope": selection.usage_scope,
+                        "source_corpus_revision": source_corpus.get("revision", {}).get("git_commit"),
+                        "source_license": source_corpus.get("license", {}).get("identifier"),
+                        "source_attribution": source_corpus.get("attribution"),
                     }
                     records.append(EvidenceRecord(
                         evidence_id=_evidence_id("SEGMENT", dialogue_id, segment_id),
@@ -462,7 +474,11 @@ def _build_context_projection(selection: SourceSelection) -> dict[str, Any]:
                 segment_text = segment_by_id.get(segment_id)
                 if not segment_text:
                     raise EvidenceLedgerError(f"{source_event_id}: exact source Segment is missing")
-                evidence_ref = f"pilot:{turn_id}:{pattern_id}:{segment_id}"
+                evidence_ref = (
+                    f"pilot:{turn_id}:{pattern_id}:{segment_id}"
+                    if selection.fixture_origin == "AI_GENERATED"
+                    else f"mrmp:{turn_id}:{pattern_id}:{segment_id}"
+                )
 
                 if action == "ACKNOWLEDGE":
                     canonical_item_id, mapping_basis = _resolve_related_context_item(

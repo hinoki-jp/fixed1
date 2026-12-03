@@ -45,13 +45,17 @@ def audit_article_traceability(
         issues.append("ShortArticle source identity/revision differs from SourceSelection")
 
     fixture = json.loads(selection.source_snapshot_json)
+    source_corpus = fixture.get("source_corpus", {})
+    turn_revision_by_id = dict(selection.turn_revisions)
     source_segments = {}
+    source_turn_origins = {}
     turn_order = {}
     for dialogue in fixture["dialogues"]:
         if dialogue["dialogue_id"] not in selection.dialogue_ids:
             continue
         for turn_index, turn in enumerate(dialogue["turns"]):
             turn_order[(dialogue["dialogue_id"], turn["turn_id"])] = turn_index
+            source_turn_origins[(dialogue["dialogue_id"], turn["turn_id"])] = turn.get("provenance", {})
             for pattern in turn["candidate_patterns"]:
                 cursor = 0
                 for segment in pattern["utterance_segments"]:
@@ -89,6 +93,22 @@ def audit_article_traceability(
             issues.append(f"{evidence_id}: source provenance differs from pinned fixture classification")
         if evidence.evidence_kind == "UTTERANCE_SEGMENT":
             locator = json.loads(evidence.source_locator_json)
+            if selection.fixture_origin == "EXTERNAL_CORPUS":
+                source_origin = source_turn_origins.get(
+                    (evidence.dialogue_id, locator.get("turn_id")), {}
+                )
+                if (
+                    locator.get("turn_revision") != turn_revision_by_id.get(locator.get("turn_id"))
+                    or locator.get("upstream_source_path") != source_origin.get("source_path")
+                    or locator.get("upstream_source_git_blob_sha") != source_origin.get("source_git_blob_sha")
+                    or locator.get("upstream_source_commit") != source_origin.get("source_commit")
+                    or locator.get("upstream_utterance_id") != source_origin.get("utterance_id")
+                    or evidence_provenance.get("source_corpus_revision")
+                        != source_corpus.get("revision", {}).get("git_commit")
+                    or evidence_provenance.get("source_license")
+                        != source_corpus.get("license", {}).get("identifier")
+                ):
+                    issues.append(f"{evidence_id}: upstream MRMP record/license provenance does not match the pinned source")
             key = (evidence.dialogue_id, locator.get("turn_id"),
                    locator.get("pattern_id"), locator.get("segment_id"))
             source = source_segments.get(key)

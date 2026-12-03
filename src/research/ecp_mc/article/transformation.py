@@ -11,7 +11,7 @@ from .models import (
     EditorialBrief, SourceSelection, TransformationRecord,
 )
 
-# The v0.1 registry is deliberately fixture-specific; unknown source values fail closed.
+# The v0.1 registry is finite and source-profile-specific; unknown values fail closed.
 TEMPLATE_VERSION = "ecp-mc-3e-templates-v0.1"
 
 
@@ -204,7 +204,7 @@ def transform_dialogue(
     graph: ClaimGraph,
     conflict_report: ConflictReport,
 ) -> tuple[tuple[ArticleSentence, ...], tuple[TransformationRecord, ...]]:
-    """Transform one approved fixture Dialogue using finite source-checked templates."""
+    """Transform one approved source Dialogue using finite source-checked templates."""
     if dialogue_id not in selection.dialogue_ids:
         raise UnsupportedTransformationError(f"{dialogue_id}: Dialogue is outside the explicit source scope")
     if brief.source_selection_id != selection.selection_id or brief.source_dialogue_ids != selection.dialogue_ids:
@@ -394,6 +394,54 @@ def transform_dialogue(
                              "accepted_by": "A", "accepted_day": acc["day"]},
             ),
         ]
+    elif selection.fixture_origin == "EXTERNAL_CORPUS":
+        fixture = json.loads(selection.source_snapshot_json)
+        dialogue = next(
+            (row for row in fixture["dialogues"] if row["dialogue_id"] == dialogue_id),
+            None,
+        )
+        if dialogue is None:
+            raise UnsupportedTransformationError(f"{dialogue_id}: pinned MRMP source Dialogue is missing")
+        claims_by_event = {row.status_event_id: row for row in graph.claims}
+        rows = []
+        for turn in dialogue["turns"]:
+            for update in turn["state_updates"]:
+                status_evidence = update["status_evidence"]
+                event_id = status_evidence["status_event_id"]
+                claim = claims_by_event.get(event_id)
+                _require(claim is not None, f"{event_id}: MRMP source observation Claim is missing")
+                _require(
+                    claim.claim_type == "INFORMATION" and claim.status == "ASSERTED",
+                    f"{event_id}: MRMP utterance observation is not an exact asserted source record",
+                )
+                attributes = _attrs(claim)
+                exact_text = _segment_text(ledger, claim)
+                speaker_id = attributes.get("speaker_id")
+                utterance_id = attributes.get("utterance_id")
+                _require(
+                    speaker_id == turn["speaker_id"]
+                    and isinstance(utterance_id, int)
+                    and attributes.get("source_record_path")
+                    and attributes.get("source_record_blob_sha"),
+                    f"{event_id}: MRMP source utterance identity/provenance is incomplete",
+                )
+                rows.append(make_sentence(
+                    dialogue_id=dialogue_id,
+                    text=f"{speaker_id}は「{exact_text}」と発話しました。",
+                    claims=(claim,),
+                    template_id=f"MRMP-{dialogue_id}-EXACT-UTTERANCE-OBSERVATION-V1",
+                    transformation_type="DIRECT",
+                    slot_values={
+                        "speaker_id": speaker_id,
+                        "utterance_id": utterance_id,
+                        "exact_source_utterance": exact_text,
+                        "source_record_path": attributes["source_record_path"],
+                        "source_record_blob_sha": attributes["source_record_blob_sha"],
+                        "mention_to": attributes.get("mention_to", []),
+                        "no_semantic_inference": True,
+                    },
+                ))
+        _require(bool(rows), f"{dialogue_id}: no selected MRMP utterances can be transformed")
     else:
         raise UnsupportedTransformationError(f"{dialogue_id}: no approved deterministic template exists")
 

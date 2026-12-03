@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class SourceAttribution:
-    """A source-origin statement reported by a Turn, not independently verified."""
+    """A source-origin statement with an explicit verification level."""
 
     dialogue_id: str
     turn_id: str
@@ -22,8 +22,8 @@ class SourceAttribution:
             self.dialogue_id, self.turn_id, self.source_id, self.reported_origin
         )):
             raise ValueError("source attribution requires explicit source identities and origin")
-        if self.verification_status != "UNVERIFIED":
-            raise ValueError("legacy Turn-level source attribution must remain UNVERIFIED")
+        if self.verification_status not in {"UNVERIFIED", "PINNED_SOURCE_RECORD"}:
+            raise ValueError("source attribution verification status is unsupported")
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +77,7 @@ class SourceSelection:
             if any(char not in "0123456789abcdef" for char in digest):
                 raise ValueError("fixture digests must be lowercase hexadecimal")
         if self.source_revision != f"git-blob:{self.fixture_git_blob_sha}":
-            raise ValueError("source revision must pin the exact fixture Git blob")
+            raise ValueError("source revision must pin the exact derived source fixture Git blob")
         if not isinstance(self.dialogue_ids, tuple) or not self.dialogue_ids:
             raise ValueError("SourceSelection requires an explicit non-empty Dialogue ID tuple")
         if len(self.dialogue_ids) != len(set(self.dialogue_ids)):
@@ -94,18 +94,32 @@ class SourceSelection:
             raise ValueError("selected Turn IDs must be unique")
         if len(self.segment_ids) != len(set(self.segment_ids)):
             raise ValueError("selected Segment IDs must be unique")
-        if self.fixture_origin != "AI_GENERATED" or self.fixture_creator_agent != "ChatGPT":
-            raise ValueError("fixture creator provenance must retain the Project Owner declaration")
-        if self.original_references_status != "UNAVAILABLE_UNVERIFIED":
-            raise ValueError("unavailable original references must remain explicitly disclosed")
-        if self.eligibility_status != "ACCEPTED_BY_PROJECT_OWNER":
-            raise ValueError("source eligibility must remain the Project Owner's internal research decision")
-        if self.usage_scope != "INTERNAL_RESEARCH_ONLY":
-            raise ValueError("source use is restricted to internal Research-only scope")
-        if self.fixture_review_status != "AI_REVIEWED_RESEARCH_ONLY":
-            raise ValueError("fixture review status cannot be promoted")
+        if self.fixture_origin == "AI_GENERATED":
+            if self.fixture_creator_agent != "ChatGPT":
+                raise ValueError("AI fixture creator provenance must retain the Project Owner declaration")
+            if self.original_references_status != "UNAVAILABLE_UNVERIFIED":
+                raise ValueError("unavailable original references must remain explicitly disclosed")
+            if self.eligibility_status != "ACCEPTED_BY_PROJECT_OWNER":
+                raise ValueError("AI fixture eligibility must remain the Project Owner's internal research decision")
+            if self.usage_scope != "INTERNAL_RESEARCH_ONLY":
+                raise ValueError("AI fixture use is restricted to internal Research-only scope")
+            if self.fixture_review_status != "AI_REVIEWED_RESEARCH_ONLY":
+                raise ValueError("AI fixture review status cannot be promoted")
+        elif self.fixture_origin == "EXTERNAL_CORPUS":
+            if self.fixture_creator_agent != "MRMP":
+                raise ValueError("external corpus creator identity must remain MRMP")
+            if self.original_references_status != "AVAILABLE_PINNED_UPSTREAM_RECORDS":
+                raise ValueError("MRMP original source records and revisions must remain pinned")
+            if self.eligibility_status != "APPROVED_BY_PROJECT_OWNER_FOR_INTERNAL_ARTICLE_COMPOSITION":
+                raise ValueError("MRMP requires explicit Project Owner Article-source approval")
+            if self.usage_scope != "INTERNAL_ARTICLE_COMPOSITION":
+                raise ValueError("MRMP source approval is scoped to internal Article composition")
+            if self.fixture_review_status != "SOURCE_APPROVED_FOR_INTERNAL_ARTICLE_COMPOSITION":
+                raise ValueError("MRMP source approval must remain distinct from Human/Linguistic Review")
+        else:
+            raise ValueError("unsupported Article source origin")
         if self.human_review_status != "NOT_PERFORMED":
-            raise ValueError("fixture Human Review status cannot be promoted")
+            raise ValueError("source Human Review status cannot be promoted")
         if self.linguistic_dimensions != (
             ("Grammar", "Unverified"),
             ("Naturalness", "Unverified"),
@@ -120,6 +134,20 @@ class SourceSelection:
         canonical = json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         if hashlib.sha256(canonical.encode("utf-8")).hexdigest() != self.fixture_content_sha256:
             raise ValueError("SourceSelection snapshot content hash mismatch")
+        if self.fixture_origin == "EXTERNAL_CORPUS":
+            if snapshot.get("source_package_git_blob_sha") != self.fixture_git_blob_sha:
+                raise ValueError("MRMP SourceSelection package blob SHA differs from its pinned identity")
+            corpus = snapshot.get("source_corpus", {})
+            license_data = corpus.get("license", {}) if isinstance(corpus, dict) else {}
+            approval = snapshot.get("project_scope_amendment", {})
+            if (
+                corpus.get("abbreviation") != "MRMP"
+                or corpus.get("revision", {}).get("git_commit") != "e6e39cb896df88781c7a2e0451226a527c5f1e2e"
+                or license_data.get("identifier") != "CC BY-SA 4.0"
+                or approval.get("owner_authorization") is None
+                or "approved MRMP" not in approval.get("owner_authorization", "")
+            ):
+                raise ValueError("MRMP source selection lacks pinned corpus, license, or Project Owner approval provenance")
 
 
 @dataclass(frozen=True, slots=True)
@@ -208,8 +236,11 @@ class EvidenceRecord:
             raise ValueError("unsupported EvidenceRecord kind")
         if self.review_status != "NEEDS_REVIEW":
             raise ValueError("source evidence review status cannot be promoted")
-        if self.source_review_status != "AI_REVIEWED_RESEARCH_ONLY":
-            raise ValueError("source evidence must retain AI_REVIEWED_RESEARCH_ONLY")
+        if self.source_review_status not in {
+            "AI_REVIEWED_RESEARCH_ONLY",
+            "SOURCE_APPROVED_FOR_INTERNAL_ARTICLE_COMPOSITION",
+        }:
+            raise ValueError("source evidence must retain its exact approved source-review profile")
         if self.evidence_kind == "UTTERANCE_SEGMENT":
             if not isinstance(self.source_text, str) or not self.source_text:
                 raise ValueError("utterance evidence requires exact non-empty source text")
@@ -948,14 +979,24 @@ class ShortArticle:
             raise ValueError("ShortArticle must pin the approved length policy v1.0")
         if self.article_status != "REVIEW_REQUIRED":
             raise ValueError("initial 3E ShortArticle must remain REVIEW_REQUIRED")
-        if self.fixture_origin != "AI_GENERATED" or self.fixture_creator_agent != "ChatGPT":
-            raise ValueError("ShortArticle must preserve AI-generated fixture origin")
-        if self.original_references_status != "UNAVAILABLE_UNVERIFIED":
-            raise ValueError("ShortArticle must disclose unavailable original references")
-        if self.eligibility_status != "ACCEPTED_BY_PROJECT_OWNER" or self.usage_scope != "INTERNAL_RESEARCH_ONLY":
-            raise ValueError("ShortArticle must remain Project Owner-accepted Internal Research-only")
-        if self.fixture_review_status != "AI_REVIEWED_RESEARCH_ONLY" or self.human_review_status != "NOT_PERFORMED":
-            raise ValueError("ShortArticle must not promote source review status")
+        if self.fixture_origin == "AI_GENERATED":
+            if self.fixture_creator_agent != "ChatGPT" or self.original_references_status != "UNAVAILABLE_UNVERIFIED":
+                raise ValueError("ShortArticle must preserve AI-generated fixture provenance and unavailable references")
+            if self.eligibility_status != "ACCEPTED_BY_PROJECT_OWNER" or self.usage_scope != "INTERNAL_RESEARCH_ONLY":
+                raise ValueError("AI-generated ShortArticle must remain Project Owner-accepted Internal Research-only")
+            if self.fixture_review_status != "AI_REVIEWED_RESEARCH_ONLY":
+                raise ValueError("AI-generated ShortArticle source review status cannot be promoted")
+        elif self.fixture_origin == "EXTERNAL_CORPUS":
+            if self.fixture_creator_agent != "MRMP" or self.original_references_status != "AVAILABLE_PINNED_UPSTREAM_RECORDS":
+                raise ValueError("MRMP ShortArticle must preserve upstream corpus provenance")
+            if self.eligibility_status != "APPROVED_BY_PROJECT_OWNER_FOR_INTERNAL_ARTICLE_COMPOSITION" or self.usage_scope != "INTERNAL_ARTICLE_COMPOSITION":
+                raise ValueError("MRMP ShortArticle must remain within its Project Owner-approved Article scope")
+            if self.fixture_review_status != "SOURCE_APPROVED_FOR_INTERNAL_ARTICLE_COMPOSITION":
+                raise ValueError("MRMP source approval must not be confused with Human/Linguistic Review")
+        else:
+            raise ValueError("unsupported ShortArticle source origin")
+        if self.human_review_status != "NOT_PERFORMED":
+            raise ValueError("ShortArticle Human Review status cannot be promoted")
         if self.linguistic_dimensions != (
             ("Grammar", "Unverified"), ("Naturalness", "Unverified"),
             ("Context", "Unverified"), ("Meaning", "Unverified"),

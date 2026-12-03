@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 
 from ..grapheme_segmenter import segment_graphemes
 from .models import (
@@ -40,10 +41,19 @@ def review_article_candidate(
         issues.append("Article fixture origin/creator provenance differs")
     if article.original_references_status != selection.original_references_status:
         issues.append("Article original-reference disclosure differs")
-    if article.eligibility_status != "ACCEPTED_BY_PROJECT_OWNER" or article.usage_scope != "INTERNAL_RESEARCH_ONLY":
-        issues.append("Article exceeds or changes the Project Owner internal-use scope")
-    if article.fixture_review_status != "AI_REVIEWED_RESEARCH_ONLY":
-        issues.append("Article fixture review status was promoted")
+    if article.eligibility_status != selection.eligibility_status or article.usage_scope != selection.usage_scope:
+        issues.append("Article exceeds or changes the Project Owner-approved source scope")
+    if article.fixture_review_status != selection.fixture_review_status:
+        issues.append("Article source-approval/review status differs from SourceSelection")
+    if selection.fixture_origin == "EXTERNAL_CORPUS":
+        source_snapshot = json.loads(selection.source_snapshot_json)
+        article_provenance = json.loads(article.provenance_json)
+        if article_provenance.get("source_corpus") != source_snapshot.get("source_corpus"):
+            issues.append("Article does not preserve the approved MRMP corpus/license attribution")
+        if article_provenance.get("source_approval") != source_snapshot.get("project_scope_amendment"):
+            issues.append("Article does not preserve the Project Owner MRMP source-approval provenance")
+        if article_provenance.get("source_metadata_records") != source_snapshot.get("speaker_relationship_records"):
+            issues.append("Article does not preserve the pinned MRMP speaker-relationship source metadata")
     if article.human_review_status != "NOT_PERFORMED":
         issues.append("Article Human Review status was promoted")
     if article.linguistic_dimensions != selection.linguistic_dimensions:

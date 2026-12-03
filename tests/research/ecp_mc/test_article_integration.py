@@ -1,4 +1,4 @@
-"""End-to-end 3E acceptance checks using the real approved Pilot Fixture."""
+"""End-to-end 3E acceptance checks using approved Pilot and MRMP sources."""
 
 import json
 import unittest
@@ -8,7 +8,11 @@ from research.ecp_mc.article.article_composer import ArticleCompositionError, bu
 from research.ecp_mc.article.conflict_analyzer import analyze_conflicts
 from research.ecp_mc.article.editorial_brief import create_editorial_brief
 from research.ecp_mc.article.proposition_validator import validate_propositions
-from research.ecp_mc.article.source_selection import load_source_selection
+from research.ecp_mc.article.source_selection import (
+    SourceSelectionError,
+    load_mrmp_source_selection,
+    load_source_selection,
+)
 from research.ecp_mc.article.transformation import UnsupportedTransformationError, transform_dialogue
 
 
@@ -170,6 +174,111 @@ class ArticleIntegrationTests(unittest.TestCase):
         before = self.selection.source_snapshot_json
         build_article_candidate(self.selection, self.brief)
         self.assertEqual(self.selection.source_snapshot_json, before)
+
+    def test_mrmp_is_an_approved_article_source_and_runs_through_real_3e_pipeline(self):
+        selection = load_mrmp_source_selection(
+            ("B10901",),
+            {"B10901": (7, 8, 9, 10, 11, 12, 13, 14, 15)},
+        )
+        brief = create_editorial_brief(
+            brief_id="mrmp-b10901-article-brief",
+            revision="1",
+            topic="B10901に記録された父親の呼称",
+            purpose="Internal deterministic Article composition from pinned MRMP source utterances",
+            target_audience="Internal ECP-MC researchers",
+            target_language="ja",
+            register="plain explanatory style",
+            target_level=None,
+            source_selection=selection,
+            review_requirements=(
+                "PROPOSITION_PRESERVATION",
+                "TRACEABILITY_REQUIRED",
+                "HUMAN_REVIEW_REQUIRED_BEFORE_RELEASE",
+                "LINGUISTIC_REVIEW_REQUIRED",
+            ),
+        )
+        bundle = build_article_candidate(selection, brief)
+
+        self.assertEqual(selection.fixture_origin, "EXTERNAL_CORPUS")
+        self.assertEqual(selection.fixture_creator_agent, "MRMP")
+        self.assertEqual(selection.eligibility_status, "APPROVED_BY_PROJECT_OWNER_FOR_INTERNAL_ARTICLE_COMPOSITION")
+        self.assertEqual(selection.usage_scope, "INTERNAL_ARTICLE_COMPOSITION")
+        self.assertEqual(selection.fixture_review_status, "SOURCE_APPROVED_FOR_INTERNAL_ARTICLE_COMPOSITION")
+        self.assertTrue(all(
+            row.verification_status == "PINNED_SOURCE_RECORD"
+            for row in selection.source_attributions
+        ))
+        self.assertEqual(selection.human_review_status, "NOT_PERFORMED")
+        self.assertTrue(all(
+            revision.startswith("mrmp:e6e39cb896df88781c7a2e0451226a527c5f1e2e:")
+            for _turn_id, revision in selection.turn_revisions
+        ))
+        self.assertEqual(dict(selection.linguistic_dimensions), {
+            "Grammar": "Unverified",
+            "Naturalness": "Unverified",
+            "Context": "Unverified",
+            "Meaning": "Unverified",
+        })
+        self.assertEqual(len(bundle.sentences), 9)
+        self.assertEqual(len(bundle.transformations), 9)
+        self.assertTrue(bundle.proposition_report.valid)
+        self.assertTrue(bundle.traceability_report.valid, bundle.traceability_report.issues)
+        self.assertEqual(bundle.review_report.structural_status, "PASS")
+        self.assertEqual(bundle.review_report.editorial_status, "REVIEW_REQUIRED")
+        self.assertEqual(bundle.article.article_status, "REVIEW_REQUIRED")
+        self.assertLessEqual(bundle.article.measured_grapheme_clusters, 400)
+
+        body = bundle.article.body
+        self.assertIn("父には叩きつける予定です", body)
+        self.assertIn("お父さんかわいそう・・・", body)
+        self.assertIn("てばさきは", body)
+        self.assertIn("えのきは", body)
+        self.assertNotIn("同一人物", body)
+
+        article_provenance = json.loads(bundle.article.provenance_json)
+        self.assertEqual(article_provenance["source_corpus"]["abbreviation"], "MRMP")
+        self.assertEqual(article_provenance["source_corpus"]["revision"]["git_commit"],
+                         "e6e39cb896df88781c7a2e0451226a527c5f1e2e")
+        self.assertEqual(article_provenance["source_corpus"]["license"]["identifier"], "CC BY-SA 4.0")
+        self.assertIn("approved MRMP", article_provenance["source_approval"]["owner_authorization"])
+        self.assertEqual(
+            article_provenance["source_metadata_records"]["source_git_blob_sha"],
+            "1f0e8e8425f995192e2150f8aa5686629c19fbb5",
+        )
+        self.assertEqual(
+            article_provenance["source_metadata_records"]["records"]["えのき"]["pair_information"]["pair_interlocutor_id"],
+            "てばさき",
+        )
+        self.assertEqual(bundle.article.human_review_status, "NOT_PERFORMED")
+        self.assertEqual(bundle.article.linguistic_dimensions, selection.linguistic_dimensions)
+
+        utterance_evidence = [
+            row for row in bundle.ledger.records
+            if row.evidence_kind == "UTTERANCE_SEGMENT"
+        ]
+        self.assertEqual(len(utterance_evidence), 9)
+        for evidence in utterance_evidence:
+            provenance = json.loads(evidence.provenance_json)
+            locator = json.loads(evidence.source_locator_json)
+            self.assertEqual(provenance["source_license"], "CC BY-SA 4.0")
+            self.assertEqual(provenance["source_corpus_revision"],
+                             "e6e39cb896df88781c7a2e0451226a527c5f1e2e")
+            self.assertTrue(locator["upstream_source_path"].endswith("B10901.json"))
+            self.assertEqual(locator["upstream_source_git_blob_sha"],
+                             "dd5a3de07adc517202ed28eba7bf4ddf36ea01d1")
+            self.assertTrue(locator["turn_revision"].startswith(
+                "mrmp:e6e39cb896df88781c7a2e0451226a527c5f1e2e:"
+            ))
+
+    def test_mrmp_source_requires_explicit_dialogue_and_utterance_scope(self):
+        with self.assertRaises(SourceSelectionError):
+            load_mrmp_source_selection((), {})
+        with self.assertRaises(SourceSelectionError):
+            load_mrmp_source_selection(("B10901",), {})
+        with self.assertRaises(SourceSelectionError):
+            load_mrmp_source_selection(("B10901",), {"B10901": (13, 9)})
+        with self.assertRaises(SourceSelectionError):
+            load_mrmp_source_selection(("B10501",), {"B10501": ()})
 
 
 if __name__ == "__main__":
