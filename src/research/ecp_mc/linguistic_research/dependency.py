@@ -58,6 +58,7 @@ class DependencyNode:
     revision: int
     fingerprint: str
     dependencies: tuple[DependencyNodeRef, ...]
+    content_hash: str | None = None
 
     def __post_init__(self) -> None:
         if self.kind not in DEPENDENCY_NODE_KINDS:
@@ -67,6 +68,11 @@ class DependencyNode:
         if (len(self.fingerprint) != 64
                 or any(char not in "0123456789abcdef" for char in self.fingerprint)):
             raise ValueError("fingerprint must be a lowercase SHA-256 digest")
+        if self.content_hash is not None and (
+            len(self.content_hash) != 64
+            or any(char not in "0123456789abcdef" for char in self.content_hash)
+        ):
+            raise ValueError("content_hash must be a lowercase SHA-256 digest")
         if not isinstance(self.dependencies, tuple):
             raise ValueError("dependencies must be an immutable tuple")
         if any(not isinstance(item, DependencyNodeRef) for item in self.dependencies):
@@ -203,6 +209,7 @@ def build_dependency_snapshot(
             revision=item.revision,
             fingerprint=_fingerprint(item),
             dependencies=(),
+            content_hash=item.content_sha256,
         ))
 
     request_dependencies = tuple(
@@ -297,8 +304,7 @@ def _dependency_is_current(
             # Snapshot construction has no mutable object payload, so compare
             # the content digest recorded in the dependency's fingerprint
             # through the explicit hash index below.
-            evidence_hash = getattr(dependency, "_content_hash", None)
-            if evidence_hash is not None and evidence_hash != ref.content_hash:
+            if dependency.content_hash != ref.content_hash:
                 return False
     return True
 
@@ -335,6 +341,14 @@ def analyze_dependency_impact(
         old_node = previous.get(root.kind, root.object_id)
         if old_node is None or old_node.revision != root.revision:
             raise ValueError("changed root does not resolve to the exact previous revision")
+        if root.content_hash is not None and old_node.content_hash != root.content_hash:
+            raise ValueError("changed root content hash does not match the previous snapshot")
+        new_node = current.get(root.kind, root.object_id)
+        if new_node is not None and (
+            new_node.revision == old_node.revision
+            and new_node.fingerprint == old_node.fingerprint
+        ):
+            raise ValueError("changed root has not changed between the supplied snapshots")
         frontier.append((_identity(root), 0))
 
     while frontier:
