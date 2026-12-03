@@ -207,12 +207,12 @@ Implemented in this E3B foundation:
 - MRMP utterance-to-Context readiness bridge;
 - synthetic schema tests and a dedicated CI workflow.
 
+MRMP full-corpus E2 Context readiness is complete (100,680 records; 20,483 ELIGIBLE; 80,197 NOT_ELIGIBLE; zero future-turn leakage). The benchmark audit workflow is now added and fetches the exact pinned JCoLA, JBLiMP, JGLUE, and YJ Captions revisions into the CI runner's temporary directory. It verifies the documentation and data-file Git blob pins, runs the complete supported splits, and produces an aggregate report without committing raw source files.
+
 Still pending before E3B can be called fully data-integrated:
-1. acquire the exact pinned benchmark files into an external/local research data area;
-2. run each complete split through its adapter and record actual imported row counts;
-3. compare imported counts and label distributions with source documentation;
-4. run the MRMP Context bridge across the complete pinned corpus and record readiness counts;
-5. inspect any REVIEW_REQUIRED, malformed, duplicate, or source-discrepant rows and preserve the review trail;
-6. publish a reproducible import report and dependency snapshot.
+1. execute and pass the full benchmark audit workflow against all pinned source files;
+2. inspect actual row counts, label distributions, split identity checks, and any source discrepancies reported by the audit;
+3. resolve any malformed or duplicate records without silently dropping them, preserving a review trail;
+4. publish the final reproducible import report and dependency snapshot for E4.
 
 E4 metric/evaluation methods and E5 cross-engine outcome tests remain separate future phases. No production or game integration is included.
