@@ -363,20 +363,20 @@
     "source_records_inspected": true,
     "source_revision_pinned": true,
     "git_blob_shas_recorded": true,
-    "fixture_json_schema_validation": "PASS_BEFORE_ARTICLE_SOURCE_AMENDMENT; REVALIDATE_AFTER_COMMIT",
+    "fixture_json_schema_validation": "PASS_AFTER_SOURCE_APPROVAL_AND_ARTICLE_ADAPTER_AMENDMENT",
     "automated_context_bridge_integration_tests": "PASS_IN_ECP_MC_COMMIT_632E0A733528F52EA0CC1C39EC31A4833E737FEC",
     "human_review_status": "NOT_PERFORMED",
     "linguistic_review_status": "NOT_PERFORMED",
-    "evidence_status": "UPSTREAM_MRMP_SOURCE_RECORDS_AND_LICENSE_PINNED; CONTEXT BRIDGE INTEGRATION TESTS PASS; ARTICLE SOURCE ADAPTER IMPLEMENTED_PENDING_CI_VERIFICATION",
-    "article_source_selection_integration": "IMPLEMENTED_PENDING_CI_VERIFICATION"
+    "evidence_status": "MRMP UPSTREAM REVISION, LICENSE, DIALOGUE BLOBS, AND SPEAKER METADATA PINNED; 2A CONTEXTBRIDGE + 3E DEPENDENCY ADAPTER PASS; 3E ARTICLE SOURCE SELECTION AND ARTICLE CANDIDATE PIPELINE PASS (325 TESTS, 0 FAILURES, 9 EXPECTED SKIPS).",
+    "article_source_selection_integration": "PASS_IN_COMMIT_ab54c638190bd0f40ada9e1b545be0c49c5bdeab"
   },
   "engine_tool_contract": {
     "capability": "This approved source package provides pinned MRMP dialogue excerpts, reciprocal speaker-relationship metadata, source revision/blob provenance, and CC BY-SA 4.0 terms for internal 3E Article composition.",
     "input_example": "B10501 + B10901 + interlocutors.json reciprocal pair metadata",
     "expected_output_example": "A proposed relationship Context Item stating えのき is the mother of てばさき, linked to B10901 while leaving the father-reference hypothesis unconfirmed.",
     "integration_path": "Pinned MRMP GitHub source records → this existing derived fixture → 2A ContextBridge / 3E ContextLineageDependency → approved 3E Article Source Selection adapter → Evidence Ledger → Claim Graph → deterministic Article pipeline.",
-    "expected_result_after_future_integration": "The 2A ContextBridge and 3E Dependency Adapter now pass real-module integration tests for the pinned relationship context and reference-only control. The MRMP Article Source Selection adapter builds a source-pinned selection from explicitly named utterances and routes it through the deterministic 3E Article pipeline; CI verification is pending.",
-    "current_integration_status": "2A ContextBridge and 3E Dependency Adapter integration tests PASS; 3E MRMP Article Source Selection adapter and deterministic exact-utterance transformation are implemented; CI verification is pending.",
+    "expected_result_after_future_integration": "Verified: selected MRMP utterances become exact source Evidence, source Claims, deterministic Article Sentences, Paragraphs, Sections, and a ShortArticle candidate with upstream commit/blob/license attribution preserved.",
+    "current_integration_status": "PASS: MRMP 1.0.0 source selection, explicit utterance extraction, 2A ContextBridge, 3E Dependency Adapter, Evidence Ledger, Claim Graph, deterministic exact-quote transformation, traceability, and Article candidate composition. Article candidate remains REVIEW_REQUIRED.",
     "constraints": [
       "Only the exact pinned upstream MRMP repository revision and listed source records are in scope.",
       "Preserve CC BY-SA 4.0 attribution, indicate changes, and ShareAlike obligations for adapted corpus material.",
@@ -393,7 +393,8 @@
     "The fixture does not establish a general-purpose method for resolving all kinship references.",
     "The proposed Bridge records are fixture specifications, not instantiated 2A ContextBridge runtime objects.",
     "The original MRMP source files are not copied into this fixture; source paths, revision, blob SHAs, and selected short excerpts are retained.",
-    "MRMP is approved as an internal Article source; the new 3E Article Source Selection adapter is implemented and awaiting CI verification."
+    "The current embedded Article-source pilot contains four pinned MRMP Dialogue records (B10501, B10901, B10008, B10010) and two reciprocal speaker metadata records; additional corpus Dialogues require adding their exact upstream blob pins to this existing source package.",
+    "Source approval does not approve the generated Article: Human Review and Linguistic Review remain NOT_PERFORMED, and Grammar, Naturalness, Context, and Meaning remain Unverified."
   ],
   "article_source_records": {
     "source_revision": "e6e39cb896df88781c7a2e0451226a527c5f1e2e",
