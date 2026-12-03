@@ -229,17 +229,42 @@ class TestCrossRecordValidation(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unless eligibility decision is ELIGIBLE"):
             validate_evaluation_bundle(subject=subject, eligibility=eligibility, manifest=manifest, evaluation=blocked)
 
-    def test_manifest_must_include_context_inputs(self):
+    def test_manifest_must_include_target_inputs(self):
         subject, eligibility, _, manifest, evaluation = build_bundle()
         altered_manifest = ReproducibilityManifest.from_dict({
             **manifest.to_dict(),
-            "input_evidence_refs": [subject.target_evidence_refs[0].to_dict()],
+            "input_evidence_refs": [subject.context_evidence_refs[0].to_dict()],
         })
         altered_evaluation = DimensionEvaluation.from_dict({
-            **evaluation.to_dict(), "manifest_ref": manifest_ref_for(altered_manifest).to_dict(),
+            **evaluation.to_dict(), "evidence_refs": [subject.target_evidence_refs[0].to_dict()],
+            "manifest_ref": manifest_ref_for(altered_manifest).to_dict(),
         })
-        with self.assertRaisesRegex(ValueError, "every target and context"):
+        with self.assertRaisesRegex(ValueError, "every target Evidence"):
             validate_evaluation_bundle(subject=subject, eligibility=eligibility, manifest=altered_manifest, evaluation=altered_evaluation)
+
+    def test_unused_available_context_need_not_be_a_manifest_input(self):
+        subject, eligibility, _, manifest, evaluation = build_bundle()
+        target = subject.target_evidence_refs[0]
+        reduced_manifest = ReproducibilityManifest.from_dict({
+            **manifest.to_dict(), "input_evidence_refs": [target.to_dict()],
+        })
+        reduced_evaluation = DimensionEvaluation.from_dict({
+            **evaluation.to_dict(), "evidence_refs": [target.to_dict()],
+            "manifest_ref": manifest_ref_for(reduced_manifest).to_dict(),
+        })
+        validate_evaluation_bundle(
+            subject=subject, eligibility=eligibility, manifest=reduced_manifest,
+            evaluation=reduced_evaluation,
+        )
+
+    def test_evaluation_must_cite_target_evidence(self):
+        subject, eligibility, _, manifest, evaluation = build_bundle()
+        context = subject.context_evidence_refs[0]
+        altered_evaluation = DimensionEvaluation.from_dict({
+            **evaluation.to_dict(), "evidence_refs": [context.to_dict()],
+        })
+        with self.assertRaisesRegex(ValueError, "must cite every target"):
+            validate_evaluation_bundle(subject=subject, eligibility=eligibility, manifest=manifest, evaluation=altered_evaluation)
 
     def test_evaluation_cannot_cite_evidence_outside_manifest(self):
         subject, eligibility, _, manifest, evaluation = build_bundle()
