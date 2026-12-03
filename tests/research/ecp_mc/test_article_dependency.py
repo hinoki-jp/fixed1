@@ -1,12 +1,20 @@
 """MC-38: source revision invalidation with selective downstream staleness."""
 
 import unittest
+import hashlib
+import json
+from dataclasses import asdict, replace
+from pathlib import Path
 
 from research.ecp_mc.article.article_composer import (
     compose_paragraph, compose_section, compose_short_article,
 )
 from research.ecp_mc.article.claim_graph import build_claim_graph
 from research.ecp_mc.article.conflict_analyzer import analyze_conflicts
+from research.ecp_mc.article.models import ContextLineageDependency
+from research.ecp_mc.article.evidence_ledger import _build_context_projection
+from research.ecp_mc.context_bridge import create_context_bridge
+from research.ecp_mc.models.context import ContextDelta
 from research.ecp_mc.article.dependency_tracker import (
     ArticleDependencyError, build_article_dependency_graph,
     SourceRevisionChange, derived_node_id, invalidate_article_dependencies, source_node_id,
@@ -69,7 +77,7 @@ def _revision_change(selection, node_id, new_revision):
     kind, _, value = node_id.partition(":")
     if kind == "SOURCE_REVISION":
         old_revision = value
-    elif kind == "CONTEXT_SNAPSHOT" and "@" in value:
+    elif kind in {"CONTEXT_SNAPSHOT", "CONTEXT_DELTA", "CONTEXT_BRIDGE"} and "@" in value:
         old_revision = value.rsplit("@", 1)[1]
     else:
         old_revision = selection.source_revision
@@ -254,6 +262,156 @@ class ArticleDependencyTests(unittest.TestCase):
         )
         self.assertIn(claim.claim_id, report.affected_claim_ids)
         self.assertEqual(_status_map(updated)[self.graph.article_node_id], "STALE_REVIEW_REQUIRED")
+
+    def test_context_delta_and_reference_only_bridge_lineage_from_2a_are_tracked_selectively(self):
+        # The manifest explicitly labels the Bridge as a test-only reference boundary.
+        manifest_path = (
+            Path(__file__).resolve().parents[3] / "docs" / "research" / "fixtures"
+            / "multi-sentence-context-lineage-adapter-v0.1.json"
+        )
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(manifest["fixture_kind"], "DERIVED_TEST_MANIFEST")
+        self.assertEqual(manifest["source_fixture"]["fixture_set_id"], "ECP-MC-PILOT-DRAFT-01")
+        self.assertFalse(manifest["bridge_test_case"]["asserts_event_continuity"])
+        self.assertEqual(manifest["bridge_test_case"]["bridge_type"], "REFERENCE_ONLY")
+
+        projection = _build_context_projection(self.selection)
+        d01_snapshots = [
+            canonical for dialogue_id, _source, canonical in projection["snapshots"]
+            if dialogue_id == "MC-D01"
+        ]
+        d02_snapshots = [
+            canonical for dialogue_id, _source, canonical in projection["snapshots"]
+            if dialogue_id == "MC-D02"
+        ]
+        self.assertGreaterEqual(len(d01_snapshots), 2)
+        self.assertGreaterEqual(len(d02_snapshots), 1)
+        before, after = d01_snapshots[0], d01_snapshots[1]
+        before_payload, after_payload = json.loads(before.canonical_payload), json.loads(after.canonical_payload)
+
+        before_items = {row.context_item_id: asdict(row) for row in before.items}
+        after_items = {row.context_item_id: asdict(row) for row in after.items}
+        before_knowledge = {
+            (row.context_item_id, row.participant_id): asdict(row)
+            for row in before.participant_knowledge
+        }
+        after_knowledge = {
+            (row.context_item_id, row.participant_id): asdict(row)
+            for row in after.participant_knowledge
+        }
+        before_events = {row["event_id"]: row for row in before_payload["ordered_events"]}
+        after_events = {row["event_id"]: row for row in after_payload["ordered_events"]}
+        common_events = set(before_events) & set(after_events)
+        delta = ContextDelta(
+            from_snapshot_id=before.snapshot_id,
+            to_snapshot_id=after.snapshot_id,
+            added_item_ids=tuple(sorted(set(after_items) - set(before_items))),
+            removed_item_ids=tuple(sorted(set(before_items) - set(after_items))),
+            changed_item_ids=tuple(sorted(
+                key for key in set(before_items) & set(after_items)
+                if before_items[key] != after_items[key]
+            )),
+            changed_participant_knowledge=tuple(sorted(
+                key for key in set(before_knowledge) & set(after_knowledge)
+                if before_knowledge[key] != after_knowledge[key]
+            )),
+            added_event_ids=tuple(sorted(set(after_events) - set(before_events))),
+            removed_event_ids=tuple(sorted(set(before_events) - set(after_events))),
+            changed_event_ids=tuple(sorted(
+                key for key in common_events if before_events[key] != after_events[key]
+            )),
+            event_order_changed=(
+                tuple(value for value in before.ordered_event_ids if value in common_events)
+                != tuple(value for value in after.ordered_event_ids if value in common_events)
+            ),
+            policy_version_changed=before.policy_version != after.policy_version,
+            policy_inputs_changed=before_payload["policy"] != after_payload["policy"],
+            invalidation_history_changed=False,
+            review_resolution_history_changed=False,
+        )
+        delta_revision = hashlib.sha256(
+            json.dumps(asdict(delta), ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        d01_evidence_ids = tuple(
+            row.evidence_id for row in self.ledger.records
+            if row.dialogue_id == "MC-D01" and row.evidence_id in self.article.evidence_ids
+        )
+        self.assertTrue(d01_evidence_ids)
+
+        bridge = create_context_bridge(
+            before if before.dialogue_id != d02_snapshots[0].dialogue_id else d01_snapshots[-1],
+            d02_snapshots[0],
+            context_bridge_id=manifest["bridge_test_case"]["context_bridge_id"],
+            bridge_type="REFERENCE_ONLY",
+            selected_context_item_ids=(),
+            excluded_context_item_ids=tuple(item.context_item_id for item in d01_snapshots[-1].items),
+            transformation="REFERENCE_ONLY",
+            recipient_scope=(),
+            reason=manifest["bridge_test_case"]["reason"],
+        )
+        self.assertEqual(bridge.review_status, "NEEDS_REVIEW")
+        self.assertEqual(bridge.knowledge_transfer_status, "NONE")
+        self.assertEqual(bridge.selected_context_item_ids, ())
+
+        delta_dependency = ContextLineageDependency(
+            kind="CONTEXT_DELTA",
+            reference_id=f"{delta.from_snapshot_id}->{delta.to_snapshot_id}",
+            revision=delta_revision,
+            evidence_ids=d01_evidence_ids,
+        )
+        bridge_dependency = ContextLineageDependency(
+            kind="CONTEXT_BRIDGE",
+            reference_id=bridge.context_bridge_id,
+            revision=f"{bridge.revision}:{bridge.content_sha256}",
+            evidence_ids=(),
+        )
+        article_with_lineage = replace(
+            self.article,
+            context_bridge_refs=(bridge.context_bridge_id,),
+            context_lineage_dependencies=(delta_dependency, bridge_dependency),
+        )
+        graph = build_article_dependency_graph(
+            self.selection, self.ledger, self.claim_graph, self.sentences,
+            self.transformations, self.paragraphs, self.sections, article_with_lineage,
+        )
+        delta_node = source_node_id(
+            "CONTEXT_DELTA", f"{delta_dependency.reference_id}@{delta_dependency.revision}"
+        )
+        bridge_node = source_node_id(
+            "CONTEXT_BRIDGE", f"{bridge_dependency.reference_id}@{bridge_dependency.revision}"
+        )
+        edges = set(graph.state.edges)
+        self.assertTrue(any(source == delta_node for source, _ in edges))
+        self.assertIn((bridge_node, graph.article_node_id), edges)
+        self.assertFalse(article_with_lineage.cross_dialogue_synthesis)
+
+        updated, report = invalidate_article_dependencies(
+            graph, (delta_node,), expected_revision=graph.state.revision,
+            revision_changes=(SourceRevisionChange(
+                delta_node, delta_dependency.revision, "delta-revision-2"
+            ),),
+        )
+        statuses = _status_map(updated)
+        self.assertTrue(report.affected_claim_ids)
+        self.assertTrue(report.affected_evidence_ids)
+        self.assertEqual(statuses[graph.article_node_id], "STALE_REVIEW_REQUIRED")
+        for sentence in self.sentences:
+            if sentence.dialogue_id in {"MC-D02", "MC-D03"}:
+                self.assertEqual(
+                    statuses[derived_node_id("SENTENCE", sentence.sentence_id)], "FRESH"
+                )
+
+        bridge_updated, bridge_report = invalidate_article_dependencies(
+            graph, (bridge_node,), expected_revision=graph.state.revision,
+            revision_changes=(SourceRevisionChange(
+                bridge_node, bridge_dependency.revision, "2:next-content-sha"
+            ),),
+        )
+        self.assertFalse(bridge_report.affected_evidence_ids)
+        self.assertFalse(bridge_report.affected_claim_ids)
+        self.assertEqual(
+            _status_map(bridge_updated)[graph.article_node_id], "STALE_REVIEW_REQUIRED"
+        )
 
 
 if __name__ == "__main__":
