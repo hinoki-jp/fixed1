@@ -2,7 +2,7 @@
 
 **Repository:** \`hinoki-jp/fixed1\`  
 **Branch:** \`study/japanese-example-corpus-pipeline\`  
-**Implementation commit verified:** \`19bda322127ad3d40ecf3b8910956f94a61a8978\`  
+**Implementation commit verified:** \`9a6db5586148480468e156739b14fae77c189fb3\`  
 **Authorization:** Project Owner approval recorded 2026-12-03  
 **Implementation scope:** Exact allowlist in \`ecp-mc-3e-article-transformation-authorization-package-2026-12-03.md\`  
 **Status:** \`IMPLEMENTED — CI VERIFIED — ACCEPTANCE SIGN-OFF PARTIAL\`
@@ -17,16 +17,18 @@ The implementation is **not yet accepted as complete**. The original Pilot Fixtu
 
 ## 2. Verified CI evidence
 
-On commit \`19bda322127ad3d40ecf3b8910956f94a61a8978\`:
+All workflows below tested exact commit `9a6db5586148480468e156739b14fae77c189fb3` using Python 3.13.18.
 
-| Verification | Result |
-|---|---:|
-| ECP-MC Research Core focused suite | 319 tests, 0 failures, 9 expected skips |
-| Full repository regression | 187 tests, 0 failures, 1 optional GiNZA skip |
-| 3C isolated Streamlit UI regression | PASS |
-| 3D isolated interoperability regression | PASS |
+| Verification | Result | Workflow run |
+|---|---:|---|
+| Focused Article Dependency tests | 15 tests, 0 failures | [3E run #47056310375](https://github.com/hinoki-jp/fixed1/actions/runs/47056310375) |
+| ECP-MC Research Core (3E workflow) | 320 tests, 0 failures, 9 expected skips | [3E run #47056310375](https://github.com/hinoki-jp/fixed1/actions/runs/47056310375) |
+| Full repository regression | 187 tests, 0 failures, 1 optional GiNZA skip | [3E run #47056310375](https://github.com/hinoki-jp/fixed1/actions/runs/47056310375) |
+| 3A/3B Research Core regression | 320 tests, 0 failures, 9 expected skips | [3A/3B run #47056310459](https://github.com/hinoki-jp/fixed1/actions/runs/47056310459) |
+| 3C isolated Streamlit UI regression | 320 tests, 0 failures | [3C run #47056310441](https://github.com/hinoki-jp/fixed1/actions/runs/47056310441) |
+| 3D isolated interoperability regression | 320 tests, 0 failures, 9 expected skips | [3D run #47056310505](https://github.com/hinoki-jp/fixed1/actions/runs/47056310505) |
 
-The 3C/3D workflows are regression checks. Their success does not mean that 3E has added UI or modified 3C/3D behavior.
+The 3C/3D workflows also ran full repository regression; each reported 187 tests, 0 failures and 1 optional GiNZA skip.
 
 ## 3. Implemented pipeline and engine contracts
 
@@ -139,7 +141,7 @@ The returned \`ArticleCompositionBundle\` contains the selected source, Editoria
 | MC-35 independent Dialogues do not become one false conversation | PASS | \`test_article_integration.py\`; one Dialogue per Section, no Context Bridge |
 | MC-36 proposals are not silently promoted to accepted/confirmed | PASS | \`test_article_integration.py\`; proposed time remains explicitly unconfirmed |
 | MC-37 conflicting source status remains visible and blocks composition | PASS | \`test_article_integration.py\`, \`test_conflict_analyzer.py\`; contested status mismatch blocks transformation |
-| MC-38 source revision invalidates only affected descendants and records revisions | PARTIAL | \`test_article_dependency.py\`; Turn, Snapshot, Participant Knowledge and source revision tested; no Bridge/Delta fixture |
+| MC-38 source revision invalidates only affected descendants and records revisions | PARTIAL | CI-verified \`test_article_dependency.py\`; Turn, Snapshot, Participant Knowledge, Context Delta and test-only REFERENCE_ONLY Bridge revision changes tested. Content-carrying Bridge lineage remains untested |
 | MC-39 language target/register are separate from factual traceability and linguistic approval | PASS for metadata/status separation | \`test_article_integration.py\`, \`test_article_review.py\`; all linguistic dimensions remain Unverified |
 
 ### Additional invariant checks
@@ -153,7 +155,7 @@ The returned \`ArticleCompositionBundle\` contains the selected source, Editoria
 - Source review status and Project Owner internal-use classification are not promoted: PASS
 - Fixture snapshot remains unchanged during composition: PASS
 - Old/new revision records required; missing/mismatched revisions rejected: PASS
-- Segment, Context Item/Event/Snapshot and Participant Knowledge stale propagation: PASS
+- Segment, Context Item/Event/Snapshot, Participant Knowledge, Context Delta and test-only REFERENCE_ONLY Bridge stale propagation: PASS
 - Human Review and Linguistic Review: NOT PERFORMED — correctly remain required
 - DIRECT and EDITORIAL_CONNECTIVE template examples: PASS; finite Pilot examples only
 - Context Delta/REFERENCE_ONLY Bridge invalidation: PASS in CI; reviewed Context-carrying Bridge and cross-Dialogue continuity remain NOT TESTED
@@ -161,7 +163,7 @@ The returned \`ArticleCompositionBundle\` contains the selected source, Editoria
 ## 6. Current boundaries and remaining work
 
 1. Do not mark ECP-MC-3E accepted as complete until remaining acceptance gaps are resolved or explicitly waived by the Project Owner.
-2. Inspect the new 3E workflow and all regression workflows; do not report test success until logs are reviewed.
+2. Re-run CI after any further code changes; the current focused and regression logs have been inspected and pass.
 3. Complete MC-27/MC-38 coverage for a reviewed Context Bridge carrying selected Context Items only when an actual approved source relationship and review evidence exist.
 4. Keep all Article candidates Research-only and REVIEW_REQUIRED until Human and Linguistic Review actually occur.
 5. MC-40 remains a separate Article Exchange Compatibility Gate with 3D; do not implement exchange serialization or alter 3D under this report.
@@ -169,9 +171,16 @@ The returned \`ArticleCompositionBundle\` contains the selected source, Editoria
 
 ## 7. File-scope verification
 
-Implementation changes were consolidated within the exact allowlist in the authorization package. Paragraph and Section composition live as functions in \`article_composer.py\`; no separate Paragraph/Section module was retained. Existing 3A/3B/3C/3D implementation files were not modified as part of 3E.
+GitHub Compare from the prior accepted 3E implementation commit `19bda322127ad3d40ecf3b8910956f94a61a8978` to the verified code head `9a6db5586148480468e156739b14fae77c189fb3` reports exactly seven changed paths:
+- `.github/workflows/ecp-mc-3e-tests.yml`
+- `docs/research/ecp-mc-3e-article-transformation-authorization-package-2026-12-03.md`
+- `docs/research/ecp-mc-3e-implementation-report-2026-12-03.md`
+- `docs/research/fixtures/multi-sentence-context-lineage-adapter-v0.1.json`
+- `src/research/ecp_mc/article/dependency_tracker.py`
+- `src/research/ecp_mc/article/models.py`
+- `tests/research/ecp_mc/test_article_dependency.py`
 
-The normative ECP-MC-2C contract and Short Article Length Policy were restored to their prior baseline because they are not in the 3E implementation allowlist. Current runtime evidence and status are recorded in this report and the authorized 3E package; updating those separate normative documents requires a separate scope decision.
+The original Pilot Fixture v0.1 remains at Git blob SHA `8f07eae66bceda0d31cad9b5cc6981acce4a7745`; it was not modified. No 3A/3B/3C/3D implementation files were changed. Paragraph and Section composition remain functions inside `article_composer.py`.
 
 ## 8. Final implementation disposition
 
