@@ -14,7 +14,12 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from pathlib import Path
+
+# Make the repository's src-layout importable when this script is launched directly.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
 
 from research.ecp_mc.linguistic_integration.mrmp_target_matching import (
     MRMPMatcherProcess,
