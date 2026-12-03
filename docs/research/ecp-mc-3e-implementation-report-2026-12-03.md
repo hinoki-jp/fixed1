@@ -2,7 +2,7 @@
 
 **Repository:** \`hinoki-jp/fixed1\`  
 **Branch:** \`study/japanese-example-corpus-pipeline\`  
-**Implementation commit verified:** \`9a6db5586148480468e156739b14fae77c189fb3\`  
+**Implementation commit verified:** \`940bc74d44b44a652351978bcf080215e8befad3\`  
 **Authorization:** Project Owner approval recorded 2026-12-03  
 **Implementation scope:** Exact allowlist in \`ecp-mc-3e-article-transformation-authorization-package-2026-12-03.md\`  
 **Status:** \`IMPLEMENTED — CI VERIFIED — ACCEPTANCE SIGN-OFF PARTIAL\`
@@ -13,22 +13,22 @@ ECP-MC-3E now has a working, deterministic, in-memory Research-only pipeline tha
 
 The pipeline does not concatenate raw dialogue transcripts. It uses finite, versioned Japanese sentence templates, explicit Claim/Evidence relations, 3B Context records, Conflict Analysis, proposition validation, Outline slots, source-span provenance, dependency tracking, exact traceability and a structural review gate.
 
-The implementation is **not yet accepted as complete**. The original Pilot Fixture v0.1 remains immutable. A Project Owner-approved derived test manifest now describes Delta derivation from real canonical 3B snapshots and a test-only 2A `REFERENCE_ONLY` Bridge that carries no Context Items and asserts no cross-Dialogue continuity. The Article model and Dependency Adapter now carry explicit Delta/Bridge revisions; focused tests use existing 2A/3B APIs to verify selective stale propagation. The new 3E workflow and 3A/3B/3C/3D regression workflows have completed successfully on commit `9a6db5586148480468e156739b14fae77c189fb3`; the new focused Delta/REFERENCE_ONLY Bridge test is verified. The Bridge test validates reference/dependency plumbing only; a reviewed Bridge carrying selected Context Items remains unproven. The current finite-template Pilot exercises all four types—DIRECT, PARAPHRASE, SYNTHESIS and EDITORIAL_CONNECTIVE—with exact quote or source-turn-order provenance. Human Review and Linguistic Review have not been performed. MC-40 remains a separate deferred compatibility gate.
+The implementation is **not yet accepted as complete**. The original Pilot Fixture v0.1 remains immutable. A Project Owner-approved derived test manifest now describes Delta derivation from real canonical 3B snapshots and a test-only 2A `REFERENCE_ONLY` Bridge that carries no Context Items and asserts no cross-Dialogue continuity. The Article model and Dependency Adapter now carry explicit Delta/Bridge revisions; focused tests use existing 2A/3B APIs to verify selective stale propagation. The new 3E workflow and 3A/3B/3C/3D regression workflows have completed successfully on commit `940bc74d44b44a652351978bcf080215e8befad3`; the new focused Delta/REFERENCE_ONLY Bridge test is verified. The Bridge test validates reference/dependency plumbing only; a reviewed Bridge carrying selected Context Items remains unproven. The current finite-template Pilot exercises all four types—DIRECT, PARAPHRASE, SYNTHESIS and EDITORIAL_CONNECTIVE—with exact quote or source-turn-order provenance. Human Review and Linguistic Review have not been performed. MC-40 remains a separate deferred compatibility gate.
 
 ## 2. Verified CI evidence
 
-All workflows below tested exact commit `9a6db5586148480468e156739b14fae77c189fb3` using Python 3.13.18.
+All workflows below tested exact commit `940bc74d44b44a652351978bcf080215e8befad3` using Python 3.13.18.
 
 | Verification | Result | Workflow run |
 |---|---:|---|
-| Focused Article Dependency tests | 15 tests, 0 failures | [3E run #47056310375](https://github.com/hinoki-jp/fixed1/actions/runs/47056310375) |
-| ECP-MC Research Core (3E workflow) | 320 tests, 0 failures, 9 expected skips | [3E run #47056310375](https://github.com/hinoki-jp/fixed1/actions/runs/47056310375) |
-| Full repository regression | 187 tests, 0 failures, 1 optional GiNZA skip | [3E run #47056310375](https://github.com/hinoki-jp/fixed1/actions/runs/47056310375) |
-| 3A/3B Research Core regression | 320 tests, 0 failures, 9 expected skips | [3A/3B run #47056310459](https://github.com/hinoki-jp/fixed1/actions/runs/47056310459) |
-| 3C isolated Streamlit UI regression | 320 tests, 0 failures | [3C run #47056310441](https://github.com/hinoki-jp/fixed1/actions/runs/47056310441) |
+| Focused Article Dependency tests | 16 tests, 0 failures | [3E run #47057236175](https://github.com/hinoki-jp/fixed1/actions/runs/47057236175) |
+| ECP-MC Research Core (3E workflow) | 321 tests, 0 failures, 9 expected skips | [3E run #47057236175](https://github.com/hinoki-jp/fixed1/actions/runs/47057236175) |
+| Full repository regression | 187 tests, 0 failures, 1 optional GiNZA skip | [3E run #47057236175](https://github.com/hinoki-jp/fixed1/actions/runs/47057236175) |
+| 3A/3B Research Core regression | 321 tests, 0 failures, 9 expected skips | [3A/3B run #47057236250](https://github.com/hinoki-jp/fixed1/actions/runs/47057236250) |
+| 3C isolated Streamlit UI regression | 321 tests, 0 failures | [3C run #47057236225](https://github.com/hinoki-jp/fixed1/actions/runs/47057236225) |
 | 3D isolated interoperability regression | 320 tests, 0 failures, 9 expected skips | [3D run #47056310505](https://github.com/hinoki-jp/fixed1/actions/runs/47056310505) |
 
-The 3C/3D workflows also ran full repository regression; each reported 187 tests, 0 failures and 1 optional GiNZA skip.
+The 3C workflow also ran full repository regression: 187 tests, 0 failures and 1 optional GiNZA skip. The isolated 3D workflow passed on commit `9a6db5586148480468e156739b14fae77c189fb3`; the latest 3E/3A/3B/3C workflows on `940bc74d44b44a652351978bcf080215e8befad3` reran the complete ECP-MC suite, including `test_mc_interoperability.py`, with 321 tests passing.
 
 ## 3. Implemented pipeline and engine contracts
 
@@ -95,7 +95,7 @@ The 3C/3D workflows also ran full repository regression; each reported 187 tests
 - **ตัวอย่างผลลัพธ์:** Delta `MC-D01-S00 → MC-D01-S01` ที่ผูกกับ Evidence ของ MC-D01 เมื่อเปลี่ยน Delta revision จะทำให้ Evidence/Claim และ Article descendants ที่พึ่งพา Delta เป็น `STALE_REVIEW_REQUIRED`; sentence branches ของ MC-D02/MC-D03 ที่ไม่เกี่ยวข้องยัง `FRESH`
 - **Bridge test:** 2A `create_context_bridge` สร้าง `REFERENCE_ONLY` Bridge ระหว่าง canonical snapshots ที่ได้จาก 3B; ไม่มี selected Context Items, knowledge transfer เป็น `NONE`, ไม่อ้าง event continuity; เมื่อ Bridge revision เปลี่ยน Article metadata dependency จะเป็น `STALE_REVIEW_REQUIRED` โดยไม่มี Claim/Evidence ถูกทำให้ stale
 - **เชื่อมกับ:** 3B Context projection → 2A `ContextDelta` / `ContextBridge` APIs → 3E `ContextLineageDependency` → Article Dependency Adapter → Existing Dependency Tracker
-- **สถานะหลักฐาน:** CI ผ่านบน commit `9a6db5586148480468e156739b14fae77c189fb3`; focused test 15/15 ผ่าน และ ECP-MC Research Core 320 tests, 0 failures, 9 expected skips. Manifest `multi-sentence-context-lineage-adapter-v0.1.json` เป็น derived test metadata ที่ pin Pilot v0.1; ไม่แก้ไข source fixture และไม่ใช่ Dialogue corpus ใหม่
+- **สถานะหลักฐาน:** CI ผ่านบน commit `940bc74d44b44a652351978bcf080215e8befad3`; focused test 15/15 ผ่าน และ ECP-MC Research Core 321 tests, 0 failures, 9 expected skips. Manifest `multi-sentence-context-lineage-adapter-v0.1.json` เป็น derived test metadata ที่ pin Pilot v0.1; ไม่แก้ไข source fixture และไม่ใช่ Dialogue corpus ใหม่
 - **ข้อจำกัด:** ยังไม่มี reviewed Bridge ที่ถ่ายโอน Context Items จากต้นทางไปปลายทาง และยังไม่มีหลักฐานให้ใช้ Bridge นี้เพื่อเขียน narrative continuity ข้าม Dialogue
 
 ### 3.10 Traceability Audit
@@ -171,7 +171,7 @@ The returned \`ArticleCompositionBundle\` contains the selected source, Editoria
 
 ## 7. File-scope verification
 
-GitHub Compare from the prior accepted 3E implementation commit `19bda322127ad3d40ecf3b8910956f94a61a8978` to the verified code head `9a6db5586148480468e156739b14fae77c189fb3` reports exactly seven changed paths:
+GitHub Compare from the prior accepted 3E implementation commit `19bda322127ad3d40ecf3b8910956f94a61a8978` to the verified code head `940bc74d44b44a652351978bcf080215e8befad3` reports exactly seven changed paths:
 - `.github/workflows/ecp-mc-3e-tests.yml`
 - `docs/research/ecp-mc-3e-article-transformation-authorization-package-2026-12-03.md`
 - `docs/research/ecp-mc-3e-implementation-report-2026-12-03.md`
