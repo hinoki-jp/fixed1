@@ -179,6 +179,21 @@ class TestDimensionRequirementProfiles(unittest.TestCase):
                 self.assertEqual(result.decision, "NOT_ELIGIBLE")
                 self.assertIn("participant_relationship", result.missing_components)
 
+    def test_tokenization_is_required_only_when_grammar_method_declares_it(self):
+        baseline = assess_dimension_eligibility(
+            subject=subject(), dimension_id="grammar",
+            profile=profile_for("grammar"), eligibility_id="grammar-surface-only",
+        )
+        tokenized_method = assess_dimension_eligibility(
+            subject=subject(), dimension_id="grammar",
+            profile=profile_for("grammar", features=("requires_tokenization",),
+                                omit=("tokenization",)),
+            eligibility_id="grammar-tokenization-required",
+        )
+        self.assertEqual(baseline.decision, "ELIGIBLE")
+        self.assertEqual(tokenized_method.decision, "NOT_ELIGIBLE")
+        self.assertIn("tokenization", tokenized_method.missing_components)
+
     def test_cross_conversation_history_is_conditional_not_universal(self):
         baseline = assess_dimension_eligibility(
             subject=subject(), dimension_id="context",
