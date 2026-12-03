@@ -86,16 +86,16 @@ The 3C workflow also ran full repository regression: 187 tests, 0 failures and 1
 - **ทำอะไรได้:** ใช้ Article Adapter เรียก Existing \`research.ecp_mc.dependency_tracker\`; เชื่อม Source Revision/Turn/Segment/Context Item/Snapshot/Event/Participant Knowledge → Evidence → Claim → Transformation → Sentence → Paragraph → Section → Article
 - **ตัวอย่างผลลัพธ์:** เปลี่ยน \`D01-T01\` พร้อม old/new revision → เฉพาะ dependency descendants ของ D01 ถูกกำหนด \`STALE_REVIEW_REQUIRED\`; D02/D03 ที่ไม่พึ่งพาข้อมูลดังกล่าวยัง \`FRESH\`
 - **เชื่อมกับ:** Article Dependency Adapter → Existing Dependency Tracker → Invalidation Record + ArticleStalenessReport
-- **ข้อจำกัด:** ทุก source change ต้องมี old/new revision record; ไม่อนุญาตให้ตั้ง \`impact_known=True\` เพื่อข้าม review. Pilot ไม่มี Context Bridge/Delta nodes จึงยังไม่อ้างว่ารองรับ/ทดสอบการ invalidation ของชนิดเหล่านั้น
+- **ข้อจำกัด:** ทุก source change ต้องมี old/new revision record; ไม่อนุญาตให้ตั้ง \`impact_known=True\` เพื่อข้าม review. Context Delta และ test-only REFERENCE_ONLY Bridge มี dependency nodes ที่ CI-verified แล้ว; reviewed content-carrying Bridge remains untested
 
 
 ### 3.9 Context Delta / Context Bridge Lineage Adapter
 
 - **ทำอะไรได้:** Article model รับ `ContextLineageDependency` ที่ระบุชนิด, ID, revision และ Evidence IDs ที่พึ่งพา; Dependency Adapter สร้าง source node สำหรับ `CONTEXT_DELTA` และ `CONTEXT_BRIDGE`
-- **ตัวอย่างผลลัพธ์:** Delta `MC-D01-S00 → MC-D01-S01` ที่ผูกกับ Evidence ของ MC-D01 เมื่อเปลี่ยน Delta revision จะทำให้ Evidence/Claim และ Article descendants ที่พึ่งพา Delta เป็น `STALE_REVIEW_REQUIRED`; sentence branches ของ MC-D02/MC-D03 ที่ไม่เกี่ยวข้องยัง `FRESH`
+- **ตัวอย่างผลลัพธ์:** Delta ที่คำนวณจาก canonical 3B snapshots ซึ่ง project จาก source snapshots `MC-D01-S00 → MC-D01-S01` และผูกกับ Evidence ที่เกี่ยวข้องของ Turn แรกใน MC-D01 เมื่อเปลี่ยน Delta revision จะทำให้ Evidence/Claim และ Article descendants ที่พึ่งพา Delta เป็น `STALE_REVIEW_REQUIRED`; sentence branches ของ MC-D02/MC-D03 ที่ไม่เกี่ยวข้องยัง `FRESH`
 - **Bridge test:** 2A `create_context_bridge` สร้าง `REFERENCE_ONLY` Bridge ระหว่าง canonical snapshots ที่ได้จาก 3B; ไม่มี selected Context Items, knowledge transfer เป็น `NONE`, ไม่อ้าง event continuity; เมื่อ Bridge revision เปลี่ยน Article metadata dependency จะเป็น `STALE_REVIEW_REQUIRED` โดยไม่มี Claim/Evidence ถูกทำให้ stale
-- **เชื่อมกับ:** 3B Context projection → 2A `ContextDelta` / `ContextBridge` APIs → 3E `ContextLineageDependency` → Article Dependency Adapter → Existing Dependency Tracker
-- **สถานะหลักฐาน:** CI ผ่านบน commit `940bc74d44b44a652351978bcf080215e8befad3`; focused test 15/15 ผ่าน และ ECP-MC Research Core 321 tests, 0 failures, 9 expected skips. Manifest `multi-sentence-context-lineage-adapter-v0.1.json` เป็น derived test metadata ที่ pin Pilot v0.1; ไม่แก้ไข source fixture และไม่ใช่ Dialogue corpus ใหม่
+- **เชื่อมกับ:** 3B Context projection → 2A `ContextDelta` / `ContextBridge` APIs → 3E `ContextLineageDependency` (`reference_only=True` สำหรับ Bridge ที่ไม่มี Evidence IDs) → Article Dependency Adapter → Existing Dependency Tracker
+- **สถานะหลักฐาน:** CI ผ่านบน commit `940bc74d44b44a652351978bcf080215e8befad3`; focused test 16/16 ผ่าน และ ECP-MC Research Core 321 tests, 0 failures, 9 expected skips. Manifest `multi-sentence-context-lineage-adapter-v0.1.json` เป็น derived test metadata ที่ pin Pilot v0.1; ไม่แก้ไข source fixture และไม่ใช่ Dialogue corpus ใหม่
 - **ข้อจำกัด:** ยังไม่มี reviewed Bridge ที่ถ่ายโอน Context Items จากต้นทางไปปลายทาง และยังไม่มีหลักฐานให้ใช้ Bridge นี้เพื่อเขียน narrative continuity ข้าม Dialogue
 
 ### 3.10 Traceability Audit
