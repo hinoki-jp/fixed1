@@ -17,18 +17,18 @@ The implementation is **not yet accepted as complete**. The original Pilot Fixtu
 
 ## 2. Verified CI evidence
 
-The 3E, 3A/3B and 3C workflows below tested exact commit `940bc74d44b44a652351978bcf080215e8befad3` using Python 3.13.18. The isolated 3D workflow ran on preceding code head `9a6db5586148480468e156739b14fae77c189fb3`; no 3D implementation files changed afterward, and the latest 321-test Research Core reran `test_mc_interoperability.py`.
+Code changes were tested on `940bc74d44b44a652351978bcf080215e8befad3` using Python 3.13.18. A final documentation-only commit `7017f1adb5112738e0920c13e216eb60e297106d` then re-ran the 3E and 3A/3B workflows successfully; no runtime or test code changed after the verified code head.
 
-| Verification | Result | Workflow run |
+| Verification | Result | Workflow run / code head |
 |---|---:|---|
-| Focused Article Dependency tests | 16 tests, 0 failures | [3E run #47057236175](https://github.com/hinoki-jp/fixed1/actions/runs/47057236175) |
-| ECP-MC Research Core (3E workflow) | 321 tests, 0 failures, 9 expected skips | [3E run #47057236175](https://github.com/hinoki-jp/fixed1/actions/runs/47057236175) |
-| Full repository regression | 187 tests, 0 failures, 1 optional GiNZA skip | [3E run #47057236175](https://github.com/hinoki-jp/fixed1/actions/runs/47057236175) |
-| 3A/3B Research Core regression | 321 tests, 0 failures, 9 expected skips | [3A/3B run #47057236250](https://github.com/hinoki-jp/fixed1/actions/runs/47057236250) |
-| 3C isolated Streamlit UI regression | 321 tests, 0 failures | [3C run #47057236225](https://github.com/hinoki-jp/fixed1/actions/runs/47057236225) |
-| 3D isolated interoperability regression | 320 tests, 0 failures, 9 expected skips | [3D run #47056310505](https://github.com/hinoki-jp/fixed1/actions/runs/47056310505) |
+| Focused Article Dependency tests | 16 tests, 0 failures | [3E run #47057847935](https://github.com/hinoki-jp/fixed1/actions/runs/47057847935) |
+| ECP-MC Research Core (3E workflow) | 321 tests, 0 failures, 9 expected skips | [3E run #47057847935](https://github.com/hinoki-jp/fixed1/actions/runs/47057847935) |
+| Full repository regression | 187 tests, 0 failures, 1 optional GiNZA skip | [3E run #47057847935](https://github.com/hinoki-jp/fixed1/actions/runs/47057847935) |
+| 3A/3B Research Core regression | 321 tests, 0 failures, 9 expected skips | [3A/3B run #47057847886](https://github.com/hinoki-jp/fixed1/actions/runs/47057847886) |
+| 3C isolated Streamlit UI regression | 321 tests, 0 failures | [3C run #47057236225](https://github.com/hinoki-jp/fixed1/actions/runs/47057236225) on code head `940bc74d44b44a652351978bcf080215e8befad3` |
+| 3D isolated interoperability regression | 320 tests, 0 failures, 9 expected skips | [3D run #47056310505](https://github.com/hinoki-jp/fixed1/actions/runs/47056310505) on code head `9a6db5586148480468e156739b14fae77c189fb3` |
 
-The 3C workflow also ran full repository regression: 187 tests, 0 failures and 1 optional GiNZA skip. The isolated 3D workflow passed on commit `9a6db5586148480468e156739b14fae77c189fb3`; the latest 3E/3A/3B/3C workflows on `940bc74d44b44a652351978bcf080215e8befad3` reran the complete ECP-MC suite, including `test_mc_interoperability.py`, with 321 tests passing.
+The isolated 3D workflow passed on the preceding code head; no 3D implementation files changed afterward, and the latest 321-test Research Core reran `test_mc_interoperability.py`. The 3C workflow also ran full repository regression: 187 tests, 0 failures and 1 optional GiNZA skip.
 
 ## 3. Implemented pipeline and engine contracts
 
