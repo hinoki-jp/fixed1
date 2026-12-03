@@ -42,6 +42,11 @@ jobs:
           PYTHONPATH: src:tests/research/ecp_mc
         run: python -m unittest test_linguistic_integration_e3b -v
 
+      - name: Run Naturalness reference profile and E2 adapter tests
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: python -m unittest test_naturalness_reference_profiles -v
+
       - name: Run E1 common contract regression
         env:
           PYTHONPATH: src:tests/research/ecp_mc

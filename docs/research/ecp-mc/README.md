@@ -11,7 +11,7 @@ This directory records research decisions for the isolated ECP-MC (Example Corpu
 ## Linguistic evaluation E3B
 
 - Pinned benchmark integration and E1/E2 readiness: E3B_BENCHMARK_INTEGRATION.md.
-- Naturalness reference populations, corpus access, limitations, and proposed E2 profiles: E3B_NATURALNESS_REFERENCE_RESEARCH.md.
+- Naturalness reference populations, implemented profile registry, BCCWJ aggregate-query adapter, and CEJC access constraints: E3B_NATURALNESS_REFERENCE_RESEARCH.md.
 - E3B adapters are research-only and do not create linguistic scores or Human Review approvals.
 
 ## Scope

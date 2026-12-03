@@ -1,6 +1,6 @@
 # E3B Naturalness Reference Research
 
-**Status:** Candidate-source research completed; profile registry and E2 readiness adapter are not yet implemented.  
+**Status:** Candidate-source research completed; source-neutral profile registry and E2 readiness adapter implemented in E3B.  
 **Scope:** Research-only. No Naturalness score, Gold Evidence, or production approval is created here.
 
 ## 1. E2 requirement and core principle
@@ -202,3 +202,32 @@ Implement a source-neutral Naturalness Reference Profile Registry and E2 readine
 6. run full profile-specific E2 readiness tests and ensure no DimensionEvaluation is created.
 
 Do not start E4 scoring until reference profiles and their evidence/rights boundaries are explicit. Do not change Game/UI or the production application.
+
+
+## 7. Implemented profile registry and adapters
+
+Implementation: `src/research/ecp_mc/linguistic_integration/naturalness_profiles.py`.
+
+- `NAT-CHAT-MRMP`: registered as a narrow casual multi-party text-chat profile using the pinned full-corpus counts. Its rights status remains `REVIEW_REQUIRED`; E2 readiness is not blocked by this status, and no public/commercial use is authorized by the adapter.
+- `NAT-WRITTEN-BCCWJ1` and `NAT-WRITTEN-BCCWJ2`: distinct edition profiles. The BCCWJ observation adapter accepts a query fingerprint, method, edition, genre/period strata, aggregate hit count, denominator, interface, timestamp, and source locator. It stores no query string, KWIC, excerpt, or corpus sentence text. Observations are evidence of a query result, not a Naturalness score.
+- `NAT-SPOKEN-CEJC`: registered as `MORPHOLOGICAL_QUERY_ONLY`, with `full_sentence_comparison=false` and `RESTRICTED_ACCESS`. Chūnagon query observations cannot be used by this E2 full-sentence readiness adapter. Full transcript matching/context analysis requires a separately licensed edition and a new explicitly scoped adapter; non-commercial access must not be used in a public-facing or commercial product.
+- E2 adapter uses the unchanged six-component Naturalness contract. The registry evidence backs language/register/medium/population/reference-basis declarations; the target text is still cited from the EvaluationSubject.
+- Rights status is metadata separate from E2. `ELIGIBLE` is input sufficiency only, not permission to redistribute or a positive Naturalness judgment.
+- No DimensionEvaluation, score, Gold Evidence, or Human Review approval is generated.
+
+BCCWJ query observation example (illustrative metadata only):
+
+```json
+{
+  "profile_id": "NAT-WRITTEN-BCCWJ1",
+  "corpus_edition": "BCCWJ1",
+  "genre_stratum": "books",
+  "period_stratum": "1986-2006",
+  "hit_count": 18,
+  "denominator": 104300000,
+  "denominator_unit": "words",
+  "query_fingerprint_sha256": "<sha256-of-query-not-query-text>"
+}
+```
+
+The denominator above is a corpus-scale illustration, not a substitute for the actual denominator returned for a specific genre/period/query. The adapter requires the caller to record the correct denominator and strata from the interface. Do not compare raw counts across unmatched strata or editions.
