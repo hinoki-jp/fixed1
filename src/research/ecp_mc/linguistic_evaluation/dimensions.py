@@ -28,7 +28,7 @@ COMPONENTS: Final = frozenset({
 })
 
 FEATURES_BY_DIMENSION: Final = {
-    "grammar": frozenset({"requires_morphosyntax", "requires_syntax"}),
+    "grammar": frozenset({"requires_tokenization", "requires_morphosyntax", "requires_syntax"}),
     "naturalness": frozenset({"requires_prosody", "requires_visual_behavior"}),
     "context": frozenset({
         "requires_prosody", "requires_visual_behavior", "requires_relationship_metadata",
@@ -58,6 +58,7 @@ BASE_REQUIREMENTS: Final = {
 
 CONDITIONAL_REQUIREMENTS: Final = {
     "grammar": {
+        "requires_tokenization": frozenset({"tokenization"}),
         "requires_morphosyntax": frozenset({"morphosyntactic_analysis"}),
         "requires_syntax": frozenset({"syntactic_representation"}),
     },
