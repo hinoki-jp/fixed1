@@ -26,7 +26,7 @@ from .validation import canonical_json_object, require_non_empty_string, require
 DEPENDENCY_NODE_KINDS = frozenset({
     "EVIDENCE", "RESEARCH_REQUEST", "ANALYSIS_RUN", "FINDING",
 })
-IMPACT_STATUSES = frozenset({"REFRESHED", "STALE", "UNCHANGED", "REMOVED"})
+IMPACT_STATUSES = frozenset({"ADDED", "REFRESHED", "STALE", "UNCHANGED", "REMOVED"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +111,7 @@ class DependencyImpactItem:
     depth: int
     previous_revision: int | None
     current_revision: int | None
-    status: Literal["REFRESHED", "STALE", "UNCHANGED", "REMOVED"]
+    status: Literal["ADDED", "REFRESHED", "STALE", "UNCHANGED", "REMOVED"]
 
     def __post_init__(self) -> None:
         if self.kind not in DEPENDENCY_NODE_KINDS:
@@ -150,6 +150,10 @@ class DependencyImpactReport:
     @property
     def removed(self) -> tuple[DependencyImpactItem, ...]:
         return tuple(item for item in self.affected if item.status == "REMOVED")
+
+    @property
+    def added(self) -> tuple[DependencyImpactItem, ...]:
+        return tuple(item for item in self.affected if item.status == "ADDED")
 
     @property
     def is_fully_refreshed(self) -> bool:
@@ -370,7 +374,9 @@ def analyze_dependency_impact(
             status = "REMOVED"
         elif not _dependency_is_current(new_node, current):
             status = "STALE"
-        elif old_node is not None and (
+        elif old_node is None:
+            status = "ADDED"
+        elif (
             old_node.revision != new_node.revision
             or old_node.fingerprint != new_node.fingerprint
         ):
