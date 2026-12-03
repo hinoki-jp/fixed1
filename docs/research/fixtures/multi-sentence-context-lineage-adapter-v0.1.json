@@ -1,0 +1,39 @@
+{
+  "fixture_schema_version": "ecp-mc-3e-context-lineage-test-manifest-0.1",
+  "fixture_id": "ECP-MC-3E-CONTEXT-LINEAGE-ADAPTER-TEST-01",
+  "fixture_kind": "DERIVED_TEST_MANIFEST",
+  "release_status": "AI_REVIEWED_RESEARCH_ONLY",
+  "usage_scope": "INTERNAL_RESEARCH_ONLY",
+  "source_fixture": {
+    "path": "docs/research/fixtures/multi-sentence-composition-pilot-v0.1.json",
+    "fixture_set_id": "ECP-MC-PILOT-DRAFT-01",
+    "git_blob_sha": "8f07eae66bceda0d31cad9b5cc6981acce4a7745",
+    "immutable": true
+  },
+  "context_delta_test_case": {
+    "dialogue_id": "MC-D01",
+    "from_snapshot_id": "MC-D01-S00",
+    "to_snapshot_id": "MC-D01-S01",
+    "derivation": "Build canonical 3B Context Snapshots through the existing ECP-MC-3B Context Engine projection, then instantiate the 2A ContextDelta contract by deterministic comparison of the two snapshots. The test computes a content SHA-256 revision from the complete ContextDelta record.",
+    "source_facts_added": false
+  },
+  "bridge_test_case": {
+    "context_bridge_id": "MC-3E-CB-REFERENCE-ONLY-TEST",
+    "bridge_type": "REFERENCE_ONLY",
+    "transformation": "REFERENCE_ONLY",
+    "source_dialogue_id": "MC-D01",
+    "target_dialogue_id": "MC-D02",
+    "reason": "Test-only reference boundary for verifying Context Bridge revision dependency. This record carries no Context Items and does not assert shared events, participant knowledge, or narrative continuity between the source Dialogues.",
+    "asserts_event_continuity": false,
+    "transfers_context_items": false,
+    "human_review_status": "NOT_PERFORMED",
+    "review_status": "NEEDS_REVIEW",
+    "knowledge_transfer_status": "NONE"
+  },
+  "limitations": [
+    "This manifest is a test harness derived from the immutable Pilot Fixture, not a new source Dialogue corpus.",
+    "The REFERENCE_ONLY Bridge validates 2A contract interoperability and 3E dependency tracking only; it is not evidence of an actual cross-Dialogue relationship.",
+    "A reviewed Bridge carrying selected Context Items and proving narrative continuity remains outside this fixture's evidence.",
+    "The four linguistic dimensions remain Unverified and all Article Candidates remain REVIEW_REQUIRED."
+  ]
+}
