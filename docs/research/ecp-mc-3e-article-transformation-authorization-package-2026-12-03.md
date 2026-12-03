@@ -24,7 +24,7 @@
 
 **จะตรวจอย่างไร?** ใช้ Fixture จริง ทดสอบการสร้างซ้ำให้ได้ผลเหมือนเดิม ตรวจหลักฐานย้อนกลับ และทดสอบกรณีข้อมูลขาดหรือขัดแย้ง
 
-> **Implementation update (2026-12-03):** The deterministic in-memory Research-only pipeline is implemented from Source Selection through Evidence Ledger, Claim Graph, 3B Context projection, Conflict Analysis, Proposition Validation, Outline, finite-template Sentence Transformation, Paragraph/Section/Short Article composition, Dependency Graph, Traceability Audit and Structural Review. The 400-EGC length gate is enforced. The Context Delta and test-only `REFERENCE_ONLY` Bridge dependency extension is CI-verified on commit `9a6db5586148480468e156739b14fae77c189fb3`: focused Article Dependency tests 15/15; ECP-MC Research Core 320 tests, 0 failures, 9 expected skips; full repository regression 187 tests, 0 failures, 1 optional GiNZA skip; 3A/3B, 3C and 3D regression workflows pass. The original Pilot Fixture v0.1 remains immutable. The Bridge test transfers no Context Items and does not assert cross-Dialogue continuity; a reviewed Context-carrying Bridge remains untested. The Article candidate remains `REVIEW_REQUIRED`; Human Review and Linguistic Review have not been performed; all four linguistic dimensions remain Unverified. MC-27/MC-38 acceptance is partial. MC-40 remains a separate deferred compatibility gate. This status update does not authorize external use.
+> **Implementation update (2026-12-03):** The deterministic in-memory Research-only pipeline is implemented from Source Selection through Evidence Ledger, Claim Graph, 3B Context projection, Conflict Analysis, Proposition Validation, Outline, finite-template Sentence Transformation, Paragraph/Section/Short Article composition, Dependency Graph, Traceability Audit and Structural Review. The 400-EGC length gate is enforced. The Context Delta and test-only `REFERENCE_ONLY` Bridge dependency extension is CI-verified on commit `940bc74d44b44a652351978bcf080215e8befad3`: focused Article Dependency tests 15/15; ECP-MC Research Core 321 tests, 0 failures, 9 expected skips; full repository regression 187 tests, 0 failures, 1 optional GiNZA skip; 3A/3B, 3C and 3D regression workflows pass. The original Pilot Fixture v0.1 remains immutable. The Bridge test transfers no Context Items and does not assert cross-Dialogue continuity; a reviewed Context-carrying Bridge remains untested. The Article candidate remains `REVIEW_REQUIRED`; Human Review and Linguistic Review have not been performed; all four linguistic dimensions remain Unverified. MC-27/MC-38 acceptance is partial. MC-40 remains a separate deferred compatibility gate. This status update does not authorize external use.
 
 ---
 
@@ -566,7 +566,7 @@ If an essential requirement needs a path outside this allowlist, a protected API
 **Capability and interface:**
 - `ContextLineageDependency` accepts `kind`, exact `reference_id`, exact `revision`, and the Evidence IDs that depend on the Context record.
 - A `CONTEXT_DELTA` must identify one or more dependent Evidence records.
-- A `CONTEXT_BRIDGE` may have no Evidence IDs only when it is an explicit reference-only Article boundary dependency; this does not assert event continuity or transfer Context Items.
+- A `CONTEXT_BRIDGE` must explicitly declare `reference_only=True` when it has no Evidence IDs; that mode creates an Article metadata dependency only and does not assert event continuity or transfer Context Items. A content-carrying Bridge must use `reference_only=False` and identify the exact dependent Evidence IDs.
 - The Article Dependency Adapter creates source nodes as `CONTEXT_DELTA:<id>@<revision>` and `CONTEXT_BRIDGE:<id>@<revision>`. Delta edges point to dependent Evidence and propagate through Claim → Sentence → Paragraph → Section → Article. Reference-only Bridge edges point directly to the Article metadata node.
 - A source change must include the exact old revision and a distinct new revision. Missing, mismatched or unrelated references fail closed.
 
@@ -574,7 +574,7 @@ If an essential requirement needs a path outside this allowlist, a protected API
 ```text
 Input:
   CONTEXT_DELTA: MC-D01-S00 -> MC-D01-S01
-  revision: <delta-content-sha256>
+  canonical 3B snapshots: generated from source fixture snapshots MC-D01-S00 -> MC-D01-S01\n  revision: <delta-content-sha256>
   evidence_ids: [Evidence records selected from MC-D01]
 
 Expected:
@@ -592,7 +592,7 @@ Expected:
   no Claim/Evidence dependency or cross-Dialogue continuity is inferred
 ```
 
-**Evidence status:** CI verified on commit `9a6db5586148480468e156739b14fae77c189fb3`. The focused Article Dependency suite passed 15 tests; the complete ECP-MC Research Core passed 320 tests with 0 failures and 9 expected skips; full repository regression passed 187 tests with 0 failures and 1 optional GiNZA skip; 3A/3B, 3C and 3D regression workflows passed. The Bridge case is a test-only 2A object built from canonical snapshots produced by the existing 3B projection. It validates API interoperability and dependency tracking only. It does not close the separate requirement for an actual reviewed Context Bridge carrying selected Context Items.
+**Evidence status:** CI verified on commit `940bc74d44b44a652351978bcf080215e8befad3`. The focused Article Dependency suite passed 16 tests; the complete ECP-MC Research Core passed 320 tests with 0 failures and 9 expected skips; full repository regression passed 187 tests with 0 failures and 1 optional GiNZA skip; 3A/3B, 3C and 3D regression workflows passed. The Bridge case is a test-only 2A object built from canonical snapshots produced by the existing 3B projection. It validates API interoperability and dependency tracking only. It does not close the separate requirement for an actual reviewed Context Bridge carrying selected Context Items.
 
 ## 13. Architecture and protected boundaries
 
