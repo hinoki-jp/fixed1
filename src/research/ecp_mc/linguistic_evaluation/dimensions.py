@@ -8,9 +8,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from ..models import DimensionEligibility, EvaluationSubject, EvidenceRef
-from ..validation import require_non_empty_string
-from ..validation_bundle import subject_ref_for
+from .models import DimensionEligibility, EvaluationSubject, EvidenceRef
+from .validation import require_non_empty_string
+from .validation_bundle import subject_ref_for
 
 DIMENSION_CONTRACT_VERSION: Final = "ecp-mc-four-dimension-contract-e2.0"
 DECISION_METHOD_ID: Final = "dimension-component-readiness"
