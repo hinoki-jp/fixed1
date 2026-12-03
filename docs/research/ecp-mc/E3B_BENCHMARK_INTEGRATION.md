@@ -226,6 +226,8 @@ The artifact includes benchmark-import-audit.json, benchmark-import-audit.md, an
 
 The pinned MRMP corpus produced 100,680 E2 Context readiness records across 960 dialogues and 66 interlocutors: 20,483 ELIGIBLE and 80,197 NOT_ELIGIBLE, with zero future-turn or cross-dialogue context leakage. This is readiness, not Context quality. The per-utterance report does not export utterance text or speaker demographic/persona data. See [MRMP Full-corpus Audit Run #12](https://github.com/hinoki-jp/fixed1/actions/runs/47209612356).
 
+**Rights metadata follow-up:** the pinned GitHub README/LICENSE and Hugging Face dataset card state CC BY-SA 4.0, while the Hugging Face loader script declares CC BY-ND 4.0. Preserve the pinned GitHub LICENSE as the current imported-source evidence, but keep downstream redistribution/adaptation at REVIEW_REQUIRED until the distribution metadata is clarified.
+
 ### E3B status and remaining work
 
 Completed for the current pinned source set:
@@ -237,6 +239,8 @@ Completed for the current pinned source set:
 - MRMP full-corpus utterance-to-Context readiness bridge;
 - synthetic schema tests, full-source import audit, and dedicated CI workflows.
 
-The remaining source gap is Naturalness. No current imported benchmark supplies all E2 Naturalness components, especially a defensible comparison population and comparable reference basis. The next work item is therefore Naturalness source research and evidence design—not E4 scoring yet.
+The Naturalness candidate research is documented in [E3B_NATURALNESS_REFERENCE_RESEARCH.md](E3B_NATURALNESS_REFERENCE_RESEARCH.md). The proposed profiles are MRMP for multi-party chat, CEJC for everyday spoken conversation, BCCWJ1/BCCWJ2 for genre-matched written Japanese, and a limited collocation norming study as supplementary evidence. JFLEG-JA is correction evidence only; J-AESOP is speech-only and out of scope for text Naturalness.
+
+The remaining Naturalness work is to implement a source-neutral Reference Profile Registry and profile-specific E2 readiness. No single source covers all registers/media, and no E4 score should be produced until the comparison population, comparable reference basis, and source-rights boundaries are explicit.
 
 E4 metric/evaluation methods and E5 cross-engine outcome tests remain separate future phases after the Naturalness gap is addressed. No production or game integration is included.
