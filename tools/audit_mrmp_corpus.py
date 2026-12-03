@@ -14,6 +14,7 @@ SOURCE_REVISION = "e6e39cb896df88781c7a2e0451226a527c5f1e2e"
 CORPUS_VERSION = "1.0.0"
 EXPECTED_DIALOGUES = {"A_first_time": 477, "B_family": 483}
 EXPECTED_SPEAKERS = 66
+EXPECTED_SPEAKERS_BY_GROUP = {"A_first_time": 40, "B_family": 26}
 ROOT_REL = Path("multi_relational_multi_party_chat_corpus")
 DIALOGUE_REL = ROOT_REL / "dialogues"
 EXPECTED_BLOBS = {
@@ -56,6 +57,7 @@ def main() -> int:
     participant_dist, relationship_dist = Counter(), Counter()
     utterance_dist, evaluation_dist = Counter(), Counter()
     referenced_speakers: set[str] = set()
+    speakers_by_group: dict[str, set[str]] = defaultdict(set)
     total_utterances = total_bytes = 0
 
     def add(severity: str, code: str, path: str, detail: str) -> None:
@@ -184,6 +186,10 @@ def main() -> int:
             continue
         dialogue_files.extend((group, p) for p in sorted(folder.glob("*.json")))
     discovered = Counter(g for g, _ in dialogue_files)
+    known_dialogue_paths = {p.resolve() for _, p in dialogue_files}
+    for extra in (root / DIALOGUE_REL).rglob("*.json"):
+        if extra.resolve() not in known_dialogue_paths:
+            add("ERROR", "UNCLASSIFIED_DIALOGUE_FILE", extra.relative_to(root).as_posix(), "JSON file is outside the two audited corpus groups.")
     for group, expected in EXPECTED_DIALOGUES.items():
         if discovered[group] != expected:
             add("ERROR", "DIALOGUE_GROUP_COUNT_MISMATCH", str(DIALOGUE_REL / group), f"Expected {expected}; found {discovered[group]}.")
@@ -225,6 +231,7 @@ def main() -> int:
         participant_dist[len(participants)] += 1
         for sid in participants:
             referenced_speakers.add(sid)
+            speakers_by_group[group].add(sid)
             if sid not in speakers:
                 add("ERROR", "PARTICIPANT_METADATA_MISSING", rel, f"Speaker {sid!r} absent from interlocutors.json.")
 
@@ -307,6 +314,10 @@ def main() -> int:
         add("WARNING", "UNREFERENCED_SPEAKER_METADATA", str(ROOT_REL / "interlocutors.json"), f"Speaker {sid!r} unused.")
     if len(speakers) != EXPECTED_SPEAKERS:
         add("ERROR", "SPEAKER_COUNT_MISMATCH", str(ROOT_REL / "interlocutors.json"), f"Expected {EXPECTED_SPEAKERS}; found {len(speakers)}.")
+    for group, expected in EXPECTED_SPEAKERS_BY_GROUP.items():
+        actual = len(speakers_by_group[group])
+        if actual != expected:
+            add("ERROR", "GROUP_SPEAKER_COUNT_MISMATCH", group, f"Expected {expected} distinct speakers; found {actual}.")
 
     errors = sum(x["severity"] == "ERROR" for x in issues)
     warnings = sum(x["severity"] == "WARNING" for x in issues)
@@ -319,6 +330,7 @@ def main() -> int:
         "coverage": {"dialogue_files_discovered": len(dialogue_files), "dialogue_files_parsed": len(rows),
                      "dialogues_by_group": dict(group_counts), "dialogues_by_type": dict(type_counts),
                      "interlocutor_records": len(speakers), "speakers_referenced": len(referenced_speakers),
+                     "distinct_speakers_by_group": {k: len(v) for k, v in speakers_by_group.items()},
                      "utterance_total": total_utterances, "dialogue_bytes_total": total_bytes},
         "schema_variants": {"dialogue_top_level": dict(dialogue_schema), "utterance": dict(utterance_schema),
                             "evaluation": dict(evaluation_schema), "interlocutor": dict(interlocutor_schema),
