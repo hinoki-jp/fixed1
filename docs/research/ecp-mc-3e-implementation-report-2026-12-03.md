@@ -13,7 +13,7 @@ ECP-MC-3E now has a working, deterministic, in-memory Research-only pipeline tha
 
 The pipeline does not concatenate raw dialogue transcripts. It uses finite, versioned Japanese sentence templates, explicit Claim/Evidence relations, 3B Context records, Conflict Analysis, proposition validation, Outline slots, source-span provenance, dependency tracking, exact traceability and a structural review gate.
 
-The implementation is **not yet accepted as complete**. The verified Pilot Fixture does not contain Context Bridge/Delta cases, so MC-27/MC-38 remain partial for those source types. The current finite-template Pilot exercises all four types—DIRECT, PARAPHRASE, SYNTHESIS and EDITORIAL_CONNECTIVE—with exact quote or source-turn-order provenance. Human Review and Linguistic Review have not been performed. MC-40 remains a separate deferred compatibility gate.
+The implementation is **not yet accepted as complete**. The original Pilot Fixture v0.1 remains immutable. A Project Owner-approved derived test manifest now describes Delta derivation from real canonical 3B snapshots and a test-only 2A `REFERENCE_ONLY` Bridge that carries no Context Items and asserts no cross-Dialogue continuity. The Article model and Dependency Adapter now carry explicit Delta/Bridge revisions; focused tests use existing 2A/3B APIs to verify selective stale propagation. The new workflow has been committed, but its CI run has not yet been inspected, so this extension is not yet marked verified. The Bridge test validates reference/dependency plumbing only; a reviewed Bridge carrying selected Context Items remains unproven. The current finite-template Pilot exercises all four types—DIRECT, PARAPHRASE, SYNTHESIS and EDITORIAL_CONNECTIVE—with exact quote or source-turn-order provenance. Human Review and Linguistic Review have not been performed. MC-40 remains a separate deferred compatibility gate.
 
 ## 2. Verified CI evidence
 
@@ -86,14 +86,24 @@ The 3C/3D workflows are regression checks. Their success does not mean that 3E h
 - **เชื่อมกับ:** Article Dependency Adapter → Existing Dependency Tracker → Invalidation Record + ArticleStalenessReport
 - **ข้อจำกัด:** ทุก source change ต้องมี old/new revision record; ไม่อนุญาตให้ตั้ง \`impact_known=True\` เพื่อข้าม review. Pilot ไม่มี Context Bridge/Delta nodes จึงยังไม่อ้างว่ารองรับ/ทดสอบการ invalidation ของชนิดเหล่านั้น
 
-### 3.9 Traceability Audit
+
+### 3.9 Context Delta / Context Bridge Lineage Adapter
+
+- **ทำอะไรได้:** Article model รับ `ContextLineageDependency` ที่ระบุชนิด, ID, revision และ Evidence IDs ที่พึ่งพา; Dependency Adapter สร้าง source node สำหรับ `CONTEXT_DELTA` และ `CONTEXT_BRIDGE`
+- **ตัวอย่างผลลัพธ์:** Delta `MC-D01-S00 → MC-D01-S01` ที่ผูกกับ Evidence ของ MC-D01 เมื่อเปลี่ยน Delta revision จะทำให้ Evidence/Claim และ Article descendants ที่พึ่งพา Delta เป็น `STALE_REVIEW_REQUIRED`; sentence branches ของ MC-D02/MC-D03 ที่ไม่เกี่ยวข้องยัง `FRESH`
+- **Bridge test:** 2A `create_context_bridge` สร้าง `REFERENCE_ONLY` Bridge ระหว่าง canonical snapshots ที่ได้จาก 3B; ไม่มี selected Context Items, knowledge transfer เป็น `NONE`, ไม่อ้าง event continuity; เมื่อ Bridge revision เปลี่ยน Article metadata dependency จะเป็น `STALE_REVIEW_REQUIRED` โดยไม่มี Claim/Evidence ถูกทำให้ stale
+- **เชื่อมกับ:** 3B Context projection → 2A `ContextDelta` / `ContextBridge` APIs → 3E `ContextLineageDependency` → Article Dependency Adapter → Existing Dependency Tracker
+- **สถานะหลักฐาน:** Implementation และ focused test code committed; CI verification pending. Manifest `multi-sentence-context-lineage-adapter-v0.1.json` เป็น derived test metadata ที่ pin Pilot v0.1; ไม่แก้ไข source fixture และไม่ใช่ Dialogue corpus ใหม่
+- **ข้อจำกัด:** ยังไม่มี reviewed Bridge ที่ถ่ายโอน Context Items จากต้นทางไปปลายทาง และยังไม่มีหลักฐานให้ใช้ Bridge นี้เพื่อเขียน narrative continuity ข้าม Dialogue
+
+### 3.10 Traceability Audit
 
 - **ทำอะไรได้:** ตรวจ exact source spans, offsets, source revisions, Claim/Evidence relations, transformation inputs, provenance และลำดับ Sentence/Paragraph/Section/Article
 - **ตัวอย่างผลลัพธ์:** valid source span + complete lineage → \`TraceabilityAuditReport.valid=True\`; tampered offset, provenance หรือ Article body → report ไม่ผ่าน
 - **เชื่อมกับ:** Source Selection + Evidence Ledger + Claim Graph + derived Article hierarchy → \`traceability.py\` → TraceabilityAuditReport → Review Gate
 - **ข้อจำกัด:** Traceability proves source linkage and internal structural consistency; it does not prove external factual accuracy or linguistic quality
 
-### 3.10 Structural Review Gate
+### 3.11 Structural Review Gate
 
 - **ทำอะไรได้:** ตรวจ length policy, target language, inference policy, source eligibility, provenance, required Human/Linguistic reviews และสถานะของ Article
 - **ตัวอย่างผลลัพธ์:** Structural status \`PASS\`, while editorial status remains \`REVIEW_REQUIRED\`; Human Review remains \`NOT_PERFORMED\`; Grammar/Naturalness/Context/Meaning remain \`Unverified\`
@@ -124,7 +134,7 @@ The returned \`ArticleCompositionBundle\` contains the selected source, Editoria
 | Acceptance | Status | Evidence / limitation |
 |---|---|---|
 | MC-26 Paragraph from multiple Turns with exact source traceability | PASS | \`test_article_composer.py\`, \`test_traceability.py\`, \`test_article_integration.py\` |
-| MC-27 multi-Paragraph/Section/Article with Context and Participant Knowledge lineage | PARTIAL | Integration verifies 3 Dialogues, 3 Sections, canonical Context snapshots/events and Participant Knowledge; no Bridge example exists in Pilot Fixture |
+| MC-27 multi-Paragraph/Section/Article with Context and Participant Knowledge lineage | PARTIAL | Existing integration verifies canonical Context snapshots/events and Participant Knowledge; new reference-only Bridge dependency test is committed but CI pending and does not prove Context transfer or continuity |
 | MC-28 unsupported/inferred claims rejected or fail closed | PASS for no-inference baseline | \`test_transformation.py\`, \`test_article_integration.py\`, \`test_proposition_validator.py\`; inference is disabled, not generated |
 | MC-35 independent Dialogues do not become one false conversation | PASS | \`test_article_integration.py\`; one Dialogue per Section, no Context Bridge |
 | MC-36 proposals are not silently promoted to accepted/confirmed | PASS | \`test_article_integration.py\`; proposed time remains explicitly unconfirmed |
@@ -146,13 +156,13 @@ The returned \`ArticleCompositionBundle\` contains the selected source, Editoria
 - Segment, Context Item/Event/Snapshot and Participant Knowledge stale propagation: PASS
 - Human Review and Linguistic Review: NOT PERFORMED — correctly remain required
 - DIRECT and EDITORIAL_CONNECTIVE template examples: PASS; finite Pilot examples only
-- Context Bridge/Delta invalidation: NOT TESTED — absent from Pilot Fixture
+- Context Delta/REFERENCE_ONLY Bridge invalidation: implementation and focused test committed; CI pending; reviewed Context-carrying Bridge remains NOT TESTED
 
 ## 6. Current boundaries and remaining work
 
 1. Do not mark ECP-MC-3E accepted as complete until remaining acceptance gaps are resolved or explicitly waived by the Project Owner.
-2. Add approved Pilot cases for Context Bridge/Delta only if the source fixture and design scope are separately updated.
-3. Complete MC-27/MC-38 coverage for any newly approved Context Bridge/Delta source types.
+2. Inspect the new 3E workflow and all regression workflows; do not report test success until logs are reviewed.
+3. Complete MC-27/MC-38 coverage for a reviewed Context Bridge carrying selected Context Items only when an actual approved source relationship and review evidence exist.
 4. Keep all Article candidates Research-only and REVIEW_REQUIRED until Human and Linguistic Review actually occur.
 5. MC-40 remains a separate Article Exchange Compatibility Gate with 3D; do not implement exchange serialization or alter 3D under this report.
 6. No persistence, database, UI, network, external API, external corpus, cloud sync, publication, download/export, player/game integration, merge or deployment.
