@@ -160,8 +160,16 @@ class DependencyImpactReport:
         return not self.stale and not self.removed
 
 
-def _fingerprint(value: object) -> str:
-    payload = canonical_json_object(asdict(value))
+def _fingerprint(
+    value: object, dependencies: tuple[DependencyNodeRef, ...] = ()
+) -> str:
+    # Dependency edges are part of the node's effective revision. In
+    # particular, changing a FindingRelation must refresh the target Finding
+    # even when its own LinguisticFinding dataclass is otherwise unchanged.
+    payload = canonical_json_object({
+        "object": asdict(value),
+        "dependencies": [asdict(item) for item in dependencies],
+    })
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -211,7 +219,7 @@ def build_dependency_snapshot(
             kind="EVIDENCE",
             object_id=item.evidence_ref_id,
             revision=item.revision,
-            fingerprint=_fingerprint(item),
+            fingerprint=_fingerprint(item, ()),
             dependencies=(),
             content_hash=item.content_sha256,
         ))
@@ -224,7 +232,7 @@ def build_dependency_snapshot(
         kind="RESEARCH_REQUEST",
         object_id=request.request_id,
         revision=request.revision,
-        fingerprint=_fingerprint(request),
+        fingerprint=_fingerprint(request, request_dependencies),
         dependencies=request_dependencies,
     ))
 
@@ -242,7 +250,7 @@ def build_dependency_snapshot(
             kind="ANALYSIS_RUN",
             object_id=item.run_id,
             revision=item.revision,
-            fingerprint=_fingerprint(item),
+            fingerprint=_fingerprint(item, dependencies),
             dependencies=dependencies,
         ))
 
@@ -283,7 +291,7 @@ def build_dependency_snapshot(
             kind="FINDING",
             object_id=item.finding_id,
             revision=item.revision,
-            fingerprint=_fingerprint(item),
+            fingerprint=_fingerprint(item, tuple(finding_dependencies[item.finding_id])),
             dependencies=tuple(finding_dependencies[item.finding_id]),
         ))
 
