@@ -1,8 +1,9 @@
-"""Unit tests for pinned MRMP-to-EvidenceReference conversion."""
+"""Unit tests for raw-pinned MRMP-to-EvidenceReference conversion."""
 
 import hashlib
 import json
 import unittest
+from unittest.mock import patch
 
 from research.ecp_mc.linguistic_research.mrmp_adapter import (
     MRMP_DIALOGUE_ROOT,
@@ -20,72 +21,105 @@ from research.ecp_mc.linguistic_research.mrmp_adapter import (
 )
 
 
-def dialogue(dialogue_id, utterances, participants, relationship):
-    payload = {
+def raw_json(payload):
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def git_blob_sha1(raw_content):
+    raw = raw_content.encode("utf-8")
+    return hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+
+
+def dialogue_payload(dialogue_id, utterances, participants, relationship):
+    return {
         "dialogue_id": dialogue_id,
         "dialogue_type": "Family",
         "interlocutors": participants,
         "relationship": relationship,
         "utterances": utterances,
     }
-    return MRMPDialogueRecord.from_payload(
-        payload=payload,
-        source_revision=MRMP_SOURCE_REVISION,
-        source_path=f"{MRMP_DIALOGUE_ROOT}/{dialogue_id}.json",
-        source_git_blob_sha1=MRMP_PINNED_BLOBS[
-            f"{MRMP_DIALOGUE_ROOT}/{dialogue_id}.json"
-        ],
-    )
 
 
-def speaker(interlocutor_id, pair_id, detail, labels):
-    payload = {
-        "interlocutor_id": interlocutor_id,
-        "pair_information": {
-            "pair_flag": True,
-            "relationship": labels,
-            "relationship_detail": detail,
-            "pair_interlocutor_id": pair_id,
-        },
-    }
-    return MRMPInterlocutorRecord.from_payload(
-        interlocutor_id=interlocutor_id,
-        payload=payload,
-        source_revision=MRMP_SOURCE_REVISION,
-        source_path=MRMP_INTERLOCUTORS_PATH,
-        source_git_blob_sha1=MRMP_PINNED_BLOBS[MRMP_INTERLOCUTORS_PATH],
-    )
-
-
-def make_bundle():
-    b10501 = dialogue("B10501", [
+def make_bundle(nonreciprocal=False):
+    b10501_payload = dialogue_payload("B10501", [
         {"utterance_id": 9, "interlocutor_id": "えのき",
          "text": "ニュースで言ってました", "mention_to": []},
         {"utterance_id": 13, "interlocutor_id": "りんご",
          "text": "春一番なのに今日は寒くなってしまって", "mention_to": []},
     ], ["りんご", "えのき", "てばさき"], ["えのき", "てばさき"])
-    b10901 = dialogue("B10901", [
+    b10901_payload = dialogue_payload("B10901", [
         {"utterance_id": 9, "interlocutor_id": "てばさき",
          "text": "父には叩きつける予定です", "mention_to": []},
         {"utterance_id": 13, "interlocutor_id": "えのき",
          "text": "お父さんかわいそう・・・", "mention_to": []},
     ], ["ポテト", "てばさき", "えのき"], ["てばさき", "えのき"])
-    license_evidence = MRMPLicenseEvidence(
-        identifier=MRMP_LICENSE_IDENTIFIER,
-        url=MRMP_LICENSE_URL,
-        source_revision=MRMP_SOURCE_REVISION,
-        source_path=MRMP_LICENSE_PATH,
-        source_git_blob_sha1=MRMP_PINNED_BLOBS[MRMP_LICENSE_PATH],
+    b10501_raw = raw_json(b10501_payload)
+    b10901_raw = raw_json(b10901_payload)
+
+    enoki_pair_id = "りんご" if nonreciprocal else "てばさき"
+    interlocutors_payload = {
+        "えのき": {
+            "interlocutor_id": "えのき",
+            "pair_information": {
+                "pair_flag": True,
+                "relationship": [
+                    "Someone known for years", "Frequent acquaintance",
+                    "Someone engaged in joint activities",
+                ],
+                "relationship_detail": "同居の母と娘",
+                "pair_interlocutor_id": enoki_pair_id,
+            },
+        },
+        "てばさき": {
+            "interlocutor_id": "てばさき",
+            "pair_information": {
+                "pair_flag": True,
+                "relationship": ["Someone known for years"],
+                "relationship_detail": "産みと育ての母",
+                "pair_interlocutor_id": "えのき",
+            },
+        },
+    }
+    interlocutors_raw = raw_json(interlocutors_payload)
+    license_raw = (
+        "Attribution-ShareAlike 4.0 International\n"
+        "Creative Commons public license text fixture for adapter validation.\n"
     )
+
+    pinned_overrides = {
+        f"{MRMP_DIALOGUE_ROOT}/B10501.json": git_blob_sha1(b10501_raw),
+        f"{MRMP_DIALOGUE_ROOT}/B10901.json": git_blob_sha1(b10901_raw),
+        MRMP_INTERLOCUTORS_PATH: git_blob_sha1(interlocutors_raw),
+        MRMP_LICENSE_PATH: git_blob_sha1(license_raw),
+    }
+    with patch.dict(MRMP_PINNED_BLOBS, pinned_overrides):
+        b10501 = MRMPDialogueRecord.from_raw_content(
+            raw_content=b10501_raw,
+            source_revision=MRMP_SOURCE_REVISION,
+            source_path=f"{MRMP_DIALOGUE_ROOT}/B10501.json",
+        )
+        b10901 = MRMPDialogueRecord.from_raw_content(
+            raw_content=b10901_raw,
+            source_revision=MRMP_SOURCE_REVISION,
+            source_path=f"{MRMP_DIALOGUE_ROOT}/B10901.json",
+        )
+        enoki = MRMPInterlocutorRecord.from_raw_content(
+            raw_content=interlocutors_raw,
+            interlocutor_id="えのき",
+            source_revision=MRMP_SOURCE_REVISION,
+        )
+        teb = MRMPInterlocutorRecord.from_raw_content(
+            raw_content=interlocutors_raw,
+            interlocutor_id="てばさき",
+            source_revision=MRMP_SOURCE_REVISION,
+        )
+        license_evidence = MRMPLicenseEvidence.from_raw_content(
+            raw_content=license_raw,
+            source_revision=MRMP_SOURCE_REVISION,
+        )
     return MRMPSourceBundle(
         dialogues=(b10501, b10901),
-        interlocutors=(
-            speaker("えのき", "てばさき", "同居の母と娘",
-                   ["Someone known for years", "Frequent acquaintance",
-                    "Someone engaged in joint activities"]),
-            speaker("てばさき", "えのき", "産みと育ての母",
-                   ["Someone known for years"]),
-        ),
+        interlocutors=(enoki, teb),
         license_evidence=license_evidence,
     )
 
@@ -102,21 +136,18 @@ class MRMPAdapterTests(unittest.TestCase):
         self.assertEqual(father.source_revision, f"git:{MRMP_SOURCE_REVISION}")
         self.assertEqual(father.rights_basis, "CC BY-SA 4.0")
         self.assertEqual(father.usage_scope, "INTERNAL_RESEARCH_ONLY")
+        self.assertEqual(json.loads(father.locator_json)["utterance_id"], 9)
+        provenance = json.loads(father.provenance_json)
         self.assertEqual(
-            json.loads(father.locator_json)["utterance_id"], 9,
-        )
-        self.assertEqual(
-            json.loads(father.provenance_json)["source_artifact_git_blob_sha1"],
+            provenance["source_artifact_git_blob_sha1"],
             MRMP_PINNED_BLOBS[f"{MRMP_DIALOGUE_ROOT}/B10901.json"],
         )
+        self.assertTrue(provenance["source_artifact_raw_bytes_verified"])
 
     def test_preserves_b10501_control_dialogue_without_claiming_continuity(self):
         evidence = build_mrmp_evidence_references(make_bundle())
         by_id = {item.evidence_ref_id: item for item in evidence}
-        self.assertEqual(
-            by_id["MRMP:B10501:UTT:0009"].excerpt_text,
-            "ニュースで言ってました",
-        )
+        self.assertEqual(by_id["MRMP:B10501:UTT:0009"].excerpt_text, "ニュースで言ってました")
         self.assertEqual(
             by_id["MRMP:B10501:UTT:0013"].excerpt_text,
             "春一番なのに今日は寒くなってしまって",
@@ -147,6 +178,7 @@ class MRMPAdapterTests(unittest.TestCase):
                 source_path=source.source_path,
                 source_git_blob_sha1=source.source_git_blob_sha1,
                 payload_json=source.payload_json,
+                raw_artifact_verified=True,
             )
 
     def test_rejects_git_blob_identity_drift(self):
@@ -158,6 +190,35 @@ class MRMPAdapterTests(unittest.TestCase):
                 source_path=source.source_path,
                 source_git_blob_sha1="0" * 40,
                 payload_json=source.payload_json,
+                raw_artifact_verified=True,
+            )
+
+    def test_rejects_raw_artifact_bytes_that_do_not_match_pinned_git_blob(self):
+        source = make_bundle().dialogues[0]
+        payload = json.loads(source.payload_json)
+        payload["utterances"][0]["text"] = "改変されたテキスト"
+        tampered_raw = raw_json(payload)
+        with self.assertRaises(ValueError):
+            MRMPDialogueRecord.from_raw_content(
+                raw_content=tampered_raw,
+                source_revision=source.source_revision,
+                source_path=source.source_path,
+            )
+
+    def test_rejects_payload_only_records_without_raw_artifact_verification(self):
+        source = make_bundle().dialogues[0]
+        payload_only = MRMPDialogueRecord.from_payload(
+            payload=json.loads(source.payload_json),
+            source_revision=source.source_revision,
+            source_path=source.source_path,
+            source_git_blob_sha1=source.source_git_blob_sha1,
+        )
+        bundle = make_bundle()
+        with self.assertRaises(ValueError):
+            MRMPSourceBundle(
+                dialogues=(payload_only, bundle.dialogues[1]),
+                interlocutors=bundle.interlocutors,
+                license_evidence=bundle.license_evidence,
             )
 
     def test_rejects_locator_path_mismatch(self):
@@ -169,6 +230,7 @@ class MRMPAdapterTests(unittest.TestCase):
                 source_path=f"{MRMP_DIALOGUE_ROOT}/B10901.json",
                 source_git_blob_sha1=source.source_git_blob_sha1,
                 payload_json=source.payload_json,
+                raw_artifact_verified=True,
             )
 
     def test_rejects_license_mismatch(self):
@@ -189,17 +251,30 @@ class MRMPAdapterTests(unittest.TestCase):
                 source_git_blob_sha1=MRMP_PINNED_BLOBS[MRMP_LICENSE_PATH],
             )
 
-    def test_rejects_unknown_utterance_and_nonparticipant_speaker(self):
-        source = make_bundle().dialogues[1]
+    def test_rejects_license_artifact_without_expected_marker(self):
+        raw_license = "not a Creative Commons license"
+        with patch.dict(MRMP_PINNED_BLOBS, {
+            MRMP_LICENSE_PATH: git_blob_sha1(raw_license),
+        }):
+            with self.assertRaises(ValueError):
+                MRMPLicenseEvidence.from_raw_content(
+                    raw_content=raw_license,
+                    source_revision=MRMP_SOURCE_REVISION,
+                )
+
+    def test_rejects_nonparticipant_speaker_and_missing_utterance(self):
+        bundle = make_bundle()
+        source = bundle.dialogues[1]
         payload = json.loads(source.payload_json)
         payload["utterances"][0]["interlocutor_id"] = "not-a-participant"
-        changed = MRMPDialogueRecord.from_payload(
-            payload=payload,
-            source_revision=source.source_revision,
-            source_path=source.source_path,
-            source_git_blob_sha1=source.source_git_blob_sha1,
-        )
-        bundle = make_bundle()
+        raw = raw_json(payload)
+        path = source.source_path
+        with patch.dict(MRMP_PINNED_BLOBS, {path: git_blob_sha1(raw)}):
+            changed = MRMPDialogueRecord.from_raw_content(
+                raw_content=raw,
+                source_revision=source.source_revision,
+                source_path=path,
+            )
         changed_bundle = MRMPSourceBundle(
             dialogues=(bundle.dialogues[0], changed),
             interlocutors=bundle.interlocutors,
@@ -207,11 +282,9 @@ class MRMPAdapterTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             build_mrmp_evidence_references(changed_bundle)
-
-    def test_rejects_requested_utterance_missing_from_source_record(self):
         with self.assertRaises(ValueError):
             build_mrmp_evidence_references(
-                make_bundle(),
+                bundle,
                 utterance_ids_by_dialogue={"B10901": (9, 99)},
             )
 
@@ -228,17 +301,8 @@ class MRMPAdapterTests(unittest.TestCase):
             )
 
     def test_rejects_nonreciprocal_speaker_pair_metadata(self):
-        bundle = make_bundle()
-        bad_pair = speaker("えのき", "りんご", "同居の母と娘", ["Someone known for years"])
         with self.assertRaises(ValueError):
-            MRMPSourceBundle(
-                dialogues=bundle.dialogues,
-                interlocutors=(
-                    bad_pair,
-                    speaker("てばさき", "えのき", "産みと育ての母", ["Someone known for years"]),
-                ),
-                license_evidence=bundle.license_evidence,
-            )
+            make_bundle(nonreciprocal=True)
 
 
 if __name__ == "__main__":
