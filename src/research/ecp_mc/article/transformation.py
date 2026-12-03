@@ -429,7 +429,7 @@ def transform_dialogue(
                     dialogue_id=dialogue_id,
                     text=f"{speaker_id}は「{exact_text}」と発話しました。",
                     claims=(claim,),
-                    template_id=f"MRMP-{dialogue_id}-EXACT-UTTERANCE-OBSERVATION-V1",
+                    template_id=f"MRMP-{dialogue_id}-U{utterance_id:04d}-EXACT-UTTERANCE-OBSERVATION-V1",
                     transformation_type="DIRECT",
                     slot_values={
                         "speaker_id": speaker_id,
