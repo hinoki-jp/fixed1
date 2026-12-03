@@ -9,7 +9,7 @@
 **Predecessors:** ECP-MC-3A/3B ACCEPTED_FOR_RESEARCH_ONLY; 3C isolated Research Lab implemented and verified; 3D ACCEPTED_FOR_RESEARCH_ONLY  
 **Design status:** `DESIGN_CLOSED`  
 **Implementation authorization:** `GRANTED — PROJECT OWNER APPROVAL RECORDED 2026-12-03`  
-**Current implementation status:** `IN_PROGRESS — Context Delta/Bridge lineage adapter and a derived Research-only test manifest added; CI verification pending; Bridge test is REFERENCE_ONLY and does not establish cross-Dialogue continuity`
+**Current implementation status:** `IN_PROGRESS — Context Delta/REFERENCE_ONLY Bridge lineage adapter CI-verified: 320 Research tests, 0 failures, 9 expected skips; 3A/3B/3C/3D regressions pass; MC-27/MC-38 remain partial for reviewed content-carrying Bridge evidence`
 
 ## อ่านสั้น ๆ ก่อน: ผลลัพธ์ที่ต้องทำให้ได้ (Expected Outcome)
 
@@ -592,7 +592,7 @@ Expected:
   no Claim/Evidence dependency or cross-Dialogue continuity is inferred
 ```
 
-**Evidence status:** Code and tests have been committed, but behavior must not be called verified until the new 3E workflow and regression workflows finish and their logs are inspected. The Bridge case is a test-only 2A object built from canonical snapshots produced by the existing 3B projection. It validates API interoperability and dependency tracking only. It does not close the separate requirement for an actual reviewed Context Bridge carrying selected Context Items.
+**Evidence status:** CI verified on commit `9a6db5586148480468e156739b14fae77c189fb3`. The focused Article Dependency suite passed 15 tests; the complete ECP-MC Research Core passed 320 tests with 0 failures and 9 expected skips; full repository regression passed 187 tests with 0 failures and 1 optional GiNZA skip; 3A/3B, 3C and 3D regression workflows passed. The Bridge case is a test-only 2A object built from canonical snapshots produced by the existing 3B projection. It validates API interoperability and dependency tracking only. It does not close the separate requirement for an actual reviewed Context Bridge carrying selected Context Items.
 
 ## 13. Architecture and protected boundaries
 
@@ -679,4 +679,4 @@ No silent scope expansion is permitted.
 
 The provenance clarification and length-policy decision alone did not constitute implementation authorization; the explicit Project Owner instruction above does. Work must proceed in verified stages. If any expected outcome cannot be achieved without weakening an invariant or exceeding scope, stop rather than claim success.
 
-**Current status:** `AUTHORIZED — IMPLEMENTATION IN PROGRESS; NOT YET ACCEPTED AS COMPLETE`. The in-memory end-to-end composition pipeline, 400-EGC runtime gate, dependency invalidation, exact Traceability Audit and structural Review gate are implemented within the authorized allowlist. Focused and full CI evidence is recorded above. Remaining acceptance gaps are Context Bridge/Delta fixture coverage and final owner acceptance. No approval, publication, production deployment or MC-40 exchange compatibility is implied.
+**Current status:** `AUTHORIZED — IMPLEMENTED AND CI VERIFIED; ACCEPTANCE SIGN-OFF PARTIAL`. The in-memory end-to-end composition pipeline, 400-EGC runtime gate, dependency invalidation, exact Traceability Audit and structural Review gate are implemented within the authorized allowlist. Context Delta and test-only REFERENCE_ONLY Bridge dependency paths are now CI-verified. Remaining acceptance gaps are reviewed Context Bridge transfer/continuity evidence, human/linguistic review and final owner acceptance. No approval, publication, production deployment or MC-40 exchange compatibility is implied.
