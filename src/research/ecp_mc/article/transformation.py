@@ -435,6 +435,8 @@ def transform_dialogue(
                         "speaker_id": speaker_id,
                         "utterance_id": utterance_id,
                         "exact_source_utterance": exact_text,
+                        "exact_quote": exact_text,
+                        "source_segment_id": claim.source_segment_id,
                         "source_record_path": attributes["source_record_path"],
                         "source_record_blob_sha": attributes["source_record_blob_sha"],
                         "mention_to": attributes.get("mention_to", []),
