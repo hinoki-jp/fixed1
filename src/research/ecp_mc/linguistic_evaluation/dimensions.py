@@ -214,7 +214,15 @@ def require_eligible_for_evaluation(eligibility: DimensionEligibility) -> None:
             f"{eligibility.dimension_id} evaluation is prohibited: "
             f"eligibility is {eligibility.decision}"
         )
-    expected = required_components(eligibility.dimension_id)
+    profile_base = PROFILE_IDS.get(eligibility.dimension_id)
+    if profile_base is None or not (
+        eligibility.requirement_profile_id == profile_base
+        or eligibility.requirement_profile_id.startswith(profile_base + "+")
+    ):
+        raise ValueError("eligibility requirement profile does not match its dimension")
+    suffix = eligibility.requirement_profile_id[len(profile_base):]
+    features = tuple(suffix[1:].split(",")) if suffix else ()
+    expected = required_components(eligibility.dimension_id, features)
     missing = expected - set(eligibility.available_components)
     if missing:
         raise ValueError(f"eligibility record omits required components: {sorted(missing)}")
