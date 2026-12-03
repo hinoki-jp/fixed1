@@ -156,11 +156,15 @@ class MRMPExactSurfaceMatchingTests(unittest.TestCase):
                     target=MRMPTargetExpression.from_surface_form("猫"),
                     matcher=MRMPMatcherProcess.current(), fingerprint_key=KEY,
                 )
-        unverified = MRMPDialogueRecord.from_payload(
-            payload={"dialogue_id": "B00005", "utterances": []},
-            source_revision=MRMP_SOURCE_REVISION, source_path=path,
-            source_git_blob_sha1=blob,
-        )
+        with patch.dict(
+            "research.ecp_mc.linguistic_research.mrmp_adapter.MRMP_PINNED_BLOBS",
+            {path: blob}, clear=True,
+        ):
+            unverified = MRMPDialogueRecord.from_payload(
+                payload={"dialogue_id": "B00005", "utterances": []},
+                source_revision=MRMP_SOURCE_REVISION, source_path=path,
+                source_git_blob_sha1=blob,
+            )
         with patch.dict(
             "research.ecp_mc.linguistic_integration.mrmp_target_matching.MRMP_PINNED_DIALOGUE_BLOBS",
             {path: blob}, clear=True,
