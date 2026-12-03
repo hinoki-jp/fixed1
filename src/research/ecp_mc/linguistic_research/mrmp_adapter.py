@@ -123,7 +123,7 @@ class MRMPInterlocutorRecord:
     source_path: str
     source_git_blob_sha1: str
     payload_json: str
-    raw_artifact_verified: bool = False
+    raw_artifact_verified: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         for field in ("interlocutor_id", "source_revision", "source_path", "source_git_blob_sha1"):
@@ -188,7 +188,7 @@ class MRMPLicenseEvidence:
     source_revision: str
     source_path: str
     source_git_blob_sha1: str
-    raw_artifact_verified: bool = False
+    raw_artifact_verified: bool = field(default=False, init=False)
 
     @classmethod
     def from_raw_content(
