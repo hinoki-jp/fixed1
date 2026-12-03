@@ -9,7 +9,7 @@
 **Predecessors:** ECP-MC-3A/3B ACCEPTED_FOR_RESEARCH_ONLY; 3C isolated Research Lab implemented and verified; 3D ACCEPTED_FOR_RESEARCH_ONLY  
 **Design status:** `DESIGN_CLOSED`  
 **Implementation authorization:** `GRANTED — PROJECT OWNER APPROVAL RECORDED 2026-12-03`  
-**Current implementation status:** `IN_PROGRESS — complete in-memory Sentence-to-Short-Article pipeline, dependency invalidation, Traceability Audit and structural Review gate implemented; all four transformation types exercised; 319 focused tests and 3A/3B/3C/3D regressions pass; MC-27/MC-38 sign-off remains partial because the Pilot Fixture lacks Context Bridge/Delta examples`
+**Current implementation status:** `IN_PROGRESS — Context Delta/Bridge lineage adapter and a derived Research-only test manifest added; CI verification pending; Bridge test is REFERENCE_ONLY and does not establish cross-Dialogue continuity`
 
 ## อ่านสั้น ๆ ก่อน: ผลลัพธ์ที่ต้องทำให้ได้ (Expected Outcome)
 
@@ -539,11 +539,60 @@ tests/research/ecp_mc/
 docs/research/
   ecp-mc-3e-article-transformation-authorization-package-2026-12-03.md
   ecp-mc-3e-implementation-report-2026-12-03.md
+
+docs/research/fixtures/
+  multi-sentence-context-lineage-adapter-v0.1.json
 ```
+
+**Owner-approved scope amendment (2026-12-03):** The Project Owner explicitly approved adding the exact derived test manifest above and extending the 3E Article model/Dependency Adapter to carry Context Delta and Context Bridge revision dependencies. The original Pilot Fixture v0.1 remains byte-for-byte immutable. The new manifest contains no new Dialogue, Turn, Segment, claim or source fact; it pins the original fixture and declares how tests derive ContextDelta from canonical 3B snapshots and construct a test-only 2A `REFERENCE_ONLY` ContextBridge. That Bridge transfers no Context Items, asserts no shared event/participant knowledge and does not authorize narrative continuity. The manifest is a test harness, not an independent source corpus.
 
 The authorization package is the design and scope authority. The Project Owner granted implementation authorization on 2026-12-03; the implementation report may be created/updated only within its exact allowlist and must report actual evidence, not planned results.
 
 If an essential requirement needs a path outside this allowlist, a protected API change, a new dependency or a change to 2C, stop and submit a scope amendment before editing.
+
+
+
+### 12.1 Approved Context Lineage Adapter Amendment — 2026-12-03
+
+**Purpose:** close the 3E adapter gap for explicit 2A Context Delta and Context Bridge revision dependencies without changing the existing Pilot source.
+
+**Exact additional/updated files:**
+- Updated: `src/research/ecp_mc/article/models.py` — adds immutable `ContextLineageDependency` and stores typed Context lineage references on `ShortArticle`.
+- Updated: `src/research/ecp_mc/article/dependency_tracker.py` — accepts `CONTEXT_DELTA` and `CONTEXT_BRIDGE` source nodes; links Delta references to the exact dependent Evidence records and reference-only Bridge metadata to the Article node; requires old/new revision records on invalidation.
+- Updated: `tests/research/ecp_mc/test_article_dependency.py` — uses existing 3B projection and 2A `ContextDelta` / `create_context_bridge` APIs to test Delta and Bridge dependency paths.
+- Added: `docs/research/fixtures/multi-sentence-context-lineage-adapter-v0.1.json` — derived test manifest only; no new source Dialogue content.
+- Added: `.github/workflows/ecp-mc-3e-tests.yml` — focused Context lineage tests, complete ECP-MC research tests and full repository regression.
+
+**Capability and interface:**
+- `ContextLineageDependency` accepts `kind`, exact `reference_id`, exact `revision`, and the Evidence IDs that depend on the Context record.
+- A `CONTEXT_DELTA` must identify one or more dependent Evidence records.
+- A `CONTEXT_BRIDGE` may have no Evidence IDs only when it is an explicit reference-only Article boundary dependency; this does not assert event continuity or transfer Context Items.
+- The Article Dependency Adapter creates source nodes as `CONTEXT_DELTA:<id>@<revision>` and `CONTEXT_BRIDGE:<id>@<revision>`. Delta edges point to dependent Evidence and propagate through Claim → Sentence → Paragraph → Section → Article. Reference-only Bridge edges point directly to the Article metadata node.
+- A source change must include the exact old revision and a distinct new revision. Missing, mismatched or unrelated references fail closed.
+
+**Concrete example — tested behavior once CI completes:**
+```text
+Input:
+  CONTEXT_DELTA: MC-D01-S00 -> MC-D01-S01
+  revision: <delta-content-sha256>
+  evidence_ids: [Evidence records selected from MC-D01]
+
+Expected:
+  dependent MC-D01 Evidence / Claims / Article descendants -> STALE_REVIEW_REQUIRED
+  unrelated MC-D02 and MC-D03 sentence branches -> FRESH
+
+Input:
+  CONTEXT_BRIDGE: MC-3E-CB-REFERENCE-ONLY-TEST
+  type: REFERENCE_ONLY
+  selected Context Items: []
+  knowledge transfer: NONE
+
+Expected:
+  Article metadata dependency -> STALE_REVIEW_REQUIRED when Bridge revision changes
+  no Claim/Evidence dependency or cross-Dialogue continuity is inferred
+```
+
+**Evidence status:** Code and tests have been committed, but behavior must not be called verified until the new 3E workflow and regression workflows finish and their logs are inspected. The Bridge case is a test-only 2A object built from canonical snapshots produced by the existing 3B projection. It validates API interoperability and dependency tracking only. It does not close the separate requirement for an actual reviewed Context Bridge carrying selected Context Items.
 
 ## 13. Architecture and protected boundaries
 
@@ -553,7 +602,7 @@ If an essential requirement needs a path outside this allowlist, a protected API
 - No change to canonical exchange models or 3D adapters.
 - No UI, Streamlit page, editor application, HTTP API, plugin, network transport, database, filesystem persistence, cloud sync, end-user download/export, publication workflow or production adapter.
 - No global dependency changes; use the existing research environment and pinned dependencies.
-- No changes to fixtures, source dialogue text, source review files or protected app/gameplay paths.
+- No changes to the original Pilot Fixture v0.1, source Dialogue text, source review files or protected app/gameplay paths. The sole fixture-directory exception is the Project Owner-approved derived manifest `docs/research/fixtures/multi-sentence-context-lineage-adapter-v0.1.json`; it is test metadata only and must not be treated as source Dialogue content.
 - No Sentence Engine, Dictionary Engine, Player Data, Scenario, login, score or gameplay integration.
 - No external corpus import, license bypass or external data acquisition.
 - No merge to main, deployment, production integration or public release. CI/test evidence remains internal project evidence.
@@ -564,7 +613,7 @@ At minimum, the following remain read-only:
 - all existing 3A and 3B implementation and public contracts;
 - all 3C UI implementation and tests;
 - all 3D exchange implementation, tests, workflow and acceptance records;
-- `docs/research/fixtures/**`;
+- all existing `docs/research/fixtures/**` files, except the single newly added derived test manifest `docs/research/fixtures/multi-sentence-context-lineage-adapter-v0.1.json`;
 - existing ECP-MC contracts, review policies and source/license audit;
 - existing application/gameplay files and all unrelated repository files.
 
@@ -623,6 +672,8 @@ No silent scope expansion is permitted.
 **Source eligibility for internal Research-only scope:** `ACCEPTED_BY_PROJECT_OWNER`.
 
 **Implementation authorization:** `GRANTED` — the Project Owner explicitly approved ECP-MC-3E implementation on 2026-12-03 and accepted this package's exact allowlist and constraints.
+
+**Scope amendment approval — 2026-12-03:** The Project Owner explicitly approved the next implementation step to add a new derived Context lineage test manifest while preserving Pilot Fixture v0.1 unchanged, and to implement/test Context Delta and Context Bridge dependency references within the 3E Article model and Dependency Adapter. This amendment does not authorize synthetic source Dialogue content, a Bridge that claims shared event continuity, 2A/3A/3B/3C/3D changes, MC-40, UI, persistence, external corpus, or publication.
 
 **Authorization record — 2026-12-03:** The Project Owner's explicit instruction, “ขออนุมัติ3E ทำทีละขั้นตอนเริ่มได้”, grants implementation authorization and accepts the exact file allowlist and protected boundaries in this package. The authorization baseline is branch HEAD `da456c49babce738d7966724a90fd53389a022ef`; implementation changes must be limited to the allowlist and compared against this baseline. All commits must use the PASTA GitHub account (`rex3981`).
 
