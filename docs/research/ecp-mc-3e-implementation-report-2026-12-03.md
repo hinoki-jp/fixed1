@@ -13,7 +13,7 @@ ECP-MC-3E now has a working, deterministic, in-memory Research-only pipeline tha
 
 The pipeline does not concatenate raw dialogue transcripts. It uses finite, versioned Japanese sentence templates, explicit Claim/Evidence relations, 3B Context records, Conflict Analysis, proposition validation, Outline slots, source-span provenance, dependency tracking, exact traceability and a structural review gate.
 
-The implementation is **not yet accepted as complete**. The original Pilot Fixture v0.1 remains immutable. A Project Owner-approved derived test manifest now describes Delta derivation from real canonical 3B snapshots and a test-only 2A `REFERENCE_ONLY` Bridge that carries no Context Items and asserts no cross-Dialogue continuity. The Article model and Dependency Adapter now carry explicit Delta/Bridge revisions; focused tests use existing 2A/3B APIs to verify selective stale propagation. The new workflow has been committed, but its CI run has not yet been inspected, so this extension is not yet marked verified. The Bridge test validates reference/dependency plumbing only; a reviewed Bridge carrying selected Context Items remains unproven. The current finite-template Pilot exercises all four types—DIRECT, PARAPHRASE, SYNTHESIS and EDITORIAL_CONNECTIVE—with exact quote or source-turn-order provenance. Human Review and Linguistic Review have not been performed. MC-40 remains a separate deferred compatibility gate.
+The implementation is **not yet accepted as complete**. The original Pilot Fixture v0.1 remains immutable. A Project Owner-approved derived test manifest now describes Delta derivation from real canonical 3B snapshots and a test-only 2A `REFERENCE_ONLY` Bridge that carries no Context Items and asserts no cross-Dialogue continuity. The Article model and Dependency Adapter now carry explicit Delta/Bridge revisions; focused tests use existing 2A/3B APIs to verify selective stale propagation. The new 3E workflow and 3A/3B/3C/3D regression workflows have completed successfully on commit `9a6db5586148480468e156739b14fae77c189fb3`; the new focused Delta/REFERENCE_ONLY Bridge test is verified. The Bridge test validates reference/dependency plumbing only; a reviewed Bridge carrying selected Context Items remains unproven. The current finite-template Pilot exercises all four types—DIRECT, PARAPHRASE, SYNTHESIS and EDITORIAL_CONNECTIVE—with exact quote or source-turn-order provenance. Human Review and Linguistic Review have not been performed. MC-40 remains a separate deferred compatibility gate.
 
 ## 2. Verified CI evidence
 
@@ -93,7 +93,7 @@ The 3C/3D workflows are regression checks. Their success does not mean that 3E h
 - **ตัวอย่างผลลัพธ์:** Delta `MC-D01-S00 → MC-D01-S01` ที่ผูกกับ Evidence ของ MC-D01 เมื่อเปลี่ยน Delta revision จะทำให้ Evidence/Claim และ Article descendants ที่พึ่งพา Delta เป็น `STALE_REVIEW_REQUIRED`; sentence branches ของ MC-D02/MC-D03 ที่ไม่เกี่ยวข้องยัง `FRESH`
 - **Bridge test:** 2A `create_context_bridge` สร้าง `REFERENCE_ONLY` Bridge ระหว่าง canonical snapshots ที่ได้จาก 3B; ไม่มี selected Context Items, knowledge transfer เป็น `NONE`, ไม่อ้าง event continuity; เมื่อ Bridge revision เปลี่ยน Article metadata dependency จะเป็น `STALE_REVIEW_REQUIRED` โดยไม่มี Claim/Evidence ถูกทำให้ stale
 - **เชื่อมกับ:** 3B Context projection → 2A `ContextDelta` / `ContextBridge` APIs → 3E `ContextLineageDependency` → Article Dependency Adapter → Existing Dependency Tracker
-- **สถานะหลักฐาน:** Implementation และ focused test code committed; CI verification pending. Manifest `multi-sentence-context-lineage-adapter-v0.1.json` เป็น derived test metadata ที่ pin Pilot v0.1; ไม่แก้ไข source fixture และไม่ใช่ Dialogue corpus ใหม่
+- **สถานะหลักฐาน:** CI ผ่านบน commit `9a6db5586148480468e156739b14fae77c189fb3`; focused test 15/15 ผ่าน และ ECP-MC Research Core 320 tests, 0 failures, 9 expected skips. Manifest `multi-sentence-context-lineage-adapter-v0.1.json` เป็น derived test metadata ที่ pin Pilot v0.1; ไม่แก้ไข source fixture และไม่ใช่ Dialogue corpus ใหม่
 - **ข้อจำกัด:** ยังไม่มี reviewed Bridge ที่ถ่ายโอน Context Items จากต้นทางไปปลายทาง และยังไม่มีหลักฐานให้ใช้ Bridge นี้เพื่อเขียน narrative continuity ข้าม Dialogue
 
 ### 3.10 Traceability Audit
@@ -134,7 +134,7 @@ The returned \`ArticleCompositionBundle\` contains the selected source, Editoria
 | Acceptance | Status | Evidence / limitation |
 |---|---|---|
 | MC-26 Paragraph from multiple Turns with exact source traceability | PASS | \`test_article_composer.py\`, \`test_traceability.py\`, \`test_article_integration.py\` |
-| MC-27 multi-Paragraph/Section/Article with Context and Participant Knowledge lineage | PARTIAL | Existing integration verifies canonical Context snapshots/events and Participant Knowledge; new reference-only Bridge dependency test is committed but CI pending and does not prove Context transfer or continuity |
+| MC-27 multi-Paragraph/Section/Article with Context and Participant Knowledge lineage | PARTIAL | Existing integration verifies canonical Context snapshots/events and Participant Knowledge; new 2A REFERENCE_ONLY Bridge test is CI-verified but carries no Context Items and does not prove Context transfer or continuity |
 | MC-28 unsupported/inferred claims rejected or fail closed | PASS for no-inference baseline | \`test_transformation.py\`, \`test_article_integration.py\`, \`test_proposition_validator.py\`; inference is disabled, not generated |
 | MC-35 independent Dialogues do not become one false conversation | PASS | \`test_article_integration.py\`; one Dialogue per Section, no Context Bridge |
 | MC-36 proposals are not silently promoted to accepted/confirmed | PASS | \`test_article_integration.py\`; proposed time remains explicitly unconfirmed |
@@ -156,7 +156,7 @@ The returned \`ArticleCompositionBundle\` contains the selected source, Editoria
 - Segment, Context Item/Event/Snapshot and Participant Knowledge stale propagation: PASS
 - Human Review and Linguistic Review: NOT PERFORMED — correctly remain required
 - DIRECT and EDITORIAL_CONNECTIVE template examples: PASS; finite Pilot examples only
-- Context Delta/REFERENCE_ONLY Bridge invalidation: implementation and focused test committed; CI pending; reviewed Context-carrying Bridge remains NOT TESTED
+- Context Delta/REFERENCE_ONLY Bridge invalidation: PASS in CI; reviewed Context-carrying Bridge and cross-Dialogue continuity remain NOT TESTED
 
 ## 6. Current boundaries and remaining work
 
