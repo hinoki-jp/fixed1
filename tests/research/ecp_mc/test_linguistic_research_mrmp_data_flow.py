@@ -98,7 +98,13 @@ class MRMPResearchDataFlowIntegrationTests(unittest.TestCase):
     def test_raw_mrmp_artifacts_flow_through_research_core_without_metadata_loss(self):
         # 1. Raw MRMP files -> verified source records -> EvidenceReferences.
         bundle = make_real_mrmp_bundle()
-        evidence = build_mrmp_evidence_references(bundle)
+        evidence = build_mrmp_evidence_references(
+            bundle,
+            utterance_ids_by_dialogue={
+                "B10501": (9, 13),
+                "B10901": (9, 13),
+            },
+        )
         self.assertEqual(len(evidence), 6)
         self.assertTrue(bundle.license_evidence.raw_artifact_verified)
 
