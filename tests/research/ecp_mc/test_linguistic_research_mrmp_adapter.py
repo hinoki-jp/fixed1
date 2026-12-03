@@ -130,7 +130,8 @@ class MRMPAdapterTests(unittest.TestCase):
         self.assertEqual(_git_blob_sha1("hello\n"), "ce013625030ba8dba906f756967f9e9ca394464a")
 
     def test_converts_real_mrmp_selected_records_into_evidence_references(self):
-        evidence = build_mrmp_evidence_references(make_bundle())
+        bundle = make_bundle()
+        evidence = build_mrmp_evidence_references(bundle)
         self.assertEqual(len(evidence), 6)
         by_id = {item.evidence_ref_id: item for item in evidence}
         father = by_id["MRMP:B10901:UTT:0009"]
@@ -144,7 +145,7 @@ class MRMPAdapterTests(unittest.TestCase):
         provenance = json.loads(father.provenance_json)
         self.assertEqual(
             provenance["source_artifact_git_blob_sha1"],
-            MRMP_PINNED_BLOBS[f"{MRMP_DIALOGUE_ROOT}/B10901.json"],
+            bundle.dialogues[1].source_git_blob_sha1,
         )
         self.assertTrue(provenance["source_artifact_raw_bytes_verified"])
 
@@ -209,12 +210,15 @@ class MRMPAdapterTests(unittest.TestCase):
 
     def test_rejects_payload_only_records_without_raw_artifact_verification(self):
         source = make_bundle().dialogues[0]
-        payload_only = MRMPDialogueRecord.from_payload(
-            payload=json.loads(source.payload_json),
-            source_revision=source.source_revision,
-            source_path=source.source_path,
-            source_git_blob_sha1=source.source_git_blob_sha1,
-        )
+        with patch.dict(MRMP_PINNED_BLOBS, {
+            source.source_path: source.source_git_blob_sha1,
+        }):
+            payload_only = MRMPDialogueRecord.from_payload(
+                payload=json.loads(source.payload_json),
+                source_revision=source.source_revision,
+                source_path=source.source_path,
+                source_git_blob_sha1=source.source_git_blob_sha1,
+            )
         bundle = make_bundle()
         with self.assertRaises(ValueError):
             MRMPSourceBundle(
