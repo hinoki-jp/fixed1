@@ -2,7 +2,7 @@
 
 | Dimension | Feature flag | Additional required components |
 |---|---|---|
-| Grammar | `requires_morphosyntax` | `morphosyntactic_analysis` |
+| Grammar | `requires_tokenization` | `tokenization` |\n| Grammar | `requires_morphosyntax` | `morphosyntactic_analysis` |
 | Grammar | `requires_syntax` | `syntactic_representation` |
 | Naturalness | `requires_prosody` | `audio_signal` |
 | Naturalness | `requires_visual_behavior` | `visual_signal` |
