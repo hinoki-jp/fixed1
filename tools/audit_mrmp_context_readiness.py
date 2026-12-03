@@ -311,9 +311,21 @@ def main() -> int:
     print(json.dumps({
         "audit_status": "PASS",
         "dialogues": dialogue_count,
+        "interlocutors": interlocutor_count,
         "utterances": utterance_count,
         "eligible": eligible,
         "not_eligible": not_eligible,
+        "explicit_listener_count": explicit_listener_count,
+        "with_prior_context_count": with_prior_context_count,
+        "missing_component_counts": dict(sorted(missing_component_counts.items())),
+        "decisions_by_group": {
+            key: dict(sorted(value.items()))
+            for key, value in sorted(decisions_by_group.items())
+        },
+        "decisions_by_dialogue_type": {
+            key: dict(sorted(value.items()))
+            for key, value in sorted(decisions_by_dialogue_type.items())
+        },
         "future_turn_leakage": future_turn_leakage_count,
     }, ensure_ascii=False, sort_keys=True))
     return 0

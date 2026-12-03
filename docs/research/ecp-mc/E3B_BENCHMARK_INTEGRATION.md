@@ -161,7 +161,7 @@ Contrast:
 - E2 returns NOT_ELIGIBLE, with dialogue_context and listener_identity missing.
 - This is not a negative Context judgment. No Context DimensionEvaluation is created.
 
-The bridge is a generator so full-corpus readiness can be consumed incrementally. The current test fixture proves the mapping behavior; a new 100,680-utterance E2 readiness run and its eligible/not-eligible counts have not yet been executed.
+The bridge is a generator so full-corpus readiness can be consumed incrementally. The full pinned corpus was subsequently processed in GitHub Actions Run #12: 960 dialogues, 66 interlocutors, and 100,680 utterances produced 100,680 E2 Context readiness records. The result was 20,483 ELIGIBLE and 80,197 NOT_ELIGIBLE, with zero future-turn or cross-dialogue context leakage. This is a readiness distribution, not a Context quality score. The per-utterance report records component availability without exporting utterance text or speaker demographic/persona data.
 
 ## 5. E2 boundaries and Naturalness gap
 
