@@ -23,11 +23,13 @@ For an eligible example, validate_evaluation_bundle() checks exact subject, elig
 
 ## Integration contract
 
-Current phase: **standalone only; not integrated**.
+E1 remains standalone and source-neutral: it imports no Research Core models and its public contract/API is unchanged.
 
-Intended future path (not implemented in E1): source adapters provide pinned benchmark/evidence references → dimension-specific eligibility and evaluation components produce E1 records → a future Research Core mapper translates verified records into existing Research Core EvidenceReference, LinguisticAnalysisRun, and LinguisticFinding objects. E1 currently imports no Research Core models and changes no Research Core API.
+E3B adds a separate integration layer at `src/research/ecp_mc/linguistic_integration/`. Pinned JCoLA/JBLiMP/JGLUE adapters create source EvidenceReferences plus E1 BenchmarkRef/EvaluationSubject and E2 DimensionEligibility records. The MRMP bridge reuses existing full-corpus Research Core EvidenceReferences and maps their prior-turn, speaker, explicit-listener, participant, and dialogue-type evidence into E1/E2 Context readiness. The integration layer, not E1, owns these cross-package dependencies.
 
-A successful future integration must preserve the E1 record hashes, source revisions, evidence references, metric definitions, and manifest identity, and must pass Research Core graph validation. No adapter or mapper is claimed to exist in this phase.
+E3B does not create DimensionEvaluation, MetricMeasurement, LinguisticFinding, or linguistic approval. It verifies source identity and component readiness only. Full benchmark-file acquisition and full-corpus readiness runs remain separate acceptance steps.
+
+Any later evaluator or Research Core mapper must preserve E1 record hashes, source revisions, exact evidence references, metric definitions, and manifest identity, and must pass Research Core graph validation.
 
 ## Limitations and status
 

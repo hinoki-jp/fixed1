@@ -1,0 +1,217 @@
+# E3B — Pinned Benchmark Integration and E1/E2 Readiness
+
+**Status:** IMPLEMENTED AS AN ADAPTER FOUNDATION; RAW BENCHMARK ACQUISITION AND FULL DATA RUNS REMAIN PENDING  
+**Branch:** study/japanese-example-corpus-pipeline  
+**Scope:** JCoLA, JBLiMP, JGLUE JSTS/JNLI, and the existing MRMP full-corpus evidence path  
+**Boundary:** Research-only. No production/game/UI integration.
+
+## 1. E3B objective
+
+E3B connects previously researched benchmark sources to the existing E1 Common Contract, E2 Four Dimension Contracts, and Linguistic Research EvidenceReference model.
+
+E3B performs source-pinned ingestion and readiness mapping only. It does not implement linguistic scoring, create Gold Evidence, or claim that a source annotation has been reviewed by this project.
+
+The adapter layer is placed in src/research/ecp_mc/linguistic_integration/ so that:
+- E1 remains source-neutral and does not import Research Core.
+- E2 remains a readiness gate, not a linguistic evaluator.
+- Existing Research Core and MRMP APIs are reused without modification.
+- Cross-engine mapping is isolated in an integration layer.
+
+## 2. Immutable source pins
+
+All benchmark imports verify both the source commit and the Git blob SHA-1 of the exact data file. The adapter then calculates SHA-256 for the file and each evidence excerpt.
+
+### JCoLA — Grammar
+
+Repository: https://github.com/osekilab/JCoLA  
+Pinned commit: 736d9eef3af04bb17e4cf59adf01325973234ff9  
+Dataset version: v1.0  
+Dataset repository license: CC BY-SA 4.0
+
+| Split | Source path | Pinned Git blob SHA-1 |
+|---|---|---|
+| in_domain_train-v1.0 | data/jcola-v1.0/in_domain_train-v1.0.json | 730a0b62390f3f2834df29cfbdb8e70fbe8de578 |
+| in_domain_valid-v1.0 | data/jcola-v1.0/in_domain_valid-v1.0.json | 0dd6b07c3a5896e6de62b1447d74c41b5a2b9312 |
+| out_of_domain_valid-v1.0 | data/jcola-v1.0/out_of_domain_valid-v1.0.json | fa0f9a31f049f9c80ec8b24c437da6c1b16756cd |
+| out_of_domain_valid_annotated-v1.0 | data/jcola-v1.0/out_of_domain_valid_annotated-v1.0.json | 47c993b9e844d11132b9827d354b6393d0b91725 |
+
+The annotated out-of-domain file is an enriched view of the out-of-domain validation data, not an independent split. It must not be added to the other out-of-domain file when calculating aggregate counts.
+
+The adapter requires uid, source, label, diacritic, sentence, and original. It preserves optional translation/gloss and boolean phenomenon flags. The source label mapping is retained exactly: 0 = UNACCEPTABLE, 1 = ACCEPTABLE.
+
+The dataset repository license and publication license are separate assets. The JCoLA paper is identified by its publication venue as CC BY-NC 4.0; the repository's dataset LICENSE is CC BY-SA 4.0. The adapter records the repository dataset license and source bibliographic fields, and it does not infer that the repository license clears every underlying textbook, handbook, or journal source for unrelated redistribution.
+
+### JBLiMP — Grammar
+
+Repository: https://github.com/osekilab/JBLiMP  
+Pinned commit: 87ea6d2c1b67e5305789f4815f3a06bd1ec37aa2  
+Imported collection: author-validated 331-pair release  
+Source path: data/validated/validated_minimal_pairs.jsonl  
+Pinned Git blob SHA-1: 200aab6b1a013fb98def4c7bfcfc978b26a7797a  
+Dataset repository license: CC BY-SA 4.0
+
+Only the validated collection is imported. The raw 367-pair collection is not imported by this adapter. The adapter requires ID, good_sentence, and bad_sentence; it preserves all additional fields without requiring optional fields that are absent in the released JSONL rows.
+
+The source README reports that the released 331 pairs were retained after comparing the dataset annotations with majority votes from an acceptability-judgment experiment. That source validation claim is preserved as dataset provenance. It does not set this project's HUMAN_REVIEWED status and does not mean every pair is a universal grammaticality rule.
+
+### JGLUE JSTS and JNLI — Meaning
+
+Repository: https://github.com/yahoojapan/JGLUE  
+Tag: v1.2.0  
+Dereferenced commit: c96c6af54200a404f31a3a4cd0b289786aa78809  
+Tag object: b1dee90dfe95f970438c269f0e073c802e458c86 (unsigned)  
+JGLUE dataset license: CC BY-SA 4.0
+
+| Task / split | Source path | Pinned Git blob SHA-1 |
+|---|---|---|
+| JSTS train | datasets/jsts-v1.2/train-v1.2.json | 642d6e1b4de4d4429a651decc4d3b7c2eb09b34f |
+| JSTS valid | datasets/jsts-v1.2/valid-v1.2.json | 8374a83973edc34788ecf0b3d52ae73048f518fe |
+| JNLI train | datasets/jnli-v1.2/train-v1.2.json | 14d9948a80dc585cfd53eb358594b0722b937802 |
+| JNLI valid | datasets/jnli-v1.2/valid-v1.2.json | bd1cf766540d75fb189a87a9a7c8e1a31e1565e0 |
+
+Only train and valid are imported. The JGLUE v1.2.0 README says that test data will be made available after the leaderboard is public; no test file was found in the pinned task directories. The adapter rejects a test split rather than manufacturing one.
+
+JSTS preserves its 0–5 semantic similarity label (5 means equivalent meaning; 0 means completely different meaning). JNLI preserves sentence1 as premise, sentence2 as hypothesis, and one of entailment, contradiction, or neutral.
+
+The JGLUE README identifies the underlying sentence source as YJ Captions. That provenance and license layer is kept separate:
+- JGLUE: CC BY-SA 4.0 at pinned commit c96c6af54200a404f31a3a4cd0b289786aa78809.
+- YJ Captions: CC BY 4.0, pinned repository commit 2f2d6de87ce90b7ff1fd318efef17b1ce0e127db; its README blob is f7ec80944ef6df101747a4f41ebb804eb4ebac6f.
+
+The adapter preserves yjcaptions_id exactly. It does not assume that the two captions have identical meaning merely because they share a source identifier or appear as a pair.
+
+## 3. Adapter output and data mapping
+
+The public adapter functions are:
+- import_jcola_jsonl(content, split)
+- import_jblimp_validated_jsonl(content)
+- import_jglue_jsonl(content, task, split)
+
+Local-file wrappers are also provided. They do not make network requests. The caller must obtain the exact source file separately; the adapter rejects content whose Git blob SHA-1 does not match the pinned manifest.
+
+Each import returns:
+- one E1 BenchmarkRef for the exact source file and split;
+- source-neutral Research Core EvidenceReference records for the sentence or sentence-pair members;
+- one E1 EvaluationSubject per sample;
+- one E2 DimensionEligibility per sample;
+- source annotations retained separately from project review status.
+
+Each EvidenceReference preserves:
+- source repository and immutable commit;
+- exact file path, pinned Git blob SHA-1, line number, and source-row SHA-256;
+- source record ID and field locator;
+- excerpt SHA-256;
+- dataset and upstream license layers;
+- original row fields and source annotation in extensions_json;
+- usage_scope = INTERNAL_RESEARCH_ONLY;
+- project_review_status = NOT_REVIEWED.
+
+No source data files are committed by E3B. Tests use synthetic JSONL schema fixtures and patch the expected blob hash for those fixtures; production imports still require the exact pinned upstream blob.
+
+### Example: Grammar
+
+A JCoLA row with uid=3924, sentence present, and source label=1 becomes:
+- BenchmarkRef: JCoLA / v1.0 / in-domain train / exact pinned file hash.
+- EvidenceReference: one Japanese sentence with source=Kuroda_1965, original form, diacritic, and label metadata.
+- EvaluationSubject.target_unit = sentence.
+- E2 grammar readiness: ELIGIBLE when target text and language evidence are present.
+
+This means the sample has the minimum inputs for the declared Grammar method profile. It does not mean the project has independently judged the sentence Good.
+
+### Example: JBLiMP
+
+A validated row ID=0 becomes one minimal_pair subject with two separately locatable evidence members:
+- good_sentence → MINIMAL_PAIR_GOOD_MEMBER
+- bad_sentence → MINIMAL_PAIR_BAD_MEMBER
+
+The source roles and phenomenon metadata remain attached to both references. E2 checks readiness for the pair; it does not re-judge the pair.
+
+### Example: Meaning
+
+A JSTS row with sentence_pair_id=1 and label=3.8 becomes one sentence_pair subject with two EvidenceReferences and the original 3.8 label preserved. A JNLI row with sentence_pair_id=0 and label=neutral preserves the ordered roles premise and hypothesis.
+
+E2 Meaning readiness is ELIGIBLE when the pair and task representation are present. No new similarity score, entailment decision, or semantic correctness claim is generated by E3B.
+
+## 4. MRMP full-corpus Context bridge
+
+The existing MRMP adapter and full-corpus ingestion are reused. E3B does not re-download, re-ingest, or replace the 960-dialogue pinned source path.
+
+New bridge: iter_mrmp_context_readiness(bundle, evidence_references=None).
+
+For each target utterance, it:
+1. references the target utterance as target_text;
+2. references only preceding utterances from the same dialogue as dialogue_context;
+3. references the source speaker ID as speaker_identity;
+4. uses mention_to for listener_identity only when the source explicitly supplies one;
+5. uses the source participant list plus target speaker/mention metadata for participant_roles;
+6. uses source dialogue_type as the broad situation category, without inventing a specific topic;
+7. adds a separate dialogue-metadata EvidenceReference that points to the pinned raw dialogue artifact;
+8. asks E2 for Context readiness.
+
+The context policy is ALL_PRECEDING_UTTERANCES_ONLY. No future utterance is included. An empty mention_to is not converted into an assumed listener. Relationship metadata is optional evidence and is not treated as a substitute for explicit listener identity.
+
+Example from the existing B10501 fixture:
+- Utterance 22 is by りんご and explicitly mentions てばさき.
+- Its context includes utterances 0–21 only.
+- The source dialogue type is Family.
+- E2 Context readiness can be ELIGIBLE because the fixture provides prior context, speaker, explicit listener, participant information, and dialogue type.
+
+Contrast:
+- B10501 utterance 0 has no preceding utterance and no explicit mention_to.
+- E2 returns NOT_ELIGIBLE, with dialogue_context and listener_identity missing.
+- This is not a negative Context judgment. No Context DimensionEvaluation is created.
+
+The bridge is a generator so full-corpus readiness can be consumed incrementally. The current test fixture proves the mapping behavior; a new 100,680-utterance E2 readiness run and its eligible/not-eligible counts have not yet been executed.
+
+## 5. E2 boundaries and Naturalness gap
+
+E3B creates readiness records only for:
+- JCoLA and JBLiMP → Grammar;
+- JSTS and JNLI → Meaning;
+- MRMP → Context.
+
+It does not assign any of these sources to Naturalness.
+
+Naturalness remains NOT_ELIGIBLE until a subject has all E2 minimum components:
+- target_text;
+- language;
+- register;
+- genre_or_medium;
+- comparison_population;
+- comparable_reference_basis.
+
+A syntactically acceptable label, a similarity score, or a dialogue corpus record is not a substitute for a comparable Naturalness reference basis.
+
+E3B does not create DimensionEvaluation, MetricMeasurement, Gold Evidence, or HUMAN_REVIEWED Findings. The source annotations remain source annotations; project review status remains NOT_REVIEWED.
+
+## 6. Review Required / no human reviewer policy
+
+REVIEW_REQUIRED is retained as a research status and does not stop adapter implementation or deterministic checks. The adapters can verify source pins, schemas, IDs, hashes, provenance, and E2 component availability without a human reviewer.
+
+They must not convert:
+- dataset author labels into project Human Review;
+- an author-reported validation experiment into this project's HUMAN_REVIEWED;
+- a passing test into linguistic approval;
+- ELIGIBLE into a quality judgment.
+
+Where source evidence or contextual components are missing, E2 returns NOT_ELIGIBLE; the adapter does not fill the gap with model-generated assumptions.
+
+## 7. E3B acceptance criteria and remaining work
+
+Implemented in this E3B foundation:
+- immutable source revision and data-file blob pins;
+- JCoLA, JBLiMP, JSTS, and JNLI schema adapters;
+- source row, file, excerpt, license, and upstream provenance preservation;
+- E1 BenchmarkRef and EvaluationSubject construction;
+- E2 readiness construction for Grammar and Meaning;
+- MRMP utterance-to-Context readiness bridge;
+- synthetic schema tests and a dedicated CI workflow.
+
+Still pending before E3B can be called fully data-integrated:
+1. acquire the exact pinned benchmark files into an external/local research data area;
+2. run each complete split through its adapter and record actual imported row counts;
+3. compare imported counts and label distributions with source documentation;
+4. run the MRMP Context bridge across the complete pinned corpus and record readiness counts;
+5. inspect any REVIEW_REQUIRED, malformed, duplicate, or source-discrepant rows and preserve the review trail;
+6. publish a reproducible import report and dependency snapshot.
+
+E4 metric/evaluation methods and E5 cross-engine outcome tests remain separate future phases. No production or game integration is included.

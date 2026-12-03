@@ -1,0 +1,61 @@
+name: ECP-MC Linguistic Evaluation E3B Benchmark Integration
+
+on:
+  push:
+    branches:
+      - study/japanese-example-corpus-pipeline
+    paths:
+      - "src/research/ecp_mc/linguistic_integration/**"
+      - "src/research/ecp_mc/linguistic_evaluation/**"
+      - "src/research/ecp_mc/linguistic_research/**"
+      - "tests/research/ecp_mc/test_linguistic_integration_e3b.py"
+      - "tests/research/ecp_mc/test_linguistic_evaluation_contracts.py"
+      - "tests/research/ecp_mc/test_linguistic_evaluation_dimensions.py"
+      - "tests/research/ecp_mc/test_linguistic_research_mrmp_data_flow.py"
+      - ".github/workflows/linguistic-evaluation-e3b.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linguistic-evaluation-e3b-benchmark-integration
+  cancel-in-progress: true
+
+jobs:
+  benchmark-and-context-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout triggering revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.13"
+
+      - name: Run E3B benchmark and MRMP Context bridge tests
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: python -m unittest test_linguistic_integration_e3b -v
+
+      - name: Run E1 common contract regression
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: python -m unittest test_linguistic_evaluation_contracts -v
+
+      - name: Run E2 dimension readiness regression
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: python -m unittest discover -s tests/research/ecp_mc -p 'test_linguistic_evaluation_dimensions.py' -v
+
+      - name: Run existing MRMP Research Core full-path regression
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: python -m unittest test_linguistic_research_mrmp_data_flow -v
+
+      - name: Compile E3B integration package
+        run: python -m compileall -q src/research/ecp_mc/linguistic_integration
