@@ -10,7 +10,7 @@ If a required component is absent, E2 returns `NOT_ELIGIBLE`. If the task is out
 
 | Dimension | Minimum components | What this profile can support | Important boundary |
 |---|---|---|---|
-| Grammar | `target_text`, `language` | A declared grammatical-acceptability task on a complete target unit | Context is not required by default. A method that depends on morphology or syntax must declare the corresponding conditional feature. |
+| Grammar | `target_text`, `language` | A declared grammatical-acceptability task on a complete target unit | Context is not required by default. A method that depends on tokenization, morphology, or syntax must declare the corresponding conditional feature. |
 | Naturalness | `target_text`, `language`, `register`, `genre_or_medium`, `comparison_population`, `comparable_reference_basis` | Comparison of expression against a defined register/genre and comparable population/reference basis | Frequency alone is not a naturalness judgment; grammatical acceptability does not establish idiomaticity. |
 | Context | `target_text`, `language`, `dialogue_context`, `speaker_identity`, `listener_identity`, `participant_roles`, `situation_or_topic` | Assessment of contextual fit or interpretation against declared discourse/situation evidence | Text-only evidence cannot support claims about prosody or visual behavior. |
 | Meaning | `target_text`, `language`, `semantic_task`, `comparison_proposition_or_representation` | A declared semantic comparison task, such as equivalence, entailment, contradiction, or reference | Sentence-level semantic tasks do not automatically require dialogue. Pragmatic speaker intent has additional requirements. |
@@ -21,7 +21,7 @@ All components are explicit and evidence-backed. A component is considered prese
 
 Method features make additional requirements explicit rather than silently imposing them on every task:
 
-- Grammar: `requires_morphosyntax` adds `morphosyntactic_analysis`; `requires_syntax` adds `syntactic_representation`.
+- Grammar: `requires_tokenization` adds `tokenization`; `requires_morphosyntax` adds `morphosyntactic_analysis`; `requires_syntax` adds `syntactic_representation`.
 - Naturalness: `requires_prosody` adds `audio_signal`; `requires_visual_behavior` adds `visual_signal`.
 - Context: prosody requires `audio_signal`; visual behavior requires `visual_signal`; `requires_relationship_metadata` adds `participant_relationship`; `requires_cross_conversation_speaker_history` adds `cross_conversation_history`.
 - Meaning: `speaker_intent` requires dialogue context, speaker and listener identities, participant roles, relationship metadata, situation/topic, and `pragmatic_evidence`; `deictic_or_anaphoric` requires dialogue context and `discourse_referent`; `ellipsis` requires dialogue context. `requires_prosody` adds `audio_signal`; `requires_visual_behavior` adds `visual_signal`; `requires_relationship_metadata` adds `participant_relationship`.
