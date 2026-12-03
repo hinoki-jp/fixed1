@@ -20,7 +20,8 @@ class ArticleDependencyError(ValueError):
 def source_node_id(kind: str, value: str) -> str:
     allowed = {
         "SOURCE_REVISION", "TURN", "SEGMENT", "CONTEXT_ITEM",
-        "CONTEXT_SNAPSHOT", "CONTEXT_EVENT", "PARTICIPANT_KNOWLEDGE",
+        "CONTEXT_SNAPSHOT", "CONTEXT_EVENT", "CONTEXT_DELTA", "CONTEXT_BRIDGE",
+        "PARTICIPANT_KNOWLEDGE",
     }
     if kind not in allowed or not isinstance(value, str) or not value:
         raise ValueError("unsupported or empty Article dependency source reference")
@@ -207,6 +208,27 @@ def build_article_dependency_graph(
             knowledge_ref = locator.get("knowledge_ref_id") or evidence.source_entity_id
             edges.add((add_source("PARTICIPANT_KNOWLEDGE", knowledge_ref), evidence_node))
 
+    article_context_nodes: list[str] = []
+    for dependency in article.context_lineage_dependencies:
+        source = add_source(
+            dependency.kind, f"{dependency.reference_id}@{dependency.revision}"
+        )
+        if dependency.evidence_ids:
+            unknown_evidence = set(dependency.evidence_ids) - article_evidence
+            if unknown_evidence:
+                raise ArticleDependencyError(
+                    f"{dependency.kind} dependency references Evidence outside Article: "
+                    f"{sorted(unknown_evidence)}"
+                )
+            for evidence_id in dependency.evidence_ids:
+                edges.add((source, derived("EVIDENCE", evidence_id)))
+        else:
+            if dependency.kind != "CONTEXT_BRIDGE":
+                raise ArticleDependencyError(
+                    "only a reference-only Context Bridge may depend directly on Article metadata"
+                )
+            article_context_nodes.append(source)
+
     for claim_id in article.claim_ids:
         claim = claims_by_id[claim_id]
         claim_node = derived("CLAIM", claim_id)
@@ -265,6 +287,8 @@ def build_article_dependency_graph(
                 raise ArticleDependencyError("Section references Paragraph outside Article")
             edges.add((derived("PARAGRAPH", paragraph_id), section_node))
     article_node = derived("ARTICLE", article.article_id)
+    for source_node in article_context_nodes:
+        edges.add((source_node, article_node))
     for section_id in article.section_ids:
         edges.add((derived("SECTION", section_id), article_node))
 
@@ -305,7 +329,7 @@ def invalidate_article_dependencies(
         kind, _, value = change.source_node_id.partition(":")
         if kind == "SOURCE_REVISION":
             expected_old_revision = value
-        elif kind == "CONTEXT_SNAPSHOT" and "@" in value:
+        elif kind in {"CONTEXT_SNAPSHOT", "CONTEXT_DELTA", "CONTEXT_BRIDGE"} and "@" in value:
             expected_old_revision = value.rsplit("@", 1)[1]
         else:
             expected_old_revision = source_revision
