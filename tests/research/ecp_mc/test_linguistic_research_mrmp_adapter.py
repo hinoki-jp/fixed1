@@ -234,9 +234,9 @@ class MRMPAdapterTests(unittest.TestCase):
             MRMPSourceBundle(
                 dialogues=bundle.dialogues,
                 interlocutors=(
-                bad_pair,
-                speaker("てばさき", "りんご", "産みと育ての母", ["Someone known for years"]),
-            ),
+                    bad_pair,
+                    speaker("てばさき", "えのき", "産みと育ての母", ["Someone known for years"]),
+                ),
                 license_evidence=bundle.license_evidence,
             )
 
