@@ -12,6 +12,8 @@ on:
       - "tests/research/ecp_mc/test_naturalness_reference_profiles.py"
       - "tests/research/ecp_mc/test_naturalness_evidence_e4.py"
       - "tests/research/ecp_mc/test_mrmp_dialogue_dispersion_e4_1.py"
+      - "tests/research/ecp_mc/test_mrmp_target_matching_e4_1_1.py"
+      - "scripts/research/run_mrmp_target_matching.py"
       - "tests/research/ecp_mc/test_linguistic_evaluation_contracts.py"
       - "tests/research/ecp_mc/test_linguistic_evaluation_dimensions.py"
       - "tests/research/ecp_mc/test_linguistic_research_mrmp_data_flow.py"
@@ -59,6 +61,11 @@ jobs:
         env:
           PYTHONPATH: src:tests/research/ecp_mc
         run: python -m unittest test_mrmp_dialogue_dispersion_e4_1 -v
+
+      - name: Run E4.1.1 MRMP target expression matching tests
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: python -m unittest test_mrmp_target_matching_e4_1_1 -v
 
       - name: Run E1 common contract regression
         env:
