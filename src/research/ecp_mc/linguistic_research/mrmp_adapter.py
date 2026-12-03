@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .models import EvidenceReference
+from .mrmp_manifest import MRMP_PINNED_DIALOGUE_BLOBS
 from .validation import canonical_json_object, require_non_empty_string
 
 MRMP_REPOSITORY = "https://github.com/nu-dialogue/multi-relational-multi-party-chat-corpus"
@@ -20,17 +21,23 @@ MRMP_CORPUS_VERSION = "1.0.0"
 MRMP_LICENSE_IDENTIFIER = "CC BY-SA 4.0"
 MRMP_LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/"
 MRMP_LICENSE_PATH = "LICENSE"
-MRMP_DIALOGUE_ROOT = "multi_relational_multi_party_chat_corpus/dialogues/B_family"
+MRMP_DIALOGUE_BASE = "multi_relational_multi_party_chat_corpus/dialogues"
+# Keep the original Family root as a compatibility constant for existing callers.
+MRMP_DIALOGUE_ROOT = f"{MRMP_DIALOGUE_BASE}/B_family"
+MRMP_FIRST_TIME_DIALOGUE_ROOT = f"{MRMP_DIALOGUE_BASE}/A_first_time"
 MRMP_INTERLOCUTORS_PATH = "multi_relational_multi_party_chat_corpus/interlocutors.json"
 
-# Git blob SHA-1 values from the pinned upstream tree. These identify the exact
-# source artifacts expected from the loader; excerpt hashes are computed below.
+# All 960 dialogue blobs are pinned to the exact upstream Git tree. Shared
+# corpus artifacts are pinned alongside the generated dialogue manifest.
 MRMP_PINNED_BLOBS = {
-    f"{MRMP_DIALOGUE_ROOT}/B10501.json": "e73dd99afa586e9d1ef21c2f3c0810af5fe99011",
-    f"{MRMP_DIALOGUE_ROOT}/B10901.json": "dd5a3de07adc517202ed28eba7bf4ddf36ea01d1",
+    **MRMP_PINNED_DIALOGUE_BLOBS,
+    "README.md": "e198a2938bab1276b43c60add71c1c09a70c00e5",
+    "VERSION": "3eefcb9dd5b38e2c1dc061052455dd97bcd51e6c",
     MRMP_INTERLOCUTORS_PATH: "1f0e8e8425f995192e2150f8aa5686629c19fbb5",
     MRMP_LICENSE_PATH: "7d4f96c54aa155a17387e64501c50b6a0469932c",
 }
+if len(MRMP_PINNED_DIALOGUE_BLOBS) != 960:
+    raise RuntimeError("MRMP pinned dialogue manifest must contain exactly 960 source files.")
 
 
 def _sha256_text(value: str) -> str:
@@ -72,8 +79,14 @@ class MRMPDialogueRecord:
             raise ValueError("MRMP dialogue payload must be a canonical JSON object")
         if payload.get("dialogue_id") != self.dialogue_id:
             raise ValueError("MRMP dialogue payload ID does not match its record identity")
-        if self.source_path != f"{MRMP_DIALOGUE_ROOT}/{self.dialogue_id}.json":
-            raise ValueError("MRMP dialogue locator path does not match dialogue_id")
+        if self.dialogue_id.startswith("A"):
+            expected_path = f"{MRMP_FIRST_TIME_DIALOGUE_ROOT}/{self.dialogue_id}.json"
+        elif self.dialogue_id.startswith("B"):
+            expected_path = f"{MRMP_DIALOGUE_ROOT}/{self.dialogue_id}.json"
+        else:
+            raise ValueError("MRMP dialogue_id must identify a supported corpus group")
+        if self.source_path != expected_path:
+            raise ValueError("MRMP dialogue locator path does not match dialogue_id and corpus group")
         _require_pinned_source(self.source_revision, self.source_path, self.source_git_blob_sha1)
 
     @classmethod
@@ -411,8 +424,14 @@ def build_mrmp_evidence_references(
         for speaker in bundle.interlocutors:
             payload = json.loads(speaker.payload_json)
             pair = payload.get("pair_information")
-            if not isinstance(pair, dict) or pair.get("pair_flag") is not True:
-                raise ValueError(f"{speaker.interlocutor_id} has no declared pair_information")
+            if not isinstance(pair, dict):
+                raise ValueError(f"{speaker.interlocutor_id} has no valid pair_information object")
+            if pair.get("pair_flag") is False:
+                # First-time speakers and non-paired participants are valid corpus
+                # records; they simply contribute no pair-relationship evidence.
+                continue
+            if pair.get("pair_flag") is not True:
+                raise ValueError(f"{speaker.interlocutor_id} has an invalid pair_flag")
             pair_id = pair.get("pair_interlocutor_id")
             detail = pair.get("relationship_detail")
             require_non_empty_string(pair_id, "pair_information.pair_interlocutor_id")
