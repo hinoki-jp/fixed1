@@ -60,14 +60,24 @@ def validate_evaluation_bundle(
         raise ValueError("Evaluation references a different or changed ReproducibilityManifest")
     if evaluation.benchmark_refs != manifest.benchmark_refs:
         raise ValueError("Evaluation and Manifest benchmark references do not match")
-    manifest_input_keys = {(x.evidence_id, x.revision, x.content_sha256) for x in manifest.input_evidence_refs}
-    subject_input_keys = {
+
+    manifest_input_keys = {
         (x.evidence_id, x.revision, x.content_sha256)
-        for x in (*subject.target_evidence_refs, *subject.context_evidence_refs)
+        for x in manifest.input_evidence_refs
     }
-    if not subject_input_keys.issubset(manifest_input_keys):
-        raise ValueError("Manifest does not include every target and context Evidence reference")
-    evaluation_evidence_keys = {(x.evidence_id, x.revision, x.content_sha256) for x in evaluation.evidence_refs}
+    target_evidence_keys = {
+        (x.evidence_id, x.revision, x.content_sha256)
+        for x in subject.target_evidence_refs
+    }
+    if not target_evidence_keys.issubset(manifest_input_keys):
+        raise ValueError("Manifest does not include every target Evidence reference")
+
+    evaluation_evidence_keys = {
+        (x.evidence_id, x.revision, x.content_sha256)
+        for x in evaluation.evidence_refs
+    }
+    if not target_evidence_keys.issubset(evaluation_evidence_keys):
+        raise ValueError("Evaluation must cite every target Evidence reference")
     if not evaluation_evidence_keys.issubset(manifest_input_keys):
         raise ValueError("Evaluation cites Evidence not declared as a Manifest input")
     if evaluation.method_id != manifest.method_id or evaluation.method_version != manifest.method_version:
