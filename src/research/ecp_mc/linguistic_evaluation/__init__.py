@@ -45,3 +45,21 @@ __all__ = [
     "manifest_ref_for",
     "validate_evaluation_bundle",
 ]
+
+from .dimensions import (
+    DIMENSION_CONTRACT_VERSION,
+    ComponentEvidence,
+    DimensionInputProfile,
+    assess_dimension_eligibility,
+    required_components,
+    require_eligible_for_evaluation,
+)
+
+__all__ += [
+    "DIMENSION_CONTRACT_VERSION",
+    "ComponentEvidence",
+    "DimensionInputProfile",
+    "assess_dimension_eligibility",
+    "required_components",
+    "require_eligible_for_evaluation",
+]
