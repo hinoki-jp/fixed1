@@ -36,7 +36,7 @@ from research.ecp_mc.linguistic_research.mrmp_adapter import (
     build_mrmp_evidence_references,
 )
 
-FIXTURE_ROOT = Path(__file__).parent.parent / "fixtures" / "mrmp"
+FIXTURE_ROOT = Path(__file__).parent.parent.parent / "fixtures" / "mrmp"
 DIALOGUE_10501 = f"{MRMP_DIALOGUE_ROOT}/B10501.json"
 DIALOGUE_10901 = f"{MRMP_DIALOGUE_ROOT}/B10901.json"
 
