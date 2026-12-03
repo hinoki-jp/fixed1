@@ -34,65 +34,65 @@ jobs:
 
       - name: Fetch exact pinned JCoLA source revision
         env:
-          SOURCE_DIR: \${{ runner.temp }}/jcola
+          SOURCE_DIR: ${{ runner.temp }}/jcola
           SOURCE_REVISION: 736d9eef3af04bb17e4cf59adf01325973234ff9
         run: |
-          mkdir -p "\${SOURCE_DIR}"
-          git -C "\${SOURCE_DIR}" init
-          git -C "\${SOURCE_DIR}" remote add origin https://github.com/osekilab/JCoLA.git
-          git -C "\${SOURCE_DIR}" fetch --depth 1 origin "\${SOURCE_REVISION}"
-          git -C "\${SOURCE_DIR}" checkout --detach FETCH_HEAD
-          test "$(git -C "\${SOURCE_DIR}" rev-parse HEAD)" = "\${SOURCE_REVISION}"
+          mkdir -p "${SOURCE_DIR}"
+          git -C "${SOURCE_DIR}" init
+          git -C "${SOURCE_DIR}" remote add origin https://github.com/osekilab/JCoLA.git
+          git -C "${SOURCE_DIR}" fetch --depth 1 origin "${SOURCE_REVISION}"
+          git -C "${SOURCE_DIR}" checkout --detach FETCH_HEAD
+          test "$(git -C "${SOURCE_DIR}" rev-parse HEAD)" = "${SOURCE_REVISION}"
 
       - name: Fetch exact pinned JBLiMP source revision
         env:
-          SOURCE_DIR: \${{ runner.temp }}/jblimp
+          SOURCE_DIR: ${{ runner.temp }}/jblimp
           SOURCE_REVISION: 87ea6d2c1b67e5305789f4815f3a06bd1ec37aa2
         run: |
-          mkdir -p "\${SOURCE_DIR}"
-          git -C "\${SOURCE_DIR}" init
-          git -C "\${SOURCE_DIR}" remote add origin https://github.com/osekilab/JBLiMP.git
-          git -C "\${SOURCE_DIR}" fetch --depth 1 origin "\${SOURCE_REVISION}"
-          git -C "\${SOURCE_DIR}" checkout --detach FETCH_HEAD
-          test "$(git -C "\${SOURCE_DIR}" rev-parse HEAD)" = "\${SOURCE_REVISION}"
+          mkdir -p "${SOURCE_DIR}"
+          git -C "${SOURCE_DIR}" init
+          git -C "${SOURCE_DIR}" remote add origin https://github.com/osekilab/JBLiMP.git
+          git -C "${SOURCE_DIR}" fetch --depth 1 origin "${SOURCE_REVISION}"
+          git -C "${SOURCE_DIR}" checkout --detach FETCH_HEAD
+          test "$(git -C "${SOURCE_DIR}" rev-parse HEAD)" = "${SOURCE_REVISION}"
 
       - name: Fetch exact pinned JGLUE v1.2.0 source revision
         env:
-          SOURCE_DIR: \${{ runner.temp }}/jglue
+          SOURCE_DIR: ${{ runner.temp }}/jglue
           SOURCE_REVISION: c96c6af54200a404f31a3a4cd0b289786aa78809
         run: |
-          mkdir -p "\${SOURCE_DIR}"
-          git -C "\${SOURCE_DIR}" init
-          git -C "\${SOURCE_DIR}" remote add origin https://github.com/yahoojapan/JGLUE.git
-          git -C "\${SOURCE_DIR}" fetch --depth 1 origin "\${SOURCE_REVISION}"
-          git -C "\${SOURCE_DIR}" checkout --detach FETCH_HEAD
-          test "$(git -C "\${SOURCE_DIR}" rev-parse HEAD)" = "\${SOURCE_REVISION}"
+          mkdir -p "${SOURCE_DIR}"
+          git -C "${SOURCE_DIR}" init
+          git -C "${SOURCE_DIR}" remote add origin https://github.com/yahoojapan/JGLUE.git
+          git -C "${SOURCE_DIR}" fetch --depth 1 origin "${SOURCE_REVISION}"
+          git -C "${SOURCE_DIR}" checkout --detach FETCH_HEAD
+          test "$(git -C "${SOURCE_DIR}" rev-parse HEAD)" = "${SOURCE_REVISION}"
 
       - name: Fetch exact pinned YJ Captions provenance revision
         env:
-          SOURCE_DIR: \${{ runner.temp }}/yjcaptions
+          SOURCE_DIR: ${{ runner.temp }}/yjcaptions
           SOURCE_REVISION: 2f2d6de87ce90b7ff1fd318efef17b1ce0e127db
         run: |
-          mkdir -p "\${SOURCE_DIR}"
-          git -C "\${SOURCE_DIR}" init
-          git -C "\${SOURCE_DIR}" remote add origin https://github.com/yahoojapan/YJCaptions.git
-          git -C "\${SOURCE_DIR}" fetch --depth 1 origin "\${SOURCE_REVISION}"
-          git -C "\${SOURCE_DIR}" checkout --detach FETCH_HEAD
-          test "$(git -C "\${SOURCE_DIR}" rev-parse HEAD)" = "\${SOURCE_REVISION}"
+          mkdir -p "${SOURCE_DIR}"
+          git -C "${SOURCE_DIR}" init
+          git -C "${SOURCE_DIR}" remote add origin https://github.com/yahoojapan/YJCaptions.git
+          git -C "${SOURCE_DIR}" fetch --depth 1 origin "${SOURCE_REVISION}"
+          git -C "${SOURCE_DIR}" checkout --detach FETCH_HEAD
+          test "$(git -C "${SOURCE_DIR}" rev-parse HEAD)" = "${SOURCE_REVISION}"
 
       - name: Verify source files and run complete E3B imports
         env:
           PYTHONPATH: src
-          JCOLA_ROOT: \${{ runner.temp }}/jcola
-          JBLIMP_ROOT: \${{ runner.temp }}/jblimp
-          JGLUE_ROOT: \${{ runner.temp }}/jglue
-          YJCAPTIONS_ROOT: \${{ runner.temp }}/yjcaptions
+          JCOLA_ROOT: ${{ runner.temp }}/jcola
+          JBLIMP_ROOT: ${{ runner.temp }}/jblimp
+          JGLUE_ROOT: ${{ runner.temp }}/jglue
+          YJCAPTIONS_ROOT: ${{ runner.temp }}/yjcaptions
         run: |
           python tools/audit_benchmark_imports.py \
-            --jcola-root "\${JCOLA_ROOT}" \
-            --jblimp-root "\${JBLIMP_ROOT}" \
-            --jglue-root "\${JGLUE_ROOT}" \
-            --yjcaptions-root "\${YJCAPTIONS_ROOT}" \
+            --jcola-root "${JCOLA_ROOT}" \
+            --jblimp-root "${JBLIMP_ROOT}" \
+            --jglue-root "${JGLUE_ROOT}" \
+            --yjcaptions-root "${YJCAPTIONS_ROOT}" \
             --output-json benchmark-import-audit.json \
             --output-md benchmark-import-audit.md
 
