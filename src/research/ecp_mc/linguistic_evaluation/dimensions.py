@@ -22,7 +22,7 @@ COMPONENTS: Final = frozenset({
     "syntactic_representation", "register", "genre_or_medium",
     "comparison_population", "comparable_reference_basis", "dialogue_context",
     "speaker_identity", "listener_identity", "participant_roles",
-    "situation_or_topic", "audio_visual_signal", "cross_conversation_history",
+    "situation_or_topic", "audio_signal", "visual_signal", "participant_relationship", "cross_conversation_history",
     "semantic_task", "comparison_proposition_or_representation",
     "discourse_referent", "pragmatic_evidence",
 })
@@ -31,12 +31,12 @@ FEATURES_BY_DIMENSION: Final = {
     "grammar": frozenset({"requires_morphosyntax", "requires_syntax"}),
     "naturalness": frozenset({"requires_prosody", "requires_visual_behavior"}),
     "context": frozenset({
-        "requires_prosody", "requires_visual_behavior",
+        "requires_prosody", "requires_visual_behavior", "requires_relationship_metadata",
         "requires_cross_conversation_speaker_history",
     }),
     "meaning": frozenset({
         "speaker_intent", "deictic_or_anaphoric", "ellipsis",
-        "requires_prosody", "requires_visual_behavior",
+        "requires_prosody", "requires_visual_behavior", "requires_relationship_metadata",
     }),
 }
 
@@ -48,7 +48,7 @@ BASE_REQUIREMENTS: Final = {
     }),
     "context": frozenset({
         "target_text", "language", "dialogue_context", "speaker_identity",
-        "participant_roles", "situation_or_topic",
+        "participant_roles", "listener_identity", "situation_or_topic",
     }),
     "meaning": frozenset({
         "target_text", "language", "semantic_task",
@@ -62,12 +62,13 @@ CONDITIONAL_REQUIREMENTS: Final = {
         "requires_syntax": frozenset({"syntactic_representation"}),
     },
     "naturalness": {
-        "requires_prosody": frozenset({"audio_visual_signal"}),
-        "requires_visual_behavior": frozenset({"audio_visual_signal"}),
+        "requires_prosody": frozenset({"audio_signal"}),
+        "requires_visual_behavior": frozenset({"visual_signal"}),
     },
     "context": {
         "requires_prosody": frozenset({"audio_visual_signal"}),
         "requires_visual_behavior": frozenset({"audio_visual_signal"}),
+        "requires_relationship_metadata": frozenset({"participant_relationship"}),
         "requires_cross_conversation_speaker_history": frozenset({
             "cross_conversation_history",
         }),
@@ -75,7 +76,7 @@ CONDITIONAL_REQUIREMENTS: Final = {
     "meaning": {
         "speaker_intent": frozenset({
             "dialogue_context", "speaker_identity", "listener_identity",
-            "participant_roles", "situation_or_topic", "pragmatic_evidence",
+            "participant_roles", "participant_relationship", "situation_or_topic", "pragmatic_evidence",
         }),
         "deictic_or_anaphoric": frozenset({
             "dialogue_context", "discourse_referent",
@@ -102,6 +103,7 @@ class ComponentEvidence:
     evidence_refs: tuple[EvidenceRef, ...]
 
     def __post_init__(self) -> None:
+        require_non_empty_string(self.component_id, "component_id")
         if self.component_id not in COMPONENTS:
             raise ValueError(f"unknown component: {self.component_id}")
         if not isinstance(self.evidence_refs, tuple) or not self.evidence_refs:
@@ -124,13 +126,15 @@ class DimensionInputProfile:
     def __post_init__(self) -> None:
         if not isinstance(self.components, tuple):
             raise ValueError("components must be an immutable tuple")
+        if any(not isinstance(item, ComponentEvidence) for item in self.components):
+            raise ValueError("components must contain ComponentEvidence values")
         ids = [item.component_id for item in self.components]
         if len(ids) != len(set(ids)):
             raise ValueError("component ids must be unique")
-        if any(not isinstance(item, ComponentEvidence) for item in self.components):
-            raise ValueError("components must contain ComponentEvidence values")
         if not isinstance(self.method_features, tuple):
             raise ValueError("method_features must be an immutable tuple")
+        if any(not isinstance(feature, str) or not feature.strip() for feature in self.method_features):
+            raise ValueError("method_features must contain non-empty strings")
         if len(self.method_features) != len(set(self.method_features)):
             raise ValueError("method_features must be unique")
         if self.out_of_scope_reason_code is not None:
@@ -171,6 +175,19 @@ def assess_dimension_eligibility(
     required = required_components(dimension_id, profile.method_features)
     available = {item.component_id for item in profile.components}
     missing = tuple(sorted(required - available))
+    component_map = {item.component_id: item for item in profile.components}
+    if "target_text" in component_map:
+        declared_target_keys = {
+            (x.evidence_id, x.revision, x.content_sha256)
+            for x in component_map["target_text"].evidence_refs
+        }
+        subject_target_keys = {
+            (x.evidence_id, x.revision, x.content_sha256)
+            for x in subject.target_evidence_refs
+        }
+        if not subject_target_keys.issubset(declared_target_keys):
+            raise ValueError("target_text component must cite every EvaluationSubject target evidence reference")
+
     evidence_by_key = {}
     for item in profile.components:
         for ref in item.evidence_refs:
@@ -214,6 +231,8 @@ def require_eligible_for_evaluation(eligibility: DimensionEligibility) -> None:
             f"{eligibility.dimension_id} evaluation is prohibited: "
             f"eligibility is {eligibility.decision}"
         )
+    if eligibility.requirement_profile_version != DIMENSION_CONTRACT_VERSION:
+        raise ValueError("unsupported E2 requirement profile version")
     profile_base = PROFILE_IDS.get(eligibility.dimension_id)
     if profile_base is None or not (
         eligibility.requirement_profile_id == profile_base
