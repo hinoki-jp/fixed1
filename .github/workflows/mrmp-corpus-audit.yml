@@ -52,6 +52,13 @@ jobs:
             --output-json mrmp-corpus-audit.json \
             --output-md mrmp-corpus-audit.md
 
+      - name: Run all 960 dialogues through MRMP Adapter and Research Core
+        env:
+          MRMP_CORPUS_ROOT: ${{ runner.temp }}/mrmp-source
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests/research/ecp_mc -p "test_linguistic_research_mrmp_corpus_ingestion.py" -v 2>&1 | tee mrmp-corpus-ingestion-tests.log
       - name: Upload complete audit evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -60,5 +67,6 @@ jobs:
           path: |
             mrmp-corpus-audit.json
             mrmp-corpus-audit.md
+            mrmp-corpus-ingestion-tests.log
           if-no-files-found: error
           retention-days: 90
