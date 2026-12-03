@@ -104,6 +104,7 @@ class BenchmarkSample:
     subject: EvaluationSubject
     eligibility: DimensionEligibility
     annotations_json: str
+    supporting_evidence_references: tuple[EvidenceReference, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,6 +112,7 @@ class BenchmarkImportResult:
     benchmark_ref: BenchmarkRef
     dimension_id: str
     samples: tuple[BenchmarkSample, ...]
+    task_specification: EvidenceReference | None = None
 
     @property
     def sample_count(self) -> int:
@@ -359,6 +361,73 @@ def _build_benchmark_ref(spec: BenchmarkFileSpec, content: str) -> BenchmarkRef:
     )
 
 
+def _build_task_specification_reference(spec: BenchmarkFileSpec) -> EvidenceReference:
+    """Create an explicitly derived task-summary reference tied to the pinned README."""
+    descriptions = {
+        "semantic_textual_similarity": (
+            "Derived task summary: compare the semantic similarity of two Japanese sentences."
+        ),
+        "natural_language_inference": (
+            "Derived task summary: classify the inference relation from a Japanese premise to a hypothesis."
+        ),
+    }
+    summary = descriptions.get(spec.task_id)
+    if summary is None:
+        raise ValueError(f"no task specification summary for {spec.task_id}")
+    readme = next(
+        (
+            item for item in spec.documentation_refs
+            if item.repository == spec.repository and item.path == "README.md"
+        ),
+        None,
+    )
+    if readme is None:
+        raise ValueError("a pinned source README is required for task specification evidence")
+    locator = {
+        "repository": readme.repository,
+        "revision": readme.revision,
+        "path": readme.path,
+        "git_blob_sha1": readme.git_blob_sha1,
+        "summary_is_verbatim_quote": False,
+    }
+    provenance = {
+        "benchmark_id": spec.benchmark_id,
+        "task_id": spec.task_id,
+        "source_document": locator,
+        "derivation": "Adapter-maintained concise task summary based on the pinned README",
+        "summary_is_verbatim_quote": False,
+        "usage_scope": INTERNAL_RESEARCH_ONLY,
+        "project_review_status": "NOT_REVIEWED",
+    }
+    return EvidenceReference(
+        evidence_ref_id=f"E3B:{spec.benchmark_id}:{spec.split}:TASK_SPEC",
+        revision=1,
+        source_id=f"{spec.benchmark_id}:TASK_SPEC",
+        source_type="BENCHMARK_DOCUMENTATION",
+        source_revision=f"git:{readme.revision}",
+        evidence_kind="BENCHMARK_TASK_SPECIFICATION_SUMMARY",
+        locator_scheme="GITHUB_README_DERIVED_SUMMARY",
+        locator_json=research_canonical_json_object(locator),
+        content_sha256=sha256_text(summary),
+        provenance_json=research_canonical_json_object(provenance),
+        excerpt_text=summary,
+        language="en",
+        media_type="text/plain",
+        rights_basis=next(
+            item.identifier for item in spec.license_layers
+            if item.repository == spec.repository
+        ),
+        usage_scope=INTERNAL_RESEARCH_ONLY,
+        extensions_json=research_canonical_json_object({
+            "task_id": spec.task_id,
+            "derived_summary": True,
+            "not_verbatim_quote": True,
+            "source_document_blob_sha1": readme.git_blob_sha1,
+            "project_review_status": "NOT_REVIEWED",
+        }),
+    )
+
+
 def _build_evidence_reference(
     *,
     spec: BenchmarkFileSpec,
@@ -440,6 +509,7 @@ def _build_sample(
     target_unit: str,
     evidence_references: tuple[EvidenceReference, ...],
     annotations: dict[str, Any],
+    task_specification: EvidenceReference | None = None,
 ) -> BenchmarkSample:
     if not evidence_references:
         raise ValueError("a benchmark sample must contain evidence")
@@ -469,11 +539,20 @@ def _build_sample(
         ComponentEvidence("target_text", e1_refs),
         ComponentEvidence("language", e1_refs),
     ]
+    supporting_refs: tuple[EvidenceReference, ...] = ()
     if spec.dimension_id == "meaning":
+        if task_specification is None:
+            raise ValueError("Meaning benchmark samples require pinned task specification evidence")
+        task_ref = EvidenceRef(
+            task_specification.evidence_ref_id,
+            task_specification.revision,
+            task_specification.content_sha256,
+        )
         components.extend((
-            ComponentEvidence("semantic_task", e1_refs),
+            ComponentEvidence("semantic_task", (task_ref,)),
             ComponentEvidence("comparison_proposition_or_representation", e1_refs),
         ))
+        supporting_refs = (task_specification,)
     profile = DimensionInputProfile(tuple(components))
     eligibility = assess_dimension_eligibility(
         subject=subject,
@@ -488,6 +567,7 @@ def _build_sample(
         subject=subject,
         eligibility=eligibility,
         annotations_json=canonical_json_object(annotations),
+        supporting_evidence_references=supporting_refs,
     )
 
 
@@ -625,6 +705,7 @@ def import_jglue_jsonl(content: str, task: str, split: str) -> BenchmarkImportRe
         raise ValueError(f"unsupported JGLUE task/split: {task}/{split}")
     _verify_pinned_content(spec, content)
     rows = parse_jsonl(content)
+    task_specification = _build_task_specification_reference(spec)
     samples: list[BenchmarkSample] = []
     seen: set[str] = set()
     for line_number, raw_line, row in rows:
@@ -697,8 +778,14 @@ def import_jglue_jsonl(content: str, task: str, split: str) -> BenchmarkImportRe
             target_unit="sentence_pair",
             evidence_references=(first, second),
             annotations=annotations,
+            task_specification=task_specification,
         ))
-    return BenchmarkImportResult(_build_benchmark_ref(spec, content), "meaning", tuple(samples))
+    return BenchmarkImportResult(
+        _build_benchmark_ref(spec, content),
+        "meaning",
+        tuple(samples),
+        task_specification,
+    )
 
 
 def import_jcola_file(path: str | Path, split: str) -> BenchmarkImportResult:

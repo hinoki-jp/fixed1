@@ -154,6 +154,14 @@ class JGLUEAdapterTests(unittest.TestCase):
         self.assertEqual(sample.eligibility.decision, "ELIGIBLE")
         self.assertEqual(len(sample.subject.target_evidence_refs), 2)
         self.assertEqual(json.loads(sample.annotations_json)["label"], 3.8)
+        self.assertEqual(len(sample.supporting_evidence_references), 1)
+        task_spec = sample.supporting_evidence_references[0]
+        self.assertEqual(task_spec.evidence_kind, "BENCHMARK_TASK_SPECIFICATION_SUMMARY")
+        self.assertTrue(json.loads(task_spec.extensions_json)["not_verbatim_quote"])
+        self.assertIn(
+            task_spec.evidence_ref_id,
+            {item.evidence_id for item in sample.eligibility.evidence_refs},
+        )
         rights = json.loads(result.benchmark_ref.provenance_json)["license_layers"]
         self.assertEqual(
             [item["identifier"] for item in rights],
@@ -184,6 +192,10 @@ class JGLUEAdapterTests(unittest.TestCase):
         self.assertEqual(sample.evidence_references[0].evidence_kind, "NLI_PREMISE")
         self.assertEqual(sample.evidence_references[1].evidence_kind, "NLI_HYPOTHESIS")
         self.assertEqual(json.loads(sample.annotations_json)["label"], "neutral")
+        self.assertEqual(
+            sample.supporting_evidence_references[0].evidence_kind,
+            "BENCHMARK_TASK_SPECIFICATION_SUMMARY",
+        )
 
     def test_does_not_invent_jglue_test_split(self):
         with self.assertRaisesRegex(ValueError, "unsupported JGLUE task/split"):
