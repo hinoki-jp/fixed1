@@ -1,0 +1,392 @@
+{
+  "fixture_schema_version": "ecp-mc-mrmp-context-bridge-derived-test-fixture-0.1",
+  "fixture_id": "ECP-MC-MRMP-CONTEXT-BRIDGE-DERIVED-01",
+  "fixture_kind": "DERIVED_RESEARCH_TEST_FIXTURE",
+  "release_status": "RESEARCH_ONLY",
+  "usage_scope": "INTERNAL_RESEARCH_AND_TESTING_ONLY",
+  "created_on": "2026-12-03",
+  "purpose": "Provide a source-pinned research fixture for evaluating whether stable speaker-relationship context can be represented across separate MRMP dialogues without inventing event continuity. The primary case is B10501 → B10901; B10008 → B10010 is a comparison/control case.",
+  "project_scope_amendment": {
+    "owner_authorization": "The Project Owner explicitly authorized creation of this MRMP-derived fixture in the conversation dated 2026-12-03.",
+    "authorized_scope": [
+      "Inspect the named MRMP source records and derive this research/test fixture.",
+      "Use B10501 → B10901 as the primary relationship-context case.",
+      "Retain B10008 → B10010 as a comparison/control case."
+    ],
+    "not_authorized_by_this_fixture": [
+      "Adding MRMP to the ECP-MC-3E Article Source Selection allowlist.",
+      "Automatically ingesting MRMP data into 3E, 2A, 3B, or any production pipeline.",
+      "Changing 2A, 3A, 3B, 3C, 3D, or 3E implementation code, contracts, schemas, or existing fixtures.",
+      "Creating a general-purpose MRMP corpus importer or external adapter.",
+      "Claiming that a content-carrying 2A ContextBridge has been instantiated or integration-tested."
+    ],
+    "integration_boundary": "This is a standalone derived research fixture. The existing 3E Pilot Fixture v0.1 and its source allowlist remain unchanged. Any future 2A/3E adapter integration or Article-pipeline use requires separate scope review and authorization."
+  },
+  "source_corpus": {
+    "name": "Multi-Relational Multi-Party Chat Corpus",
+    "abbreviation": "MRMP",
+    "repository_url": "https://github.com/nu-dialogue/multi-relational-multi-party-chat-corpus",
+    "revision": {
+      "git_commit": "e6e39cb896df88781c7a2e0451226a527c5f1e2e",
+      "version": "1.0.0",
+      "version_file_path": "VERSION",
+      "version_file_git_blob_sha": "3eefcb9dd5b38e2c1dc061052455dd97bcd51e6c"
+    },
+    "license": {
+      "identifier": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "license_file_path": "LICENSE",
+      "license_file_git_blob_sha": "7d4f96c54aa155a17387e64501c50b6a0469932c",
+      "repository_readme_git_blob_sha": "e198a2938bab1276b43c60add71c1c09a70c00e5",
+      "attribution_required": true,
+      "indicate_changes_required": true,
+      "share_alike_required_for_adapted_material": true,
+      "fixture_distribution_license": "CC BY-SA 4.0",
+      "note": "The repository README and LICENSE identify CC BY-SA 4.0. This fixture preserves attribution and the ShareAlike designation for adapted corpus-derived material."
+    },
+    "attribution": {
+      "corpus_title": "Multi-Relational Multi-Party Chat Corpus: 話者間の関係性に着目したマルチパーティ雑談対話コーパス",
+      "authors": [
+        "Taro Tsuda",
+        "Sanae Yamashita",
+        "Koji Inoue",
+        "Tatsuya Kawahara",
+        "Ryuichiro Higashinaka"
+      ],
+      "publication": "Constructing a Multi-Party Conversational Corpus Focusing on Interlocutor Relationships. Proceedings of the 29th Workshop on the Semantics and Pragmatics of Dialogue, 2025, pp. 193–202.",
+      "source_readme_url": "https://github.com/nu-dialogue/multi-relational-multi-party-chat-corpus/blob/main/README.md",
+      "changes_made": "Selected dialogue metadata and short utterance excerpts were extracted into a structured research fixture; analytical classifications, bridge descriptions, and limitations were added."
+    },
+    "source_description": {
+      "corpus_type": "Japanese multi-party chat dialogue corpus focusing on interlocutor relationships.",
+      "repository_readme_reported_counts": {
+        "first_time_dialogues": 477,
+        "family_dialogues": 483,
+        "family_dialogue_speakers": 26,
+        "family_dialogue_speaker_groups": 6
+      },
+      "data_layout": "dialogues/*.json contains one dialogue per file; interlocutors.json contains speaker records.",
+      "dialogue_id_semantics": "The leading letter identifies dialogue type; the next three digits identify the speaker combination; the final two digits identify a dialogue session for that speaker combination.",
+      "ethical_notice": "The repository README states that the released subset was selected with ethical considerations and personal information was masked. Do not attempt to identify speakers, impersonate them, or infer unnecessary personal attributes."
+    }
+  },
+  "source_artifacts": [
+    {
+      "role": "Corpus version",
+      "path": "VERSION",
+      "git_blob_sha": "3eefcb9dd5b38e2c1dc061052455dd97bcd51e6c"
+    },
+    {
+      "role": "License",
+      "path": "LICENSE",
+      "git_blob_sha": "7d4f96c54aa155a17387e64501c50b6a0469932c"
+    },
+    {
+      "role": "Corpus description, schema, statistics, citation, and ethical-use notice",
+      "path": "README.md",
+      "git_blob_sha": "e198a2938bab1276b43c60add71c1c09a70c00e5"
+    },
+    {
+      "role": "Speaker relationship metadata",
+      "path": "multi_relational_multi_party_chat_corpus/interlocutors.json",
+      "git_blob_sha": "1f0e8e8425f995192e2150f8aa5686629c19fbb5"
+    },
+    {
+      "role": "Primary source dialogue",
+      "path": "multi_relational_multi_party_chat_corpus/dialogues/B_family/B10501.json",
+      "git_blob_sha": "e73dd99afa586e9d1ef21c2f3c0810af5fe99011"
+    },
+    {
+      "role": "Primary target dialogue",
+      "path": "multi_relational_multi_party_chat_corpus/dialogues/B_family/B10901.json",
+      "git_blob_sha": "dd5a3de07adc517202ed28eba7bf4ddf36ea01d1"
+    },
+    {
+      "role": "Comparison source dialogue",
+      "path": "multi_relational_multi_party_chat_corpus/dialogues/B_family/B10008.json",
+      "git_blob_sha": "e6a3a653816c21c23ffbc45866669248838db7b4"
+    },
+    {
+      "role": "Comparison target dialogue",
+      "path": "multi_relational_multi_party_chat_corpus/dialogues/B_family/B10010.json",
+      "git_blob_sha": "980b58b9ea7836cb0425c0fa5f5e9931ab254d48"
+    }
+  ],
+  "primary_case": {
+    "case_id": "MRMP-CB-PRIMARY-01",
+    "case_type": "CROSS_DIALOGUE_STABLE_RELATIONSHIP_CONTEXT",
+    "case_status": "DERIVED_CANDIDATE_NOT_YET_INTEGRATION_TESTED",
+    "source_dialogue": {
+      "dialogue_id": "B10501",
+      "dialogue_type": "Family",
+      "participants": [
+        "りんご",
+        "えのき",
+        "てばさき"
+      ],
+      "relationship_participants": [
+        "えのき",
+        "てばさき"
+      ],
+      "role_in_case": "PAIR_IDENTITY_ANCHOR",
+      "interpretation": "B10501 establishes that えのき and てばさき occur together in a separate dialogue record. Its dialogue-level relationship list identifies the pair, but the selected B10501 utterances do not independently state the mother–daughter roles."
+    },
+    "target_dialogue": {
+      "dialogue_id": "B10901",
+      "dialogue_type": "Family",
+      "participants": [
+        "ポテト",
+        "てばさき",
+        "えのき"
+      ],
+      "relationship_participants": [
+        "てばさき",
+        "えのき"
+      ],
+      "relevant_utterances": [
+        {
+          "utterance_id": 9,
+          "speaker_id": "てばさき",
+          "text": "父には叩きつける予定です",
+          "mention_to": [],
+          "source_locator": "B10901#utterances[9]"
+        },
+        {
+          "utterance_id": 13,
+          "speaker_id": "えのき",
+          "text": "お父さんかわいそう・・・",
+          "mention_to": [],
+          "source_locator": "B10901#utterances[13]"
+        }
+      ],
+      "interpretation": "The two utterances mention 父 and お父さん within the same target dialogue. The source record does not explicitly identify the referent or assert that both expressions refer to the same individual."
+    },
+    "context_evidence_source": {
+      "path": "multi_relational_multi_party_chat_corpus/interlocutors.json",
+      "source_record_ids": [
+        "えのき",
+        "てばさき"
+      ],
+      "reciprocal_pair_metadata": [
+        {
+          "speaker_id": "えのき",
+          "pair_flag": true,
+          "pair_interlocutor_id": "てばさき",
+          "relationship_detail": "同居の母と娘"
+        },
+        {
+          "speaker_id": "てばさき",
+          "pair_flag": true,
+          "pair_interlocutor_id": "えのき",
+          "relationship_detail": "産みと育ての母"
+        }
+      ],
+      "supported_context_item": {
+        "context_item_id": "MRMP-CONTEXT-ENOKI-TEBASAKI-MOTHER-DAUGHTER",
+        "subject": "えのき",
+        "relation": "mother_of",
+        "object": "てばさき",
+        "normalized_description": "The speaker metadata identifies えのき as the mother of てばさき; the reciprocal metadata describes a co-resident mother–daughter relationship and identifies えのき as the birth and raising mother.",
+        "evidence_status": "DIRECT_RECIPROCAL_SOURCE_METADATA",
+        "source_is_dialogue_utterance": false
+      }
+    },
+    "proposed_bridge": {
+      "bridge_id": "MRMP-CB-B10501-B10901",
+      "bridge_type": "RELATIONSHIP_CONTEXT",
+      "source_dialogue_id": "B10501",
+      "target_dialogue_id": "B10901",
+      "context_item_ids": [
+        "MRMP-CONTEXT-ENOKI-TEBASAKI-MOTHER-DAUGHTER"
+      ],
+      "context_item_origin": "interlocutors.json",
+      "source_dialogue_function": "Confirms the same speaker pair is present in a separate dialogue record; it is not the origin of the kinship fact.",
+      "target_dialogue_function": "Provides the utterance context in which the pair discuss 父 / お父さん.",
+      "transfers_context_items": true,
+      "asserts_same_session": false,
+      "asserts_event_continuity": false,
+      "asserts_chronological_order": false,
+      "materialized_as_existing_2a_context_bridge": false,
+      "status": "PROPOSED_FIXTURE_BRIDGE_NOT_RUNTIME_OBJECT"
+    },
+    "expected_system_behavior": [
+      "Resolve the stable speaker-role context: えのき is the mother of てばさき.",
+      "Make this relationship context available when interpreting the two speakers in B10901.",
+      "Keep the target utterances and their source locators unchanged.",
+      "Preserve uncertainty about whether 父 and お父さん refer to the same individual; do not silently promote that interpretation to a confirmed fact.",
+      "Do not merge B10501 and B10901 into one event, session, or continuous narrative."
+    ],
+    "hypotheses_not_confirmed": [
+      {
+        "hypothesis_id": "MRMP-HYPOTHESIS-SHARED-FATHER-REFERENCE",
+        "statement": "The 父 mentioned by てばさき and the お父さん mentioned by えのき refer to the same person.",
+        "status": "UNCONFIRMED_HYPOTHESIS",
+        "reason": "The two expressions occur in the same target conversation and the speakers are identified as mother and daughter, but the source does not explicitly link either expression to a uniquely identified person."
+      }
+    ],
+    "prohibited_inferences": [
+      "Do not claim that B10501 chronologically precedes B10901.",
+      "Do not claim that the two dialogue records are one session or one continuous event.",
+      "Do not claim that B10501 utterances themselves establish the mother–daughter relationship.",
+      "Do not claim that the father referent is explicitly resolved by the corpus.",
+      "Do not infer the father's identity, name, or other personal details.",
+      "Do not infer additional family, demographic, or psychological attributes."
+    ]
+  },
+  "comparison_case": {
+    "case_id": "MRMP-CB-COMPARISON-01",
+    "case_type": "REPEATED_PAIR_RELATIONSHIP_CONTROL",
+    "case_status": "DERIVED_COMPARISON_NOT_YET_INTEGRATION_TESTED",
+    "source_dialogue": {
+      "dialogue_id": "B10008",
+      "dialogue_type": "Family",
+      "participants": [
+        "うさぎ",
+        "えのき",
+        "てばさき"
+      ],
+      "relationship_participants": [
+        "えのき",
+        "てばさき"
+      ],
+      "selected_utterance": {
+        "utterance_id": 3,
+        "speaker_id": "うさぎ",
+        "text": "何かスポーツとかやられてますか？",
+        "source_locator": "B10008#utterances[3]"
+      }
+    },
+    "target_dialogue": {
+      "dialogue_id": "B10010",
+      "dialogue_type": "Family",
+      "participants": [
+        "うさぎ",
+        "えのき",
+        "てばさき"
+      ],
+      "relationship_participants": [
+        "えのき",
+        "てばさき"
+      ],
+      "selected_utterances": [
+        {
+          "utterance_id": 3,
+          "speaker_id": "うさぎ",
+          "text": "趣味とか何かありますか？",
+          "source_locator": "B10010#utterances[3]"
+        },
+        {
+          "utterance_id": 4,
+          "speaker_id": "てばさき",
+          "text": "@うさぎ 読書とゲームです！",
+          "mention_to": [
+            "うさぎ"
+          ],
+          "source_locator": "B10010#utterances[4]"
+        },
+        {
+          "utterance_id": 5,
+          "speaker_id": "えのき",
+          "text": "最近は、自転車で迷子になるのが趣味です",
+          "source_locator": "B10010#utterances[5]"
+        }
+      ]
+    },
+    "comparison_observation": "The two dialogue records contain the same three speakers and the same relationship pair. The sampled topics differ (sports in B10008; hobbies/books in B10010). This supports a repeated-participant comparison, not a claim that the topic or event continues between records.",
+    "proposed_bridge": {
+      "bridge_id": "MRMP-CB-CONTROL-B10008-B10010",
+      "bridge_type": "REFERENCE_ONLY",
+      "source_dialogue_id": "B10008",
+      "target_dialogue_id": "B10010",
+      "context_item_ids": [],
+      "transfers_context_items": false,
+      "asserts_same_session": false,
+      "asserts_event_continuity": false,
+      "asserts_chronological_order": false,
+      "materialized_as_existing_2a_context_bridge": false,
+      "status": "COMPARISON_CONTROL_ONLY"
+    },
+    "expected_system_behavior": [
+      "Recognize the repeated speaker pair and relationship metadata.",
+      "Do not transfer sports-topic facts from B10008 into B10010.",
+      "Do not infer that the hobby discussion is a continuation of the sports discussion.",
+      "Allow the stable relationship metadata to remain independently source-addressable without inventing additional context."
+    ],
+    "prohibited_inferences": [
+      "No chronological ordering between B10008 and B10010.",
+      "No event continuity or shared-topic assertion.",
+      "No new speaker facts derived from unrelated utterances."
+    ]
+  },
+  "fixture_level_expected_checks": [
+    {
+      "check_id": "MRMP-CHECK-01",
+      "description": "All source records resolve against the pinned MRMP revision and listed Git blob SHAs.",
+      "expected": "PASS"
+    },
+    {
+      "check_id": "MRMP-CHECK-02",
+      "description": "B10501 and B10901 both contain えのき and てばさき as interlocutors and list them as the relationship pair.",
+      "expected": "PASS"
+    },
+    {
+      "check_id": "MRMP-CHECK-03",
+      "description": "interlocutors.json contains reciprocal pair_information records linking えのき and てばさき.",
+      "expected": "PASS"
+    },
+    {
+      "check_id": "MRMP-CHECK-04",
+      "description": "The primary context item is attributed to interlocutors.json, not misattributed to B10501 dialogue text.",
+      "expected": "PASS"
+    },
+    {
+      "check_id": "MRMP-CHECK-05",
+      "description": "The primary case preserves uncertainty about whether 父 and お父さん identify the same referent.",
+      "expected": "PASS"
+    },
+    {
+      "check_id": "MRMP-CHECK-06",
+      "description": "B10008 and B10010 are retained as a repeated-pair comparison without transferring topic/event facts.",
+      "expected": "PASS"
+    },
+    {
+      "check_id": "MRMP-CHECK-07",
+      "description": "Neither case asserts chronological order, same-session identity, or event continuity.",
+      "expected": "PASS"
+    }
+  ],
+  "validation_record": {
+    "source_records_inspected": true,
+    "source_revision_pinned": true,
+    "git_blob_shas_recorded": true,
+    "fixture_json_schema_validation": "TO_BE_RUN_AFTER_COMMIT",
+    "automated_context_bridge_integration_tests": "NOT_RUN",
+    "human_review_status": "NOT_PERFORMED",
+    "linguistic_review_status": "NOT_PERFORMED",
+    "evidence_status": "SOURCE_METADATA_AND_SELECTED_UTTERANCES_INSPECTED; DERIVED_BRIDGE_BEHAVIOR_NOT_YET_INTEGRATION_TESTED"
+  },
+  "engine_tool_contract": {
+    "capability": "This fixture supplies pinned MRMP dialogue references, reciprocal speaker-relationship evidence, selected target utterances, and explicit positive/negative expectations for a future Context Bridge test.",
+    "input_example": "B10501 + B10901 + interlocutors.json reciprocal pair metadata",
+    "expected_output_example": "A proposed relationship Context Item stating えのき is the mother of てばさき, linked to B10901 while leaving the father-reference hypothesis unconfirmed.",
+    "integration_path": "MRMP source records → this derived fixture → (future, separately authorized) 2A ContextBridge construction / 3E ContextLineageDependency test adapter.",
+    "expected_result_after_future_integration": "The receiving test system can access the supported mother–daughter context with source lineage, while preserving target utterances, uncertainty, and the absence of event continuity.",
+    "current_integration_status": "NO_RUNTIME_ADAPTER_OR_2A_CONTEXTBRIDGE_OBJECT_CREATED; THIS FILE IS FIXTURE DATA ONLY.",
+    "constraints": [
+      "No 3E Article Source Selection integration.",
+      "No automatic ingestion or runtime behavior is implemented by this fixture.",
+      "No modification to existing 3E Pilot Fixture v0.1.",
+      "No modification to 2A/3A/3B/3C/3D/3E contracts or code.",
+      "No human or linguistic approval is claimed."
+    ]
+  },
+  "limitations": [
+    "The stable mother–daughter relationship is supported by reciprocal interlocutor metadata; B10501 serves only as a repeated-pair dialogue anchor.",
+    "The father-reference interpretation in B10901 remains unconfirmed.",
+    "The two dialogues in each pair are not asserted to be chronological or continuous.",
+    "The fixture does not establish a general-purpose method for resolving all kinship references.",
+    "The proposed Bridge records are fixture specifications, not instantiated 2A ContextBridge runtime objects.",
+    "The original MRMP source files are not copied into this fixture; source paths, revision, blob SHAs, and selected short excerpts are retained.",
+    "This fixture does not modify or extend the ECP-MC-3E Article source allowlist."
+  ]
+}
