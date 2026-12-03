@@ -9,7 +9,7 @@
 **Predecessors:** ECP-MC-3A/3B ACCEPTED_FOR_RESEARCH_ONLY; 3C isolated Research Lab implemented and verified; 3D ACCEPTED_FOR_RESEARCH_ONLY  
 **Design status:** `DESIGN_CLOSED`  
 **Implementation authorization:** `GRANTED — PROJECT OWNER APPROVAL RECORDED 2026-12-03`  
-**Current implementation status:** `IN_PROGRESS — Context Delta/REFERENCE_ONLY Bridge lineage adapter CI-verified: 320 Research tests, 0 failures, 9 expected skips; 3A/3B/3C/3D regressions pass; MC-27/MC-38 remain partial for reviewed content-carrying Bridge evidence`
+**Current implementation status:** `IN_PROGRESS — Context Delta/REFERENCE_ONLY Bridge lineage adapter CI-verified: 321 Research tests, 0 failures, 9 expected skips; 3A/3B/3C/3D regressions pass; MC-27/MC-38 remain partial for reviewed content-carrying Bridge evidence`
 
 ## อ่านสั้น ๆ ก่อน: ผลลัพธ์ที่ต้องทำให้ได้ (Expected Outcome)
 
@@ -24,7 +24,7 @@
 
 **จะตรวจอย่างไร?** ใช้ Fixture จริง ทดสอบการสร้างซ้ำให้ได้ผลเหมือนเดิม ตรวจหลักฐานย้อนกลับ และทดสอบกรณีข้อมูลขาดหรือขัดแย้ง
 
-> **Implementation update (2026-12-03):** The deterministic in-memory Research-only pipeline is implemented from Source Selection through Evidence Ledger, Claim Graph, 3B Context projection, Conflict Analysis, Proposition Validation, Outline, finite-template Sentence Transformation, Paragraph/Section/Short Article composition, Dependency Graph, Traceability Audit and Structural Review. The 400-EGC length gate is enforced. The Context Delta and test-only `REFERENCE_ONLY` Bridge dependency extension is CI-verified on commit `940bc74d44b44a652351978bcf080215e8befad3`: focused Article Dependency tests 15/15; ECP-MC Research Core 321 tests, 0 failures, 9 expected skips; full repository regression 187 tests, 0 failures, 1 optional GiNZA skip; 3A/3B, 3C and 3D regression workflows pass. The original Pilot Fixture v0.1 remains immutable. The Bridge test transfers no Context Items and does not assert cross-Dialogue continuity; a reviewed Context-carrying Bridge remains untested. The Article candidate remains `REVIEW_REQUIRED`; Human Review and Linguistic Review have not been performed; all four linguistic dimensions remain Unverified. MC-27/MC-38 acceptance is partial. MC-40 remains a separate deferred compatibility gate. This status update does not authorize external use.
+> **Implementation update (2026-12-03):** The deterministic in-memory Research-only pipeline is implemented from Source Selection through Evidence Ledger, Claim Graph, 3B Context projection, Conflict Analysis, Proposition Validation, Outline, finite-template Sentence Transformation, Paragraph/Section/Short Article composition, Dependency Graph, Traceability Audit and Structural Review. The 400-EGC length gate is enforced. The Context Delta and test-only `REFERENCE_ONLY` Bridge dependency extension is CI-verified on commit `940bc74d44b44a652351978bcf080215e8befad3`: focused Article Dependency tests 16/16; ECP-MC Research Core 321 tests, 0 failures, 9 expected skips; full repository regression 187 tests, 0 failures, 1 optional GiNZA skip; 3A/3B and 3C regression workflows pass on this code head; the isolated 3D workflow passed on the preceding code head and the latest 321-test ECP-MC Research Core reran `test_mc_interoperability.py`. The original Pilot Fixture v0.1 remains immutable. The Bridge test transfers no Context Items and does not assert cross-Dialogue continuity; a reviewed Context-carrying Bridge remains untested. The Article candidate remains `REVIEW_REQUIRED`; Human Review and Linguistic Review have not been performed; all four linguistic dimensions remain Unverified. MC-27/MC-38 acceptance is partial. MC-40 remains a separate deferred compatibility gate. This status update does not authorize external use.
 
 ---
 
@@ -592,7 +592,7 @@ Expected:
   no Claim/Evidence dependency or cross-Dialogue continuity is inferred
 ```
 
-**Evidence status:** CI verified on commit `940bc74d44b44a652351978bcf080215e8befad3`. The focused Article Dependency suite passed 16 tests; the complete ECP-MC Research Core passed 320 tests with 0 failures and 9 expected skips; full repository regression passed 187 tests with 0 failures and 1 optional GiNZA skip; 3A/3B, 3C and 3D regression workflows passed. The Bridge case is a test-only 2A object built from canonical snapshots produced by the existing 3B projection. It validates API interoperability and dependency tracking only. It does not close the separate requirement for an actual reviewed Context Bridge carrying selected Context Items.
+**Evidence status:** CI verified on commit `940bc74d44b44a652351978bcf080215e8befad3`. The focused Article Dependency suite passed 16 tests; the complete ECP-MC Research Core passed 321 tests with 0 failures and 9 expected skips; full repository regression passed 187 tests with 0 failures and 1 optional GiNZA skip; 3A/3B and 3C regression workflows passed on this code head. The isolated 3D workflow passed on the preceding code head, and the latest 321-test ECP-MC suite reran the interoperability test module. The Bridge case is a test-only 2A object built from canonical snapshots produced by the existing 3B projection. It validates API interoperability and dependency tracking only. It does not close the separate requirement for an actual reviewed Context Bridge carrying selected Context Items.
 
 ## 13. Architecture and protected boundaries
 
