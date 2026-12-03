@@ -1,0 +1,42 @@
+name: ECP-MC Linguistic Evaluation E2 Dimension Contracts
+
+on:
+  push:
+    branches:
+      - study/japanese-example-corpus-pipeline
+    paths:
+      - "src/research/ecp_mc/linguistic_evaluation/**"
+      - "tests/research/ecp_mc/test_linguistic_evaluation_dimensions.py"
+      - ".github/workflows/linguistic-evaluation-e2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linguistic-evaluation-e2-dimension-contracts
+  cancel-in-progress: true
+
+jobs:
+  standalone-dimension-contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout triggering revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.13"
+      - name: Run E2 dimension contract tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests/research/ecp_mc -p 'test_linguistic_evaluation_dimensions.py' -v
+      - name: Run E1 common contract regression
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: python -m unittest test_linguistic_evaluation_contracts -v
+      - name: Compile linguistic evaluation package
+        run: python -m compileall -q src/research/ecp_mc/linguistic_evaluation
