@@ -1,0 +1,100 @@
+name: ECP-MC 3E Context Lineage and Article Regression
+
+on:
+  push:
+    branches:
+      - study/japanese-example-corpus-pipeline
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecp-mc-3e-context-lineage
+  cancel-in-progress: false
+
+jobs:
+  article-research-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact triggering commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.13"
+
+      - name: Install pinned research dependency
+        run: |
+          python -m pip install --disable-pip-version-check --no-input --no-deps -r requirements-ecp-mc-research.txt
+          python -c "import importlib.metadata; assert importlib.metadata.version('regex') == '2026.11.30'"
+
+      - name: Compile isolated research package
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: python -m compileall -q src/research/ecp_mc
+
+      - name: Run focused Context lineage dependency tests
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: python -m unittest test_article_dependency -v
+
+      - name: Run complete ECP-MC research test suite
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests/research/ecp_mc -p "test_*.py" -v 2>&1 | tee ecp-mc-3e-research-tests.log
+
+      - name: Upload research test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ecp-mc-3e-context-lineage-test-evidence
+          path: ecp-mc-3e-research-tests.log
+          if-no-files-found: warn
+          retention-days: 30
+
+  full-repository-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact triggering commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.13"
+
+      - name: Install deterministic repository test dependencies
+        run: |
+          python -m pip install --disable-pip-version-check --no-input --no-deps \
+            "regex==2026.11.30" "sudachipy==0.7.0" "sudachidict_core==20261015"
+
+      - name: Compile repository Python sources
+        run: python -m compileall -q src prototype_app_v2.py
+
+      - name: Run full repository regression suite
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -p "test_*.py" -v 2>&1 | tee full-repository-tests.log
+
+      - name: Upload full regression evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ecp-mc-3e-full-regression-evidence
+          path: full-repository-tests.log
+          if-no-files-found: warn
+          retention-days: 30
