@@ -22,3 +22,16 @@ __all__ = [
     "NaturalnessReferenceProfile", "adapt_bccwj_query_observation",
     "build_naturalness_readiness", "get_naturalness_profile",
 ]
+
+from .naturalness_evidence import (
+    E4_CONTRACT_VERSION, DispersionEvidence, FrequencyEvidence,
+    NaturalnessEvidenceReport, NormingEvidence, RegisterFitEvidence,
+    assess_register_fit, build_naturalness_evidence_report,
+    frequency_from_bccwj_query,
+)
+__all__ += [
+    "E4_CONTRACT_VERSION", "DispersionEvidence", "FrequencyEvidence",
+    "NaturalnessEvidenceReport", "NormingEvidence", "RegisterFitEvidence",
+    "assess_register_fit", "build_naturalness_evidence_report",
+    "frequency_from_bccwj_query",
+]

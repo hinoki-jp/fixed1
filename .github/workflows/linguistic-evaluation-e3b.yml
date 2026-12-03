@@ -10,6 +10,7 @@ on:
       - "src/research/ecp_mc/linguistic_research/**"
       - "tests/research/ecp_mc/test_linguistic_integration_e3b.py"
       - "tests/research/ecp_mc/test_naturalness_reference_profiles.py"
+      - "tests/research/ecp_mc/test_naturalness_evidence_e4.py"
       - "tests/research/ecp_mc/test_linguistic_evaluation_contracts.py"
       - "tests/research/ecp_mc/test_linguistic_evaluation_dimensions.py"
       - "tests/research/ecp_mc/test_linguistic_research_mrmp_data_flow.py"
@@ -47,6 +48,11 @@ jobs:
         env:
           PYTHONPATH: src:tests/research/ecp_mc
         run: python -m unittest test_naturalness_reference_profiles -v
+
+      - name: Run E4 Naturalness evidence decomposition tests
+        env:
+          PYTHONPATH: src:tests/research/ecp_mc
+        run: python -m unittest test_naturalness_evidence_e4 -v
 
       - name: Run E1 common contract regression
         env:
