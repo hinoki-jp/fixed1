@@ -311,7 +311,7 @@ def main() -> int:
                   "|---|---|---:|---:|---:|---:|---|"])
     lines.extend(f"| {x['dialogue_id']} | {x['group']} | {x['participants']} | {x['relationships']} | {x['utterances']} | {x['evaluations']} | {x['git_blob_sha1']} |" for x in rows)
     args.output_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(json.dumps({"status": report["status"], "coverage": report["coverage"], "summary": report["summary"]}, ensure_ascii=False))
+    print(json.dumps({"status": report["status"], "coverage": report["coverage"], "summary": report["summary"], "errors": [x for x in issues if x["severity"] == "ERROR"]}, ensure_ascii=False))
     return 0 if errors == 0 else 1
 
 if __name__ == "__main__":
