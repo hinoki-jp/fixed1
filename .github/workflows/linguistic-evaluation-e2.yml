@@ -1,3 +1,4 @@
+# Phase E2 workflow; path-filtered standalone and E1 regression checks.
 name: ECP-MC Linguistic Evaluation E2 Dimension Contracts
 
 on:
