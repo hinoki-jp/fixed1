@@ -360,7 +360,10 @@ class MRMPRevisionLifecycleIntegrationTests(unittest.TestCase):
             previous=self.snapshot_v1, current=recovered, changed_roots=(root,)
         )
         self.assertEqual(len(report.stale), 0)
-        self.assertEqual(impact_status(report, "ANALYSIS_RUN", new_run.run_id), "ADDED")
+        # A newly created run is not downstream of the old run; verify its
+        # presence in the recovered snapshot rather than misclassifying it as
+        # an impact item rooted at the old run.
+        self.assertEqual(recovered.get("ANALYSIS_RUN", new_run.run_id).revision, 1)
         self.assertEqual(impact_status(report, "FINDING", findings_v2[0].finding_id), "REFRESHED")
         self.assertEqual(self.snapshot_v1.get("ANALYSIS_RUN", self.run_v1.run_id).revision, 1)
         self.assertIsNone(recovered.get("ANALYSIS_RUN", self.run_v1.run_id))
