@@ -15,6 +15,15 @@ from .models import (
     ResearchScope,
 )
 from .validation import canonical_json_object, validate_research_graph
+from .dependency import (
+    DependencyImpactItem,
+    DependencyImpactReport,
+    DependencyNode,
+    DependencyNodeRef,
+    DependencySnapshot,
+    analyze_dependency_impact,
+    build_dependency_snapshot,
+)
 from .mrmp_adapter import (
     MRMPLicenseEvidence,
     MRMPDialogueRecord,
@@ -43,4 +52,11 @@ __all__ = [
     "MRMPLicenseEvidence",
     "MRMPSourceBundle",
     "build_mrmp_evidence_references",
+    "DependencyNodeRef",
+    "DependencyNode",
+    "DependencySnapshot",
+    "DependencyImpactItem",
+    "DependencyImpactReport",
+    "build_dependency_snapshot",
+    "analyze_dependency_impact",
 ]
