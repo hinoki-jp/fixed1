@@ -23,6 +23,7 @@ from research.ecp_mc.linguistic_research import (
     ResearchScope,
     canonical_json_object,
     validate_research_graph,
+    build_dependency_snapshot,
 )
 from research.ecp_mc.linguistic_research.mrmp_adapter import (
     MRMP_DIALOGUE_ROOT,
@@ -240,6 +241,19 @@ class MRMPResearchDataFlowIntegrationTests(unittest.TestCase):
             analysis_runs=(run,),
             findings=findings,
             evidence_references=evidence,
+        )
+        dependency_snapshot = build_dependency_snapshot(
+            request=request,
+            analysis_runs=(run,),
+            findings=findings,
+            evidence_references=evidence,
+        )
+        self.assertEqual(len(dependency_snapshot.nodes), 11)
+        self.assertEqual(
+            sum(node.kind == "EVIDENCE" for node in dependency_snapshot.nodes), 6
+        )
+        self.assertEqual(
+            sum(node.kind == "FINDING" for node in dependency_snapshot.nodes), 3
         )
 
         # 6. Prove every EvidenceReference can be resolved from every Core ref
