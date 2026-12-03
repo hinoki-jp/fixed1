@@ -17,7 +17,7 @@ The implementation is **not yet accepted as complete**. The original Pilot Fixtu
 
 ## 2. Verified CI evidence
 
-All workflows below tested exact commit `940bc74d44b44a652351978bcf080215e8befad3` using Python 3.13.18.
+The 3E, 3A/3B and 3C workflows below tested exact commit `940bc74d44b44a652351978bcf080215e8befad3` using Python 3.13.18. The isolated 3D workflow ran on preceding code head `9a6db5586148480468e156739b14fae77c189fb3`; no 3D implementation files changed afterward, and the latest 321-test Research Core reran `test_mc_interoperability.py`.
 
 | Verification | Result | Workflow run |
 |---|---:|---|
