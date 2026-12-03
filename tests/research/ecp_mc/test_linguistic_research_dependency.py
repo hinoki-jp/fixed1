@@ -316,7 +316,7 @@ class ResearchDependencyAdapterTests(unittest.TestCase):
 
         new_run = make_run(request, evidence, 1, run_id="RUN-002")
         stale_current = snapshot(
-            evidence, request, (old_run, new_run), (old_finding,), validate=False
+            evidence, request, new_run, (old_finding,), validate=False
         )
         root = DependencyNodeRef("ANALYSIS_RUN", "RUN-001", 1)
         stale = analyze_dependency_impact(
