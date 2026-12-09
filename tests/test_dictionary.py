@@ -49,5 +49,61 @@ class DictionaryLookupTests(unittest.TestCase):
         self.assertTrue(inflected["is_conjugated"])
 
 
+    def test_fetch_candidates_accepts_turso_list_result(self):
+        row = {
+            "id": 10, "word": "猫", "reading": "ねこ", "term_tags": "[]",
+            "entry_id": 10, "rules": "[]", "score": "100",
+            "part_of_speech": '["Noun"]', "definitions": '["cat"]',
+            "examples": "[]", "attribution": "[]", "forms": '["ねこ"]',
+            "raw_entry_json": "{}",
+        }
+
+        class ListConnection:
+            def execute(self, sql, parameters):
+                return [row]
+
+        entries = JitendexSQLiteAdapter(self.db)._fetch_candidates(
+            ListConnection(), ["猫"]
+        )
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["word"], "猫")
+        self.assertEqual(entries[0]["definitions"], ["cat"])
+        self.assertEqual(entries[0]["forms"], ["ねこ"])
+
+    def test_fetch_candidates_accepts_sqlite_cursor_result(self):
+        row = {
+            "id": 11, "word": "犬", "reading": "いぬ", "term_tags": "[]",
+            "entry_id": 11, "rules": "[]", "score": "90",
+            "part_of_speech": '["Noun"]', "definitions": '["dog"]',
+            "examples": "[]", "attribution": "[]", "forms": "[]",
+            "raw_entry_json": "{}",
+        }
+
+        class Cursor:
+            def fetchall(self):
+                return [row]
+
+        class CursorConnection:
+            def execute(self, sql, parameters):
+                return Cursor()
+
+        entries = JitendexSQLiteAdapter(self.db)._fetch_candidates(
+            CursorConnection(), ["犬"]
+        )
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["word"], "犬")
+        self.assertEqual(entries[0]["definitions"], ["dog"])
+
+    def test_fetch_candidates_returns_empty_for_no_candidates(self):
+        class ConnectionThatMustNotExecute:
+            def execute(self, sql, parameters):
+                raise AssertionError("execute must not be called for empty candidates")
+
+        entries = JitendexSQLiteAdapter(self.db)._fetch_candidates(
+            ConnectionThatMustNotExecute(), []
+        )
+        self.assertEqual(entries, [])
+
+
 if __name__ == "__main__":
     unittest.main()
