@@ -61,6 +61,9 @@ class JitendexSQLiteAdapter(DictionaryAdapter):
         self.database_path = Path(database_path)
 
     def _connect(self):
+        if os.environ.get("TURSO_DATABASE_URL", "").strip():
+            from src.turso_sqlite_adapter import TursoSqliteConnection
+            return TursoSqliteConnection()
         connection = sqlite3.connect(str(self.database_path))
         connection.row_factory = sqlite3.Row
         return connection
@@ -128,7 +131,7 @@ class JitendexSQLiteAdapter(DictionaryAdapter):
         return {s for s in aliases if s and len(s) <= 60}
 
     def lookup(self, query, reading=None):
-        if not self.database_path.exists():
+        if not os.environ.get("TURSO_DATABASE_URL", "").strip() and not self.database_path.exists():
             return []
         phrase_candidates, token_candidates = self._candidate_sets(query)
         if reading:
@@ -244,3 +247,4 @@ def lookup_text(text, adapter=None):
                                            "part_of_speech": token["part_of_speech"],
                                            "is_conjugated": token["surface"] != token["base_form"], "match_type": "token"})
     return phrase_matches
+
