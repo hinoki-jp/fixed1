@@ -137,81 +137,15 @@ class ApiV1Service:
         return self._response(saved), False
 
     def _evaluate(self, scenario: dict[str, Any], sentence: str, game_mode: str = "scenario") -> dict[str, Any]:
-        if game_mode == "demo":
-            # Demo submissions are persisted, but never presented as reviewed language results.
-            return {
-                "evaluation_status": "unverified",
-                "dimensions": {key: {"status": "Unverified", "confidence": "low",
-                                     "feedback": "Demo content has not completed Japanese language review.",
-                                     "evidence": []} for key in DIMENSIONS},
-                "feedback": {"language": "en", "summary": "Demo submission saved. Language evaluation was not run.",
-                             "meaning": "", "natural_alternative": ""},
-                "warnings": ["Demo content is pending human Japanese review; this is not a correctness judgment."],
-                "evidence": {"dictionary_available": False, "gemini": None},
-            }
-        approved = [a for a in scenario["target_answers"] if a.get("review_status") == "approved"]
-        exact = next((a for a in approved if a["surface"] == sentence), None)
-        reviewed = next((item for item in scenario.get("reviewed_cases", [])
-                         if isinstance(item, dict) and item.get("review_status") == "approved"
-                         and item.get("surface") == sentence), None)
-        warnings: list[str] = []
-        analyzed_tokens: list[dict[str, Any]] = []
-        dictionary_entries: list[dict[str, Any]] = []
         try:
-            analyzed_tokens, dictionary_entries = self.dictionary_service_factory().analyze_and_lookup(sentence)
-        except AnalyzerUnavailable:
-            warnings.append("SudachiPy or the shared Dictionary Lookup runtime is unavailable; dictionary analysis was skipped.")
-        except Exception:
-            warnings.append("Jitendex lookup was unavailable for this evaluation.")
-        try:
-            raw = self.evaluator(
-                sentence,
-                situation=scenario["situation"],
-                prompt=scenario["prompt"],
-                accepted_answers=[answer["surface"] for answer in approved],
-                analyzed_tokens=analyzed_tokens,
-                dictionary_entries=dictionary_entries,
-            )
+            # Game evaluation always uses the dedicated Turso + Gemini
+            # Translate & Explain workflow, independent of human review status.
+            return self.evaluator(sentence)
         except Exception as exc:
             code = getattr(exc, "code", "evaluation_unavailable")
             message = getattr(exc, "message", "Evaluation service is unavailable.")
             status = getattr(exc, "http_status", 503)
             raise ApiV1Error(status, code, message) from exc
-        completion = raw["completion"]
-        evidence_case = exact or reviewed
-        dimensions = {}
-        for key in DIMENSIONS:
-            model_result = raw["dimensions"][key]
-            verified = completion == "complete"
-            # A specifically approved accepted answer is stronger evidence than
-            # Gemini's independent completion guess, so the model cannot
-            # downgrade a reviewed answer to incomplete or Needs improvement.
-            status = "Good" if exact else (
-                reviewed.get("dimensions", {}).get(key, {}).get("status", "Unverified")
-                if reviewed and verified else "Unverified"
-            )
-            dimensions[key] = {
-                "status": status,
-                "confidence": "high" if exact else (model_result["confidence"] if reviewed else "low"),
-                "feedback": (str(model_result["feedback_th"]) or "Matches a reviewed accepted answer."),
-                "advisory_model_status": model_result["status"],
-                "evidence": ([{"type": "accepted_answer", "answer_id": exact["answer_id"]}]
-                             if exact else ([{"type": "reviewed_case"}] if reviewed else [])),
-            }
-        return {
-            "evaluation_status": "completed" if exact else ("incomplete" if completion == "incomplete" else
-                                 ("completed" if evidence_case and completion == "complete" else "unverified")),
-            "dimensions": dimensions,
-            "feedback": {"language": "th", "summary": str(raw.get("feedback_th", "")),
-                         "meaning": str(raw.get("meaning_th", "")),
-                         "natural_alternative": str(raw.get("natural_alternative", ""))},
-            "warnings": warnings + list(raw.get("warnings", [])) + ([] if evidence_case else
-                ["No approved answer or reviewed case matches this response; language dimensions remain Unverified."]),
-            "evidence": {"accepted_answer_id": exact["answer_id"] if exact else None,
-                         "dictionary_entry_ids": [str(entry.get("entry_id", "")) for entry in dictionary_entries],
-                         "dictionary_available": bool(dictionary_entries),
-                         "gemini": raw},
-        }
 
     @staticmethod
     def _response(record: dict[str, Any]) -> dict[str, Any]:
