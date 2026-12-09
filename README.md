@@ -11,7 +11,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-ไฟล์ `data/jitendex.db` ที่มากับโฟลเดอร์ fixed1 ใช้งานได้โดยตรง หรือกำหนด `JITENDEX_DB` เป็น path อื่นก่อนเปิดแอป
+สำหรับเครื่องพัฒนา ใช้ `JITENDEX_DB` ชี้ไปยังไฟล์ SQLite ได้ ส่วน Streamlit Cloud ให้ตั้ง `TURSO_DATABASE_URL` และ `TURSO_AUTH_TOKEN` เป็น Secrets ฝั่ง Server (ใช้ Read-only token); แอปจะเลือก Turso เมื่อมี URL และไม่ต้องบรรจุฐานข้อมูล Jitendex ลง GitHub
 
 ## วิธีค้นหา
 
@@ -23,13 +23,15 @@ streamlit run app.py
 
 ## ตัวเชื่อมต่อพจนานุกรม
 
-การค้นหาใช้ `JitendexSQLiteAdapter` กับฐานข้อมูลในเครื่องเท่านั้น ไม่มีการเรียก Kotoba API ภาษาลิทัวเนียแล้ว
+`JitendexSQLiteAdapter` ใช้คำค้น phrase-aware จาก SudachiPy และอ่าน Jitendex ผ่าน SQLite ในเครื่องหรือ Turso ผ่าน `src/turso_sqlite_adapter.py`; Turso adapter อนุญาตเฉพาะ `SELECT` แบบ parameterized. Dictionary Lookup แสดงผลจาก Jitendex โดยตรงและไม่เรียก Gemini
 
-## Quiz
+## Dictionary Lookup
 
-Quiz สุ่มคำจาก Jitendex จำนวน 1–5 ข้อ และให้เลือกคำอ่านจากตัวเลือก 4 ข้อ. การสุ่มอ่านหมายเลขแถวแบบสุ่มแล้วใช้ `WHERE id IN (...)` ซึ่งค้นผ่าน primary key; ไม่ใช้ `ORDER BY RANDOM()` และไม่ไล่อ่านทั้งฐานข้อมูล. สุ่มเป็นชุดเล็กที่จำกัดจำนวนครั้ง.
+การค้นหาคงการวิเคราะห์ SudachiPy, phrase-aware lookup, Surface/Base Form, Reading, Forms/Aliases, การลดผลซ้ำ, รายละเอียด Entry และ CSV export จาก Jitendex ไว้ การแสดงผลจากพจนานุกรมไม่รอ Gemini.
 
-ระดับ 1–5 เป็นความยากโดยประมาณจากคะแนน/ป้ายความถี่ของ Jitendex และความยาวของคำ ไม่ใช่ JLPT N5–N1. Jitendex ไม่มีระดับ JLPT ใน schema นี้.
+## Game Results
+
+Streamlit multipage UI มีหน้า `pages/2_Game_Results.py` แยกจาก Dictionary Lookup. หน้านี้อ่าน Play History ผ่าน Game Backend API, แสดงสถานะการประเมินและบันทึก, กรอง Scenario/วันที่/ข้อความ และ Export CSV. ต้องตั้ง `GAME_BACKEND_URL` และ `GAME_RESULTS_API_KEY` ใน server environment หรือ Streamlit Secrets; Game Backend ต้อง deploy แยกและใช้ Persistent Disk สำหรับ SQLite Play History.
 
 ## Sentence data model
 
@@ -146,3 +148,17 @@ The prototype uses the existing N5 dataset and Sentence Generator, maps canonica
 ## ทดสอบ
 
 รัน `python -m unittest discover -s tests`. ชุดทดสอบ GiNZA จริงจะข้ามโดยแจ้งเหตุผลหากไม่พบ GiNZA หรือโมเดล `ja_ginza`; การทดสอบ Dictionary สร้าง SQLite ชั่วคราวตาม schema ของ Jitendex และไม่แก้ฐานข้อมูลผู้ใช้.
+
+
+## Streamlit deployment secrets
+
+ตั้งค่าผ่าน Streamlit Cloud → App settings → Secrets โดยไม่ commit ค่าจริงลง Repository:
+
+```toml
+TURSO_DATABASE_URL = "libsql://<database-host>"
+TURSO_AUTH_TOKEN = "<read-only-token>"
+GAME_BACKEND_URL = "https://<game-backend-host>"
+GAME_RESULTS_API_KEY = "<server-shared-secret>"
+```
+
+Dictionary Lookup ไม่ต้องใช้ Gemini. `GEMINI_API_KEY` และ `GEMINI_TIMEOUT_SECONDS` เป็นการตั้งค่าของ Game Backend เท่านั้น และต้องเก็บไว้ฝั่ง Backend. หาก Turso Secrets ไม่มี แอปพัฒนาในเครื่องจะใช้ SQLite path ที่ `JITENDEX_DB` กำหนด; อย่าเพิ่มไฟล์ Jitendex ขนาดใหญ่ลง Git.
