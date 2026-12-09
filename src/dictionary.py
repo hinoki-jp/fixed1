@@ -112,12 +112,19 @@ class JitendexSQLiteAdapter(DictionaryAdapter):
             return []
         word_placeholders = ",".join("?" for _ in words)
         reading_placeholders = ",".join("?" for _ in readings)
-        rows = connection.execute(
+        query_result = connection.execute(
             f"SELECT {self.COLUMNS} FROM terms "
             f"WHERE word IN ({word_placeholders}) OR reading IN ({reading_placeholders}) "
             "ORDER BY CAST(score AS REAL) DESC",
             (*words, *readings),
-        ).fetchall()
+        )
+        # sqlite3 returns a Cursor; the Turso HTTP adapter returns a list
+        # of dictionaries. Normalize both interfaces before processing rows.
+        rows = (
+            query_result.fetchall()
+            if callable(getattr(query_result, "fetchall", None))
+            else query_result
+        )
         entries = [dict(row) for row in rows]
         for row in entries:
             for field in self.JSON_FIELDS:
