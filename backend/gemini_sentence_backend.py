@@ -20,6 +20,7 @@ from content_repository import ContentError, JsonContentRepository
 from jitendex_turso import DictionaryServiceError, JitendexRepository
 from play_history import PlayHistoryRepository
 from sentence_analyzer import AnalyzerUnavailable, SudachiSentenceAnalyzer
+from shared_dictionary import SharedDictionaryService
 
 
 INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
@@ -71,6 +72,27 @@ CONTEXT_EVALUATION_SCHEMA = {
     "required": ["completion", "dimensions", "meaning_th", "feedback_th", "natural_alternative", "warnings"],
 }
 
+TRANSLATE_EXPLAIN_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "original_text": {"type": "string"},
+        "translation": {"type": "string"},
+        "sentence_meaning": {"type": "string"},
+        "vocabulary": {"type": "array", "items": {"type": "object", "properties": {
+            "word": {"type": "string"}, "reading": {"type": "string"},
+            "meaning_in_context": {"type": "string"},
+            "dictionary_definitions": {"type": "array", "items": {"type": "string"}},
+            "entry_id": {"type": "integer"},
+        }, "required": ["word", "reading", "meaning_in_context", "dictionary_definitions", "entry_id"]}},
+        "grammar_points": {"type": "array", "items": {"type": "object", "properties": {
+            "pattern": {"type": "string"}, "explanation": {"type": "string"},
+            "example": {"type": "string"},
+        }, "required": ["pattern", "explanation", "example"]}},
+        "nuance": {"type": "string"},
+    },
+    "required": ["original_text", "translation", "sentence_meaning", "vocabulary", "grammar_points", "nuance"],
+}
+
 _seen_request_ids: set[str] = set()
 _seen_lock = threading.Lock()
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -85,7 +107,7 @@ def _api_v1() -> ApiV1Service:
     if _API_V1 is None:
         _API_V1 = ApiV1Service(JsonContentRepository(os.environ.get(
             "GAME_CONTENT_PATH", str(_PROJECT_ROOT / "data" / "game_content")
-        )), _HISTORY, evaluate_with_gemini_v1)
+        )), _HISTORY, translate_and_explain)
     return _API_V1
 
 
@@ -142,6 +164,125 @@ def extract_output_text(interaction: object) -> str:
         if text_parts:
             return "".join(text_parts)
     raise EvaluationError(502, "invalid_response", "Gemini response has no text output.")
+
+
+def generate_json(prompt: str) -> dict:
+    """Call Gemini for Game Translate & Explain and validate the agreed JSON shape."""
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise EvaluationError(503, "gemini_key_missing", "Gemini API key is not configured on the backend.")
+    payload = {
+        "model": DEFAULT_MODEL,
+        "input": prompt,
+        "store": False,
+        "response_format": {"type": "text", "mime_type": "application/json", "schema": TRANSLATE_EXPLAIN_SCHEMA},
+    }
+    request = Request(INTERACTIONS_URL, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                      headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, method="POST")
+    try:
+        with urlopen(request, timeout=GEMINI_TIMEOUT_SECONDS) as response:
+            interaction = json.loads(response.read().decode("utf-8"))
+    except HTTPError as error:
+        detail = _safe_upstream_error_message(error, prompt, api_key)
+        if error.code == 429:
+            raise EvaluationError(429, "rate_limited", "Gemini rate limit reached.") from error
+        if error.code in (401, 403):
+            raise EvaluationError(502, "gemini_auth_error", "Gemini rejected backend credentials.") from error
+        if error.code >= 500:
+            raise EvaluationError(503, "gemini_unavailable", "Gemini is temporarily unavailable.",
+                                  {"upstream_status": error.code, "upstream_message": detail}) from error
+        raise EvaluationError(502, "gemini_request_rejected", "Gemini rejected the request.",
+                              {"upstream_status": error.code}) from error
+    except (TimeoutError, URLError) as error:
+        raise EvaluationError(504, "gemini_timeout", "Gemini request timed out.") from error
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise EvaluationError(502, "invalid_response", "Gemini returned invalid JSON.") from error
+    try:
+        result = json.loads(extract_output_text(interaction))
+    except json.JSONDecodeError as error:
+        raise EvaluationError(502, "invalid_response", "Gemini output was not valid JSON.") from error
+    if not _validate_translate_explain(result):
+        raise EvaluationError(502, "invalid_response", "Gemini output did not match the Translate & Explain schema.")
+    return result
+
+
+def _validate_translate_explain(value: object) -> bool:
+    if not isinstance(value, dict) or not all(isinstance(value.get(key), str) for key in
+            ("original_text", "translation", "sentence_meaning", "nuance")):
+        return False
+    vocabulary = value.get("vocabulary")
+    grammar_points = value.get("grammar_points")
+    if not isinstance(vocabulary, list) or not isinstance(grammar_points, list):
+        return False
+    for item in vocabulary:
+        if not isinstance(item, dict) or not all(isinstance(item.get(key), str) for key in
+                ("word", "reading", "meaning_in_context")):
+            return False
+        if not isinstance(item.get("dictionary_definitions"), list) or not all(
+                isinstance(definition, str) for definition in item["dictionary_definitions"]):
+            return False
+        if not isinstance(item.get("entry_id"), int) or isinstance(item.get("entry_id"), bool):
+            return False
+    for item in grammar_points:
+        if not isinstance(item, dict) or not all(isinstance(item.get(key), str) for key in
+                ("pattern", "explanation", "example")):
+            return False
+    return True
+
+
+def translate_and_explain(text: str) -> dict:
+    """Game Evaluate only: use Turso Jitendex, then Gemini's agreed JSON contract."""
+    if not os.environ.get("TURSO_DATABASE_URL", "").strip() or not os.environ.get("TURSO_AUTH_TOKEN", "").strip():
+        raise EvaluationError(503, "dictionary_unavailable", "Turso Jitendex is not configured on the backend.")
+    dictionary = SharedDictionaryService()
+    try:
+        _tokens, lookup_results, dictionary_data = dictionary.lookup_text(text)
+    except Exception as error:
+        raise EvaluationError(503, "dictionary_unavailable", "Could not look up Jitendex entries on Turso.") from error
+
+    prompt = f"""You are an expert Japanese language teacher.
+
+Analyze the following Japanese text.
+
+JAPANESE TEXT:
+{text}
+
+DICTIONARY DATA FROM JITENDEX:
+{json.dumps(dictionary_data, ensure_ascii=False, indent=2)}
+
+IMPORTANT RULES:
+1. Translate the original Japanese text into natural English.
+2. Explain the meaning of the sentence in context.
+3. Explain vocabulary using the supplied Jitendex definitions.
+4. Do not invent dictionary definitions.
+5. If a word is not found in the dictionary data, clearly indicate that its dictionary information is unavailable.
+6. Explain important grammar patterns found in the sentence.
+7. Explain nuances that are important for Japanese learners.
+8. Do not change the original Japanese text.
+
+Return your answer as JSON using this structure:
+{{
+  "original_text": "Original Japanese text",
+  "translation": "Natural English translation",
+  "sentence_meaning": "Explanation of the sentence",
+  "vocabulary": [{{
+    "word": "Japanese word",
+    "reading": "Hiragana reading",
+    "meaning_in_context": "Meaning in this sentence",
+    "dictionary_definitions": ["Definition 1"],
+    "entry_id": 123456
+  }}],
+  "grammar_points": [{{
+    "pattern": "Grammar pattern",
+    "explanation": "Explanation",
+    "example": "Example sentence"
+  }}],
+  "nuance": "Important nuance or usage notes"
+}}
+
+Return only valid JSON."""
+    result = generate_json(prompt)
+    return {"analysis": result, "dictionary_data": dictionary_data, "lookup_results": lookup_results}
 
 
 def evaluate_with_gemini(text: str) -> dict:
@@ -415,7 +556,7 @@ class EvaluationHandler(BaseHTTPRequestHandler):
                 if len(_seen_request_ids) >= 1000:
                     _seen_request_ids.clear()
                 _seen_request_ids.add(request_id)
-            evaluation = evaluate_with_gemini(text)
+            evaluation = translate_and_explain(text)
             self._send_json(200, {
                 "request_id": request_id,
                 "segment_id": segment_id,
