@@ -100,4 +100,112 @@ if mode == "ค้นหาใน Jitendex":
 
     st.caption("Dictionary: Jitendex · Tokenizer: SudachiPy")
 
+# Game evaluation is a separate section below Dictionary Lookup.
+# It calls the existing backend workflow; credentials remain server-side.
+st.divider()
+st.header("🎮 Game — แยกคำ / Evaluate")
+st.caption("ส่วนนี้แยกจาก Dictionary Lookup และจะเรียก Jitendex บน Turso กับ Gemini เมื่อกดปุ่มเท่านั้น")
+
+with st.form("game_translate_and_explain"):
+    game_japanese_text = st.text_area(
+        "ประโยคภาษาญี่ปุ่นสำหรับ Evaluate",
+        placeholder="学校へ行きます。",
+        height=100,
+        key="game_evaluate_text",
+    )
+    game_evaluate_submitted = st.form_submit_button("แยกคำ / Evaluate", type="primary")
+
+if game_evaluate_submitted:
+    if not game_japanese_text.strip():
+        st.warning("กรุณาป้อนประโยคภาษาญี่ปุ่นก่อน")
+    else:
+        import uuid as _uuid
+        from urllib.error import HTTPError as _HTTPError, URLError as _URLError
+        from urllib.request import Request as _Request, urlopen as _urlopen
+
+        _backend_url = os.environ.get("GAME_BACKEND_URL", "").strip()
+        if not _backend_url:
+            try:
+                _backend_url = str(st.secrets.get(
+                    "GAME_BACKEND_URL", "https://kotoba-backend-yz7b.onrender.com"
+                )).strip()
+            except Exception:
+                _backend_url = "https://kotoba-backend-yz7b.onrender.com"
+        _payload = {
+            "request_id": _uuid.uuid4().hex,
+            "segment_id": 1,
+            "text": game_japanese_text.strip(),
+        }
+        _request = _Request(
+            _backend_url.rstrip("/") + "/evaluate",
+            data=json.dumps(_payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with st.spinner("กำลังค้น Jitendex บน Turso และให้ Gemini วิเคราะห์…"):
+                with _urlopen(_request, timeout=60) as _response:
+                    _result = json.loads(_response.read().decode("utf-8"))
+            st.session_state["game_translate_explain_result"] = _result.get("result")
+            st.session_state["game_translate_explain_error"] = ""
+            st.session_state["game_translate_explain_source"] = game_japanese_text.strip()
+        except _HTTPError as _error:
+            try:
+                _error_body = json.loads(_error.read().decode("utf-8"))
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                _error_body = {}
+            _error_detail = _error_body.get("error", {})
+            st.session_state["game_translate_explain_error"] = str(
+                _error_detail.get("message", "Backend ปฏิเสธคำขอ (HTTP %d)" % _error.code)
+            )
+            st.session_state.pop("game_translate_explain_result", None)
+        except (_URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError):
+            st.session_state["game_translate_explain_error"] = (
+                "เชื่อมต่อ Backend หรืออ่านผลตอบกลับไม่ได้ กรุณาลองใหม่ภายหลัง"
+            )
+            st.session_state.pop("game_translate_explain_result", None)
+
+if st.session_state.get("game_translate_explain_error"):
+    st.error("Evaluate ไม่สำเร็จ: " + st.session_state["game_translate_explain_error"])
+
+_game_result = st.session_state.get("game_translate_explain_result")
+if isinstance(_game_result, dict):
+    _analysis = _game_result.get("analysis", {})
+    if isinstance(_analysis, dict):
+        st.markdown("**ข้อความต้นฉบับ**")
+        st.write(_analysis.get("original_text", st.session_state.get("game_translate_explain_source", "")))
+        st.subheader("Translation")
+        st.write(_analysis.get("translation", ""))
+        st.subheader("ความหมายของประโยค")
+        st.write(_analysis.get("sentence_meaning", ""))
+
+        _vocabulary = _analysis.get("vocabulary", [])
+        if _vocabulary:
+            st.subheader("Vocabulary")
+            st.dataframe(pd.DataFrame([
+                {
+                    "คำศัพท์": item.get("word", ""),
+                    "คำอ่าน": item.get("reading", ""),
+                    "ความหมายในประโยค": item.get("meaning_in_context", ""),
+                    "ความหมายจาก Jitendex": "; ".join(item.get("dictionary_definitions", [])),
+                    "Entry ID": item.get("entry_id", ""),
+                }
+                for item in _vocabulary if isinstance(item, dict)
+            ]), width="stretch", hide_index=True)
+
+        _grammar_points = _analysis.get("grammar_points", [])
+        if _grammar_points:
+            st.subheader("Grammar Points")
+            for _point in _grammar_points:
+                if isinstance(_point, dict):
+                    st.markdown("**%s** — %s" % (
+                        _point.get("pattern", ""), _point.get("explanation", "")
+                    ))
+                    if _point.get("example"):
+                        st.caption(_point["example"])
+
+        st.subheader("Nuance")
+        st.write(_analysis.get("nuance", ""))
+
+
 
