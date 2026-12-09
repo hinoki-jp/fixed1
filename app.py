@@ -103,7 +103,7 @@ if mode == "ค้นหาใน Jitendex":
 # Game evaluation is a separate section below Dictionary Lookup.
 # It calls the existing backend workflow; credentials remain server-side.
 st.divider()
-st.header("🎮 Game — แยกคำ / Evaluate")
+st.header("ค้นหาด้วย Gemini")
 st.caption("ส่วนนี้แยกจาก Dictionary Lookup และจะเรียก Jitendex บน Turso กับ Gemini เมื่อกดปุ่มเท่านั้น")
 
 with st.form("game_translate_and_explain"):
