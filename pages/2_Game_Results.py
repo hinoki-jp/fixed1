@@ -58,17 +58,14 @@ if rows:
     table = []
     for row in filtered:
         evaluation = row.get("evaluation") or {}
-        dimensions = evaluation.get("dimensions", {}) if isinstance(evaluation, dict) else {}
+        analysis = evaluation.get("analysis", {}) if isinstance(evaluation, dict) else {}
         table.append({
             "เวลา": row.get("created_at", ""), "Scenario": row.get("scenario_id", ""),
             "ประโยค": row.get("constructed_sentence", ""),
             "สถานะ": row.get("processing_status", ""),
             "การบันทึก": row.get("persistence_status", ""),
-            "ผลภาษา": evaluation.get("evaluation_status", "") if isinstance(evaluation, dict) else "",
-            "Grammar": dimensions.get("grammar", {}).get("status", ""),
-            "Naturalness": dimensions.get("naturalness", {}).get("status", ""),
-            "Context": dimensions.get("context", {}).get("status", ""),
-            "Meaning": dimensions.get("meaning", {}).get("status", ""),
+            "คำแปล": analysis.get("translation", ""),
+            "ความหมาย": analysis.get("sentence_meaning", ""),
         })
     st.dataframe(pd.DataFrame(table), hide_index=True)
     with st.expander("รายละเอียดผลที่เลือก"):
