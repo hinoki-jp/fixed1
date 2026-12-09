@@ -207,5 +207,45 @@ if isinstance(_game_result, dict):
         st.subheader("Nuance")
         st.write(_analysis.get("nuance", ""))
 
+        _csv_columns = [
+            "section", "original_text", "translation", "sentence_meaning",
+            "word", "reading", "meaning_in_context", "dictionary_definitions", "entry_id",
+            "grammar_pattern", "grammar_explanation", "grammar_example", "nuance",
+        ]
+        _csv_rows = [{
+            "section": "summary",
+            "original_text": _analysis.get("original_text", ""),
+            "translation": _analysis.get("translation", ""),
+            "sentence_meaning": _analysis.get("sentence_meaning", ""),
+            "nuance": _analysis.get("nuance", ""),
+        }]
+        for _item in _vocabulary:
+            if isinstance(_item, dict):
+                _definitions = _item.get("dictionary_definitions", [])
+                _csv_rows.append({
+                    "section": "vocabulary",
+                    "word": _item.get("word", ""),
+                    "reading": _item.get("reading", ""),
+                    "meaning_in_context": _item.get("meaning_in_context", ""),
+                    "dictionary_definitions": "; ".join(str(value) for value in _definitions)
+                        if isinstance(_definitions, list) else str(_definitions or ""),
+                    "entry_id": _item.get("entry_id", ""),
+                })
+        for _point in _grammar_points:
+            if isinstance(_point, dict):
+                _csv_rows.append({
+                    "section": "grammar",
+                    "grammar_pattern": _point.get("pattern", ""),
+                    "grammar_explanation": _point.get("explanation", ""),
+                    "grammar_example": _point.get("example", ""),
+                })
+        st.download_button(
+            "Download as CSV",
+            data=pd.DataFrame(_csv_rows, columns=_csv_columns).to_csv(index=False).encode("utf-8-sig"),
+            file_name="game_translate_explain.csv",
+            mime="text/csv",
+            key="download_game_translate_explain_csv",
+        )
+
 
 
