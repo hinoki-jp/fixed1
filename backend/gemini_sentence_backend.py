@@ -16,7 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from api_v1 import ApiV1Error, ApiV1Service
-from content_repository import JsonContentRepository
+from content_repository import ContentError, JsonContentRepository
 from jitendex_turso import DictionaryServiceError, JitendexRepository
 from play_history import PlayHistoryRepository
 from sentence_analyzer import AnalyzerUnavailable, SudachiSentenceAnalyzer
@@ -324,6 +324,10 @@ class EvaluationHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
+        if parsed.path == "/health":
+            # Render's health probe must not depend on dictionary, Gemini, or content services.
+            self._send_json(200, {"status": "ok"})
+            return
         if parsed.path == "/api/v1/segments/result":
             request_id = parse_qs(parsed.query).get("request_id", [""])[0]
             if not request_id:
@@ -442,6 +446,11 @@ class EvaluationHandler(BaseHTTPRequestHandler):
                 return
             response, pending = _api_v1().evaluate_segment(body)
             self._send_json(202 if pending else 200, response)
+        except ContentError:
+            self._send_json(503, {"contract_version": "1.0",
+                "request_id": body.get("request_id", "") if isinstance(body, dict) else "",
+                "error": {"code": "content_unavailable",
+                          "message": "Game content is not available or valid.", "retryable": False}})
         except (EvaluationError, ApiV1Error) as error:
             self._send_json(error.http_status, {"contract_version": "1.0",
                 "request_id": body.get("request_id", "") if isinstance(body, dict) else "",
@@ -456,8 +465,13 @@ class EvaluationHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    host = os.environ.get("EVAL_HOST", "127.0.0.1")
-    port = int(os.environ.get("EVAL_PORT", "8765"))
+    render_port = os.environ.get("PORT", "").strip()
+    if render_port:
+        host = "0.0.0.0"
+        port = int(render_port)
+    else:
+        host = os.environ.get("EVAL_HOST", "127.0.0.1")
+        port = int(os.environ.get("EVAL_PORT", "8765"))
     server = ThreadingHTTPServer((host, port), EvaluationHandler)
     server.daemon_threads = True
     print(f"Sentence evaluation backend listening on http://{host}:{port}")
