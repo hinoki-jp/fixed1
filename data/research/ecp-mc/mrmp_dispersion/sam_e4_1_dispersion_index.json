@@ -1,0 +1,48 @@
+{
+  "schema": "E4.1_MRMP_DIALOGUE_DISPERSION_INDEX_1.0",
+  "source_revision": "e6e39cb896df88781c7a2e0451226a527c5f1e2e",
+  "target_expression_evidence_ref": {
+    "evidence_id": "MRMP:TARGET:863c6a494c18b6aa93c5",
+    "revision": 1,
+    "content_sha256": "863c6a494c18b6aa93c5fca0362b3e0c2bdd5a64ddbded27f1c3f36a3097bea4"
+  },
+  "matcher_process_ref": {
+    "evidence_id": "MRMP:MATCHER:MRMP_EXACT_SURFACE_SUBSTRING:1.0.0",
+    "revision": 1,
+    "content_sha256": "06f14e458e48847d78c12cabc4543a73eab79b9aa2ec11cea9188674657b3ad3"
+  },
+  "matcher_method": "MRMP_EXACT_SURFACE_SUBSTRING@1.0.0",
+  "strata": {
+    "FIRST_TIME": {
+      "evidence_id": "MRMP:DISPERSION:FIRST_TIME:f729e274f181ffdd9c43",
+      "observation_sha256": "f729e274f181ffdd9c432f7c7b28d63d25c25c4ca8e0aa954b23fa71b06e09a8",
+      "dialogues": 477,
+      "occurrences": 2,
+      "dialogues_with_hits": 2,
+      "dialogues_with_zero_hits": 475,
+      "coverage": 0.0041928721174004195,
+      "normalized_entropy": 1.0
+    },
+    "FAMILY": {
+      "evidence_id": "MRMP:DISPERSION:FAMILY:fbda02837454d62205f9",
+      "observation_sha256": "fbda02837454d62205f9ee65523afc2f73b3171877a829224c968d900c64c388",
+      "dialogues": 483,
+      "occurrences": 8,
+      "dialogues_with_hits": 5,
+      "dialogues_with_zero_hits": 478,
+      "coverage": 0.010351966873706004,
+      "normalized_entropy": 0.9690222556651344
+    }
+  },
+  "verification": {
+    "archive_dialogue_files": 960,
+    "dialogue_blob_hashes_recomputed": true,
+    "E4_1_1_count_maps_recomputed_and_matched": true,
+    "utterances_scanned": 100680,
+    "all_zero_hit_dialogues_included": true,
+    "hmac_key_committed": false
+  },
+  "rights_status": "REVIEW_REQUIRED",
+  "interpretation": "Descriptive dialogue-level dispersion only; not a judgment of linguistic quality or general Japanese usage.",
+  "full_evidence_bundle_sha256": "ec17f36e5ccd531e99803e28bae66850beb32665f9c12ff2cfbb9ee39dd97ca2"
+}
